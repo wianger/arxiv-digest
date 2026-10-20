@@ -106,6 +106,8 @@ keywords = ["agent harness", "agent infrastructure", "tool use", "KV cache", ...
 ### 5. 手动触发验证
 仓库 `Actions → arXiv daily digest → Run workflow`。第一次跑完应该收到 TG 短版 + 邮件全文，并在仓库里看到 `state/seen.json` 和 `output/2026-10-20.md`。
 
+> 调试技巧：手动触发时可以勾选 `force`（忽略已读、强制重新评估）和填 `min_score`（临时改分数线）。注意 `force` 会给当天再推一次。
+
 之后每天北京时间 08:30 自动跑（想改时间就改 `.github/workflows/daily.yml` 里的 cron，注意是 **UTC**）。
 
 ## 选片策略：好的都要，不设上限
