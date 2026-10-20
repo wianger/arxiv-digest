@@ -1,15 +1,5 @@
 {
   "version": 1,
-  "items": [
-    {
-      "date": "2026-10-20",
-      "action": "positive",
-      "note": "👍",
-      "paper_id": "2610.25219",
-      "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
-      "topic": "Agent Runtime / Sandbox",
-      "source": "reaction"
-    }
-  ],
-  "last_summary_count": 1
+  "items": [],
+  "last_summary_count": 0
 }
