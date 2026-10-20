@@ -36,6 +36,7 @@ jobs:
         run: python daily.py --collect-feedback
 
       - name: Persist feedback and profile updates
+        if: always()
         run: |
           git config user.name "arxiv-digest-bot"
           git config user.email "arxiv-digest-bot@users.noreply.github.com"

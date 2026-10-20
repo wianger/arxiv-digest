@@ -603,6 +603,86 @@ class CalibrationTest(unittest.TestCase):
             self.assertEqual(data["days"]["2026-10-20"]["deep_scores"], [8.4, 7.9])
 
 
+class LlmRetryTest(unittest.TestCase):
+    def test_llm_chat_retries_then_succeeds(self):
+        from unittest import mock
+
+        cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
+                       "retry_backoff_seconds": 0, "timeout_seconds": 5}}
+        calls = {"n": 0}
+
+        def fake_post(*args, **kwargs):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise TimeoutError("timeout")
+            return json.dumps({"choices": [{"message": {"content": '{"ok": 1}'}}]}).encode()
+
+        with mock.patch.object(daily, "http_post_json", side_effect=fake_post):
+            content = daily.llm_chat(cfg, [{"role": "user", "content": "hi"}])
+        self.assertEqual(content, '{"ok": 1}')
+        self.assertEqual(calls["n"], 3)
+
+    def test_llm_chat_raises_after_retries(self):
+        from unittest import mock
+
+        cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 2,
+                       "retry_backoff_seconds": 0}}
+        with mock.patch.object(daily, "http_post_json", side_effect=TimeoutError("x")):
+            with self.assertRaises(RuntimeError):
+                daily.llm_chat(cfg, [{"role": "user", "content": "hi"}])
+
+
+class SuggestKeywordsTest(unittest.TestCase):
+    def test_suggest_from_positive_feedback(self):
+        import tempfile
+        from unittest import mock
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            feedback = {"version": 1, "last_summary_count": 0, "items": [
+                {"date": today, "action": "positive", "topic": "AI Compiler",
+                 "title": "Triton Kernel Autotuning for GPU Inference",
+                 "tags": ["cuda"]},
+            ]}
+            (tmp_path / "state" / "feedback.json").write_text(
+                json.dumps(feedback, ensure_ascii=False), encoding="utf-8")
+            cfg = {"settings": {"state_file": "state/seen.json"},
+                   "feedback": {"enabled": True},
+                   "topics": [{"name": "AI Compiler",
+                               "keywords": ["triton", "kernel generation"]}]}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                hints = daily.suggest_topic_keywords(cfg)
+        self.assertIn("AI Compiler", hints)
+        self.assertIn("autotuning", hints["AI Compiler"])
+        self.assertNotIn("triton", hints["AI Compiler"])  # 已有知识词不重复建议
+
+
+class ShrinkImageTest(unittest.TestCase):
+    def test_invalid_data_returns_original(self):
+        data, ctype = b"not an image", "image/png"
+        out, out_type = daily.shrink_image(data, ctype)
+        self.assertEqual(out, data)
+        self.assertEqual(out_type, ctype)
+
+    def test_downscale_with_pillow(self):
+        try:
+            from io import BytesIO
+
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow 未安装")
+        buffer = BytesIO()
+        Image.new("RGB", (2400, 1200), (30, 60, 200)).save(buffer, format="PNG")
+        data = buffer.getvalue()
+        out, ctype = daily.shrink_image(data, "image/png", max_width=1100)
+        self.assertEqual(ctype, "image/jpeg")
+        self.assertLess(len(out), len(data))
+        image = Image.open(BytesIO(out))
+        self.assertEqual(image.width, 1100)
+
+
 class SignalsTest(unittest.TestCase):
     def test_venue_signal(self):
         cfg = {"signals": {"venue_boost": True}}
@@ -610,6 +690,15 @@ class SignalsTest(unittest.TestCase):
         self.assertGreater(boost, 0)
         self.assertEqual(venue, "OSDI")
         self.assertEqual(daily.venue_signal("no venue here", cfg), (0.0, ""))
+
+    def test_venue_signal_case_and_context(self):
+        cfg = {"signals": {"venue_boost": True}}
+        self.assertEqual(daily.venue_signal("accepted to osdi 2026", cfg)[1], "OSDI")
+        self.assertEqual(daily.venue_signal("To appear at ASPLOS 2026", cfg)[1], "ASPLOS")
+        self.assertEqual(daily.venue_signal("MICRO 2025 camera ready", cfg)[1], "MICRO")
+        # 普通词组不误判
+        self.assertEqual(daily.venue_signal("fast kernels are fast", cfg), (0.0, ""))
+        self.assertEqual(daily.venue_signal("a micro benchmark", cfg), (0.0, ""))
 
     def test_signal_boost_citations(self):
         cfg = {"signals": {"venue_boost": False, "max_total_boost": 0.6}}

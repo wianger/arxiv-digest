@@ -22,6 +22,7 @@ import sys
 import time
 import tomllib
 import xml.etree.ElementTree as ET
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
@@ -498,7 +499,11 @@ def _refresh_must_read(cfg: dict, meta: dict, reason: str, count: int,
     conf = _must_read_conf(cfg)
     existing = load_must_read_items(cfg)
     log(f"  · 必读清单刷新（{reason}），请求 {count} 条新资源 …")
-    items = generate_must_read_items(cfg, existing, count)
+    try:
+        items = generate_must_read_items(cfg, existing, count)
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! 必读清单生成失败（保持原清单）：{e}")
+        return 0
     if not items:
         log("  ! 没有拿到有效的新条目，保持原清单")
         return 0
@@ -804,22 +809,37 @@ def collect_feedback(cfg: dict) -> int:
 
 # ────────────────────────────── 多源信号（会议 / Semantic Scholar）──────────────────────────────
 
-TOP_VENUES = (
-    "OSDI", "SOSP", "ASPLOS", "MLSys", "NSDI", "EuroSys", "FAST", "ATC",
-    "PLDI", "CGO", "ISCA", "MICRO", "HPCA", "SC", "ICML", "NeurIPS", "ICLR",
-    "ACL", "EMNLP", "CVPR", "ICCV", "ECCV",
-)
+VENUE_ALIASES = {
+    "OSDI": ("osdi",), "SOSP": ("sosp",), "ASPLOS": ("asplos",),
+    "MLSys": ("mlsys",), "NSDI": ("nsdi",), "EuroSys": ("eurosys",),
+    "FAST": ("fast",), "ATC": ("usenix atc",), "PLDI": ("pldi",), "CGO": ("cgo",),
+    "ISCA": ("isca",), "MICRO": ("micro",), "HPCA": ("hpca",),
+    "ICML": ("icml",), "NeurIPS": ("neurips", "nips"), "ICLR": ("iclr",),
+    "ACL": ("acl",), "EMNLP": ("emnlp",), "CVPR": ("cvpr",),
+    "ICCV": ("iccv",), "ECCV": ("eccv",),
+}
+_VENUE_CONTEXT = r"(?:accepted|appear|published|presented|to be presented)"
 
 
 def venue_signal(comment: str, cfg: dict) -> tuple[float, str]:
-    """comment 里出现顶会名（如 accepted at OSDI 2026）时给一点加分。"""
+    """comment 里出现顶会名（如 accepted at OSDI 2026）时给一点加分。
+
+    只在「accepted/appear/published/presented + 会议名」或「会议名 + 年份」这类上下文中生效，
+    避免把 "fast kernels"、"micro..." 之类的普通词误判为 FAST/MICRO。
+    """
     conf = cfg.get("signals") or {}
     if not conf.get("venue_boost", True):
         return 0.0, ""
-    text = comment or ""
-    for venue in TOP_VENUES:
-        if re.search(rf"(?<![A-Za-z]){re.escape(venue)}(?![A-Za-z])", text):
-            return 0.3, venue
+    text = str(comment or "")
+    if not text:
+        return 0.0, ""
+    for venue, aliases in VENUE_ALIASES.items():
+        for alias in aliases:
+            pattern = rf"{_VENUE_CONTEXT}\b[^.]{{0,30}}?\b{re.escape(alias)}\b"
+            if re.search(pattern, text, re.I):
+                return 0.3, venue
+            if re.search(rf"\b{re.escape(alias)}\b\s*['’]?\s*20\d{{2}}", text, re.I):
+                return 0.3, venue
     return 0.0, ""
 
 
@@ -933,6 +953,41 @@ def feedback_weight_for(paper: dict, weights: dict) -> float:
     for tag in (paper.get("pick_tags") or [])[:5]:
         total += float((weights.get("tags") or {}).get(str(tag), 0.0))
     return round(max(-0.6, min(0.6, total)), 2)
+
+
+def suggest_topic_keywords(cfg: dict) -> dict[str, list[str]]:
+    """从「被点赞」的反馈里学习候选关键词（只建议，不自动改配置）。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("enabled", True):
+        return {}
+    stopwords = {"layer", "layers", "model", "models", "based", "approach", "method",
+                 "method", "paper", "novel", "efficient", "system", "systems", "towards",
+                 "toward", "using", "towards", "inference"}
+    items = [i for i in (load_feedback(cfg).get("items") or [])
+             if i.get("action") == "positive"]
+    topics = cfg.get("topics") or []
+    names = {t.get("name") or f"topic{i + 1}": t for i, t in enumerate(topics)}
+    known = {name: {str(k).lower() for k in (t.get("keywords") or [])}
+             for name, t in names.items()}
+    stats: dict[str, Counter] = {name: Counter() for name in names}
+    for item in items:
+        topic = str(item.get("topic") or "")
+        if topic not in stats:
+            continue
+        words = _title_tokens(str(item.get("title") or ""))
+        words |= {str(t).lower() for t in (item.get("tags") or [])}
+        for word in words:
+            if len(word) < 4 or word in stopwords or word in known[topic]:
+                continue
+            if len(word) < 5 and not re.search(r"[aeiou]", word):
+                continue  # 过滤 gksm 这类无元音的缩写
+            stats[topic][word] += 1
+    out: dict[str, list[str]] = {}
+    for topic, counter in stats.items():
+        candidates = [word for word, count in counter.most_common(8) if count >= 1]
+        if candidates:
+            out[topic] = candidates
+    return out
 
 
 # ────────────────────────────── 每日记录 / 周报 ──────────────────────────────
@@ -1193,6 +1248,29 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         key = paper.get("topic") or "其他"
         summary["by_topic"][key] = summary["by_topic"].get(key, 0) + 1
 
+    top_pick = max(picks, key=lambda p: p.get("score") or 0) if picks else None
+    history = _load_json(_state_dir(cfg) / "score_history.json", {"version": 1, "days": {}})
+    history_days = history.get("days") or {}
+    thresholds = [(day, float(history_days[day]["min_pick"])) for day in days
+                  if day in history_days and history_days[day].get("min_pick") is not None]
+    threshold_changes = []
+    for idx, (day, value) in enumerate(thresholds):
+        prev = thresholds[idx - 1][1] if idx else None
+        if prev is None or abs(value - prev) >= 0.05:
+            threshold_changes.append((day, value, prev))
+    feedback_by_topic: dict[str, list[int]] = {}
+    for item in feedback:
+        key = str(item.get("topic") or "其他")
+        entry = feedback_by_topic.setdefault(key, [0, 0])
+        entry[0 if item.get("action") == "positive" else 1] += 1
+    summary.update({
+        "top": {"title": top_pick.get("title"), "score": top_pick.get("score"),
+                "topic": top_pick.get("topic", "")} if top_pick else None,
+        "threshold_changes": [[day, value, prev] for day, value, prev in threshold_changes],
+        "feedback_by_topic": feedback_by_topic,
+        "keyword_hints": suggest_topic_keywords(cfg),
+    })
+
     narrative: dict = {"trends": [], "highlights": [], "watch": []}
     if llm_ready(cfg):
         prompt = ("你在写 AI infra 方向的 arXiv 周报。基于本周数据输出 JSON：\n"
@@ -1219,6 +1297,10 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         lines += ["## 🔭 本周方向", ""] + [f"- {t}" for t in narrative["trends"]] + [""]
     if narrative["highlights"]:
         lines += ["## 📌 值得回看", ""] + [f"- {h}" for h in narrative["highlights"]] + [""]
+    if top_pick:
+        lines += ["## 🏆 本周最值得读", "",
+                  f"- **{top_pick['title']}**（{top_pick.get('score')} 分 · "
+                  f"{top_pick.get('topic') or ''}）", ""]
     if picks:
         lines += ["## 📄 本周入选论文", ""]
         for paper in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:12]:
@@ -1235,6 +1317,23 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         if neg:
             lines.append("- 👎 " + "; ".join(str(i.get("title") or "") for i in neg[:6]))
         lines.append("")
+    if feedback_by_topic:
+        lines += ["## 📊 反馈分布", ""]
+        for topic, (pos_n, neg_n) in sorted(feedback_by_topic.items()):
+            lines.append(f"- {topic}: 👍{pos_n} / 👎{neg_n}")
+        lines.append("")
+    if threshold_changes:
+        lines += ["## 🎚 阈值变化", ""]
+        for day, value, prev in threshold_changes:
+            change = "首次" if prev is None else f"{prev:g} → {value:g}"
+            lines.append(f"- {day}: {change}")
+        lines.append("")
+    hints = summary.get("keyword_hints") or {}
+    if hints:
+        lines += ["## 🔧 关键词建议（来自点赞反馈，可手动加进 config.toml）", ""]
+        for topic, words in hints.items():
+            lines.append(f"- {topic}: {' / '.join(words[:6])}")
+        lines.append("")
     if must:
         lines += ["## 🎓 本周必读轮播", ""] + [f"- {m}" for m in must[:7]] + [""]
     if narrative["watch"]:
@@ -1243,6 +1342,13 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
 
     tg = [f"📚 <b>arXiv digest 周报 · {start} ~ {end}</b>",
           f"本周 {len(records)} 天 · 入选 {len(picks)} 篇 · 👍{len(pos)} / 👎{len(neg)}"]
+    if top_pick:
+        tg.append(f"🏆 {html_lib.escape(str(top_pick['title'])[:64])} · "
+                  f"{top_pick.get('score')} 分")
+    if threshold_changes:
+        last_day, last_value, last_prev = threshold_changes[-1]
+        if last_prev is not None:
+            tg.append(f"🎚 阈值 {last_prev:g} → {last_value:g}")
     for trend in narrative["trends"][:3]:
         tg.append(f"• {html_lib.escape(trend)}")
     if narrative["highlights"]:
@@ -1529,6 +1635,37 @@ def image_dimensions(data: bytes) -> tuple[int, int] | None:
     return None
 
 
+def shrink_image(data: bytes, ctype: str, max_width: int = 1100,
+                 quality: int = 82) -> tuple[bytes, str]:
+    """用 Pillow 把大图缩到 max_width 宽并重新编码为 JPEG；Pillow 缺失/失败则原样返回。"""
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+    except ImportError:
+        return data, ctype
+    try:
+        image = Image.open(BytesIO(data))
+        if image.mode in ("RGBA", "LA", "P"):
+            rgba = image.convert("RGBA")
+            background = Image.new("RGB", rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.split()[-1])
+            image = background
+        else:
+            image = image.convert("RGB")
+        if image.width > max_width:
+            height = max(1, int(image.height * max_width / image.width))
+            image = image.resize((max_width, height), Image.LANCZOS)
+        buffer = BytesIO()
+        image.save(buffer, format="JPEG", quality=quality, optimize=True)
+        resized = buffer.getvalue()
+        if resized and len(resized) < len(data):
+            return resized, "image/jpeg"
+    except Exception:  # noqa: BLE001
+        return data, ctype
+    return data, ctype
+
+
 def fetch_image(url: str, max_bytes: int = 2_600_000,
                 min_width: int = 400, min_height: int = 100) -> tuple[bytes, str] | None:
     """下载配图并校验格式/真实尺寸（避免把图标、小图塞进邮件）。"""
@@ -1633,6 +1770,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
               .replace("__INTERESTS__", load_interests(cfg))
               .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
     ok = 0
+    consecutive_failures = 0
     for idx, paper in enumerate(candidates, 1):
         log(f"  深读 {idx}/{len(candidates)} · {paper['id']} …")
         try:
@@ -1640,6 +1778,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
             if not fulltext:
                 log("    ! 没有 HTML/PDF 全文，保留摘要分")
                 paper["deep"] = None
+                consecutive_failures = 0
                 continue
             fulltext, source, figures = fulltext
             paper["figures"] = figures
@@ -1657,7 +1796,12 @@ def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
         except Exception as e:  # noqa: BLE001
             log(f"    ! 深读失败：{e}")
             paper["deep"] = None
+            consecutive_failures += 1
+            if consecutive_failures >= 3:
+                log("  ! LLM 连续失败 3 次，停止剩余深读（保留摘要分）")
+                break
             continue
+        consecutive_failures = 0
         paper["deep"] = deep
         paper["score"] = deep["score"]
         if deep["verdict"]:
@@ -1725,6 +1869,13 @@ def llm_ready(cfg: dict) -> bool:
     return provider == "ollama" or bool(llm.get("api_key"))
 
 
+def _llm_once(base_url: str, headers: dict, body: dict, timeout: int) -> str:
+    raw = http_post_json(f"{base_url}/chat/completions", body, timeout=timeout,
+                         headers=headers)
+    data = json.loads(raw.decode("utf-8"))
+    return data["choices"][0]["message"]["content"]
+
+
 def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
              json_mode: bool = True) -> str:
     llm = cfg.get("llm") or {}
@@ -1734,24 +1885,39 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
     headers = {}
     if provider != "ollama":
         headers["Authorization"] = f"Bearer {llm.get('api_key', '')}"
-    body = {
+    base_body = {
         "model": llm.get("model") or "deepseek-chat",
         "messages": messages,
         "temperature": 0,
         "max_tokens": max_tokens,
     }
-    if json_mode and provider in ("deepseek", "openai"):
-        body["response_format"] = {"type": "json_object"}
     timeout = int(llm.get("timeout_seconds", 120))
-    try:
-        raw = http_post_json(f"{base_url}/chat/completions", body, timeout=timeout, headers=headers)
-    except HTTPError as e:
-        if body.pop("response_format", None) is None:
-            raise
-        log(f"  ! {e.code}，去掉 response_format 重试")
-        raw = http_post_json(f"{base_url}/chat/completions", body, timeout=timeout, headers=headers)
-    data = json.loads(raw.decode("utf-8"))
-    return data["choices"][0]["message"]["content"]
+    attempts = max(1, int(llm.get("retries", 3)))
+    backoff = float(llm.get("retry_backoff_seconds", 2))
+    last_error: Exception | None = None
+    for attempt in range(attempts):
+        body = dict(base_body)
+        if json_mode and provider in ("deepseek", "openai"):
+            body["response_format"] = {"type": "json_object"}
+        try:
+            return _llm_once(base_url, headers, body, timeout)
+        except HTTPError as e:
+            if e.code == 400 and "response_format" in body:
+                body.pop("response_format", None)
+                log(f"  ! {e.code}，去掉 response_format 重试")
+                try:
+                    return _llm_once(base_url, headers, body, timeout)
+                except Exception as inner:  # noqa: BLE001
+                    last_error = inner
+            else:
+                last_error = e
+        except Exception as e:  # noqa: BLE001
+            last_error = e
+        if attempt < attempts - 1:
+            wait = backoff * (attempt + 1)
+            log(f"  ! LLM 调用失败（{attempt + 1}/{attempts}），{wait:.0f}s 后重试：{last_error}")
+            time.sleep(wait)
+    raise RuntimeError(f"LLM 调用失败（已重试 {attempts} 次）：{last_error}")
 
 
 def parse_picks(content: str) -> dict[str, dict]:
@@ -1843,12 +2009,12 @@ def score_with_llm(candidates: list[dict], cfg: dict) -> dict[str, dict]:
         user_msg = ("请对下面论文逐篇打分。必须覆盖所有 id，只输出 JSON：\n"
                     + json.dumps(payload, ensure_ascii=False))
         log(f"  LLM 打分 {i + 1}-{min(i + batch_size, total)} / {total} …")
-        content = llm_chat(cfg, [{"role": "system", "content": system},
-                                 {"role": "user", "content": user_msg}])
         try:
+            content = llm_chat(cfg, [{"role": "system", "content": system},
+                                     {"role": "user", "content": user_msg}])
             results.update(parse_picks(content))
-        except (ValueError, json.JSONDecodeError) as e:
-            log(f"  ! 解析失败，本批判为兜底分：{e}")
+        except Exception as e:  # noqa: BLE001 本批失败降级为兜底分，不中断整条流水线
+            log(f"  ! 本批 LLM 打分失败（降级为关键词兜底分）：{e}")
     return results
 
 
@@ -2347,7 +2513,10 @@ def send_telegram(conf: dict, subject: str, text: str | list,
                      "caption": body[:1000], "parse_mode": "HTML"}, timeout=60))
                 if resp.get("ok"):
                     mid = (resp.get("result") or {}).get("message_id")
-            except Exception:  # noqa: BLE001
+                else:
+                    log(f"    ! sendPhoto 返回错误，回退纯文本：{resp.get('description')}")
+            except Exception as e:  # noqa: BLE001
+                log(f"    ! sendPhoto 失败（回退纯文本）：{e}")
                 mid = None  # 图片发送失败则退回纯文本
         if mid is None:
             resp = json.loads(http_post_json(
@@ -2506,6 +2675,8 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
             ok_any = ok_any or ok
         except Exception as e:  # noqa: BLE001
             log(f"  ✗ 推送到 {name} 失败：{e}")
+    if not ok_any:
+        log("  ! 所有推送渠道均失败")
     return ok_any
 
 
@@ -2570,6 +2741,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="根据历史分数分布，输出不同阈值的每日篇数与建议分数线")
     parser.add_argument("--channels", default=None,
                         help="临时覆盖推送渠道（如 --channels telegram），本地测试用")
+    parser.add_argument("--suggest-keywords", action="store_true",
+                        help="根据点赞反馈建议可补充的 topic 关键词（不回写配置）")
     parser.add_argument("--apply-calibration", action="store_true",
                         help="立即执行一次自动校准（忽略 min_days / 间隔限制）")
     return parser.parse_args(argv)
@@ -2614,6 +2787,13 @@ def main(argv=None) -> int:
         return 0
     if args.calibrate:
         print_calibration(cfg)
+        return 0
+    if args.suggest_keywords:
+        hints = suggest_topic_keywords(cfg)
+        if not hints:
+            log("反馈还不够（需要几条点赞反馈）才能给出关键词建议")
+        for topic, words in hints.items():
+            log(f"[关键词建议] {topic}: {' / '.join(words)}")
         return 0
     if args.apply_calibration:
         tz = timezone(timedelta(hours=int((cfg.get("settings") or {}).get("utc_offset_hours", 8))))
@@ -2838,12 +3018,17 @@ def main(argv=None) -> int:
                 if not image:
                     continue
                 data, ctype = image
+                data, ctype = shrink_image(
+                    data, ctype, int(fig_conf.get("max_figure_width", 1100)),
+                    int(fig_conf.get("jpeg_quality", 82)))
                 paper["figure"] = {**fig, "data": data, "ctype": ctype,
                                    "cid": f"fig-{paper['id']}@arxiv-digest"}
                 attached += 1
                 break
         if attached:
-            log(f"[配图] 为 {attached} 篇论文选了架构/概览图")
+            total_kb = sum(len(p["figure"]["data"]) for p in picks
+                           if p.get("figure")) // 1024
+            log(f"[配图] 为 {attached} 篇论文选了架构/概览图（共 {total_kb}KB）")
 
     if args.dump:
         dump_path = Path(args.dump)
@@ -2914,6 +3099,7 @@ def main(argv=None) -> int:
             log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】{flag}\n{body}\n" + "─" * 70)
         log("（dry-run：未推送、未写状态）")
         return 0
+    push_failed = False
     if not picks:
         top_score = ranked[0]["score"] if ranked else 0
         log(f"没有达标的论文（最高 {top_score} 分），不推送低分论文。")
@@ -2923,8 +3109,13 @@ def main(argv=None) -> int:
                 f"📭 arXiv digest：今天没有论文达到 {min_pick} 分"
                 f"（最高 {top_score} 分），按「宁缺毋滥」不推送低分论文。")
     else:
-        deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
-                tg_paper_meta=tg_paper_meta, inline_images=inline_images)
+        delivered = deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
+                            tg_paper_meta=tg_paper_meta, inline_images=inline_images)
+        if not delivered:
+            push_failed = True
+            log("[告警] 日报已生成，但所有推送渠道均失败")
+            notify_telegram(
+                cfg, "⚠️ arXiv digest：日报已生成，但所有推送渠道都失败了，请检查 Actions 日志。")
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
     for paper in candidates.values():
@@ -2937,7 +3128,7 @@ def main(argv=None) -> int:
     save_digest_record(cfg, local_today, picks, stats, must_read)
     save_score_history(cfg, local_today, fresh, min_pick, picks)
     log(f"[状态] 已记录 {len(seen)} 篇")
-    return 0
+    return 1 if push_failed else 0
 
 
 if __name__ == "__main__":
