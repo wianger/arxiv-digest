@@ -1,5 +1,54 @@
 {
   "version": 1,
-  "messages": {},
+  "messages": {
+    "8": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "date": "2026-10-20"
+    },
+    "9": {
+      "paper_id": "2610.25219",
+      "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
+      "topic": "Agent Runtime / Sandbox",
+      "date": "2026-10-20"
+    },
+    "10": {
+      "paper_id": "2610.26501",
+      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
+      "topic": "Agent Runtime / Sandbox",
+      "date": "2026-10-20"
+    },
+    "11": {
+      "paper_id": "2610.24349",
+      "title": "FlashRT-PAI: Fast Kernels Are Not Fast Pipelines for Physical AI Inference",
+      "topic": "AI Compiler",
+      "date": "2026-10-20"
+    },
+    "12": {
+      "paper_id": "2610.26660",
+      "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
+      "topic": "Agent Runtime / Sandbox",
+      "date": "2026-10-20"
+    },
+    "13": {
+      "paper_id": "2610.24816",
+      "title": "First-Order LoRA Training with Phone NPUs",
+      "topic": "AI Compiler",
+      "date": "2026-10-20"
+    },
+    "14": {
+      "paper_id": "2610.25231",
+      "title": "AgentLens: Framework-Aware Characterization and Resource Control for Heterogeneous LLM Agents",
+      "topic": "Agent Runtime / Sandbox",
+      "date": "2026-10-20"
+    },
+    "15": {
+      "paper_id": "2610.25012",
+      "title": "Conjugate Compilation: Self-Improving Agentic Co-Compilation for Speculative Decoding",
+      "topic": "AI Compiler",
+      "date": "2026-10-20"
+    }
+  },
   "offset": 417573245
 }
