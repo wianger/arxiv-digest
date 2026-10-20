@@ -163,8 +163,8 @@ why = "AI 编译器的起点：计算图与 schedule 分离，后续 Ansor/AutoT
 ```
 
 **清单会自动更新**：当一轮轮播完（默认约 27 天）或按每日模式，脚本会让 LLM 生成一批新的必读候选，
-**逐条校验 URL 可访问性**（挡掉模型编造的链接）、按 URL 去重后写入 `must_read_auto.toml`，
-工作流会自动把该文件提交回仓库。手写的 `must_read.toml` 永远不被改动。
+**逐条校验 URL 可访问性**（挡掉模型编造的链接）、按 URL 去重、再做**标题主题去重**（避免「TVM 论文 + TVM 文档」这类重复），
+然后写入 `must_read_auto.toml`；工作流会自动把该文件提交回仓库。手写的 `must_read.toml` 永远不被改动。
 
 ```toml
 [must_read]

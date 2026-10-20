@@ -326,6 +326,24 @@ class RssTest(unittest.TestCase):
         self.assertIsNone(daily.parse_rss_date("not a date"))
 
 
+class MustReadDedupeTest(unittest.TestCase):
+    def test_title_tokens_skip_stopwords(self):
+        tokens = daily._title_tokens(
+            "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning")
+        self.assertIn("tvm", tokens)
+        self.assertIn("compiler", tokens)
+        self.assertNotIn("for", tokens)
+        self.assertNotIn("an", tokens)
+
+    def test_topic_duplicate(self):
+        existing = [{"title": "gVisor Container Runtime — User-space kernel"}]
+        self.assertTrue(daily._is_topic_duplicate("gVisor Container Runtime Security Analysis",
+                                                  existing))
+        self.assertFalse(daily._is_topic_duplicate("Apache TVM 官方文档", existing))
+        self.assertFalse(daily._is_topic_duplicate(
+            "My VM is Lighter than your Container", existing))
+
+
 class MustReadTest(unittest.TestCase):
     def test_rotation(self):
         cfg = daily.load_config(ROOT / "config.toml")

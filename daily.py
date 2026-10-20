@@ -329,6 +329,7 @@ __EXISTING__
 请推荐 __N__ 条新的必读资源，要求：
 - 优先：系统会议（OSDI/SOSP/ASPLOS/MLSys/PLDI/CGO/NSDI）的经典或高影响力论文、官方文档、长期有价值的工程博客、权威信息源
 - 与 Agent Runtime / Sandbox（OS 隔离、虚拟化、执行环境、工具运行时）或 AI Compiler（IR、codegen、kernel、autotuning）直接相关
+- **同一系统 / 同一资源只推荐一次**：如果某主题已在现有清单里，请换一个子方向（宁缺毋滥）
 - **URL 必须是真实存在、可公开访问的**；不确定的不要写。arXiv 论文统一用 https://arxiv.org/abs/<id> 形式
 - 每条给一句中文「为什么必读」（<=60 字），reading 给预计阅读时间（如 "~30 min" / "持续追"）
 
@@ -336,6 +337,28 @@ __EXISTING__
 {"items":[{"title":"...","url":"https://...","kind":"paper|blog|news|tool","topic":"Agent Runtime / Sandbox 或 AI Compiler","reading":"~30 min","why":"..."}]}"""
 
 MUST_READ_AUTO_FILE = "must_read_auto.toml"
+_TITLE_STOPWORDS = {
+    "the", "and", "for", "with", "from", "into", "using", "towards", "toward", "via",
+    "a", "an", "of", "on", "in", "to", "by", "at", "is", "are", "as", "or", "vs",
+    "under", "over", "beyond", "not", "your", "their", "this", "that", "how", "why",
+}
+
+
+def _title_tokens(title: str) -> set[str]:
+    """抽取标题里的有辨识度的英文词，用于判断两条必读资源是否主题重复。"""
+    tokens = {t.lower() for t in re.findall(r"[A-Za-z][A-Za-z0-9\-]{2,}", title or "")}
+    return {t for t in tokens if t not in _TITLE_STOPWORDS}
+
+
+def _is_topic_duplicate(title: str, existing: list[dict]) -> bool:
+    """两个标题有 ≥2 个有辨识度的词重合时，判为同一主题（避免只重一个通用词误杀）。"""
+    tokens = _title_tokens(title)
+    if not tokens:
+        return False
+    for item in existing:
+        if len(tokens & _title_tokens(str(item.get("title") or ""))) >= 2:
+            return True
+    return False
 
 
 def _must_read_conf(cfg: dict) -> dict:
@@ -409,10 +432,11 @@ def generate_must_read_items(cfg: dict, existing: list[dict], count: int) -> lis
     if not llm_ready(cfg) or count <= 0:
         return []
     listing = "\n".join(f"- {i.get('title')} | {i.get('url')}" for i in existing[-40:])
+    ask_count = max(count * 2, count + 2)  # 多要一些，过滤重复后再取前 count 条
     system = (MUST_READ_PROMPT
               .replace("__INTERESTS__", load_interests(cfg))
               .replace("__EXISTING__", listing or "（空）")
-              .replace("__N__", str(count)))
+              .replace("__N__", str(ask_count)))
     content = llm_chat(cfg, [{"role": "system", "content": system},
                              {"role": "user", "content": "请按要求生成新的必读条目，只输出 JSON。"}],
                        max_tokens=2000)
@@ -431,6 +455,9 @@ def generate_must_read_items(cfg: dict, existing: list[dict], count: int) -> lis
         title = clean(str(row.get("title") or ""))
         url = clean(str(row.get("url") or ""))
         if not title or not url or url in known:
+            continue
+        if _is_topic_duplicate(title, existing):
+            log(f"    ! 跳过主题重复：{title[:60]}")
             continue
         if not _url_alive(url):
             log(f"    ! 跳过无效链接：{url}")
@@ -636,7 +663,8 @@ def update_interests_from_feedback(cfg: dict, force: bool = False) -> bool:
         f"现有画像：\n{load_interests(cfg)[:3000]}\n\n最近反馈：\n{diary}"
     )
     try:
-        content = llm_chat(cfg, [{"role": "user", "content": prompt}], max_tokens=700)
+        content = llm_chat(cfg, [{"role": "user", "content": prompt}], max_tokens=700,
+                           json_mode=False)
     except Exception as e:  # noqa: BLE001
         log(f"  ! 更新兴趣画像失败：{e}")
         return False
@@ -992,7 +1020,8 @@ def llm_ready(cfg: dict) -> bool:
     return provider == "ollama" or bool(llm.get("api_key"))
 
 
-def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096) -> str:
+def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
+             json_mode: bool = True) -> str:
     llm = cfg.get("llm") or {}
     provider = (llm.get("provider") or "openai").lower()
     base_url = (llm.get("base_url") or ("http://localhost:11434/v1" if provider == "ollama"
@@ -1006,7 +1035,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096) -> str:
         "temperature": 0,
         "max_tokens": max_tokens,
     }
-    if provider in ("deepseek", "openai"):
+    if json_mode and provider in ("deepseek", "openai"):
         body["response_format"] = {"type": "json_object"}
     timeout = int(llm.get("timeout_seconds", 120))
     try:

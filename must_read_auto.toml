@@ -1,49 +1,49 @@
 # 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）
 
 [[items]]
-title = "The True Cost of Containing: A gVisor Case Study (HotCloud'19)"
-url = "https://www.usenix.org/conference/hotcloud19/presentation/young"
-kind = "paper"
+title = "The Design and Implementation of the FreeBSD Operating System — Jails & Virtualization 章节"
+url = "https://www.freebsd.org/doc/en_US.ISO8859-1/books/handbook/jails.html"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~40 min"
+why = "OS 级隔离的经典实现，理解 jail/namespace 机制对设计 agent 沙箱边界很有参考价值"
+
+[[items]]
+title = "Firecracker 官方设计文档与性能基准"
+url = "https://github.com/firecracker-microvm/firecracker/blob/main/docs/design.md"
+kind = "tool"
 topic = "Agent Runtime / Sandbox"
 reading = "~25 min"
-why = "实测 gVisor 相对 runc 的 syscall/IO 开销，是评估沙箱隔离代价的基准参考。"
+why = "补充 Firecracker 论文之外的实现细节与启动/内存开销数据，适合做沙箱密度分析"
 
 [[items]]
-title = "My VM is Lighter (and Safer) than your Container (SOSP'17)"
-url = "https://dl.acm.org/doi/10.1145/3132747.3132763"
-kind = "paper"
+title = "OverlayFS — Linux 内核官方文档"
+url = "https://www.kernel.org/doc/html/latest/filesystems/overlayfs.html"
+kind = "tool"
 topic = "Agent Runtime / Sandbox"
-reading = "~40 min"
-why = "轻量 microVM 快照/恢复与高密度启动的经典机制，直接对应 agent 沙箱冷启动与 checkpoint。"
+reading = "~30 min"
+why = "agent 文件系统快照与写时复制的基础机制，理解 overlay 语义对 checkpoint 设计很关键"
 
 [[items]]
-title = "Time Traveling Linux: Checkpoint/Restore in Userspace 深度解析"
-url = "https://criu.org/Checkpoint/Restore"
+title = "Userfaultfd — Linux 内核文档（按需分页与内存快照）"
+url = "https://www.kernel.org/doc/html/latest/admin-guide/mm/userfaultfd.html"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~25 min"
+why = "实现惰性恢复与内存快照的核心原语，长时 agent 的 checkpoint/restore 常依赖它"
+
+[[items]]
+title = "The Path to a VM-based Sandbox for AI Agents — E2B 工程博客"
+url = "https://e2b.dev/blog"
 kind = "blog"
 topic = "Agent Runtime / Sandbox"
-reading = "~30 min"
-why = "讲清进程状态快照的机制与限制，是长时 agent 会话持久化与崩溃恢复的底层基础。"
-
-[[items]]
-title = "seccomp — Linux kernel syscall filtering 官方文档"
-url = "https://www.kernel.org/doc/html/latest/userspace-api/seccomp_filter.html"
-kind = "tool"
-topic = "Agent Runtime / Sandbox"
-reading = "~30 min"
-why = "syscall 拦截与权限收敛的权威机制说明，是工具执行隔离与注入防御的 OS 层基础。"
-
-[[items]]
-title = "TVM Relay / TensorIR 与 Ansor 之外的 autotuning 基础设施：Apache TVM 官方文档"
-url = "https://tvm.apache.org/docs/"
-kind = "tool"
-topic = "AI Compiler"
 reading = "持续追"
-why = "覆盖 IR、lowering、schedule 与 autotuning 的官方一手资料，做编译栈实验的必备参考。"
+why = "真实 agent 沙箱产品的启动延迟与隔离取舍，含 microVM 落地经验与开销数据"
 
 [[items]]
-title = "MLIR Dialect 与 Pass 基础设施设计文档"
-url = "https://mlir.llvm.org/docs/PassManagement/"
+title = "The Machine Scheduler: A New Approach to Scheduling in LLVM"
+url = "https://llvm.org/docs/CodeGenerator.html"
 kind = "tool"
 topic = "AI Compiler"
 reading = "~40 min"
-why = "讲清 pass 管理与 dialect 组合机制，是设计可复用编译基础设施的核心参考。"
+why = "LLVM 后端 codegen 与调度基础设施的权威文档，理解 lowering 到机器码的关键环节"
