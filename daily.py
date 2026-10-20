@@ -88,11 +88,16 @@ def _expand_env(obj):
     return obj
 
 
-def http_get(url: str, timeout: int = 60, retries: int = 3, ua: str = "arxiv-daily-digest/1.0") -> bytes:
+def http_get(url: str, timeout: int = 60, retries: int = 3,
+             ua: str = "arxiv-daily-digest/1.0",
+             headers: dict | None = None) -> bytes:
+    hdrs = {"User-Agent": ua, "Accept": "*/*"}
+    if headers:
+        hdrs.update(headers)
     last_err: Exception | None = None
     for i in range(retries):
         try:
-            req = request.Request(url, headers={"User-Agent": ua, "Accept": "*/*"})
+            req = request.Request(url, headers=hdrs)
             with request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
         except HTTPError as e:
@@ -124,6 +129,17 @@ def http_post_json(url: str, payload: dict, timeout: int = 30, headers: dict | N
     hdrs = {"Content-Type": "application/json; charset=utf-8", "User-Agent": "arxiv-daily-digest/1.0"}
     hdrs.update(headers or {})
     req = request.Request(url, data=data, headers=hdrs, method="POST")
+    with request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def http_json(url: str, method: str = "GET", payload: dict | None = None,
+              headers: dict | None = None, timeout: int = 30) -> bytes:
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+    hdrs = {"Content-Type": "application/json; charset=utf-8",
+            "User-Agent": "arxiv-daily-digest/1.0", "Accept": "application/json"}
+    hdrs.update(headers or {})
+    req = request.Request(url, data=data, headers=hdrs, method=method)
     with request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
@@ -578,6 +594,7 @@ def save_tg_messages(cfg: dict, entries: list[dict]) -> None:
         messages[str(mid)] = {"paper_id": entry.get("paper_id"),
                               "title": entry.get("title") or "",
                               "topic": entry.get("topic") or "",
+                              "tags": entry.get("tags") or [],
                               "date": entry.get("date") or ""}
     cutoff = (datetime.now(timezone.utc).date() - timedelta(days=14)).isoformat()
     data["messages"] = {k: v for k, v in messages.items()
@@ -727,6 +744,7 @@ def collect_feedback(cfg: dict) -> int:
             "paper_id": (paper or {}).get("paper_id") or "",
             "title": (paper or {}).get("title") or "",
             "topic": (paper or {}).get("topic") or "",
+            "tags": (paper or {}).get("tags") or [],
             "source": source,
         })
 
@@ -754,6 +772,10 @@ def collect_feedback(cfg: dict) -> int:
                     action = "positive" if any(e in FB_POSITIVE for e in emojis) else "negative"
                     record(paper, action, " ".join(str(e) for e in emojis), "reaction")
 
+    issue_count = collect_issue_feedback(cfg, by_paper, record)
+    if issue_count:
+        log(f"  · 从 GitHub Issue 收到 {issue_count} 条反馈")
+
     if new_items:
         feedback["items"] = (items + new_items)[-500:]
         _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
@@ -776,6 +798,354 @@ def collect_feedback(cfg: dict) -> int:
         if total - int(feedback.get("last_summary_count") or 0) >= threshold:
             update_interests_from_feedback(cfg)
     return len(new_items)
+
+
+# ────────────────────────────── 多源信号（会议 / Semantic Scholar）──────────────────────────────
+
+TOP_VENUES = (
+    "OSDI", "SOSP", "ASPLOS", "MLSys", "NSDI", "EuroSys", "FAST", "ATC",
+    "PLDI", "CGO", "ISCA", "MICRO", "HPCA", "SC", "ICML", "NeurIPS", "ICLR",
+    "ACL", "EMNLP", "CVPR", "ICCV", "ECCV",
+)
+
+
+def venue_signal(comment: str, cfg: dict) -> tuple[float, str]:
+    """comment 里出现顶会名（如 accepted at OSDI 2026）时给一点加分。"""
+    conf = cfg.get("signals") or {}
+    if not conf.get("venue_boost", True):
+        return 0.0, ""
+    text = comment or ""
+    for venue in TOP_VENUES:
+        if re.search(rf"(?<![A-Za-z]){re.escape(venue)}(?![A-Za-z])", text):
+            return 0.3, venue
+    return 0.0, ""
+
+
+def load_s2_cache(cfg: dict) -> dict:
+    return _load_json(_state_dir(cfg) / "s2_cache.json", {"version": 1, "papers": {}})
+
+
+def fetch_s2_signals(cfg: dict, papers: list[dict]) -> int:
+    """从 Semantic Scholar 取引用数/venue（带本地缓存，失败静默跳过）。"""
+    conf = cfg.get("signals") or {}
+    if not conf.get("s2_enabled", True):
+        return 0
+    cache = load_s2_cache(cfg)
+    items = cache.get("papers") or {}
+    updated = 0
+    for paper in papers:
+        pid = paper["id"]
+        if pid in items:
+            paper["s2"] = items[pid]
+            continue
+        try:
+            raw = http_get(
+                f"https://api.semanticscholar.org/graph/v1/paper/arXiv:{pid}"
+                "?fields=citationCount,influentialCitationCount,venue,year",
+                timeout=int(conf.get("s2_timeout_seconds", 15)), retries=1,
+                headers={"Accept": "application/json"})
+            data = json.loads(raw.decode("utf-8"))
+            entry = {"citations": int(data.get("citationCount") or 0),
+                     "influential": int(data.get("influentialCitationCount") or 0),
+                     "venue": clean(str(data.get("venue") or "")),
+                     "year": data.get("year")}
+            items[pid] = entry
+            paper["s2"] = entry
+            updated += 1
+            time.sleep(1.0)  # 未认证 API 约 1 req/s
+        except Exception:  # noqa: BLE001
+            paper["s2"] = None
+    if updated:
+        cache["papers"] = dict(list(items.items())[-800:])
+        _save_json(_state_dir(cfg) / "s2_cache.json", cache)
+    return updated
+
+
+def signal_boost(cfg: dict, paper: dict) -> tuple[float, list[str]]:
+    conf = cfg.get("signals") or {}
+    max_total = float(conf.get("max_total_boost", 0.6))
+    notes: list[str] = []
+    boost = 0.0
+    vb, venue = venue_signal(str(paper.get("comment") or ""), cfg)
+    if vb:
+        boost += vb
+        notes.append(f"顶会 {venue}")
+    s2 = paper.get("s2") or {}
+    cites = int(s2.get("citations") or 0)
+    if cites:
+        boost += min(cites / 200.0, 0.2)
+        notes.append(f"引用 {cites}")
+    return round(min(boost, max_total), 2), notes
+
+
+# ────────────────────────────── 主题/标签反馈权重 ──────────────────────────────
+
+def compute_feedback_weights(cfg: dict) -> dict:
+    """按 topic/tag 统计点赞与差评，得到可解释的分数微调（需要足够反馈才启用）。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("weight_learning", True):
+        return {"topics": {}, "tags": {}}
+    items = load_feedback(cfg).get("items") or []
+    if len(items) < int(conf.get("min_feedback_for_weights", 3)):
+        return {"topics": {}, "tags": {}}
+    cutoff = (datetime.now(timezone.utc).date()
+              - timedelta(days=int(conf.get("lookback_days", 90)))).isoformat()
+    recent = [i for i in items if str(i.get("date") or "") >= cutoff
+              and i.get("action") in ("positive", "negative")]
+    topic_stats: dict[str, list[int]] = {}
+    tag_stats: dict[str, list[int]] = {}
+
+    def add(store: dict, key: str, positive: bool) -> None:
+        key = (key or "").strip()
+        if not key:
+            return
+        entry = store.setdefault(key, [0, 0])
+        entry[0 if positive else 1] += 1
+
+    for item in recent:
+        positive = item.get("action") == "positive"
+        add(topic_stats, str(item.get("topic") or ""), positive)
+        for tag in item.get("tags") or []:
+            add(tag_stats, str(tag), positive)
+
+    def to_weights(store: dict, cap: float) -> dict:
+        weights = {}
+        for key, (pos, neg) in store.items():
+            weight = (pos - neg) / (pos + neg + 1) * cap
+            if abs(weight) >= 0.05:
+                weights[key] = round(max(-cap, min(cap, weight)), 2)
+        return weights
+
+    return {"topics": to_weights(topic_stats, float(conf.get("max_topic_weight", 0.5))),
+            "tags": to_weights(tag_stats, float(conf.get("max_tag_weight", 0.3)))}
+
+
+def feedback_weight_for(paper: dict, weights: dict) -> float:
+    total = float((weights.get("topics") or {}).get(paper.get("pick_topic") or "", 0.0))
+    for tag in (paper.get("pick_tags") or [])[:5]:
+        total += float((weights.get("tags") or {}).get(str(tag), 0.0))
+    return round(max(-0.6, min(0.6, total)), 2)
+
+
+# ────────────────────────────── 每日记录 / 周报 ──────────────────────────────
+
+def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: dict,
+                       must_read: list[dict] | None = None) -> None:
+    path = _state_dir(cfg) / "digests.json"
+    data = _load_json(path, {"version": 1, "days": {}})
+    days = data.get("days") or {}
+    days[local_today] = {
+        "picked": len(picks),
+        "titles": [{"id": p["id"], "title": p["title"], "score": p["score"],
+                    "topic": p.get("pick_topic") or "",
+                    "tags": p.get("pick_tags") or [],
+                    "why": p.get("pick_why") or ""} for p in picks],
+        "must_read": [m.get("title") for m in (must_read or [])],
+        "stats": {"fresh": stats.get("fresh", 0),
+                  "deep_read_ok": stats.get("deep_read_ok", 0),
+                  "min_pick": stats.get("min_pick")},
+    }
+    cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
+              - timedelta(days=60)).strftime("%Y-%m-%d")
+    data["days"] = {k: v for k, v in days.items() if k >= cutoff}
+    _save_json(path, data)
+
+
+def render_weekly_html(subject: str, md: str, data: dict) -> str:
+    esc = html_lib.escape
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:#f2f4f8;-webkit-text-size-adjust:100%">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8">
+<tr><td align="center" style="padding:26px 12px">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0"
+       style="width:640px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;
+              font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',
+              'Microsoft YaHei',sans-serif">
+  <tr><td style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
+                 padding:30px 32px;color:#ffffff">
+    <div style="font-size:11px;letter-spacing:3px;opacity:.75">WEEKLY DIGEST</div>
+    <div style="font-size:25px;font-weight:700;margin:8px 0 6px">arXiv digest 周报</div>
+    <div style="font-size:13px;opacity:.85">{esc(str(data.get('range') or ''))}　·　入选 {data.get('picked', 0)} 篇</div>
+  </td></tr>
+  <tr><td style="padding:24px 32px 10px 32px">{md_to_html(md)}</td></tr>
+  <tr><td style="padding:16px 32px 26px 32px;background:#fafbfd;border-top:1px solid #eef1f5;
+                 font-size:11px;line-height:1.8;color:#9aa7b4">
+    由 <b>arxiv-digest</b> 自动生成 · 每周日 10:00 投递 · 数据来自最近一周的入选论文与反馈
+  </td></tr>
+</table></td></tr></table></body></html>"""
+
+
+def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
+    tz = timezone(timedelta(hours=int((cfg.get("settings") or {}).get("utc_offset_hours", 8))))
+    today = datetime.now(timezone.utc).astimezone(tz).date()
+    days_back = max(1, int((cfg.get("weekly") or {}).get("lookback_days", 7))) - 1
+    start = (today - timedelta(days=days_back)).isoformat()
+    end = today.isoformat()
+    data = _load_json(_state_dir(cfg) / "digests.json", {"version": 1, "days": {}})
+    days = sorted(k for k in (data.get("days") or {}) if start <= k <= end)
+    if not days:
+        return None
+    records = [(d, data["days"][d]) for d in days]
+    picks = [t for _, rec in records for t in (rec.get("titles") or [])]
+    feedback = [i for i in (load_feedback(cfg).get("items") or [])
+                if start <= str(i.get("date") or "") <= end]
+    pos = [i for i in feedback if i.get("action") == "positive"]
+    neg = [i for i in feedback if i.get("action") == "negative"]
+    must = [m for _, rec in records for m in (rec.get("must_read") or [])]
+    summary = {
+        "range": f"{start} ~ {end}",
+        "days": len(records),
+        "picked": len(picks),
+        "by_topic": {},
+        "picks": [{"title": p["title"], "score": p.get("score"), "topic": p.get("topic", "")}
+                  for p in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:10]],
+        "feedback_positive": [i.get("title") for i in pos][:8],
+        "feedback_negative": [i.get("title") for i in neg][:8],
+        "must_read": must[:7],
+    }
+    for paper in picks:
+        key = paper.get("topic") or "其他"
+        summary["by_topic"][key] = summary["by_topic"].get(key, 0) + 1
+
+    narrative: dict = {"trends": [], "highlights": [], "watch": []}
+    if llm_ready(cfg):
+        prompt = ("你在写 AI infra 方向的 arXiv 周报。基于本周数据输出 JSON：\n"
+                  '{"trends":["本周值得关注的 2-3 个方向/趋势（每条 <=50 字，要具体）"],'
+                  '"highlights":["本周最值得回看的 1-3 篇（标题 + 一句理由）"],'
+                  '"watch":["下周值得留意的 1-2 个点"]}\n\n'
+                  f"数据：\n{json.dumps(summary, ensure_ascii=False)}")
+        try:
+            content = llm_chat(cfg, [{"role": "user", "content": prompt}], max_tokens=900)
+            match = re.search(r"\{.*\}", content, re.S)
+            if match:
+                parsed = json.loads(match.group(0))
+                for key in ("trends", "highlights", "watch"):
+                    if isinstance(parsed.get(key), list):
+                        narrative[key] = [str(x) for x in parsed[key]][:5]
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! 周报 LLM 总结失败：{e}")
+
+    subject = f"arXiv digest 周报 · {start} ~ {end}"
+    lines = [f"# arXiv digest 周报 · {start} ~ {end}", "",
+             f"> 本周运行 {len(records)} 天 · 入选 {len(picks)} 篇 · "
+             f"反馈 👍{len(pos)} / 👎{len(neg)}", ""]
+    if narrative["trends"]:
+        lines += ["## 🔭 本周方向", ""] + [f"- {t}" for t in narrative["trends"]] + [""]
+    if narrative["highlights"]:
+        lines += ["## 📌 值得回看", ""] + [f"- {h}" for h in narrative["highlights"]] + [""]
+    if picks:
+        lines += ["## 📄 本周入选论文", ""]
+        for paper in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:12]:
+            score = paper.get("score")
+            topic = paper.get("topic") or ""
+            meta = f"（{score} 分" + (f" · {topic}" if topic else "") + "）" if score else (
+                f"（{topic}）" if topic else "")
+            lines.append(f"- **{paper['title']}**{meta}")
+        lines.append("")
+    if pos or neg:
+        lines += ["## 🔁 反馈", ""]
+        if pos:
+            lines.append("- 👍 " + "; ".join(str(i.get("title") or "") for i in pos[:6]))
+        if neg:
+            lines.append("- 👎 " + "; ".join(str(i.get("title") or "") for i in neg[:6]))
+        lines.append("")
+    if must:
+        lines += ["## 🎓 本周必读轮播", ""] + [f"- {m}" for m in must[:7]] + [""]
+    if narrative["watch"]:
+        lines += ["## 👀 下周留意", ""] + [f"- {w}" for w in narrative["watch"]] + [""]
+    md = "\n".join(lines)
+
+    tg = [f"📚 <b>arXiv digest 周报 · {start} ~ {end}</b>",
+          f"本周 {len(records)} 天 · 入选 {len(picks)} 篇 · 👍{len(pos)} / 👎{len(neg)}"]
+    for trend in narrative["trends"][:3]:
+        tg.append(f"• {html_lib.escape(trend)}")
+    if narrative["highlights"]:
+        tg += ["", "<b>值得回看</b>"]
+        for item in narrative["highlights"][:3]:
+            tg.append(f"• {html_lib.escape(item)}")
+    tg += ["", "完整周报见邮件 📧"]
+    return subject, md, [join_with_limit(tg)], render_weekly_html(subject, md, summary)
+
+
+# ────────────────────────────── 邮件内反馈（GitHub Issue）──────────────────────────────
+
+ISSUE_ACTIONS = {"good": "positive", "more": "positive",
+                 "bad": "negative", "less": "negative", "read": "read"}
+
+
+def parse_feedback_issue(title: str) -> tuple[str, str] | None:
+    """解析邮件「👍/👎」按钮创建的 Issue 标题：feedback: good 2610.25219。"""
+    match = re.match(r"\s*feedback\s*[:：]\s*(good|more|bad|less|read)\s+(\d{4}\.\d{4,5})\b",
+                     title or "", re.I)
+    if not match:
+        return None
+    return ISSUE_ACTIONS[match.group(1).lower()], match.group(2)
+
+
+def feedback_issue_url(cfg: dict, paper: dict, action: str) -> str:
+    repo = ((cfg.get("feedback") or {}).get("repo") or "").strip()
+    if not repo:
+        return ""
+    query = parse.urlencode({
+        "title": f"feedback: {action} {paper['id']}",
+        "body": f"来自 arXiv digest 邮件：{paper.get('title', '')}",
+    })
+    return f"https://github.com/{repo}/issues/new?{query}"
+
+
+def feedback_links_html(cfg: dict, paper: dict) -> str:
+    good = feedback_issue_url(cfg, paper, "good")
+    bad = feedback_issue_url(cfg, paper, "bad")
+    if not good:
+        return ""
+    esc = html_lib.escape
+    style = "color:#90a4ae;text-decoration:none;font-size:11px"
+    return (f'<div style="margin:6px 0 0">{esc("反馈：")}'
+            f'<a href="{esc(good, quote=True)}" style="{style}">👍 值得读</a>　·　'
+            f'<a href="{esc(bad, quote=True)}" style="{style}">👎 不相关</a></div>')
+
+
+def collect_issue_feedback(cfg: dict, by_paper: dict[str, dict], record) -> int:
+    """读取 GitHub 上标题为 feedback: good/bad <arxiv-id> 的 Issue，记录后评论并关闭。"""
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    repo = ((cfg.get("feedback") or {}).get("repo") or "").strip()
+    if not token or not repo:
+        return 0
+    base = f"https://api.github.com/repos/{repo}/issues"
+    headers = {"Authorization": f"Bearer {token}",
+               "Accept": "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28"}
+    try:
+        issues = json.loads(http_json(f"{base}?state=open&per_page=100",
+                                      headers=headers).decode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! 读取 GitHub Issue 反馈失败：{e}")
+        return 0
+    count = 0
+    for issue in issues if isinstance(issues, list) else []:
+        if issue.get("pull_request"):
+            continue
+        parsed = parse_feedback_issue(str(issue.get("title") or ""))
+        if not parsed:
+            continue
+        action, pid = parsed
+        paper = by_paper.get(pid) or {}
+        record(paper, action, str(issue.get("title") or "")[:120], "issue")
+        number = issue.get("number")
+        if number:
+            try:
+                http_json(f"{base}/{number}/comments", method="POST",
+                          payload={"body": f"✅ 已记录到 arXiv digest 反馈（{action}）。"},
+                          headers=headers)
+                http_json(f"{base}/{number}", method="PATCH",
+                          payload={"state": "closed"}, headers=headers)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ! 关闭 Issue #{number} 失败：{e}")
+        count += 1
+    return count
 
 
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
@@ -1214,6 +1584,8 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
             block.append(f"- **实验/数据**：{deep['evidence']}")
         if deep.get("limitations"):
             block.append(f"- **局限**：{deep['limitations']}")
+        if p.get("signal_notes"):
+            block.append(f"- **信号**：{' · '.join(p['signal_notes'])}")
         block.append(f"- **主题**：{p.get('pick_topic') or (p.get('topics') or [''])[0]}")
         cats = " / ".join(p.get("categories", [])[:4]) or p.get("primary_category", "")
         if cats:
@@ -1440,6 +1812,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
               {''.join(parts)}
               <div style="margin:12px 0 0">{chips(paper.get('pick_tags') or [])}</div>
               <div style="margin:14px 0 4px">{buttons}</div>
+              {feedback_links_html(cfg, paper)}
             </td></tr>"""
 
     cards = "".join(paper_card(p, i, big=(p is primary)) for i, p in enumerate(papers, 1))
@@ -1566,7 +1939,8 @@ def send_telegram(conf: dict, subject: str, text: str | list[str],
             sent.append({"message_id": mid, "date": today,
                          "paper_id": (meta or {}).get("id"),
                          "title": (meta or {}).get("title"),
-                         "topic": (meta or {}).get("topic")})
+                         "topic": (meta or {}).get("topic"),
+                         "tags": (meta or {}).get("tags") or []})
         time.sleep(1.0)
     return True, f"{len(messages)} 条消息", sent
 
@@ -1749,6 +2123,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="根据已有反馈立即重写 interests.md 的自动反馈区块")
     parser.add_argument("--only-if-missed", action="store_true",
                         help="补跑模式：只在本日定时任务尚未成功时运行")
+    parser.add_argument("--weekly", action="store_true",
+                        help="生成并发送本周周报（配合 --dry-run 可只预览）")
     return parser.parse_args(argv)
 
 
@@ -1799,6 +2175,22 @@ def main(argv=None) -> int:
             log(f"[补跑] 今天（{local_today}）已经成功运行过，跳过")
             return 0
         log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
+
+    if args.weekly:
+        report = build_weekly_report(cfg)
+        if not report:
+            log("[周报] 本周还没有每日数据，跳过")
+            return 0
+        subject, week_md, week_tg, week_html = report
+        out_dir = ROOT / (settings.get("output_dir") or "output")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if not args.dry_run:
+            (out_dir / f"weekly-{local_today}.md").write_text(week_md, encoding="utf-8")
+        if args.dry_run:
+            log("\n" + week_md)
+            return 0
+        deliver(cfg, subject, week_md, md_tg=week_tg, html_body=week_html)
+        return 0
 
     log(f"══ arXiv digest · {local_today} ══")
     log(f"抓取窗口：{start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z，已读记录 {len(seen)} 篇")
@@ -1865,6 +2257,7 @@ def main(argv=None) -> int:
             meta["last_run_local"] = local_today
             meta["last_run"] = now.isoformat()
             save_state(cfg, seen, meta)
+            save_digest_record(cfg, local_today, [], stats, [])
         return 0
 
     # 4) 打分
@@ -1893,6 +2286,30 @@ def main(argv=None) -> int:
             log(f"[深读] 摘要分前 {len(shortlist)} 篇读全文（arXiv HTML）…")
             stats["deep_read_ok"] = deep_read_candidates(cfg, shortlist)
             log(f"[深读] 完成 {stats['deep_read_ok']}/{len(shortlist)} 篇，分数已按全文校准")
+
+    # 4.6) 多源信号 + 反馈权重（可解释的小幅加分）
+    sig_conf = cfg.get("signals") or {}
+    if sig_conf.get("s2_enabled", True):
+        s2_top = sorted(fresh, key=lambda p: p["score"], reverse=True)[:15]
+        s2_updated = fetch_s2_signals(cfg, s2_top)
+        log(f"[信号] Semantic Scholar 更新 {s2_updated} 篇")
+    weights = compute_feedback_weights(cfg)
+    if weights["topics"] or weights["tags"]:
+        log(f"[权重] 主题 {weights['topics']} · 标签 {weights['tags']}")
+    adjusted = 0
+    for paper in fresh:
+        boost, notes = signal_boost(cfg, paper)
+        if boost:
+            paper["score"] = round(min(10.0, paper["score"] + boost), 2)
+            paper["signal_notes"] = notes
+            adjusted += 1
+        weight = feedback_weight_for(paper, weights)
+        if weight:
+            paper["score"] = round(min(10.0, max(0.0, paper["score"] + weight)), 2)
+            paper.setdefault("signal_notes", []).append(f"反馈 {weight:+.2f}")
+            adjusted += 1
+    if adjusted:
+        log(f"[信号] {adjusted} 篇按会议/引用/反馈权重做了小幅校准")
 
     # 5) 排序 + 选片：达到分数线的一律保留，不设数量上限
     topic_names = {t.get("name") or f"topic{i + 1}" for i, t in enumerate(topics)}
@@ -1942,7 +2359,8 @@ def main(argv=None) -> int:
                                     low_score=low_score, must_read=must_read)
                   if primary else None)
     tg_paper_meta = [None] + [
-        {"id": p["id"], "title": p["title"], "topic": p.get("pick_topic") or ""}
+        {"id": p["id"], "title": p["title"], "topic": p.get("pick_topic") or "",
+         "tags": p.get("pick_tags") or []}
         for p in (([primary] if primary else []) + rest)
     ]
     if primary:
@@ -1986,6 +2404,7 @@ def main(argv=None) -> int:
     meta["last_run"] = now.isoformat()
     meta["last_run_local"] = local_today
     save_state(cfg, seen, meta)
+    save_digest_record(cfg, local_today, picks, stats, must_read)
     log(f"[状态] 已记录 {len(seen)} 篇")
     return 0
 

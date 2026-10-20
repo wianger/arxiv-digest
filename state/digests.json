@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "days": {
+    "2026-10-20": {
+      "picked": 7,
+      "titles": [
+        {
+          "id": "2610.25219",
+          "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
+          "score": null,
+          "topic": "",
+          "tags": [],
+          "why": ""
+        },
+        {
+          "id": "2610.26501",
+          "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
+          "score": null,
+          "topic": "",
+          "tags": [],
+          "why": ""
+        },
+        {
+          "id": "2610.24349",
+          "title": "FlashRT-PAI: Fast Kernels Are Not Fast Pipelines for Physical AI Inference",
+          "score": null,
+          "topic": "",
+          "tags": [],
+          "why": ""
+        },
+        {
+          "id": "2610.26660",
+          "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
+          "score": null,
+          "topic": "",
+          "tags": [],
+          "why": ""
+        },
+        {
+          "id": "2610.24816",
+          "title": "First-Order LoRA Training with Phone NPUs",
+          "score": null,
+          "topic": "",
+          "tags": [],
+          "why": ""
+        },
+        {
+          "id": "2610.25231",
+          "title": "AgentLens: Framework-Aware Characterization and Resource Control for Heterogeneous LLM Agents",
+          "score": null,
+          "topic": "",
+          "tags": [],
+          "why": ""
+        },
+        {
+          "id": "2610.25012",
+          "title": "Conjugate Compilation: Self-Improving Agentic Co-Compilation for Speculative Decoding",
+          "score": null,
+          "topic": "",
+          "tags": [],
+          "why": ""
+        }
+      ],
+      "must_read": [
+        "gVisor Documentation — User-space kernel for containers"
+      ],
+      "stats": {
+        "fresh": 137,
+        "deep_read_ok": 12,
+        "min_pick": 8.0
+      }
+    }
+  }
+}

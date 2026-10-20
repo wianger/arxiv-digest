@@ -27,6 +27,10 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 | 📖 **每篇都详细介绍** | 入选论文统一给出：详细摘要 / 机制要点 / 实验数据 / 局限 / 标签 / 链接 |
 | 🎓 **领域必读轮播** | 每天附 1 条经典论文、博客、工具或新闻源（`must_read.toml` 可自定义，轮完自动补充） |
 | 🔁 **读完反馈闭环** | 在 TG 里对某篇回复 `+`/`-`/👍/👎 → 记录反馈，实时参与打分并更新兴趣画像 |
+| ✉️ **邮件内反馈** | 邮件卡片带「👍 值得读 / 👎 不相关」按钮，点击生成 GitHub Issue，收集器自动记录并关闭 |
+| ⚖️ **主题权重学习** | 按 topic / tag 的点赞率做可解释的分数微调（±0.3~0.5），减少对提示词调参的依赖 |
+| 📈 **多源信号** | 会议接收（comment 字段）+ Semantic Scholar 引用数，作为小幅加分 |
+| 🗓️ **周日周报** | 每周日 10:00 汇总最近 7 天的入选论文 / 反馈 / 必读，LLM 生成趋势与下周关注 |
 | 🛟 **失败自动补跑** | 主任务失败时，12:30 的 `retry.yml` 自动补跑一次；仍失败发 TG 告警 |
 | ♾️ **阈值制选片** | 达到分数线全部保留（不设数量上限），不设「只推一篇」的人工限制 |
 | 📬 **双通道推送** | Telegram 分条详细推送 + 邮件 HTML 卡片归档（支持飞书/企微/钉钉/Server酱等） |
@@ -128,6 +132,19 @@ ack = true                       # 记录后回一条确认消息
 update_interests = true          # 反馈攒够后自动更新 interests.md 自动区块
 min_feedback_for_summary = 3
 lookback_days = 30
+repo = "wianger/arxiv-digest"    # 邮件「👍/👎」按钮创建的 Issue 仓库
+weight_learning = true           # 主题/标签权重学习
+min_feedback_for_weights = 3
+max_topic_weight = 0.5
+max_tag_weight = 0.3
+
+[signals]                  # 会议 / Semantic Scholar 小幅加分
+venue_boost = true
+s2_enabled = true
+max_total_boost = 0.6
+
+[weekly]                   # 周日周报
+lookback_days = 7
 
 [delivery]
 channels = ["telegram", "smtp"]
@@ -206,9 +223,19 @@ TG 上每篇论文是独立消息，你可以直接对它反馈：
 手动执行：
 
 ```bash
-python daily.py --collect-feedback     # 拉取 TG 反馈（会回一条"已记录 N 条"确认）
+python daily.py --collect-feedback     # 拉取 TG 反馈 + GitHub Issue 反馈（会回一条"已记录 N 条"确认）
 python daily.py --refresh-interests    # 立即根据反馈重写兴趣画像的自动区块
+python daily.py --weekly               # 立即生成并发送周报（加 --dry-run 只预览）
 ```
+
+**主题/标签权重**：反馈攒够 `min_feedback_for_weights`（默认 3 条）后，按 topic/tag 的点赞率给论文分数做可解释微调
+（单项上限 `max_topic_weight` / `max_tag_weight`），比只靠提示词更稳定。
+
+**多源信号**：`comment` 里出现 OSDI/SOSP/ASPLOS/MLSys/PLDI/CGO 等顶会名 +0.3；Semantic Scholar 引用数少量加分（缓存到
+`state/s2_cache.json`）。这些只做小幅校准，排序仍以全文深读为主。
+
+**周日周报**：`weekly.yml` 每周日 10:00 把最近 7 天的入选论文、反馈、必读轮播汇总，LLM 生成
+「本周方向 / 值得回看 / 下周留意」，TG + 邮件各一份。
 
 ## 评分与个性化
 
@@ -243,6 +270,7 @@ python daily.py --refresh-interests    # 立即根据反馈重写兴趣画像的
 
 3. 默认 cron `30 0 * * *`（UTC）= 每天北京时间 08:30；`feedback.yml` 每 6 小时收集反馈；
    `retry.yml` 在北京时间 12:30 检查当天是否成功，失败会自动补跑一次；
+   `weekly.yml` 每周日北京时间 10:00 发周报；
 4. 首次验证：`Actions → arXiv daily digest → Run workflow`（可勾 `dry_run` 只验证不发）。
 
 ### Windows 本机
@@ -291,10 +319,11 @@ python daily.py --refresh-interests    # 立即根据反馈重写兴趣画像的
 ## Roadmap
 
 - [x] 读完反馈闭环（TG 回复 / 👍 调整兴趣画像）
-- [ ] 反馈周报：统计本周被点赞/差评最多的方向，自动微调主题关键词
-- [ ] 周报：把 7 天日报合并成趋势总结
+- [x] 邮件内反馈（GitHub Issue 一键 👍/👎）
+- [x] 主题/标签反馈权重学习
+- [x] 引用数 / 会议接收信号加权
+- [x] 周日周报：本周方向 / 值得回看 / 下周留意
 - [ ] GitHub Pages 自动发布论文时间线
-- [ ] 引用数 / 会议接收信号加权
 
 ## 项目结构
 
@@ -305,14 +334,16 @@ arxiv-digest/
 ├── interests.md              # 兴趣画像（喂给 LLM）
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
-├── tests/test_core.py        # 31 个纯函数单元测试（不联网）
+├── tests/test_core.py        # 41 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件日报效果图
-├── .github/workflows/        # daily.yml（定时）+ retry.yml（补跑）+ feedback.yml（反馈收集）+ ci.yml（测试）
+├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / ci.yml
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）
-├── state/feedback.json       # 论文反馈原始记录（自动提交）
+├── state/feedback.json       # 反馈原始记录（自动提交）
+├── state/digests.json        # 每日入选记录（周报数据源）
+├── state/s2_cache.json       # Semantic Scholar 信号缓存
 ├── state/tg_messages.json    # TG 消息 ↔ 论文映射（自动提交，用于回复定位）
-└── output/YYYY-MM-DD.md      # 每日日报归档
+└── output/YYYY-MM-DD.md      # 每日日报归档（weekly-*.md 为周报）
 ```
 
 ## Contributing

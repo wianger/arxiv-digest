@@ -88,6 +88,29 @@ ack = true                       # 记录后回一条确认消息
 update_interests = true          # 反馈攒够后自动更新 interests.md 的「自动反馈」区块
 min_feedback_for_summary = 3     # 新增几条反馈后触发画像更新
 lookback_days = 30               # 反馈影响评分的回溯天数
+repo = "wianger/arxiv-digest"    # 邮件里「👍/👎」按钮创建的 GitHub Issue 仓库
+weight_learning = true           # 按 topic/tag 统计点赞率，给显式分数微调
+min_feedback_for_weights = 3     # 至少几条反馈后才启用权重
+max_topic_weight = 0.5           # 单个主题最大加减分
+max_tag_weight = 0.3             # 单个标签最大加减分
+
+# ------------------------------------------------------------
+# 多源信号：会议接收（comment 字段）+ Semantic Scholar 引用数
+# 只做小幅加分（总上限可配），不改变"全文深读为主"的排序
+# ------------------------------------------------------------
+[signals]
+venue_boost = true
+s2_enabled = true
+s2_timeout_seconds = 15
+max_total_boost = 0.6
+
+# ------------------------------------------------------------
+# 周日周报：把最近 7 天的每日记录 + 反馈汇总成趋势周报
+# 调度在 .github/workflows/weekly.yml（每周日 10:00 北京时间）
+# ------------------------------------------------------------
+[weekly]
+enabled = true
+lookback_days = 7
 
 # ------------------------------------------------------------
 # 推送渠道（可多选）

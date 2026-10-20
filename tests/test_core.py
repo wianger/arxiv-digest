@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -125,11 +125,12 @@ class RenderTest(unittest.TestCase):
         paper = make_paper(title="Sandbox <script>alert(1)</script>")
         html = daily.render_email_html(paper, [make_paper(id="2", title="B")],
                                       {"fresh": 10, "picked": 2, "deep_read_ok": 2},
-                                      {}, "2026-10-20", 7.0)
+                                      {"feedback": {"repo": "me/repo"}}, "2026-10-20", 7.0)
         self.assertIn("<!DOCTYPE html>", html)
         self.assertIn("arXiv digest", html)
         self.assertIn("今日首选", html)
         self.assertIn("实验 / 数据", html)
+        self.assertIn("issues/new", html)  # 邮件内反馈按钮
         self.assertNotIn("<script>alert", html)
 
     def test_email_html_must_read_card(self):
@@ -427,6 +428,128 @@ class StateTest(unittest.TestCase):
         pruned = daily.prune_seen(seen, 30, "2026-10-20")
         self.assertNotIn("a", pruned)
         self.assertIn("b", pruned)
+
+
+class SignalsTest(unittest.TestCase):
+    def test_venue_signal(self):
+        cfg = {"signals": {"venue_boost": True}}
+        boost, venue = daily.venue_signal("Accepted at OSDI 2026", cfg)
+        self.assertGreater(boost, 0)
+        self.assertEqual(venue, "OSDI")
+        self.assertEqual(daily.venue_signal("no venue here", cfg), (0.0, ""))
+
+    def test_signal_boost_citations(self):
+        cfg = {"signals": {"venue_boost": False, "max_total_boost": 0.6}}
+        boost, notes = daily.signal_boost(cfg, {"comment": "", "s2": {"citations": 100}})
+        self.assertAlmostEqual(boost, 0.2, places=2)
+        self.assertTrue(notes)
+
+    def test_parse_feedback_issue(self):
+        self.assertEqual(daily.parse_feedback_issue("feedback: good 2610.25219"),
+                         ("positive", "2610.25219"))
+        self.assertEqual(daily.parse_feedback_issue("Feedback: bad 2501.01234"),
+                         ("negative", "2501.01234"))
+        self.assertIsNone(daily.parse_feedback_issue("random issue"))
+
+    def test_feedback_issue_url(self):
+        url = daily.feedback_issue_url({"feedback": {"repo": "me/repo"}},
+                                       {"id": "2610.1", "title": "T"}, "good")
+        self.assertIn("github.com/me/repo/issues/new", url)
+        self.assertIn("2610.1", url)
+
+
+class WeightsTest(unittest.TestCase):
+    def test_compute_weights(self):
+        import tempfile
+        from unittest import mock
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            items = [
+                {"date": today, "action": "positive", "topic": "AI Compiler", "tags": ["triton"]},
+                {"date": today, "action": "positive", "topic": "AI Compiler", "tags": ["triton"]},
+                {"date": today, "action": "negative",
+                 "topic": "Agent Runtime / Sandbox", "tags": ["orchestration"]},
+            ]
+            (tmp_path / "state" / "feedback.json").write_text(
+                json.dumps({"version": 1, "items": items, "last_summary_count": 0}),
+                encoding="utf-8")
+            cfg = {"settings": {"state_file": "state/seen.json"},
+                   "feedback": {"weight_learning": True, "min_feedback_for_weights": 3,
+                                "lookback_days": 90, "max_topic_weight": 0.5,
+                                "max_tag_weight": 0.3}}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                weights = daily.compute_feedback_weights(cfg)
+        self.assertGreater(weights["topics"]["AI Compiler"], 0)
+        self.assertLess(weights["topics"]["Agent Runtime / Sandbox"], 0)
+        self.assertGreater(weights["tags"]["triton"], 0)
+        paper = {"pick_topic": "AI Compiler", "pick_tags": ["triton"]}
+        self.assertGreater(daily.feedback_weight_for(paper, weights), 0)
+
+
+class DigestRecordTest(unittest.TestCase):
+    def test_save_digest_record(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = {"settings": {"state_file": "state/seen.json"}}
+            picks = [{"id": "2610.1", "title": "P", "score": 8.2,
+                      "pick_topic": "AI Compiler", "pick_tags": ["x"], "pick_why": "w"}]
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                daily.save_digest_record(
+                    cfg, "2026-10-20", picks,
+                    {"fresh": 5, "deep_read_ok": 2, "min_pick": 8.0},
+                    [{"title": "MR"}])
+                data = json.loads(
+                    (tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["days"]["2026-10-20"]["picked"], 1)
+            self.assertEqual(data["days"]["2026-10-20"]["must_read"], ["MR"])
+
+
+class WeeklyTest(unittest.TestCase):
+    def test_build_weekly_none_without_data(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = {"settings": {"state_file": "state/seen.json"},
+                   "weekly": {"lookback_days": 7}}
+            with mock.patch.object(daily, "ROOT", Path(tmp)):
+                self.assertIsNone(daily.build_weekly_report(cfg))
+
+    def test_build_weekly_with_data(self):
+        import tempfile
+        from unittest import mock
+
+        tz = timezone(timedelta(hours=8))
+        today = datetime.now(timezone.utc).astimezone(tz).date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            days = {today: {
+                "picked": 1,
+                "titles": [{"id": "2610.1", "title": "P", "score": 8.2,
+                            "topic": "AI Compiler", "tags": []}],
+                "must_read": ["MR"], "stats": {}}}
+            (tmp_path / "state" / "digests.json").write_text(
+                json.dumps({"version": 1, "days": days}), encoding="utf-8")
+            (tmp_path / "state" / "feedback.json").write_text(
+                json.dumps({"version": 1, "items": [], "last_summary_count": 0}),
+                encoding="utf-8")
+            cfg = {"settings": {"state_file": "state/seen.json", "utc_offset_hours": 8},
+                   "weekly": {"lookback_days": 7}, "feedback": {}}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                report = daily.build_weekly_report(cfg)
+        self.assertIsNotNone(report)
+        subject, md, tg, html = report
+        self.assertIn("周报", subject)
+        self.assertIn("P", md)
+        self.assertIn("DOCTYPE", html)
+        self.assertTrue(tg)
 
 
 if __name__ == "__main__":
