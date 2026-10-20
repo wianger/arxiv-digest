@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -168,6 +169,82 @@ class RenderTest(unittest.TestCase):
         out = daily.join_with_limit(lines, 2000)
         self.assertLessEqual(len(out.encode("utf-8")), 2000)
         self.assertIn("已截断", out)
+
+
+class FeedbackTest(unittest.TestCase):
+    def test_parse_feedback_message(self):
+        cases = {
+            "/good 很有用": ("positive", "很有用"),
+            "/bad 实验太弱": ("negative", "实验太弱"),
+            "/read": ("read", ""),
+            "👍": ("positive", ""),
+            "+ 机制讲得清楚": ("positive", "机制讲得清楚"),
+            "- 换汤不换药": ("negative", "换汤不换药"),
+            "随便说一句": ("note", "随便说一句"),
+        }
+        for text, expected in cases.items():
+            self.assertEqual(daily.parse_feedback_message(text), expected)
+
+    def test_replace_auto_block_updates_and_inserts(self):
+        text = ("# 画像\n\n" + daily.INTERESTS_AUTO_BEGIN + "\n旧内容\n"
+                + daily.INTERESTS_AUTO_END + "\n")
+        block = daily.INTERESTS_AUTO_BEGIN + "\n新内容\n" + daily.INTERESTS_AUTO_END
+        out = daily._replace_auto_block(text, block)
+        self.assertIn("新内容", out)
+        self.assertNotIn("旧内容", out)
+        inserted = daily._replace_auto_block("# 画像\n", block)
+        self.assertIn("新内容", inserted)
+
+    def test_feedback_prompt_block(self):
+        import tempfile
+        from unittest import mock
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            feedback = {"version": 1, "last_summary_count": 0, "items": [
+                {"date": today, "action": "positive", "title": "Good Paper",
+                 "topic": "AI Compiler", "note": ""},
+                {"date": today, "action": "negative", "title": "Bad Paper",
+                 "topic": "Agent Runtime / Sandbox", "note": "太上层"},
+            ]}
+            (tmp_path / "state" / "feedback.json").write_text(
+                json.dumps(feedback, ensure_ascii=False), encoding="utf-8")
+            cfg = {"feedback": {"enabled": True, "lookback_days": 30},
+                   "settings": {"state_file": "state/seen.json"}}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                block = daily.feedback_prompt_block(cfg)
+            self.assertIn("Good Paper", block)
+            self.assertIn("Bad Paper", block)
+            self.assertIn("降权", block)
+
+    def test_save_and_load_tg_messages(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = {"settings": {"state_file": "state/seen.json"}}
+            today = datetime.now(timezone.utc).date().isoformat()
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                daily.save_tg_messages(cfg, [
+                    {"message_id": 101, "date": today, "paper_id": "2610.1",
+                     "title": "P1", "topic": "AI Compiler"},
+                ])
+                data = daily._load_json(tmp_path / "state" / "tg_messages.json", {})
+            self.assertEqual(data["messages"]["101"]["paper_id"], "2610.1")
+            self.assertEqual(data["messages"]["101"]["title"], "P1")
+
+    def test_load_feedback_defaults(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = {"settings": {"state_file": "state/seen.json"}}
+            with mock.patch.object(daily, "ROOT", Path(tmp)):
+                feedback = daily.load_feedback(cfg)
+            self.assertEqual(feedback["items"], [])
 
 
 class MustReadTest(unittest.TestCase):

@@ -25,7 +25,8 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 | 🎯 **主题驱动抓取** | arXiv API 布尔检索：分类 AND 摘要关键词 AND 时间窗口，跨天自动去重 |
 | 🧪 **两阶段打分** | ①摘要批量初筛 → ②摘要分前 N 篇抓 **arXiv HTML 全文**深读再评分，专治标题党 |
 | 📖 **每篇都详细介绍** | 入选论文统一给出：详细摘要 / 机制要点 / 实验数据 / 局限 / 标签 / 链接 |
-| 🎓 **领域必读轮播** | 每天附 1 条经典论文、博客、工具或新闻源（`must_read.toml` 可自定义） |
+| 🎓 **领域必读轮播** | 每天附 1 条经典论文、博客、工具或新闻源（`must_read.toml` 可自定义，轮完自动补充） |
+| 🔁 **读完反馈闭环** | 在 TG 里对某篇回复 `+`/`-`/👍/👎 → 记录反馈，实时参与打分并更新兴趣画像 |
 | ♾️ **阈值制选片** | 达到分数线全部保留（不设数量上限），不设「只推一篇」的人工限制 |
 | 📬 **双通道推送** | Telegram 分条详细推送 + 邮件 HTML 卡片归档（支持飞书/企微/钉钉/Server酱等） |
 | 🕗 **零服务器** | GitHub Actions 每天 08:30 定时跑，成本 ≈ 0（LLM 约 ¥0.2/天） |
@@ -115,6 +116,13 @@ enabled = true
 per_digest = 1
 file = "must_read.toml"
 
+[feedback]                 # 读完反馈闭环
+enabled = true
+ack = true                       # 记录后回一条确认消息
+update_interests = true          # 反馈攒够后自动更新 interests.md 自动区块
+min_feedback_for_summary = 3
+lookback_days = 30
+
 [delivery]
 channels = ["telegram", "smtp"]
 ```
@@ -169,6 +177,33 @@ refresh_daily_count = 1      # daily 模式每天新增几条
 
 **归档**：`output/YYYY-MM-DD.md` 同步写入仓库，形成可检索的论文时间线。
 
+## 反馈闭环（TG → 兴趣画像）
+
+TG 上每篇论文是独立消息，你可以直接对它反馈：
+
+| 操作 | 效果 |
+|---|---|
+| 回复 `+` / `👍` / `/good` / `/more` | 记为「喜欢」，后续多推类似方向 |
+| 回复 `-` / `👎` / `/bad` / `/less` | 记为「不喜欢」，后续降权 |
+| 回复 `/read` | 记录已读 |
+| 回复 `/good 2610.26501` | 不引用消息，直接按 arXiv id 反馈 |
+| 对消息加 👍 / 👎 表情 | 同样记录（Telegram 表情更新） |
+| 回复其他文字 | 当作备注记录（`/feedback 文字` 也行） |
+
+`feedback.yml` 每 6 小时收集一次（`python daily.py --collect-feedback`），原始记录存在 `state/feedback.json`。
+反馈有两种生效方式：
+
+1. **实时参与打分**：最近 30 天的点赞/差评会以 `__FEEDBACK__` 注入摘要评分和全文深读的提示词；
+2. **更新兴趣画像**：新增反馈达到阈值（默认 3 条）后，LLM 会把偏好总结进 `interests.md` 的
+   `<!-- AUTO-FEEDBACK -->` 自动区块——只改这个带标记的区块，你手写的画像内容不会被覆盖。
+
+手动执行：
+
+```bash
+python daily.py --collect-feedback     # 拉取 TG 反馈（会回一条"已记录 N 条"确认）
+python daily.py --refresh-interests    # 立即根据反馈重写兴趣画像的自动区块
+```
+
 ## 评分与个性化
 
 评分由 [`interests.md`](interests.md)（兴趣画像）+ 提示词定义的 4 个维度驱动：
@@ -200,7 +235,7 @@ refresh_daily_count = 1      # daily 模式每天新增几条
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Telegram 推送 |
 | `SMTP_PASSWORD` | 邮件推送（QQ/163 邮箱的 16 位授权码） |
 
-3. 默认 cron `30 0 * * *`（UTC）= 每天北京时间 08:30；
+3. 默认 cron `30 0 * * *`（UTC）= 每天北京时间 08:30；`feedback.yml` 每 6 小时收集反馈；
 4. 首次验证：`Actions → arXiv daily digest → Run workflow`（可勾 `dry_run` 只验证不发）。
 
 ### Windows 本机
@@ -241,10 +276,11 @@ refresh_daily_count = 1      # daily 模式每天新增几条
 
 ## Roadmap
 
+- [x] 读完反馈闭环（TG 回复 / 👍 调整兴趣画像）
+- [ ] 反馈周报：统计本周被点赞/差评最多的方向，自动微调主题关键词
 - [ ] 周报：把 7 天日报合并成趋势总结
 - [ ] GitHub Pages 自动发布论文时间线
 - [ ] 引用数 / 会议接收信号加权
-- [ ] 读完反馈闭环（TG 回复 / 👍 调整兴趣画像）
 
 ## 项目结构
 
@@ -255,11 +291,13 @@ arxiv-digest/
 ├── interests.md              # 兴趣画像（喂给 LLM）
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
-├── tests/test_core.py        # 21 个纯函数单元测试（不联网）
+├── tests/test_core.py        # 26 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件日报效果图
-├── .github/workflows/        # daily.yml（定时）+ ci.yml（测试）
+├── .github/workflows/        # daily.yml（定时）+ feedback.yml（反馈收集）+ ci.yml（测试）
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）
+├── state/feedback.json       # 论文反馈原始记录（自动提交）
+├── state/tg_messages.json    # TG 消息 ↔ 论文映射（自动提交，用于回复定位）
 └── output/YYYY-MM-DD.md      # 每日日报归档
 ```
 

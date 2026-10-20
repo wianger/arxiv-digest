@@ -77,6 +77,19 @@ refresh_batch = 6          # exhausted 模式：轮完后一次补充几条
 refresh_daily_count = 1    # daily 模式：每天新增几条
 
 # ------------------------------------------------------------
+# 读完反馈闭环：在 TG 里对论文消息回复 / 加表情，用来调整后续评分和兴趣画像
+# 支持：直接回复某篇论文消息发送 + / - / 👍 / 👎 / /good /bad /more /less /read，
+#       也可以 /good 2610.26501 这样带 arXiv id；表情回应（👍👎 等）同样记录
+# 由 .github/workflows/feedback.yml 每 6 小时收集一次
+# ------------------------------------------------------------
+[feedback]
+enabled = true
+ack = true                       # 记录后回一条确认消息
+update_interests = true          # 反馈攒够后自动更新 interests.md 的「自动反馈」区块
+min_feedback_for_summary = 3     # 新增几条反馈后触发画像更新
+lookback_days = 30               # 反馈影响评分的回溯天数
+
+# ------------------------------------------------------------
 # 推送渠道（可多选）
 # 可选：feishu / wecom / dingtalk / telegram / smtp / pushplus / serverchan
 # ------------------------------------------------------------

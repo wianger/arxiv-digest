@@ -417,6 +417,255 @@ def pick_must_read(cfg: dict, meta: dict, local_today: str = "") -> list[dict]:
     return chosen
 
 
+# ────────────────────────────── 读完反馈闭环 ──────────────────────────────
+
+TG_MESSAGES_FILE = "tg_messages.json"
+FEEDBACK_FILE = "feedback.json"
+INTERESTS_AUTO_BEGIN = "<!-- AUTO-FEEDBACK:BEGIN -->"
+INTERESTS_AUTO_END = "<!-- AUTO-FEEDBACK:END -->"
+FB_POSITIVE = {"👍", "❤", "❤️", "🔥", "💯", "🎉", "😍", "👏"}
+FB_NEGATIVE = {"👎", "💩", "🤮", "😴", "😡"}
+FB_COMMANDS = (("/good", "positive"), ("/more", "positive"),
+               ("/bad", "negative"), ("/less", "negative"),
+               ("/read", "read"))
+
+
+def _state_dir(cfg: dict) -> Path:
+    state_file = (cfg.get("settings") or {}).get("state_file") or "state/seen.json"
+    return ROOT / Path(state_file).parent
+
+
+def _load_json(path: Path, default: dict) -> dict:
+    if not path.exists():
+        return dict(default)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return dict(default)
+    return data if isinstance(data, dict) else dict(default)
+
+
+def _save_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def load_feedback(cfg: dict) -> dict:
+    return _load_json(_state_dir(cfg) / FEEDBACK_FILE,
+                      {"version": 1, "items": [], "last_summary_count": 0})
+
+
+def save_tg_messages(cfg: dict, entries: list[dict]) -> None:
+    """记录 bot 发出的消息 id → 论文信息，供反馈回复时定位。"""
+    path = _state_dir(cfg) / TG_MESSAGES_FILE
+    data = _load_json(path, {"version": 1, "messages": {}, "offset": 0})
+    messages = data.get("messages") or {}
+    for entry in entries:
+        mid = entry.get("message_id")
+        if mid is None:
+            continue
+        messages[str(mid)] = {"paper_id": entry.get("paper_id"),
+                              "title": entry.get("title") or "",
+                              "topic": entry.get("topic") or "",
+                              "date": entry.get("date") or ""}
+    cutoff = (datetime.now(timezone.utc).date() - timedelta(days=14)).isoformat()
+    data["messages"] = {k: v for k, v in messages.items()
+                        if str(v.get("date") or "") >= cutoff}
+    _save_json(path, data)
+
+
+def parse_feedback_message(text: str) -> tuple[str | None, str]:
+    """解析反馈文字：命令、+/- 前缀、纯表情、普通备注。"""
+    t = text.strip()
+    low = t.lower()
+    for word, action in FB_COMMANDS:
+        if low.startswith(word):
+            return action, clean(t[len(word):])
+    if t in FB_POSITIVE:
+        return "positive", ""
+    if t in FB_NEGATIVE:
+        return "negative", ""
+    if len(t) > 1 and t[0] in "+＋":
+        return "positive", clean(t[1:])
+    if len(t) > 1 and t[0] in "-－":
+        return "negative", clean(t[1:])
+    if low.startswith("/feedback"):
+        return "note", clean(t[len("/feedback"):])
+    return "note", clean(t)
+
+
+def feedback_prompt_block(cfg: dict) -> str:
+    """把最近反馈整理成提示词片段，直接参与论文评分。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("enabled", True):
+        return ""
+    items = load_feedback(cfg).get("items") or []
+    cutoff = (datetime.now(timezone.utc).date()
+              - timedelta(days=int(conf.get("lookback_days", 30)))).isoformat()
+    recent = [i for i in items if str(i.get("date") or "") >= cutoff]
+    if not recent:
+        return ""
+    pos = [i for i in recent if i.get("action") == "positive"][-10:]
+    neg = [i for i in recent if i.get("action") == "negative"][-10:]
+    lines: list[str] = []
+    if pos:
+        lines.append("用户点赞过（希望多推类似方向/写法）：")
+        for item in pos:
+            lines.append(f"- {item.get('title') or ''}｜{item.get('topic') or ''}"
+                         + (f"｜备注：{item['note']}" if item.get("note") else ""))
+    if neg:
+        lines.append("用户明确不感兴趣（请降权）：")
+        for item in neg:
+            lines.append(f"- {item.get('title') or ''}｜{item.get('topic') or ''}"
+                         + (f"｜备注：{item['note']}" if item.get("note") else ""))
+    return "\n".join(lines)
+
+
+def _replace_auto_block(text: str, block: str) -> str:
+    pattern = re.compile(re.escape(INTERESTS_AUTO_BEGIN) + r".*?" + re.escape(INTERESTS_AUTO_END),
+                         re.S)
+    if pattern.search(text):
+        return pattern.sub(block, text)
+    return text.rstrip() + "\n\n" + block + "\n"
+
+
+def update_interests_from_feedback(cfg: dict, force: bool = False) -> bool:
+    """把最近反馈交给 LLM 总结，写回 interests.md 里带标记的「自动反馈」区块。"""
+    if not llm_ready(cfg):
+        return False
+    feedback = load_feedback(cfg)
+    items = feedback.get("items") or []
+    last = int(feedback.get("last_summary_count") or 0)
+    if not items or (not force and len(items) <= last):
+        return False
+    recent = items[-40:]
+    diary = "\n".join(
+        f"- {item.get('action')}：{item.get('title') or ''}｜{item.get('topic') or ''}"
+        + (f"｜备注：{item['note']}" if item.get("note") else "")
+        for item in recent)
+    prompt = (
+        "你在维护一份论文推荐的「兴趣画像」。根据用户最近对推荐论文的反馈（positive=点赞、"
+        "negative=差评、read=已读、note=备注），总结 3~6 条**具体可执行**的新偏好要点，"
+        "用于调整后续论文筛选。\n"
+        "要求：每条一行，不要编号/星号/解释；要具体（例如「偏好 OS 层隔离机制与真实系统测量，"
+        "不喜欢纯 prompt 编排与 benchmark 刷榜」）；不要重复现有画像里已有的内容。\n\n"
+        f"现有画像：\n{load_interests(cfg)[:3000]}\n\n最近反馈：\n{diary}"
+    )
+    try:
+        content = llm_chat(cfg, [{"role": "user", "content": prompt}], max_tokens=700)
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! 更新兴趣画像失败：{e}")
+        return False
+    bullets = [line.strip(" -•\t") for line in content.splitlines() if line.strip()]
+    bullets = [b for b in bullets if len(b) > 4][:6]
+    if not bullets:
+        return False
+    today = datetime.now(timezone.utc).astimezone().date().isoformat()
+    block = (INTERESTS_AUTO_BEGIN + "\n"
+             "## 自动反馈（由 TG 点赞/差评自动汇总，可手动改写）\n"
+             + "\n".join(f"- {b}" for b in bullets)
+             + f"\n\n> 更新于 {today}，累计反馈 {len(items)} 条\n"
+             + INTERESTS_AUTO_END)
+    path = ROOT / ((cfg.get("settings") or {}).get("interests_file") or "interests.md")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    path.write_text(_replace_auto_block(text, block), encoding="utf-8")
+    feedback["last_summary_count"] = len(items)
+    _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
+    log(f"  ✓ 兴趣画像已更新（{len(bullets)} 条自动反馈要点）")
+    return True
+
+
+def collect_feedback(cfg: dict) -> int:
+    """拉取 Telegram 更新，把对论文消息的回复/表情记录成反馈，并触发画像更新。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("enabled", True):
+        return 0
+    tg = (cfg.get("delivery") or {}).get("telegram") or {}
+    token = tg.get("bot_token")
+    if not token:
+        log("  ! 未配置 Telegram，跳过反馈收集")
+        return 0
+    state_path = _state_dir(cfg) / TG_MESSAGES_FILE
+    state = _load_json(state_path, {"version": 1, "messages": {}, "offset": 0})
+    offset = int(state.get("offset") or 0)
+    url = (f"https://api.telegram.org/bot{token}/getUpdates"
+           f"?offset={offset}&timeout=0"
+           "&allowed_updates=%5B%22message%22%2C%22message_reaction%22%5D")
+    try:
+        data = json.loads(http_get(url, retries=2).decode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! getUpdates 失败：{e}")
+        return 0
+    if not data.get("ok"):
+        log(f"  ! Telegram 返回错误：{data}")
+        return 0
+    mapping = state.get("messages") or {}
+    by_paper = {v.get("paper_id"): v for v in mapping.values() if v.get("paper_id")}
+    feedback = load_feedback(cfg)
+    items = feedback.get("items") or []
+    new_items: list[dict] = []
+    today = datetime.now(timezone.utc).date().isoformat()
+
+    def record(paper: dict | None, action: str, note: str, source: str) -> None:
+        new_items.append({
+            "date": today, "action": action, "note": note,
+            "paper_id": (paper or {}).get("paper_id") or "",
+            "title": (paper or {}).get("title") or "",
+            "topic": (paper or {}).get("topic") or "",
+            "source": source,
+        })
+
+    for upd in data.get("result") or []:
+        offset = max(offset, int(upd.get("update_id") or 0) + 1)
+        msg = upd.get("message") or {}
+        text = (msg.get("text") or "").strip()
+        if text:
+            reply_mid = (msg.get("reply_to_message") or {}).get("message_id")
+            paper = mapping.get(str(reply_mid)) if reply_mid else None
+            if paper is None:
+                match = re.search(r"\b(\d{4}\.\d{4,5})\b", text)
+                if match:
+                    paper = by_paper.get(match.group(1))
+            action, note = parse_feedback_message(text)
+            if action and (paper or action != "note"):
+                record(paper, action, note[:200], "message")
+        reaction = upd.get("message_reaction") or {}
+        if reaction:
+            paper = mapping.get(str(reaction.get("message_id")))
+            if paper:
+                emojis = [r.get("emoji") for r in (reaction.get("new_reaction") or [])
+                          if isinstance(r, dict) and r.get("type") == "emoji"]
+                if emojis:
+                    action = "positive" if any(e in FB_POSITIVE for e in emojis) else "negative"
+                    record(paper, action, " ".join(str(e) for e in emojis), "reaction")
+
+    if new_items:
+        feedback["items"] = (items + new_items)[-500:]
+        _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
+    state["offset"] = offset
+    state["messages"] = mapping
+    _save_json(state_path, state)
+
+    if new_items and conf.get("ack", True) and tg.get("chat_id"):
+        pos = sum(1 for i in new_items if i["action"] == "positive")
+        neg = sum(1 for i in new_items if i["action"] == "negative")
+        text = f"✅ 已记录 {len(new_items)} 条反馈（👍{pos} / 👎{neg}），会用于调整之后的推荐。"
+        try:
+            http_post_json(f"https://api.telegram.org/bot{token}/sendMessage",
+                           {"chat_id": tg["chat_id"], "text": text}, timeout=20)
+        except Exception:  # noqa: BLE001
+            pass
+    if new_items and conf.get("update_interests", True):
+        total = len(feedback.get("items") or [])
+        threshold = int(conf.get("min_feedback_for_summary", 3))
+        if total - int(feedback.get("last_summary_count") or 0) >= threshold:
+            update_interests_from_feedback(cfg)
+    return len(new_items)
+
+
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
 _HTML_BREAK = {"p", "li", "div", "section", "br", "tr", "td", "blockquote", "pre", "figcaption"}
 
@@ -525,7 +774,9 @@ def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
         return 0
     max_chars = int(deep_cfg.get("max_chars", 16000))
     timeout = int(deep_cfg.get("timeout_seconds", 60))
-    system = DEEP_READ_PROMPT.replace("__INTERESTS__", load_interests(cfg))
+    system = (DEEP_READ_PROMPT
+              .replace("__INTERESTS__", load_interests(cfg))
+              .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
     ok = 0
     for idx, paper in enumerate(candidates, 1):
         log(f"  深读 {idx}/{len(candidates)} · {paper['id']} …")
@@ -566,6 +817,9 @@ SYSTEM_PROMPT = """你是 AI 系统方向（操作系统 / 虚拟化 / 编译栈
 读者画像：
 __INTERESTS__
 
+最近用户反馈（用于进一步校准，可能为空）：
+__FEEDBACK__
+
 评分维度（0-10 分，可给小数）：
 - 系统机制洞察 40%：是否提出或验证了底层机制（OS 隔离、虚拟化、沙箱、调度、内存/存储、运行时、编译器 IR 与 codegen），能否迁移到读者自己的系统设计
 - 方向契合 25%：Agent Runtime / 沙箱 / 执行环境，或 AI Compiler / kernel / 代码生成。只是"沾边"给 4 分以下
@@ -588,6 +842,9 @@ DEEP_READ_PROMPT = """你是 AI 系统方向（OS / 虚拟化 / 编译栈）的�
 
 读者画像：
 __INTERESTS__
+
+最近用户反馈（用于进一步校准，可能为空）：
+__FEEDBACK__
 
 评分（0-10 分，可给小数；读完全文后允许比只看摘要时更低）：
 - 系统机制 40%：核心机制是什么、是否真的解决了底层问题、能否迁移到读者自己的系统
@@ -708,7 +965,9 @@ def score_with_llm(candidates: list[dict], cfg: dict) -> dict[str, dict]:
     llm = cfg.get("llm") or {}
     batch_size = max(1, int(llm.get("batch_size", 40)))
     abstract_chars = int(llm.get("abstract_chars", 900))
-    system = SYSTEM_PROMPT.replace("__INTERESTS__", load_interests(cfg))
+    system = (SYSTEM_PROMPT
+              .replace("__INTERESTS__", load_interests(cfg))
+              .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
 
     results: dict[str, dict] = {}
     total = len(candidates)
@@ -1131,19 +1390,30 @@ def send_dingtalk(conf: dict, subject: str, md: str) -> tuple[bool, str]:
     return True, "ok"
 
 
-def send_telegram(conf: dict, subject: str, text: str | list[str]) -> tuple[bool, str]:
+def send_telegram(conf: dict, subject: str, text: str | list[str],
+                  paper_meta: list[dict | None] | None = None) -> tuple[bool, str, list[dict]]:
     _need(conf, "bot_token", "chat_id")
     url = f"https://api.telegram.org/bot{conf['bot_token']}/sendMessage"
     messages = text if isinstance(text, list) else [text]
-    for msg in messages:
+    paper_meta = paper_meta or []
+    today = datetime.now(timezone.utc).date().isoformat()
+    sent: list[dict] = []
+    for idx, msg in enumerate(messages):
         body = join_with_limit(str(msg).splitlines(), 3900)
         resp = json.loads(http_post_json(url, {"chat_id": conf["chat_id"], "text": body,
                                                "parse_mode": "HTML",
                                                "disable_web_page_preview": True}, timeout=30))
         if not resp.get("ok"):
             raise RuntimeError(f"Telegram 返回错误：{resp}")
+        mid = (resp.get("result") or {}).get("message_id")
+        meta = paper_meta[idx] if idx < len(paper_meta) else None
+        if mid is not None:
+            sent.append({"message_id": mid, "date": today,
+                         "paper_id": (meta or {}).get("id"),
+                         "title": (meta or {}).get("title"),
+                         "topic": (meta or {}).get("topic")})
         time.sleep(1.0)
-    return True, f"{len(messages)} 条消息"
+    return True, f"{len(messages)} 条消息", sent
 
 
 def send_smtp(conf: dict, subject: str, md: str,
@@ -1236,7 +1506,8 @@ def print_chat_ids(cfg: dict) -> None:
 
 
 def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = None,
-            html_body: str | None = None) -> bool:
+            html_body: str | None = None,
+            tg_paper_meta: list[dict | None] | None = None) -> bool:
     delivery = cfg.get("delivery") or {}
     channels = delivery.get("channels") or []
     if not channels:
@@ -1252,10 +1523,15 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
             if name == "smtp":
                 ok, detail = send_smtp(delivery.get("smtp") or {}, subject, md,
                                        html_body=html_body)
+            elif name == "telegram":
+                ok, detail, sent = send_telegram(delivery.get("telegram") or {}, subject,
+                                                 md_tg if md_tg else md,
+                                                 paper_meta=tg_paper_meta)
+                if sent:
+                    save_tg_messages(cfg, sent)
             else:
-                # Telegram 发短版提醒，其他渠道发完整日报
-                body = md_tg if (name == "telegram" and md_tg) else md
-                ok, detail = fn(delivery.get(name) or {}, subject, body)
+                # 其他渠道发完整日报
+                ok, detail = fn(delivery.get(name) or {}, subject, md)
             log(f"  ✓ 已推送到 {name}（{detail}）")
             ok_any = ok_any or ok
         except Exception as e:  # noqa: BLE001
@@ -1307,6 +1583,10 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="把所有候选的分数/深读结论导出为 JSON（调评分用）")
     parser.add_argument("--refresh-must-read", action="store_true",
                         help="立即用 LLM 生成一批新的领域必读条目并写回 must_read_auto.toml")
+    parser.add_argument("--collect-feedback", action="store_true",
+                        help="拉取 Telegram 反馈（点赞/差评/回复）并写入 state/feedback.json")
+    parser.add_argument("--refresh-interests", action="store_true",
+                        help="根据已有反馈立即重写 interests.md 的自动反馈区块")
     return parser.parse_args(argv)
 
 
@@ -1334,6 +1614,14 @@ def main(argv=None) -> int:
             log(f"  + {item.get('title')}")
             log(f"    {item.get('url')}")
         log(f"已写入 {conf.get('auto_file') or MUST_READ_AUTO_FILE}，共 {len(added)} 条")
+        return 0
+    if args.collect_feedback:
+        n = collect_feedback(cfg)
+        log(f"[反馈] 本次新增 {n} 条")
+        return 0
+    if args.refresh_interests:
+        ok = update_interests_from_feedback(cfg, force=True)
+        log("✓ interests.md 已更新" if ok else "没有可用反馈或更新失败")
         return 0
     settings = cfg.get("settings") or {}
     delivery = cfg.get("delivery") or {}
@@ -1470,6 +1758,10 @@ def main(argv=None) -> int:
     email_html = (render_email_html(primary, rest, stats, cfg, local_today, min_pick,
                                     low_score=low_score, must_read=must_read)
                   if primary else None)
+    tg_paper_meta = [None] + [
+        {"id": p["id"], "title": p["title"], "topic": p.get("pick_topic") or ""}
+        for p in (([primary] if primary else []) + rest)
+    ]
     if primary:
         log("")
         log(f"今日首选：{primary['title']}（{primary['score']} 分）")
@@ -1500,7 +1792,8 @@ def main(argv=None) -> int:
     if not picks:
         log("没有达标的论文，跳过推送。")
     else:
-        deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html)
+        deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
+                tg_paper_meta=tg_paper_meta)
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
     for paper in candidates.values():
