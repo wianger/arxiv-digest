@@ -1,0 +1,149 @@
+# ============================================================
+#  arXiv 每日精选 · 配置文件
+#  所有 ${XXX} 会被替换成同名环境变量（GitHub Actions 里用 secrets 注入）
+# ============================================================
+
+[settings]
+# 输出语言：zh / en
+language = "zh"
+# 时区偏移（北京 = 8）。用于计算"今天"和抓取窗口
+utc_offset_hours = 8
+# 抓取窗口：往前看多少小时。arXiv 每天 00:00 UTC 公布新一批，
+# 36 小时可以覆盖两次公布 + 容错，重复由 state/seen.json 去重
+lookback_hours = 36
+# 每个主题最多取多少条（按提交时间倒序）
+max_results_per_topic = 200
+# ── 选片策略：达到分数线的论文全部保留，不设数量上限 ──
+# 当前没配 LLM key（关键词兜底打分偏保守），先用 6.0；
+# 接上 DEEPSEEK_API_KEY 后改成 7.0
+min_pick_score = 6.0
+# 最多保留几篇（0 = 不限）
+max_daily_picks = 0
+# 一篇都没达标时，是否仍然推送"相对最优"的 1 篇
+fallback_to_best = true
+# 已读记录保留天数
+seen_retention_days = 120
+# Hugging Face Daily Papers 的 upvotes 作为"社区热度"信号
+hf_boost = true
+# 主推主题多样性：如果今天第一名和昨天的主题一样，且备选差距小于该值，则换一篇
+topic_diversity_gap = 0.8
+# 抓取时的 UA，arXiv 建议带上联系方式
+contact_email = "you@example.com"
+state_file = "state/seen.json"
+output_dir = "output"
+# 供 LLM 参考的"兴趣画像"文件
+interests_file = "interests.md"
+
+# ------------------------------------------------------------
+# 大模型打分（任何 OpenAI 兼容接口：DeepSeek / OpenAI / Kimi / 本地 Ollama）
+# 不想用 LLM 时把 provider 设为 "none"，走关键词启发式打分
+# ------------------------------------------------------------
+[llm]
+provider = "deepseek"                       # deepseek | openai | ollama | none
+base_url = "https://api.deepseek.com/v1"
+model = "deepseek-chat"
+api_key = "${DEEPSEEK_API_KEY}"
+# 一次最多送多少篇给模型打分（太多会超 token）
+batch_size = 40
+# 每条摘要截断长度
+abstract_chars = 900
+timeout_seconds = 120
+
+# ------------------------------------------------------------
+# 推送渠道（可多选）
+# 可选：feishu / wecom / dingtalk / telegram / smtp / pushplus / serverchan
+# ------------------------------------------------------------
+[delivery]
+# TG 发短版提醒（手机一眼看完）+ 邮件发完整日报（HTML 排版，方便细读和存档）
+# 完整内容只进邮件，TG 不截断
+channels = ["telegram", "smtp"]
+send_when_empty = false      # 当天没有新论文时是否仍然推送
+
+# 飞书群自定义机器人（最简单，免费，国内可用）
+# 群设置 → 群机器人 → 添加"自定义机器人" → 复制 Webhook 地址
+# [delivery.feishu]
+# webhook = "${FEISHU_WEBHOOK}"
+
+# 企业微信群机器人
+# [delivery.wecom]
+# webhook = "${WECOM_WEBHOOK}"
+
+# 钉钉群自定义机器人（安全设置建议用"加签"，这里用"自定义关键词"最简单）
+# [delivery.dingtalk]
+# webhook = "${DINGTALK_WEBHOOK}"
+
+# Telegram Bot（已启用：即时提醒 + 短版；完整日报走邮件）
+[delivery.telegram]
+bot_token = "${TELEGRAM_BOT_TOKEN}"
+chat_id = "${TELEGRAM_CHAT_ID}"
+
+# 邮件（QQ 邮箱：设置→账号与安全→开启 SMTP→生成 16 位授权码，密码填授权码）
+[delivery.smtp]
+host = "smtp.qq.com"
+port = 465
+ssl = true
+username = "2692807124@qq.com"
+password = "${SMTP_PASSWORD}"
+from = "2692807124@qq.com"
+to = ["2692807124@qq.com"]
+subject_prefix = ""
+
+# PushPlus（备选渠道：想加回微信推送就在 channels 里加 "pushplus"）
+# 注册 https://www.pushplus.plus → 微信扫码登录 → 实名认证 → 复制 token
+[delivery.pushplus]
+token = "${PUSHPLUS_TOKEN}"
+
+# Server 酱（微信推送）
+# [delivery.serverchan]
+# sendkey = "${SERVERCHAN_SENDKEY}"
+
+# ============================================================
+#  跟踪主题：想加就复制一段 [[topics]]，关键词越具体越好
+#  查询语法：分类 AND (摘要里出现任一关键词) AND 提交时间窗口
+# ============================================================
+
+[[topics]]
+name = "Agent Infra"
+arxiv_categories = ["cs.AI", "cs.LG", "cs.SE", "cs.DC"]
+keywords = [
+  "agent harness",
+  "agent infrastructure",
+  "agent framework",
+  "tool use",
+  "tool calling",
+  "computer-use agent",
+  "agent memory",
+  "context engineering",
+  "context management",
+  "inference serving",
+  "KV cache",
+  "prompt caching",
+  "sandbox",
+  "environment synthesis",
+]
+
+[[topics]]
+name = "AI Compiler"
+arxiv_categories = ["cs.PL", "cs.LG", "cs.DC", "cs.AR", "cs.MS"]
+keywords = [
+  "compiler",
+  "compilation",
+  "MLIR",
+  "TVM",
+  "Triton",
+  "LLVM",
+  "codegen",
+  "kernel generation",
+  "GPU kernel",
+  "kernel fusion",
+  "tensor compiler",
+  "graph compilation",
+  "operator fusion",
+  "polyhedral",
+  "tiling",
+  "lowering",
+  "auto-tuning",
+  "code generation for accelerators",
+  "hardware acceleration",
+  "quantization kernel",
+]

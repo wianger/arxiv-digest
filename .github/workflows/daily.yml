@@ -1,0 +1,69 @@
+name: arXiv daily digest
+
+on:
+  schedule:
+    # 每天 00:30 UTC = 北京时间 08:30（arXiv 在 00:00 UTC 前后公布新一批）
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "忽略已读记录，强制重新评估（手动测试用）"
+        type: boolean
+        default: false
+      min_score:
+        description: "临时覆盖分数线（留空则用 config.toml 里的值）"
+        type: string
+        default: ""
+
+permissions:
+  contents: write          # 需要写回 state/ 和 output/
+
+concurrency:
+  group: arxiv-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run digest
+        working-directory: .
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          # ── 按需打开你使用的渠道 ──
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          FORCE: ${{ inputs.force }}
+          MIN_SCORE: ${{ inputs.min_score }}
+        run: |
+          args=()
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          if [ -n "$MIN_SCORE" ]; then args+=(--min-score "$MIN_SCORE"); fi
+          python daily.py "${args[@]}"
+
+      - name: Persist state and archive
+        run: |
+          git config user.name "arxiv-digest-bot"
+          git config user.email "arxiv-digest-bot@users.noreply.github.com"
+          git add state output 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "no state change"
+          else
+            git commit -m "chore: arXiv digest $(date -u +%F)"
+            git push
+          fi
