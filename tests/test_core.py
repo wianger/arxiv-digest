@@ -247,6 +247,15 @@ class FeedbackTest(unittest.TestCase):
             self.assertEqual(feedback["items"], [])
 
 
+class KeywordMatchTest(unittest.TestCase):
+    def test_word_boundary_matching(self):
+        self.assertTrue(daily._keyword_match("an IR level optimization", ["IR"]))
+        self.assertFalse(daily._keyword_match("their first paper", ["IR"]))
+        self.assertTrue(daily._keyword_match("a microVM sandbox", ["microVM"]))
+        self.assertTrue(daily._keyword_match("agent runtime for tools", ["agent runtime"]))
+        self.assertFalse(daily._keyword_match("runtime environment only", ["agent runtime"]))
+
+
 class RssTest(unittest.TestCase):
     def test_parse_rss_date(self):
         dt = daily.parse_rss_date("Tue, 20 Oct 2026 00:00:00 -0400")

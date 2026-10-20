@@ -208,9 +208,22 @@ def notify_telegram(cfg: dict, text: str) -> None:
         pass
 
 
-def fetch_topic_rss(topic: dict, start: datetime, end: datetime) -> list[dict]:
+def _keyword_match(text: str, keywords: list[str]) -> bool:
+    """按词边界匹配关键词，避免 "IR" 命中 "their"/"first" 这类子串误判。"""
+    low = text.lower()
+    for kw in keywords:
+        probe = str(kw).strip().lower()
+        if not probe:
+            continue
+        if re.search(rf"(?<![a-z0-9]){re.escape(probe)}(?![a-z0-9])", low):
+            return True
+    return False
+
+
+def fetch_topic_rss(topic: dict, start: datetime, end: datetime,
+                    limit: int = 200) -> list[dict]:
     """arXiv API 被限流时的回退：抓官方分类 RSS，再在本地按关键词过滤。"""
-    keywords = [str(k).lower() for k in (topic.get("keywords") or [])]
+    keywords = [str(k) for k in (topic.get("keywords") or [])]
     papers: dict[str, dict] = {}
     for idx, cat in enumerate(topic.get("arxiv_categories") or []):
         if idx:
@@ -226,14 +239,15 @@ def fetch_topic_rss(topic: dict, start: datetime, end: datetime) -> list[dict]:
             if not match:
                 continue
             pid = match.group(1)
-            title = clean(item.findtext("title"))
+            title = html_lib.unescape(clean(item.findtext("title")))
             desc = clean(item.findtext("description"))
             abstract = desc.split("Abstract:", 1)[1].strip() if "Abstract:" in desc else desc
             abstract = re.sub(r"^arXiv:\S+\s+Announce Type:\s*\w+\s*", "", abstract).strip()
+            abstract = html_lib.unescape(abstract)
             published = parse_rss_date(item.findtext("pubDate") or "")
             if published is None or not (start <= published <= end):
                 continue
-            if keywords and not any(k in (title + " " + abstract).lower() for k in keywords):
+            if keywords and not _keyword_match(title + " " + abstract, keywords):
                 continue
             if pid in papers:
                 if cat not in papers[pid]["categories"]:
@@ -248,6 +262,8 @@ def fetch_topic_rss(topic: dict, start: datetime, end: datetime) -> list[dict]:
                 "url": f"https://arxiv.org/abs/{pid}",
                 "rss_fallback": True,
             }
+            if len(papers) >= limit:
+                return list(papers.values())
     return list(papers.values())
 
 
@@ -261,7 +277,7 @@ def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> 
         "sortOrder": "descending",
     })
     ua = f"arxiv-daily-digest/1.0 (contact: {settings.get('contact_email', 'you@example.com')})"
-    raw = http_get(f"{ARXIV_API}?{params}", ua=ua)
+    raw = http_get(f"{ARXIV_API}?{params}", ua=ua, retries=2)
     papers = parse_feed(raw)
     window = [p for p in papers if (dt := parse_dt(p["published"])) and start <= dt <= end]
     return window
