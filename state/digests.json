@@ -5,6 +5,19 @@
       "picked": 2,
       "titles": [
         {
+          "id": "2610.26660",
+          "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
+          "score": 7.6,
+          "topic": "Agent Runtime / Sandbox",
+          "tags": [
+            "runtime",
+            "npu",
+            "checkpoint",
+            "agent"
+          ],
+          "why": "移动 NPU 上混合线性注意力 agent 运行时的真实系统工作，机制具体、有硬件测量和开源代码，值得读。"
+        },
+        {
           "id": "2610.26501",
           "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
           "score": 7.6,
@@ -13,29 +26,16 @@
             "ebpf",
             "sandbox",
             "isolation",
-            "agent-security"
+            "egress"
           ],
-          "why": "机制具体、有真实内核测量与对抗测试，是 agent 沙箱出网隔离少见的底层落地工作，值得读。"
-        },
-        {
-          "id": "2610.26660",
-          "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
-          "score": 7.2,
-          "topic": "Agent Runtime / Sandbox",
-          "tags": [
-            "runtime",
-            "npu",
-            "checkpoint",
-            "gui-agent"
-          ],
-          "why": "机制具体、有真实 NPU 硬件测量与开源代码，做端侧推理运行时/状态复用的人值得读；但偏端侧 agent 推理优化，与 GPU 内存去重/多租户方向距离较远。"
+          "why": "机制落在内核 connect() 挂起点且绑定单 socket，归因与签名裁决设计具体、有真实测量，值得读；但原型为 Python、单节点、IPv4-only，需打折。"
         }
       ],
       "must_read": [
-        "Model Context Protocol (MCP) Specification"
+        "eBPF Documentation — Programmable kernel observability & control"
       ],
       "stats": {
-        "fresh": 64,
+        "fresh": 62,
         "deep_read_ok": 12,
         "min_pick": 7.0
       }

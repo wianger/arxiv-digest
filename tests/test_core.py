@@ -166,8 +166,11 @@ class RenderTest(unittest.TestCase):
                                          {"fresh": 1, "deep_read_ok": 1},
                                          "2026-10-20", 8.0)
         self.assertEqual(messages[1]["photo"], "https://img.example/fig.png")
-        self.assertLessEqual(len(messages[1]["text"].encode("utf-8")), 1024)
-        self.assertIn("▸", messages[1]["text"])
+        text = messages[1]["text"]
+        self.assertLessEqual(len(text.encode("utf-8")), 1024)
+        self.assertIn("arXiv", text)
+        self.assertIn("完整机制", text)
+        self.assertNotIn("▸", text)  # 图卡只留标题+结论+链接
 
     def test_markdown_digest_has_deep_fields(self):
         _, md = daily.render_digest(make_paper(), [make_paper(id="2")],

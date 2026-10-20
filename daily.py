@@ -2201,11 +2201,10 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         head = [
             f"{tag} · <b>{paper['score']} 分</b>",
             f'<b><a href="{url}">{title}</a></b>',
-            f"<i>{authors} · {cats}</i>",
-            "",
             f"💡 {esc(verdict)}",
+            link_line,
         ]
-        details: list[str] = []
+        details: list[str] = [f"<i>{authors} · {cats}</i>"]
         if highlights:
             details.append("<b>机制</b>")
             details += [f"• {esc(h)}" for h in highlights]
@@ -2213,9 +2212,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
             details.append(f"<b>实验</b> {esc(evidence)}")
         if limitations:
             details.append(f"<b>局限</b> {esc(limitations)}")
-        if details:
-            head.append("<blockquote expandable>" + "\n".join(details) + "</blockquote>")
-        head.append(link_line)
+        head.append("<blockquote expandable>" + "\n".join(details) + "</blockquote>")
         text = join_with_limit(head)
 
         photo = None
@@ -2226,11 +2223,9 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
                 f"{tag} · <b>{paper['score']} 分</b>",
                 f'<b><a href="{url}">{title}</a></b>',
                 f"💡 {esc(verdict)}",
+                link_line,
+                "<i>完整机制 / 实验 / 局限见邮件 📧</i>",
             ]
-            caption += [f"▸ {esc(h)}" for h in highlights[:2]]
-            if evidence:
-                caption.append(f"📊 {esc(evidence)}")
-            caption.append(link_line)
             text = join_with_limit(caption, limit=1000)
         messages.append({"text": text, "photo": photo})
     return messages
