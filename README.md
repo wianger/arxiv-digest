@@ -106,7 +106,7 @@ keywords = ["agent harness", "agent infrastructure", "tool use", "KV cache", ...
 ### 5. 手动触发验证
 仓库 `Actions → arXiv daily digest → Run workflow`。第一次跑完应该收到 TG 短版 + 邮件全文，并在仓库里看到 `state/seen.json` 和 `output/2026-10-20.md`。
 
-> 调试技巧：手动触发时可以勾选 `force`（忽略已读、强制重新评估）和填 `min_score`（临时改分数线）。注意 `force` 会给当天再推一次。
+> 调试技巧：手动触发时可以勾选 `force`（忽略已读、强制重新评估）、`dry_run`（只跑不打推送，用来验证云端配置）和填 `min_score`（临时改分数线）。注意 `force` 会给当天再推一次。
 
 之后每天北京时间 08:30 自动跑（想改时间就改 `.github/workflows/daily.yml` 里的 cron，注意是 **UTC**）。
 
@@ -115,7 +115,7 @@ keywords = ["agent harness", "agent infrastructure", "tool use", "KV cache", ...
 `config.toml` 里三个参数控制：
 
 ```toml
-min_pick_score = 6.0      # 分数线：当前无 LLM key 用 6.0；接上 LLM 后改 7.0
+min_pick_score = 7.0      # 分数线：LLM 打分 ≥ 这个值的全部保留（跑一周按每天保留篇数微调）
 max_daily_picks = 0       # 最多保留几篇；0 = 不限
 fallback_to_best = true   # 一篇都没达标时，仍推"相对最优"的 1 篇
 ```
