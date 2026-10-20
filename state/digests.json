@@ -2,72 +2,42 @@
   "version": 1,
   "days": {
     "2026-10-20": {
-      "picked": 7,
+      "picked": 2,
       "titles": [
-        {
-          "id": "2610.25219",
-          "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
-          "score": null,
-          "topic": "",
-          "tags": [],
-          "why": ""
-        },
         {
           "id": "2610.26501",
           "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
-          "score": null,
-          "topic": "",
-          "tags": [],
-          "why": ""
-        },
-        {
-          "id": "2610.24349",
-          "title": "FlashRT-PAI: Fast Kernels Are Not Fast Pipelines for Physical AI Inference",
-          "score": null,
-          "topic": "",
-          "tags": [],
-          "why": ""
+          "score": 7.6,
+          "topic": "Agent Runtime / Sandbox",
+          "tags": [
+            "ebpf",
+            "sandbox",
+            "isolation",
+            "agent-security"
+          ],
+          "why": "机制具体、有真实内核测量与对抗测试，做 agent 沙箱出网/权限隔离的值得读；但决策逻辑留白、单节点原型。"
         },
         {
           "id": "2610.26660",
           "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
-          "score": null,
-          "topic": "",
-          "tags": [],
-          "why": ""
-        },
-        {
-          "id": "2610.24816",
-          "title": "First-Order LoRA Training with Phone NPUs",
-          "score": null,
-          "topic": "",
-          "tags": [],
-          "why": ""
-        },
-        {
-          "id": "2610.25231",
-          "title": "AgentLens: Framework-Aware Characterization and Resource Control for Heterogeneous LLM Agents",
-          "score": null,
-          "topic": "",
-          "tags": [],
-          "why": ""
-        },
-        {
-          "id": "2610.25012",
-          "title": "Conjugate Compilation: Self-Improving Agentic Co-Compilation for Speculative Decoding",
-          "score": null,
-          "topic": "",
-          "tags": [],
-          "why": ""
+          "score": 7.2,
+          "topic": "Agent Runtime / Sandbox",
+          "tags": [
+            "runtime",
+            "npu",
+            "checkpoint",
+            "kv-reuse"
+          ],
+          "why": "机制具体、有真机 NPU 测量与开源代码，做端侧推理/状态复用运行时值得读；但偏端侧 agent 服务，与 GPU 驱动/虚拟化主线有距离。"
         }
       ],
       "must_read": [
-        "gVisor Documentation — User-space kernel for containers"
+        "OSWorld: Benchmarking Multimodal Agents in Real Computer Environments"
       ],
       "stats": {
-        "fresh": 137,
+        "fresh": 64,
         "deep_read_ok": 12,
-        "min_pick": 8.0
+        "min_pick": 7.0
       }
     }
   }

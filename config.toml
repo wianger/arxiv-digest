@@ -114,6 +114,17 @@ enabled = true
 lookback_days = 7
 
 # ------------------------------------------------------------
+# 邮件配图：从 arXiv HTML 的 figure 里挑一张「架构/概览图」内嵌到邮件
+# （CID 内嵌，不依赖外链；手机上图片宽度自适应）
+# ------------------------------------------------------------
+[email]
+figures = true
+max_figures = 2            # 每封邮件最多几篇论文配图
+max_image_bytes = 2600000  # 单张图片大小上限（arXiv 大图常见 1~1.5MB）
+min_figure_width = 260     # 最小可用图片宽度（避免糊图）
+min_figure_height = 90
+
+# ------------------------------------------------------------
 # 阈值自动校准：按最近窗口的分数分布自动微调 min_pick_score
 # 保护措施：至少 min_days 天数据、每 min_interval_days 天才调一次、
 #          单次最多调 max_step、调整收益要大于 hysteresis、限制在 [min_threshold, max_threshold]

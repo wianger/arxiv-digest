@@ -23,6 +23,7 @@ import time
 import tomllib
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr, parsedate_to_datetime
@@ -1419,20 +1420,171 @@ def fetch_pdf_text(paper_id: str, max_chars: int = 60000) -> str | None:
     return text
 
 
-def fetch_fulltext(paper_id: str, timeout: int = 60) -> tuple[str, str] | None:
+def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") -> list[dict]:
+    """从 arXiv HTML 里抽 figure 图片（跳过表格图、过小的图标）。"""
+    figures: list[dict] = []
+    for block in re.findall(r"<figure[^>]*>.*?</figure>", raw_html, re.S):
+        cap_match = re.search(r"<figcaption[^>]*>(.*?)</figcaption>", block, re.S)
+        caption = ""
+        if cap_match:
+            caption = clean(html_lib.unescape(re.sub(r"<[^>]+>", " ", cap_match.group(1))))
+        if caption.lower().startswith(("table", "算法", "algorithm")):
+            continue
+        img_match = re.search(r"<img[^>]*>", block)
+        if not img_match:
+            continue
+        tag = img_match.group(0)
+        src_match = re.search(r'src="([^"]+)"', tag)
+        if not src_match:
+            continue
+        width = _int_attr(tag, "width")
+        height = _int_attr(tag, "height")
+        alt_match = re.search(r'alt="([^"]*)"', tag)
+        alt = clean(html_lib.unescape(alt_match.group(1))) if alt_match else ""
+        src = src_match.group(1).strip()
+        if src.startswith("//"):
+            url = "https:" + src
+        elif src.startswith("http"):
+            url = src
+        elif src.startswith("/"):
+            url = "https://arxiv.org" + src
+        else:
+            url = base_url + src
+        figures.append({"url": url, "caption": caption, "width": width,
+                        "height": height, "alt": alt})
+    return figures
+
+
+def _int_attr(tag: str, name: str) -> int:
+    match = re.search(rf'{name}="(\d+)"', tag)
+    return int(match.group(1)) if match else 0
+
+
+_FIGURE_HINTS = ("overview", "architecture", "framework", "pipeline", "system",
+                 "design", "illustration", "teaser", "motivation", "workflow",
+                 "approach", "structure", "overview of")
+
+
+def figure_score(fig: dict) -> float:
+    """给候选图打分：优先 overview/architecture 类、尺寸合理、带完整 caption。"""
+    width = int(fig.get("width") or 0)
+    height = int(fig.get("height") or 0)
+    if width and width < 120:
+        return -1.0
+    if height and height < 80:
+        return -1.0
+    aspect = (width / height) if (width and height) else 2.0
+    if width and height and not 0.4 <= aspect <= 3.5:
+        return -1.0
+    caption = str(fig.get("caption") or "").lower()
+    alt = str(fig.get("alt") or "").lower()
+    score = 0.0
+    for hint in _FIGURE_HINTS:
+        if hint in caption:
+            score += 1.0
+            break
+    if len(caption) >= 60:
+        score += 0.5
+    if width and height and 1.0 <= aspect <= 2.6:
+        score += 0.5
+    if "uncaptioned" in alt:
+        score -= 1.0
+    return score
+
+
+def image_dimensions(data: bytes) -> tuple[int, int] | None:
+    """解析 PNG/JPEG/GIF/WEBP 头部拿真实像素尺寸，用于过滤小图。"""
+    if data.startswith(b"\x89PNG") and len(data) >= 24:
+        width = int.from_bytes(data[16:20], "big")
+        height = int.from_bytes(data[20:24], "big")
+        return width, height
+    if data.startswith(b"GIF8") and len(data) >= 10:
+        return int.from_bytes(data[6:8], "little"), int.from_bytes(data[8:10], "little")
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP" and len(data) >= 30:
+        chunk = data[12:16]
+        if chunk == b"VP8X":
+            return (1 + int.from_bytes(data[24:27], "little"),
+                    1 + int.from_bytes(data[27:30], "little"))
+        if chunk == b"VP8 ":
+            return (int.from_bytes(data[26:28], "little") & 0x3FFF,
+                    int.from_bytes(data[28:30], "little") & 0x3FFF)
+    if data.startswith(b"\xff\xd8"):
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3):
+                height = int.from_bytes(data[i + 5:i + 7], "big")
+                width = int.from_bytes(data[i + 7:i + 9], "big")
+                return width, height
+            if marker == 0xD8 or 0xD0 <= marker <= 0xD7:
+                i += 2
+                continue
+            if i + 4 > len(data):
+                break
+            seg_len = int.from_bytes(data[i + 2:i + 4], "big")
+            i += 2 + seg_len
+    return None
+
+
+def fetch_image(url: str, max_bytes: int = 2_600_000,
+                min_width: int = 400, min_height: int = 100) -> tuple[bytes, str] | None:
+    """下载配图并校验格式/真实尺寸（避免把图标、小图塞进邮件）。"""
+    try:
+        raw = http_get(url, timeout=60, retries=2, ua="arxiv-daily-digest/1.0")
+    except Exception:  # noqa: BLE001
+        return None
+    if not raw or len(raw) > max_bytes:
+        return None
+    if raw.startswith(b"\x89PNG"):
+        ctype = "image/png"
+    elif raw.startswith(b"\xff\xd8"):
+        ctype = "image/jpeg"
+    elif raw.startswith(b"GIF8"):
+        ctype = "image/gif"
+    elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        ctype = "image/webp"
+    else:
+        return None
+    dims = image_dimensions(raw)
+    if dims:
+        width, height = dims
+        if width < min_width or height < min_height:
+            return None
+    return raw, ctype
+
+
+def choose_figure(paper: dict) -> dict | None:
+    """从深读时抓到的候选图里挑一张最像"系统架构/概览图"的。"""
+    candidates = choose_figures(paper, 1)
+    return candidates[0] if candidates else None
+
+
+def choose_figures(paper: dict, limit: int = 3) -> list[dict]:
+    """按打分返回前几张候选图（下载失败时可依次尝试下一张）。"""
+    candidates = [f for f in (paper.get("figures") or []) if figure_score(f) > 0]
+    candidates.sort(key=figure_score, reverse=True)
+    return candidates[:limit]
+
+
+def fetch_fulltext(paper_id: str, timeout: int = 60) -> tuple[str, str, list[dict]] | None:
     """优先取 arXiv 官方 HTML 全文；HTML 不可用时用 pypdf 回退解析 PDF。"""
     for url in (f"https://arxiv.org/html/{paper_id}", f"https://arxiv.org/html/{paper_id}v1"):
         try:
             raw = http_get(url, timeout=timeout, retries=2, ua="arxiv-daily-digest/1.0")
         except Exception:  # noqa: BLE001
             continue
-        text = html_to_text(raw.decode("utf-8", errors="ignore"))
+        html = raw.decode("utf-8", errors="ignore")
+        figures = extract_figures(html)
+        text = html_to_text(html)
         text = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text, maxsplit=1,
                         flags=re.I)[0]
         if len(text) >= 4000:
-            return text, "html"
+            return text, "html", figures
     pdf_text = fetch_pdf_text(paper_id)
-    return (pdf_text, "pdf") if pdf_text else None
+    return (pdf_text, "pdf", []) if pdf_text else None
 
 
 def smart_excerpt(text: str, max_chars: int = 16000) -> str:
@@ -1489,7 +1641,8 @@ def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
                 log("    ! 没有 HTML/PDF 全文，保留摘要分")
                 paper["deep"] = None
                 continue
-            fulltext, source = fulltext
+            fulltext, source, figures = fulltext
+            paper["figures"] = figures
             if source == "pdf":
                 log("    · HTML 缺失，已用 PDF 抽取回退")
             user_msg = (
@@ -1768,6 +1921,8 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
             block.append(f"- **局限**：{deep['limitations']}")
         if p.get("signal_notes"):
             block.append(f"- **信号**：{' · '.join(p['signal_notes'])}")
+        if p.get("figure"):
+            block.append(f"- **配图**：{p['figure'].get('url') or ''}")
         block.append(f"- **主题**：{p.get('pick_topic') or (p.get('topics') or [''])[0]}")
         cats = " / ".join(p.get("categories", [])[:4]) or p.get("primary_category", "")
         if cats:
@@ -1929,7 +2084,8 @@ def md_to_html(md: str) -> str:
 
 def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
                       local_today: str, min_pick: float, low_score: bool = False,
-                      must_read: list[dict] | None = None) -> str:
+                      must_read: list[dict] | None = None,
+                      figure_mode: str = "cid") -> str:
     """邮件 HTML：移动优先的响应式布局（手机单列、按钮整行、字号可读）。"""
     must_read = must_read or []
     esc = html_lib.escape
@@ -1982,6 +2138,20 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         if paper.get("github"):
             buttons += button("代码", paper["github"])
         tag = "⭐ 今日首选" if big else f"📄 {idx}/{picked}"
+        fig = paper.get("figure") or {}
+        figure_html = ""
+        if fig:
+            src = f"cid:{fig['cid']}" if figure_mode == "cid" else str(fig.get("url") or "")
+            if src:
+                figure_html = (
+                    f'<div style="margin:14px 0 0">'
+                    f'<img src="{esc(src, quote=True)}" '
+                    f'alt="{esc(str(fig.get("caption") or "figure"), quote=True)}" '
+                    f'width="100%" style="display:block;width:100%;height:auto;'
+                    f'border-radius:8px;border:1px solid #eef1f5">'
+                    f'<div class="email-figcap" style="font-size:11px;color:{muted};'
+                    f'line-height:1.6;margin-top:6px">'
+                    f'{esc(str(fig.get("caption") or "")[:180])}</div></div>')
         return f"""
             <tr><td class="email-pad" style="padding:{'22' if big else '16'}px 24px 8px 24px">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -1996,6 +2166,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
               <div class="email-meta" style="font-size:12px;color:{muted};line-height:1.6">
                 {esc(authors_str(paper, 3))}　·　{esc(cats)}{hot}
               </div>
+              {figure_html}
               {''.join(parts)}
               {chips(paper.get('pick_tags') or [])}
               <div style="margin:14px 0 2px">{buttons}</div>
@@ -2150,7 +2321,8 @@ def send_telegram(conf: dict, subject: str, text: str | list[str],
 
 
 def send_smtp(conf: dict, subject: str, md: str,
-              html_body: str | None = None) -> tuple[bool, str]:
+              html_body: str | None = None,
+              inline_images: list[dict] | None = None) -> tuple[bool, str]:
     _need(conf, "host", "username", "password")
     host = conf["host"]
     port = int(conf.get("port", 465))
@@ -2160,12 +2332,27 @@ def send_smtp(conf: dict, subject: str, md: str,
     if isinstance(recipients, str):
         recipients = [recipients]
 
-    msg = MIMEMultipart("alternative")
+    inline_images = inline_images or []
+    if inline_images:
+        msg: MIMEMultipart = MIMEMultipart("related")
+        alternative = MIMEMultipart("alternative")
+        alternative.attach(MIMEText(md_to_plain(md), "plain", "utf-8"))
+        alternative.attach(MIMEText(html_body or md_to_html(md), "html", "utf-8"))
+        msg.attach(alternative)
+        for image in inline_images:
+            subtype = image["ctype"].split("/")[-1]
+            part = MIMEImage(image["data"], _subtype=subtype)
+            part.add_header("Content-ID", f"<{image['cid']}>")
+            part.add_header("Content-Disposition", "inline",
+                            filename=f"{str(image['cid']).split('@')[0]}.png")
+            msg.attach(part)
+    else:
+        msg = MIMEMultipart("alternative")
+        msg.attach(MIMEText(md_to_plain(md), "plain", "utf-8"))
+        msg.attach(MIMEText(html_body or md_to_html(md), "html", "utf-8"))
     msg["Subject"] = f"{conf.get('subject_prefix', '')}{subject}"
     msg["From"] = formataddr(("arXiv digest", sender))
     msg["To"] = ", ".join(recipients)
-    msg.attach(MIMEText(md_to_plain(md), "plain", "utf-8"))
-    msg.attach(MIMEText(html_body or md_to_html(md), "html", "utf-8"))
 
     if conf.get("ssl", True):
         with smtplib.SMTP_SSL(host, port, timeout=30) as srv:
@@ -2240,7 +2427,8 @@ def print_chat_ids(cfg: dict) -> None:
 
 def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = None,
             html_body: str | None = None,
-            tg_paper_meta: list[dict | None] | None = None) -> bool:
+            tg_paper_meta: list[dict | None] | None = None,
+            inline_images: list[dict] | None = None) -> bool:
     delivery = cfg.get("delivery") or {}
     channels = delivery.get("channels") or []
     if not channels:
@@ -2255,7 +2443,8 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
         try:
             if name == "smtp":
                 ok, detail = send_smtp(delivery.get("smtp") or {}, subject, md,
-                                       html_body=html_body)
+                                       html_body=html_body,
+                                       inline_images=inline_images)
             elif name == "telegram":
                 ok, detail, sent = send_telegram(delivery.get("telegram") or {}, subject,
                                                  md_tg if md_tg else md,
@@ -2578,6 +2767,30 @@ def main(argv=None) -> int:
     if must_read:
         log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
 
+    # 5.5) 给入选论文挑一张架构/概览图（邮件内嵌）
+    fig_conf = cfg.get("email") or {}
+    if fig_conf.get("figures", True) and picks:
+        attached = 0
+        max_figs = int(fig_conf.get("max_figures", 2))
+        min_w = int(fig_conf.get("min_figure_width", 260))
+        min_h = int(fig_conf.get("min_figure_height", 90))
+        for paper in picks:
+            if attached >= max_figs:
+                break
+            for fig in choose_figures(paper, 3):
+                image = fetch_image(fig["url"],
+                                    int(fig_conf.get("max_image_bytes", 2_600_000)),
+                                    min_w, min_h)
+                if not image:
+                    continue
+                data, ctype = image
+                paper["figure"] = {**fig, "data": data, "ctype": ctype,
+                                   "cid": f"fig-{paper['id']}@arxiv-digest"}
+                attached += 1
+                break
+        if attached:
+            log(f"[配图] 为 {attached} 篇论文选了架构/概览图")
+
     if args.dump:
         dump_path = Path(args.dump)
         dump_path.parent.mkdir(parents=True, exist_ok=True)
@@ -2597,6 +2810,11 @@ def main(argv=None) -> int:
     email_html = (render_email_html(primary, rest, stats, cfg, local_today, min_pick,
                                     low_score=low_score, must_read=must_read)
                   if primary else None)
+    inline_images = [
+        {"cid": p["figure"]["cid"], "data": p["figure"]["data"],
+         "ctype": p["figure"]["ctype"]}
+        for p in picks if p.get("figure")
+    ]
     tg_paper_meta = [None] + [
         {"id": p["id"], "title": p["title"], "topic": p.get("pick_topic") or "",
          "tags": p.get("pick_tags") or []}
@@ -2614,15 +2832,23 @@ def main(argv=None) -> int:
         out_dir = ROOT / (settings.get("output_dir") or "output")
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / f"{local_today}.md").write_text(md, encoding="utf-8")
+        if primary:
+            last_html = render_email_html(primary, rest, stats, cfg, local_today, min_pick,
+                                          low_score=low_score, must_read=must_read,
+                                          figure_mode="remote")
+            (out_dir / "last-email.html").write_text(last_html, encoding="utf-8")
         log(f"[归档] {out_dir / (local_today + '.md')}")
 
     # 7) 推送
     if args.dry_run:
         out_dir = ROOT / (settings.get("output_dir") or "output")
         out_dir.mkdir(parents=True, exist_ok=True)
-        if email_html:
+        if primary:
+            preview_html = render_email_html(primary, rest, stats, cfg, local_today,
+                                             min_pick, low_score=low_score,
+                                             must_read=must_read, figure_mode="remote")
             preview = out_dir / "preview-email.html"
-            preview.write_text(email_html, encoding="utf-8")
+            preview.write_text(preview_html, encoding="utf-8")
             log(f"[预览] 邮件 HTML 已写入 {preview}")
         log("\n" + "─" * 70 + "\n" + md + "\n" + "─" * 70)
         for i, msg in enumerate(tg_messages, 1):
@@ -2639,7 +2865,7 @@ def main(argv=None) -> int:
                 f"（最高 {top_score} 分），按「宁缺毋滥」不推送低分论文。")
     else:
         deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
-                tg_paper_meta=tg_paper_meta)
+                tg_paper_meta=tg_paper_meta, inline_images=inline_images)
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
     for paper in candidates.values():

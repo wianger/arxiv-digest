@@ -317,6 +317,87 @@ class KeywordMatchTest(unittest.TestCase):
         self.assertFalse(daily._keyword_match("runtime environment only", ["agent runtime"]))
 
 
+class FigureTest(unittest.TestCase):
+    SAMPLE = """
+    <figure><img src="2610.1v1/main.png" width="548" height="259" alt="Refer to caption">
+      <figcaption>Figure 1: Overview of the system architecture and pipeline.</figcaption></figure>
+    <figure><img src="2610.1v1/icon.png" width="16" height="16" alt="[Uncaptioned image]">
+      <figcaption>Table 1: Results.</figcaption></figure>
+    """
+
+    def test_extract_figures(self):
+        figures = daily.extract_figures(self.SAMPLE)
+        self.assertEqual(len(figures), 1)  # 表格图/过小图被跳过
+        self.assertTrue(figures[0]["url"].startswith("https://arxiv.org/html/"))
+        self.assertIn("Overview", figures[0]["caption"])
+        self.assertEqual(figures[0]["width"], 548)
+
+    def test_figure_score(self):
+        good = {"width": 548, "height": 259,
+                "caption": "Figure 1: Overview of the architecture.", "alt": ""}
+        small = {"width": 16, "height": 16, "caption": "icon", "alt": ""}
+        self.assertGreater(daily.figure_score(good), 0)
+        self.assertEqual(daily.figure_score(small), -1.0)
+
+    def test_choose_figure(self):
+        paper = {"figures": [
+            {"width": 548, "height": 259, "url": "u1",
+             "caption": "Figure 1: Overview of the system architecture."},
+            {"width": 400, "height": 200, "url": "u2",
+             "caption": "Figure 2: Ablation results."},
+        ]}
+        self.assertEqual(daily.choose_figure(paper)["url"], "u1")
+
+    def test_image_dimensions_png(self):
+        data = (b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
+                + (548).to_bytes(4, "big") + (259).to_bytes(4, "big"))
+        self.assertEqual(daily.image_dimensions(data), (548, 259))
+
+    def test_email_renders_figure_cid_and_remote(self):
+        paper = make_paper()
+        paper["figure"] = {"url": "https://img.example/x.png", "cid": "fig-1@x",
+                           "caption": "Overview of the architecture"}
+        cid_html = daily.render_email_html(paper, [], {"fresh": 1}, {},
+                                           "2026-10-20", 8.0)
+        self.assertIn("cid:fig-1@x", cid_html)
+        remote = daily.render_email_html(paper, [], {"fresh": 1}, {},
+                                         "2026-10-20", 8.0, figure_mode="remote")
+        self.assertIn("https://img.example/x.png", remote)
+
+    def test_send_smtp_inline_images(self):
+        from unittest import mock
+
+        captured = {}
+
+        class FakeSMTP:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def login(self, *args):
+                pass
+
+            def sendmail(self, sender, recipients, message):
+                captured["msg"] = message
+
+        conf = {"host": "smtp.qq.com", "port": 465, "ssl": True,
+                "username": "a@qq.com", "password": "x", "from": "a@qq.com",
+                "to": ["a@qq.com"]}
+        images = [{"cid": "fig-1@arxiv-digest", "ctype": "image/png",
+                   "data": b"\x89PNG\r\n\x1a\nfake"}]
+        with mock.patch.object(daily.smtplib, "SMTP_SSL", FakeSMTP):
+            ok, _ = daily.send_smtp(conf, "sub", "plain text",
+                                    html_body="<p>hi</p>", inline_images=images)
+        self.assertTrue(ok)
+        self.assertIn("multipart/related", captured["msg"])
+        self.assertIn("Content-ID: <fig-1@arxiv-digest>", captured["msg"])
+
+
 class RssTest(unittest.TestCase):
     def test_parse_rss_date(self):
         dt = daily.parse_rss_date("Tue, 20 Oct 2026 00:00:00 -0400")

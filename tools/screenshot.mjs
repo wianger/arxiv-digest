@@ -59,7 +59,7 @@ await send("Emulation.setDeviceMetricsOverride", {
   width, height, deviceScaleFactor: 2, mobile: true,
 });
 await send("Page.navigate", { url });
-await sleep(1800);
+await sleep(4500); // 等远程图片加载（邮件里的图可能 1MB+）
 const shot = await send("Page.captureScreenshot", {
   format: "png", captureBeyondViewport: true,
   clip: { x: 0, y: 0, width, height, scale: 1 },
