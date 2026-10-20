@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from email.utils import formataddr
+from email.utils import formataddr, parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib import parse, request
@@ -181,6 +181,74 @@ def parse_dt(s: str) -> datetime | None:
         return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     except (ValueError, TypeError):
         return None
+
+
+def parse_rss_date(value: str) -> datetime | None:
+    try:
+        dt = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def notify_telegram(cfg: dict, text: str) -> None:
+    """给用户发一条运维告警（抓取失败等），失败不影响主流程。"""
+    tg = (cfg.get("delivery") or {}).get("telegram") or {}
+    token, chat_id = tg.get("bot_token"), tg.get("chat_id")
+    if not (token and chat_id):
+        return
+    try:
+        http_post_json(f"https://api.telegram.org/bot{token}/sendMessage",
+                       {"chat_id": chat_id, "text": text}, timeout=20)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def fetch_topic_rss(topic: dict, start: datetime, end: datetime) -> list[dict]:
+    """arXiv API 被限流时的回退：抓官方分类 RSS，再在本地按关键词过滤。"""
+    keywords = [str(k).lower() for k in (topic.get("keywords") or [])]
+    papers: dict[str, dict] = {}
+    for idx, cat in enumerate(topic.get("arxiv_categories") or []):
+        if idx:
+            time.sleep(1.5)
+        try:
+            raw = http_get(f"https://rss.arxiv.org/rss/{cat}", timeout=60, retries=2)
+            root = ET.fromstring(raw)
+        except Exception as e:  # noqa: BLE001
+            log(f"    ! RSS {cat} 获取失败：{e}")
+            continue
+        for item in root.iter("item"):
+            match = re.search(r"abs/(\d{4}\.\d{4,5})", (item.findtext("link") or ""))
+            if not match:
+                continue
+            pid = match.group(1)
+            title = clean(item.findtext("title"))
+            desc = clean(item.findtext("description"))
+            abstract = desc.split("Abstract:", 1)[1].strip() if "Abstract:" in desc else desc
+            abstract = re.sub(r"^arXiv:\S+\s+Announce Type:\s*\w+\s*", "", abstract).strip()
+            published = parse_rss_date(item.findtext("pubDate") or "")
+            if published is None or not (start <= published <= end):
+                continue
+            if keywords and not any(k in (title + " " + abstract).lower() for k in keywords):
+                continue
+            if pid in papers:
+                if cat not in papers[pid]["categories"]:
+                    papers[pid]["categories"].append(cat)
+                continue
+            iso = published.strftime("%Y-%m-%dT%H:%M:%SZ")
+            papers[pid] = {
+                "id": pid, "title": title, "abstract": abstract, "authors": [],
+                "published": iso, "updated": iso, "primary_category": "",
+                "categories": [cat], "comment": "", "journal_ref": "",
+                "pdf": f"https://arxiv.org/pdf/{pid}",
+                "url": f"https://arxiv.org/abs/{pid}",
+                "rss_fallback": True,
+            }
+    return list(papers.values())
 
 
 def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> list[dict]:
@@ -1649,16 +1717,27 @@ def main(argv=None) -> int:
         try:
             papers = fetch_topic(topic, start, now, settings)
         except Exception as e:  # noqa: BLE001
-            log(f"[抓取] {name}：失败（{e}）")
-            continue
+            log(f"[抓取] {name}：API 失败（{e}），尝试 RSS 回退…")
+            try:
+                papers = fetch_topic_rss(topic, start, now)
+            except Exception as e2:  # noqa: BLE001
+                log(f"[抓取] {name}：RSS 回退也失败（{e2}）")
+                continue
+            log(f"[抓取] {name}：RSS 回退得到 {len(papers)} 篇")
+        else:
+            log(f"[抓取] {name}：{len(papers)} 篇")
         stats["fetched"] += len(papers)
-        log(f"[抓取] {name}：{len(papers)} 篇")
         for paper in papers:
             if paper["id"] in candidates:
                 candidates[paper["id"]]["topics"].append(name)
             else:
                 paper["topics"] = [name]
                 candidates[paper["id"]] = paper
+
+    if stats["fetched"] == 0:
+        log("[告警] 所有主题都抓取失败（可能是 arXiv 限流），今天不生成日报")
+        notify_telegram(cfg, "⚠️ arXiv digest：今天所有主题抓取失败（可能被 arXiv 限流），没有生成日报。")
+        return 1
 
     # 2) 社区热度
     if settings.get("hf_boost", True) and not args.no_hf:

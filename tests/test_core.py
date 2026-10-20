@@ -247,6 +247,16 @@ class FeedbackTest(unittest.TestCase):
             self.assertEqual(feedback["items"], [])
 
 
+class RssTest(unittest.TestCase):
+    def test_parse_rss_date(self):
+        dt = daily.parse_rss_date("Tue, 20 Oct 2026 00:00:00 -0400")
+        self.assertIsNotNone(dt)
+        self.assertEqual(dt.isoformat(), "2026-10-20T04:00:00+00:00")
+
+    def test_parse_rss_date_invalid(self):
+        self.assertIsNone(daily.parse_rss_date("not a date"))
+
+
 class MustReadTest(unittest.TestCase):
     def test_rotation(self):
         cfg = daily.load_config(ROOT / "config.toml")
