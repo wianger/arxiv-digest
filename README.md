@@ -88,6 +88,7 @@ python daily.py
 | `--no-deep-read` | 跳过全文深读（省时间/费用） |
 | `--dump candidates.json` | 导出所有候选的分数与深读结论，用来校准 prompt |
 | `--get-chat-id` | 从 bot 消息里自动查出 Telegram chat_id |
+| `--refresh-must-read` | 立即用 LLM 生成一批新的「领域必读」条目并写回 `must_read_auto.toml` |
 
 ## 配置
 
@@ -146,6 +147,19 @@ topic = "AI Compiler"
 reading = "~50 min"
 why = "AI 编译器的起点：计算图与 schedule 分离，后续 Ansor/AutoTVM 生态的共同祖先。"
 ```
+
+**清单会自动更新**：当一轮轮播完（默认约 27 天）或按每日模式，脚本会让 LLM 生成一批新的必读候选，
+**逐条校验 URL 可访问性**（挡掉模型编造的链接）、按 URL 去重后写入 `must_read_auto.toml`，
+工作流会自动把该文件提交回仓库。手写的 `must_read.toml` 永远不被改动。
+
+```toml
+[must_read]
+refresh_mode = "exhausted"   # off | exhausted（轮完自动补）| daily（每天补）
+refresh_batch = 6            # exhausted 模式下一轮补充几条
+refresh_daily_count = 1      # daily 模式每天新增几条
+```
+
+想立刻手动更新一批：`python daily.py --refresh-must-read`（会打印新增条目和链接）。
 
 ## 输出长什么样
 
@@ -239,8 +253,9 @@ arxiv-digest/
 ├── daily.py                  # 主流程：抓取 → 打分 → 深读 → 渲染 → 推送 → 状态
 ├── config.toml               # 主题 / LLM / 深读 / 必读 / 推送 / 选片
 ├── interests.md              # 兴趣画像（喂给 LLM）
-├── must_read.toml            # 领域必读清单（每日轮播）
-├── tests/test_core.py        # 18 个纯函数单元测试（不联网）
+├── must_read.toml            # 领域必读手写清单（每日轮播）
+├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
+├── tests/test_core.py        # 21 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件日报效果图
 ├── .github/workflows/        # daily.yml（定时）+ ci.yml（测试）
 ├── .env.example              # 本地凭据模板（.env 不入库）

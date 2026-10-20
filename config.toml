@@ -66,7 +66,15 @@ timeout_seconds = 60
 [must_read]
 enabled = true
 per_digest = 1
-file = "must_read.toml"
+file = "must_read.toml"          # 手写清单（稳定、可注释）
+auto_file = "must_read_auto.toml" # LLM 自动补充的清单（每次刷新整体重写）
+# 刷新方式：
+#   exhausted = 轮播完一轮后自动补充（推荐，约每 27 天一次）
+#   daily     = 每天自动补充 refresh_daily_count 条（想天天有新内容时用）
+#   off       = 不自动刷新，轮完后循环重复
+refresh_mode = "exhausted"
+refresh_batch = 6          # exhausted 模式：轮完后一次补充几条
+refresh_daily_count = 1    # daily 模式：每天新增几条
 
 # ------------------------------------------------------------
 # 推送渠道（可多选）

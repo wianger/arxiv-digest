@@ -184,6 +184,68 @@ class MustReadTest(unittest.TestCase):
         cfg = {"must_read": {"enabled": False}}
         self.assertEqual(daily.pick_must_read(cfg, {}), [])
 
+    def test_load_merges_and_dedupes_base_and_auto(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "must_read.toml").write_text(
+                '[[items]]\ntitle = "Base A"\nurl = "https://example.com/a"\n'
+                '[[items]]\ntitle = "Base B"\nurl = "https://example.com/b"\n',
+                encoding="utf-8")
+            (tmp_path / "must_read_auto.toml").write_text(
+                '[[items]]\ntitle = "Auto A"\nurl = "https://example.com/a"\n'
+                '[[items]]\ntitle = "Auto C"\nurl = "https://example.com/c"\n',
+                encoding="utf-8")
+            cfg = {"must_read": {"enabled": True, "per_digest": 1,
+                                 "file": "must_read.toml", "auto_file": "must_read_auto.toml"}}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                items = daily.load_must_read_items(cfg)
+            self.assertEqual([i["url"] for i in items],
+                             ["https://example.com/a", "https://example.com/b",
+                              "https://example.com/c"])
+            self.assertEqual(items[0]["title"], "Base A")
+
+    def test_write_auto_items_roundtrip(self):
+        import tempfile
+        import tomllib
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = {"must_read": {"file": "must_read.toml",
+                                 "auto_file": "must_read_auto.toml"}}
+            items = [{"title": "TVM", "url": "https://arxiv.org/abs/1802.04799",
+                      "kind": "paper", "topic": "AI Compiler",
+                      "reading": "~50 min", "why": "编译器起点"}]
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                daily._write_auto_items(cfg, items)
+                with open(tmp_path / "must_read_auto.toml", "rb") as f:
+                    data = tomllib.load(f)
+            self.assertEqual(data["items"][0]["title"], "TVM")
+            self.assertEqual(data["items"][0]["why"], "编译器起点")
+
+    def test_exhausted_cycle_resets(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "must_read.toml").write_text(
+                '[[items]]\ntitle = "Only"\nurl = "https://example.com/only"\n',
+                encoding="utf-8")
+            cfg = {"must_read": {"enabled": True, "per_digest": 1,
+                                 "file": "must_read.toml",
+                                 "auto_file": "must_read_auto.toml",
+                                 "refresh_mode": "off"}}
+            meta: dict = {}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                first = daily.pick_must_read(cfg, meta, "2026-10-20")
+                second = daily.pick_must_read(cfg, meta, "2026-10-20")
+            self.assertEqual(first[0]["url"], second[0]["url"])
+            self.assertEqual(meta.get("must_read_cycle"), 1)
+
 
 class StateTest(unittest.TestCase):
     def test_prune_seen(self):
