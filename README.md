@@ -30,6 +30,7 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 | ✉️ **邮件内反馈** | 邮件卡片带「👍 值得读 / 👎 不相关」按钮，点击生成 GitHub Issue，收集器自动记录并关闭 |
 | ⚖️ **主题权重学习** | 按 topic / tag 的点赞率做可解释的分数微调（±0.3~0.5），减少对提示词调参的依赖 |
 | 📈 **多源信号** | 会议接收（comment 字段）+ Semantic Scholar 引用数，作为小幅加分 |
+| 🎚️ **阈值自动校准** | 按最近 14 天分数分布自动微调分数线（步长 / 间隔 / 滞后保护），结果自动提交 |
 | 🗓️ **周日周报** | 每周日 10:00 汇总最近 7 天的入选论文 / 反馈 / 必读，LLM 生成趋势与下周关注 |
 | 🛟 **失败自动补跑** | 主任务失败时，12:30 的 `retry.yml` 自动补跑一次；仍失败发 TG 告警 |
 | ♾️ **阈值制选片** | 达到分数线全部保留（不设数量上限），不设「只推一篇」的人工限制 |
@@ -101,6 +102,7 @@ python daily.py
 | `--get-chat-id` | 从 bot 消息里自动查出 Telegram chat_id |
 | `--refresh-must-read` | 立即用 LLM 生成一批新的「领域必读」条目并写回 `must_read_auto.toml` |
 | `--calibrate` | 按历史分数分布输出不同阈值的每日篇数 + 建议分数线 |
+| `--apply-calibration` | 立即执行一次自动校准（忽略 min_days / 间隔限制） |
 | `--weekly` | 立即生成并发送周报（`--dry-run` 只预览） |
 
 ## 配置
@@ -147,6 +149,14 @@ max_total_boost = 0.6
 
 [weekly]                   # 周日周报
 lookback_days = 7
+
+[calibration]              # 阈值自动校准
+auto = true
+window_days = 14
+min_days = 7
+target_per_day = 2.0
+max_step = 0.3
+min_interval_days = 3
 
 [delivery]
 channels = ["telegram", "smtp"]
@@ -254,8 +264,26 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 
 1. 改 [`interests.md`](interests.md) —— 把你现在做什么、讨厌什么都写进去，比改代码有效；
 2. 改 `SYSTEM_PROMPT` / `DEEP_READ_PROMPT`（`daily.py` 里的两段提示词）；
-3. 校准分数线：每周看 `--dump` 导出的分布，太冷清就降 0.3~0.5，太多就升；
+3. 校准分数线：`python daily.py --calibrate` 看建议，或让自动校准接管（见下）；
 4. `--min-score` 临时试跑，不用改配置。
+
+### 阈值自动校准
+
+`[calibration]` 默认开启：每天运行前根据最近 `window_days=14` 天的深读分数分布，找平均篇数最接近
+`target_per_day=2` 的阈值，并自动写回 `config.toml`（工作流提交，TG 收到「⚙️ 阈值自动校准」通知）。
+
+保护措施（避免每天抖动）：
+
+| 参数 | 作用 |
+|---|---|
+| `min_days = 7` | 至少 7 天历史数据才允许调整 |
+| `min_interval_days = 3` | 两次调整至少间隔 3 天 |
+| `max_step = 0.3` | 单次最多调 0.3 |
+| `tolerance = 0.8` | 当前平均篇数与目标差距 ≤0.8 就不动 |
+| `hysteresis = 0.3` | 调整带来的收益必须大于该值，否则不调 |
+| `min_threshold / max_threshold` | 阈值安全范围 6.5 ~ 8.8 |
+
+手动控制：`python daily.py --calibrate` 只查看建议；`python daily.py --apply-calibration` 立即执行一次（忽略间隔限制）。
 
 ## 部署
 
@@ -343,6 +371,8 @@ arxiv-digest/
 ├── state/seen.json           # 已读记录（自动提交）
 ├── state/feedback.json       # 反馈原始记录（自动提交）
 ├── state/digests.json        # 每日入选记录（周报数据源）
+├── state/score_history.json  # 每日深读分数分布（阈值校准数据源）
+├── state/calibration.json    # 自动校准记录（上次调整日期/阈值）
 ├── state/s2_cache.json       # Semantic Scholar 信号缓存
 ├── state/tg_messages.json    # TG 消息 ↔ 论文映射（自动提交，用于回复定位）
 └── output/YYYY-MM-DD.md      # 每日日报归档（weekly-*.md 为周报）

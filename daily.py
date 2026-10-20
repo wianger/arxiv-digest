@@ -978,13 +978,137 @@ def print_calibration(cfg: dict) -> None:
     log(f"  {'阈值':>6}  {'篇/天':>6}  各天")
     for row in rows:
         log(f"  {row['threshold']:>6.1f}  {row['mean']:>6.2f}  {row['counts']}")
-    target = float((cfg.get("settings") or {}).get("calibration_target_per_day", 2))
+    target = _calibration_target(cfg)
     best = min(rows, key=lambda r: (abs(r["mean"] - target), -r["threshold"]))
-    current = (cfg.get("settings") or {}).get("min_pick_score", 8.0)
+    current = (cfg.get("settings") or {}).get("min_pick_score", 7.5)
     log(f"  目标 {target:g} 篇/天 → 建议 min_pick_score = {best['threshold']:.1f}"
         f"（当前 {current}）")
     if len(days) < 7:
         log("  ! 数据不足 7 天，结论仅供参考；建议跑满一周再定稿")
+
+
+def _calibration_target(cfg: dict) -> float:
+    conf = cfg.get("calibration") or {}
+    settings = cfg.get("settings") or {}
+    return float(conf.get("target_per_day") or settings.get("calibration_target_per_day", 2))
+
+
+def mean_pick_count(history: dict, threshold: float) -> float:
+    days = [d for d in sorted((history or {}).get("days") or {})
+            if history["days"][d].get("deep_scores")]
+    if not days:
+        return 0.0
+    counts = [sum(1 for s in history["days"][d]["deep_scores"] if float(s) >= threshold)
+              for d in days]
+    return round(sum(counts) / len(counts), 2)
+
+
+def recommend_threshold(history: dict, target: float,
+                        low: float = 6.5, high: float = 8.8) -> dict | None:
+    """在阈值网格上找平均篇数最接近目标的点（同分时取更严格的那个）。"""
+    days = [d for d in sorted((history or {}).get("days") or {})
+            if history["days"][d].get("deep_scores")]
+    if not days:
+        return None
+    best: dict | None = None
+    steps = int(round((high - low) / 0.1))
+    for i in range(steps + 1):
+        threshold = round(low + i * 0.1, 1)
+        counts = [sum(1 for s in history["days"][d]["deep_scores"] if float(s) >= threshold)
+                  for d in days]
+        mean = round(sum(counts) / len(counts), 2)
+        score = abs(mean - target)
+        if (best is None or score < best["score"] - 1e-9
+                or (abs(score - best["score"]) < 1e-9 and threshold > best["threshold"])):
+            best = {"threshold": threshold, "mean": mean, "days": len(days), "score": score}
+    return best
+
+
+def choose_new_threshold(current: float, current_mean: float, best: dict,
+                         target: float, cfg: dict) -> float | None:
+    """带容差/滞后/步长/边界限制的阈值调整决策（纯函数，便于测试）。"""
+    conf = cfg.get("calibration") or {}
+    tolerance = float(conf.get("tolerance", 0.8))
+    hysteresis = float(conf.get("hysteresis", 0.3))
+    max_step = float(conf.get("max_step", 0.3))
+    low = float(conf.get("min_threshold", 6.5))
+    high = float(conf.get("max_threshold", 8.8))
+    if best is None:
+        return None
+    if abs(current_mean - target) <= tolerance:
+        return None  # 当前已经够接近目标，不动
+    improvement = abs(current_mean - target) - best["score"]
+    if improvement <= hysteresis:
+        return None  # 调整收益太小，避免来回抖动
+    step = max(-max_step, min(max_step, best["threshold"] - current))
+    new = round(current + step, 1)
+    new = max(low, min(high, new))
+    if abs(new - current) < 0.05:
+        return None
+    return new
+
+
+def _write_min_pick_score(path: Path, value: float) -> bool:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    new_text, count = re.subn(r"(?m)^min_pick_score\s*=\s*[\d.]+",
+                              f"min_pick_score = {value:.1f}", text)
+    if count == 0:
+        return False
+    path.write_text(new_text, encoding="utf-8")
+    return True
+
+
+def auto_calibrate(cfg: dict, local_today: str, config_path: Path,
+                   force: bool = False) -> dict | None:
+    """按最近窗口的分数分布自动微调 min_pick_score（写回 config.toml）。"""
+    conf = cfg.get("calibration") or {}
+    if not conf.get("auto", True) and not force:
+        return None
+    history = _load_json(_state_dir(cfg) / "score_history.json", {"version": 1, "days": {}})
+    state = _load_json(_state_dir(cfg) / "calibration.json", {"version": 1})
+    interval = int(conf.get("min_interval_days", 3))
+    last = str(state.get("last_calibrated") or "")
+    if not force and last:
+        try:
+            last_date = datetime.strptime(last, "%Y-%m-%d").date()
+            today = datetime.strptime(local_today, "%Y-%m-%d").date()
+            if (today - last_date).days < interval:
+                return None
+        except ValueError:
+            pass
+    all_days = [d for d in sorted((history.get("days") or {}))
+                if history["days"][d].get("deep_scores")]
+    window_days = int(conf.get("window_days", 14))
+    days = all_days[-window_days:]
+    min_days = int(conf.get("min_days", 7))
+    if len(days) < min_days and not force:
+        log(f"[校准] 历史仅 {len(days)} 天（需 {min_days} 天），暂不自动调整")
+        return None
+    if not days:
+        return None
+    window = {"days": {d: history["days"][d] for d in days}}
+    target = _calibration_target(cfg)
+    best = recommend_threshold(window, target,
+                               float(conf.get("min_threshold", 6.5)),
+                               float(conf.get("max_threshold", 8.8)))
+    settings = cfg.get("settings") or {}
+    current = float(settings.get("min_pick_score", 7.5))
+    current_mean = mean_pick_count(window, current)
+    new = choose_new_threshold(current, current_mean, best, target, cfg)
+    if new is None:
+        return None
+    if not _write_min_pick_score(config_path, new):
+        log("  ! 无法写入 config.toml，跳过自动校准")
+        return None
+    state.update({"last_calibrated": local_today, "threshold": new,
+                  "previous": current, "current_mean": current_mean,
+                  "recommended": (best or {}).get("threshold")})
+    _save_json(_state_dir(cfg) / "calibration.json", state)
+    return {"old": current, "new": new, "mean": current_mean, "target": target,
+            "days": len(days), "recommended": (best or {}).get("threshold")}
 
 
 def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: dict,
@@ -2185,6 +2309,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="生成并发送本周周报（配合 --dry-run 可只预览）")
     parser.add_argument("--calibrate", action="store_true",
                         help="根据历史分数分布，输出不同阈值的每日篇数与建议分数线")
+    parser.add_argument("--apply-calibration", action="store_true",
+                        help="立即执行一次自动校准（忽略 min_days / 间隔限制）")
     return parser.parse_args(argv)
 
 
@@ -2224,6 +2350,17 @@ def main(argv=None) -> int:
     if args.calibrate:
         print_calibration(cfg)
         return 0
+    if args.apply_calibration:
+        tz = timezone(timedelta(hours=int((cfg.get("settings") or {}).get("utc_offset_hours", 8))))
+        today_local = datetime.now(timezone.utc).astimezone(tz).date().isoformat()
+        applied = auto_calibrate(cfg, today_local, Path(args.config), force=True)
+        if applied:
+            log(f"[校准] 已应用：{applied['old']:.1f} → {applied['new']:.1f}"
+                f"（当前平均 {applied['mean']:.1f} 篇/天，目标 {applied['target']:g}）")
+            cfg.setdefault("settings", {})["min_pick_score"] = applied["new"]
+        else:
+            log("[校准] 没有满足条件的调整")
+        return 0
     settings = cfg.get("settings") or {}
     delivery = cfg.get("delivery") or {}
     tz = timezone(timedelta(hours=int(settings.get("utc_offset_hours", 8))))
@@ -2238,6 +2375,21 @@ def main(argv=None) -> int:
             log(f"[补跑] 今天（{local_today}）已经成功运行过，跳过")
             return 0
         log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
+
+    # 自动校准阈值（写回 config.toml，由工作流提交）
+    if not args.dry_run:
+        applied = auto_calibrate(cfg, local_today, Path(args.config))
+        if applied:
+            settings["min_pick_score"] = applied["new"]
+            log(f"[校准] 阈值自动调整 {applied['old']:.1f} → {applied['new']:.1f}"
+                f"（近 {applied['days']} 天平均 {applied['mean']:.1f} 篇/天，"
+                f"目标 {applied['target']:g}）")
+            if (cfg.get("calibration") or {}).get("notify", True):
+                notify_telegram(
+                    cfg,
+                    f"⚙️ 阈值自动校准：{applied['old']:.1f} → {applied['new']:.1f}"
+                    f"（近 {applied['days']} 天平均 {applied['mean']:.1f} 篇/天，"
+                    f"目标 {applied['target']:g}）")
 
     if args.weekly:
         report = build_weekly_report(cfg)

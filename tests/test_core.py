@@ -430,6 +430,52 @@ class StateTest(unittest.TestCase):
         self.assertIn("b", pruned)
 
 
+class AutoCalibrationTest(unittest.TestCase):
+    def test_mean_pick_count(self):
+        history = {"days": {"d1": {"deep_scores": [8.0, 7.6, 7.2]},
+                             "d2": {"deep_scores": [7.4]}}}
+        self.assertEqual(daily.mean_pick_count(history, 7.5), 1.0)
+        self.assertEqual(daily.mean_pick_count(history, 7.0), 2.0)
+
+    def test_recommend_threshold(self):
+        history = {"days": {
+            "d1": {"deep_scores": [8.2, 8.0, 7.7, 7.3]},
+            "d2": {"deep_scores": [8.1, 7.8, 7.5, 7.1]},
+        }}
+        best = daily.recommend_threshold(history, 2.0)
+        self.assertIsNotNone(best)
+        self.assertEqual(best["mean"], 2.0)
+        self.assertEqual(best["threshold"], 7.8)
+
+    def test_choose_new_threshold(self):
+        cfg = {"calibration": {"tolerance": 0.8, "hysteresis": 0.3, "max_step": 0.3,
+                               "min_threshold": 6.5, "max_threshold": 8.8}}
+        self.assertEqual(
+            daily.choose_new_threshold(7.5, 0.5, {"threshold": 7.0, "mean": 2.0,
+                                                  "score": 0.0}, 2.0, cfg), 7.2)
+        self.assertIsNone(
+            daily.choose_new_threshold(7.5, 2.2, {"threshold": 7.4, "mean": 2.0,
+                                                  "score": 0.2}, 2.0, cfg))
+        tight = {"calibration": {"max_step": 0.3, "min_threshold": 7.4,
+                                 "max_threshold": 8.8, "tolerance": 0.1,
+                                 "hysteresis": 0.0}}
+        self.assertEqual(
+            daily.choose_new_threshold(7.5, 0.2, {"threshold": 6.6, "mean": 3.0,
+                                                  "score": 1.0}, 2.0, tight), 7.4)
+
+    def test_write_min_pick_score(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            path.write_text("# comment\nmin_pick_score = 7.5\nother = 1\n",
+                            encoding="utf-8")
+            self.assertTrue(daily._write_min_pick_score(path, 7.2))
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("min_pick_score = 7.2", text)
+            self.assertIn("other = 1", text)
+
+
 class CalibrationTest(unittest.TestCase):
     def test_compute_calibration(self):
         history = {"days": {

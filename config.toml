@@ -116,6 +116,25 @@ enabled = true
 lookback_days = 7
 
 # ------------------------------------------------------------
+# 阈值自动校准：按最近窗口的分数分布自动微调 min_pick_score
+# 保护措施：至少 min_days 天数据、每 min_interval_days 天才调一次、
+#          单次最多调 max_step、调整收益要大于 hysteresis、限制在 [min_threshold, max_threshold]
+# 调整结果会写回本文件（工作流自动提交），并可在 TG 收到通知
+# ------------------------------------------------------------
+[calibration]
+auto = true
+window_days = 14
+min_days = 7
+target_per_day = 2.0
+tolerance = 0.8          # 当前平均篇数与目标差 <= 该值时不调
+hysteresis = 0.3         # 调整收益（更接近目标的程度）必须大于该值
+max_step = 0.3           # 单次最多调整 0.3
+min_threshold = 6.5
+max_threshold = 8.8
+min_interval_days = 3    # 两次调整至少间隔几天
+notify = true            # 调整后在 TG 发一条说明
+
+# ------------------------------------------------------------
 # 推送渠道（可多选）
 # 可选：feishu / wecom / dingtalk / telegram / smtp / pushplus / serverchan
 # ------------------------------------------------------------
