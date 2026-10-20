@@ -1,6 +1,6 @@
-# arxiv-digest
+# arXiv digest
 
-> 每天从 arXiv 抓取你关心的研究方向，**摘要初筛 + arXiv HTML 全文深读**，只把真正值得读的论文推送到 Telegram 和邮箱。
+> 每天从 arXiv 抓取你关心的研究方向，**摘要初筛 + arXiv HTML 全文深读**，每篇入选论文都给出详细介绍，再附一条该领域「不得不读」的经典资源，推送到 Telegram 和邮箱。
 
 [![CI](https://github.com/wianger/arxiv-digest/actions/workflows/ci.yml/badge.svg)](https://github.com/wianger/arxiv-digest/actions/workflows/ci.yml)
 [![Daily digest](https://github.com/wianger/arxiv-digest/actions/workflows/daily.yml/badge.svg)](https://github.com/wianger/arxiv-digest/actions/workflows/daily.yml)
@@ -13,9 +13,9 @@
 ## 为什么做这个
 
 arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文，摘要里全是 "we propose a novel framework"。
-通用订阅服务（期刊提醒、AI 日报）没法按**你的研究品味**筛选，最后要么被淹没，要么漏掉真正相关的工作。
+通用订阅服务没法按**你的研究品味**筛选，最后要么被淹没，要么漏掉真正相关的工作。
 
-`arxiv-digest` 的目标很简单：**每天只读 2~5 篇真正值得读的论文**，其余交给规则和 LLM 过滤。
+`arXiv digest` 的目标：**每天只读 2~5 篇真正值得读的论文，每篇都有读完正文才写得出的介绍**，剩下的交给规则和 LLM 过滤。
 它面向 AI 系统 / AI infra 方向的研究者与工程师，默认配置偏向 **Agent Runtime / Sandbox（OS 级）** 和 **AI Compiler**。
 
 ## 特性
@@ -23,12 +23,13 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 | | |
 |---|---|
 | 🎯 **主题驱动抓取** | arXiv API 布尔检索：分类 AND 摘要关键词 AND 时间窗口，跨天自动去重 |
-| 🧪 **两阶段打分** | ①摘要批量初筛 → ②前 N 篇抓 **arXiv HTML 全文**深读再评分，专治标题党 |
-| 📋 **可解释的推荐** | 每篇给出「机制要点 / 实验数据 / 局限」，而不是只丢一个链接 |
-| ♾️ **阈值制选片** | 达到分数线全部保留（不设数量上限），1 篇首选 + 其余值得读 |
-| 📬 **双通道推送** | Telegram 短版即时提醒 + 邮件 HTML 全文归档（支持飞书/企微/钉钉/Server酱等） |
-| 🕗 **零服务器** | GitHub Actions 每天 08:30 定时跑，成本 ≈ 0（LLM 约 ¥0.1/天） |
-| 🔧 **完全可调** | `interests.md` 兴趣画像、`config.toml` 主题/分数线、评分提示词全开放 |
+| 🧪 **两阶段打分** | ①摘要批量初筛 → ②摘要分前 N 篇抓 **arXiv HTML 全文**深读再评分，专治标题党 |
+| 📖 **每篇都详细介绍** | 入选论文统一给出：详细摘要 / 机制要点 / 实验数据 / 局限 / 标签 / 链接 |
+| 🎓 **领域必读轮播** | 每天附 1 条经典论文、博客、工具或新闻源（`must_read.toml` 可自定义） |
+| ♾️ **阈值制选片** | 达到分数线全部保留（不设数量上限），不设「只推一篇」的人工限制 |
+| 📬 **双通道推送** | Telegram 分条详细推送 + 邮件 HTML 卡片归档（支持飞书/企微/钉钉/Server酱等） |
+| 🕗 **零服务器** | GitHub Actions 每天 08:30 定时跑，成本 ≈ 0（LLM 约 ¥0.2/天） |
+| 🔧 **完全可调** | `interests.md` 兴趣画像、`config.toml` 主题/分数线、`must_read.toml` 必读清单 |
 
 ## 工作方式
 
@@ -45,10 +46,11 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
                                          ┌────────────▼────────────┐
                                          │ ④ 全文深读（前 N 篇）     │  arXiv HTML
                                          │ 抓 HTML → 节选 → 二次打分 │  无需 PDF 解析
+                                         │ 生成：详细介绍/要点/数据/局限│
                                          └────────────┬────────────┘
                                          ┌────────────▼────────────┐
-                                         │ ⑤ 阈值制选片 + 渲染       │
-                                         │ TG 短版 / 邮件 HTML / 归档 │
+                                         │ ⑤ 阈值制选片 + 渲染       │  must_read.toml
+                                         │ TG 分条详细 / 邮件卡片     │  每日轮播 1 条
                                          └─────────────────────────┘
 ```
 
@@ -65,22 +67,22 @@ arXiv 从 2023 年起为绝大多数论文生成官方 HTML（LaTeXML），保�
 git clone https://github.com/wianger/arxiv-digest.git
 cd arxiv-digest
 
-# 1) 先只抓取+打分，不推送（不需要任何 key，会走关键词兜底打分）
+# 1) 先只抓取+打分+渲染，不推送（无 key 时走关键词兜底打分）
 python daily.py --dry-run
 
 # 2) 本地真实推送：复制凭据模板
 cp .env.example .env
-#    填入 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID / SMTP_PASSWORD（可只填一个渠道）
+#    填 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID / SMTP_PASSWORD（可只填一个渠道）
 
 # 3) 跑一次完整流程
 python daily.py
 ```
 
-常用调试参数：
+常用参数：
 
 | 参数 | 作用 |
 |---|---|
-| `--dry-run` | 只抓取+打分+渲染，不推送、不写状态；会生成 `output/preview-email.html` |
+| `--dry-run` | 只抓取+打分+渲染；生成 `output/preview-email.html` 便于预览 |
 | `--force` | 忽略「已读」记录，重新评估全部候选 |
 | `--min-score 6.5` | 临时覆盖分数线（不修改配置） |
 | `--no-deep-read` | 跳过全文深读（省时间/费用） |
@@ -89,7 +91,7 @@ python daily.py
 
 ## 配置
 
-所有配置集中在 [`config.toml`](config.toml)，感兴趣的关键项：
+全部配置集中在 [`config.toml`](config.toml)：
 
 ```toml
 [settings]
@@ -107,11 +109,16 @@ enabled = true
 top_n = 12                 # 深读摘要分前 12 篇
 max_chars = 16000          # 每篇节选长度（前 72% 正文 + 尾 28% 结论/局限）
 
+[must_read]                # 领域必读轮播
+enabled = true
+per_digest = 1
+file = "must_read.toml"
+
 [delivery]
-channels = ["telegram", "smtp"]   # 支持 telegram/smtp/feishu/wecom/dingtalk/pushplus/serverchan
+channels = ["telegram", "smtp"]
 ```
 
-主题（可多段，按需添加）：
+主题（可多段）：
 
 ```toml
 [[topics]]
@@ -125,9 +132,32 @@ arxiv_categories = ["cs.PL", "cs.AR", "cs.DC", "cs.MS", "cs.LG"]
 keywords = ["MLIR", "TVM", "Triton", "LLVM", "codegen", "kernel fusion", ...]
 ```
 
+### 领域必读清单
+
+[`must_read.toml`](must_read.toml) 内置了 21 条 Agent Runtime / AI Compiler 方向的经典资源（论文 / 博客 / 工具 / 新闻源），
+每天按文件顺序轮播 1 条，轮完自动从头开始。想加自己的清单直接追加：
+
+```toml
+[[items]]
+title = "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning (OSDI'18)"
+url = "https://arxiv.org/abs/1802.04799"
+kind = "paper"          # paper | blog | news | tool
+topic = "AI Compiler"
+reading = "~50 min"
+why = "AI 编译器的起点：计算图与 schedule 分离，后续 Ansor/AutoTVM 生态的共同祖先。"
+```
+
+## 输出长什么样
+
+**Telegram**：先发 1 条概览（含领域必读），然后**每篇论文单独一条详细介绍**（标题 / 作者 / 详细介绍 / 机制要点 / 实验数据 / 局限 / PDF 链接），互不截断。
+
+**邮件**：每篇论文一张完整卡片（渐变页头 + 首选高亮 + 详细介绍 + 绿色实验数据块 + 橙色局限 + 标签 + 按钮），最后附「领域必读」卡片与统计页脚。
+
+**归档**：`output/YYYY-MM-DD.md` 同步写入仓库，形成可检索的论文时间线。
+
 ## 评分与个性化
 
-评分完全由 [`interests.md`](interests.md)（兴趣画像）+ 提示词定义的 4 个维度驱动：
+评分由 [`interests.md`](interests.md)（兴趣画像）+ 提示词定义的 4 个维度驱动：
 
 1. **系统机制洞察 40%** — 是否提出了可迁移的底层机制
 2. **方向契合 25%** — Agent Runtime / 沙箱 / 执行环境，或 AI Compiler / IR / codegen
@@ -147,7 +177,7 @@ keywords = ["MLIR", "TVM", "Triton", "LLVM", "codegen", "kernel fusion", ...]
 
 ### GitHub Actions（推荐，已内置）
 
-1. Fork / clone 本仓库，把 `config.toml` 的邮箱/主题改成自己的；
+1. Fork / clone 本仓库，把 `config.toml` 的邮箱、主题、必读清单改成自己的；
 2. 仓库 `Settings → Secrets and variables → Actions` 添加：
 
 | Secret | 用途 |
@@ -175,13 +205,16 @@ keywords = ["MLIR", "TVM", "Triton", "LLVM", "codegen", "kernel fusion", ...]
 每天约 65 篇摘要初筛（~3 万 token）+ 12 篇全文深读（~8 万 token），DeepSeek 约 **¥0.1~0.3/天**。可以调小 `deep_read.top_n` 或 `max_results_per_topic` 进一步压缩。
 
 **会被 arXiv 限流吗？**
-脚本对 arXiv API 做了 3.5s 间隔、HTML 抓取每篇间隔 1.2s，并对 5xx 重试 3 次；请勿把 `top_n` 和并行度调得过激。
+脚本对 API 请求间隔 3.5s、HTML 抓取每篇间隔 1.2s，并对 429 按 `Retry-After` 退避重试、5xx 重试 3 次。请不要把 `top_n` 调得过高或在同一小时反复跑 `--force`。
 
 **为什么今天只有 2 篇？**
 阈值制就是这样：宁少勿滥。想多看可以 `--min-score 6.5` 或改 `min_pick_score`；如果长期 0~1 篇，说明分数线偏高或主题关键词太窄。
 
+**每篇论文都读全文吗？**
+只对摘要分前 `top_n`（默认 12）篇读 arXiv HTML 全文；入选阈值的一定是深读过的（保证详细介绍质量），其余只用摘要分参与排序。
+
 **取不到 HTML 全文怎么办？**
-自动回退到摘要分并在日报里标注「未取到 HTML 全文」。arXiv 对最新论文的 HTML 生成有延迟，属正常现象。
+自动回退到摘要分并在日报里标注「基于摘要」；该篇不会占据首选位置。
 
 **邮件进垃圾箱 / 被退信？**
 海外 IP 发国内邮箱有风控概率；建议同时开 Telegram 通道，并把发件人加入白名单。
@@ -204,9 +237,10 @@ keywords = ["MLIR", "TVM", "Triton", "LLVM", "codegen", "kernel fusion", ...]
 ```
 arxiv-digest/
 ├── daily.py                  # 主流程：抓取 → 打分 → 深读 → 渲染 → 推送 → 状态
-├── config.toml               # 主题 / LLM / 深读 / 推送 / 选片
+├── config.toml               # 主题 / LLM / 深读 / 必读 / 推送 / 选片
 ├── interests.md              # 兴趣画像（喂给 LLM）
-├── tests/test_core.py        # 纯函数单元测试（不联网）
+├── must_read.toml            # 领域必读清单（每日轮播）
+├── tests/test_core.py        # 18 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件日报效果图
 ├── .github/workflows/        # daily.yml（定时）+ ci.yml（测试）
 ├── .env.example              # 本地凭据模板（.env 不入库）
@@ -219,8 +253,9 @@ arxiv-digest/
 欢迎 Issue / PR，尤其是：
 
 - 新的评分信号（引用、会议、作者历史）与提示词改进；
-- 新的推送渠道（目前 7 个，新增渠道只需在 `CHANNELS` 里加一个 20 行的函数）；
-- 新的论文抓取源（Semantic Scholar、OpenReview 等）。
+- 新的推送渠道（目前 7 个，新增渠道只需在 `CHANNELS` 里加一个约 20 行的函数）；
+- 新的论文抓取源（Semantic Scholar、OpenReview 等）；
+- `must_read.toml` 里补充你认为必读的资源。
 
 提交前请跑：`python -m unittest discover -s tests -v`。
 

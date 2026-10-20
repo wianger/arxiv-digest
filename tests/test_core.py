@@ -76,9 +76,10 @@ class ParseTest(unittest.TestCase):
 
     def test_parse_deep(self):
         deep = daily.parse_deep(json.dumps({
-            "score": 7.5, "verdict": "v", "highlights": ["a", "b"],
+            "score": 7.5, "summary": "s", "verdict": "v", "highlights": ["a", "b"],
             "evidence": "e", "limitations": "l", "topic": "AI Compiler"}))
         self.assertEqual(deep["score"], 7.5)
+        self.assertEqual(deep["summary"], "s")
         self.assertEqual(deep["highlights"], ["a", "b"])
         self.assertEqual(deep["topic"], "AI Compiler")
 
@@ -125,25 +126,39 @@ class RenderTest(unittest.TestCase):
                                       {"fresh": 10, "picked": 2, "deep_read_ok": 2},
                                       {}, "2026-10-20", 7.0)
         self.assertIn("<!DOCTYPE html>", html)
+        self.assertIn("arXiv digest", html)
         self.assertIn("今日首选", html)
-        self.assertIn("其余值得读", html)
+        self.assertIn("实验 / 数据", html)
         self.assertNotIn("<script>alert", html)
 
-    def test_telegram_html_balanced_and_escaped(self):
+    def test_email_html_must_read_card(self):
+        must = [{"title": "TVM", "url": "https://arxiv.org/abs/1802.04799",
+                 "kind": "paper", "why": "编译器起点", "reading": "~40 min"}]
+        html = daily.render_email_html(make_paper(), [], {"fresh": 3},
+                                      {}, "2026-10-20", 7.0, must_read=must)
+        self.assertIn("领域必读", html)
+        self.assertIn("TVM", html)
+
+    def test_telegram_returns_detailed_message_per_paper(self):
         paper = make_paper(title="A & B <c>")
-        text = daily.render_telegram(paper, [make_paper(id="2")],
-                                     {"fresh": 5, "picked": 2, "deep_read_ok": 2},
-                                     "2026-10-20", 7.0)
+        messages = daily.render_telegram(paper, [make_paper(id="2")],
+                                         {"fresh": 5, "picked": 2, "deep_read_ok": 2},
+                                         "2026-10-20", 7.0)
+        self.assertEqual(len(messages), 3)  # 1 概览 + 2 篇
+        text = "\n".join(messages)
         self.assertIn("<b>", text)
         self.assertIn("&amp;", text)
         self.assertNotIn("<c>", text)
-        self.assertLessEqual(len(text.encode("utf-8")), 3900)
+        for msg in messages:
+            self.assertLessEqual(len(msg.encode("utf-8")), 3900)
+        self.assertIn("📊", messages[1])
 
     def test_markdown_digest_has_deep_fields(self):
         _, md = daily.render_digest(make_paper(), [make_paper(id="2")],
                                     {"fetched": 10, "unique": 10, "fresh": 10, "picked": 2,
                                      "deep_read_ok": 2, "scorer": "LLM", "seen_total": 3},
                                     {}, "2026-10-20", min_pick=7.0)
+        self.assertIn("arXiv digest", md)
         self.assertIn("机制要点", md)
         self.assertIn("实验/数据", md)
         self.assertIn("局限", md)
@@ -153,6 +168,21 @@ class RenderTest(unittest.TestCase):
         out = daily.join_with_limit(lines, 2000)
         self.assertLessEqual(len(out.encode("utf-8")), 2000)
         self.assertIn("已截断", out)
+
+
+class MustReadTest(unittest.TestCase):
+    def test_rotation(self):
+        cfg = daily.load_config(ROOT / "config.toml")
+        meta: dict = {}
+        first = daily.pick_must_read(cfg, meta)
+        self.assertTrue(first)
+        second = daily.pick_must_read(cfg, meta)
+        self.assertTrue(second)
+        self.assertNotEqual(first[0]["url"], second[0]["url"])
+
+    def test_disabled(self):
+        cfg = {"must_read": {"enabled": False}}
+        self.assertEqual(daily.pick_must_read(cfg, {}), [])
 
 
 class StateTest(unittest.TestCase):

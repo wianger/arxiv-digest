@@ -96,6 +96,17 @@ def http_get(url: str, timeout: int = 60, retries: int = 3, ua: str = "arxiv-dai
             with request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
         except HTTPError as e:
+            if e.code == 429:  # arXiv 限流：按 Retry-After 等一会儿再试
+                wait = 20 * (i + 1)
+                try:
+                    wait = max(20, int(e.headers.get("Retry-After") or wait))
+                except (TypeError, ValueError):
+                    pass
+                wait = min(wait, 120)
+                last_err = e
+                log(f"  ! 429 限流，等待 {wait}s 后重试（{i + 1}/{retries}）")
+                time.sleep(wait)
+                continue
             if 400 <= e.code < 500:  # 参数错误，重试也没用
                 raise
             last_err = e
@@ -223,6 +234,35 @@ def load_interests(cfg: dict) -> str:
         return "（读取兴趣画像失败）"
 
 
+def pick_must_read(cfg: dict, meta: dict) -> list[dict]:
+    """从 must_read.toml 里按顺序轮播「领域必读」，全部轮完自动回到开头。"""
+    conf = cfg.get("must_read") or {}
+    if not conf.get("enabled", True):
+        return []
+    path = ROOT / (conf.get("file") or "must_read.toml")
+    if not path.exists():
+        return []
+    try:
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        log(f"  ! 读取必读清单失败：{e}")
+        return []
+    items = [i for i in data.get("items") or [] if i.get("title") and i.get("url")]
+    if not items:
+        return []
+    per = max(1, int(conf.get("per_digest", 1)))
+    seen: list[str] = list(meta.get("must_read_seen") or [])
+    fresh = [i for i in items if i["url"] not in seen]
+    if len(fresh) < per:
+        seen = []
+        fresh = items
+        log("  · 必读清单已轮完一遍，从头开始")
+    chosen = fresh[:per]
+    meta["must_read_seen"] = list(dict.fromkeys(seen + [i["url"] for i in chosen]))
+    return chosen
+
+
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
 _HTML_BREAK = {"p", "li", "div", "section", "br", "tr", "td", "blockquote", "pre", "figcaption"}
 
@@ -315,6 +355,7 @@ def parse_deep(content: str) -> dict:
 
     return {
         "score": round(score, 2),
+        "summary": clean(str(obj.get("summary") or "")),
         "verdict": clean(str(obj.get("verdict") or "")),
         "highlights": as_list(obj.get("highlights")),
         "evidence": clean(str(obj.get("evidence") or "")),
@@ -403,7 +444,7 @@ __INTERESTS__
 读全文时重点看：机制设计是否具体、实验设置与关键数字、结论是否被数据支撑、有哪些局限。摘要里夸大的部分要扣分。
 
 只输出 JSON，不要任何解释：
-{"score": 8.4, "verdict": "一句话中文结论（<=60字，说清做了什么 + 为什么值得/不值得读）", "highlights": ["具体机制要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "Agent Runtime / Sandbox 或 AI Compiler"}"""
+{"score": 8.4, "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "Agent Runtime / Sandbox 或 AI Compiler"}"""
 
 
 def llm_ready(cfg: dict) -> bool:
@@ -573,28 +614,33 @@ def authors_str(p: dict, limit: int = 3) -> str:
 
 def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
                   local_today: str, low_score: bool = False,
-                  min_pick: float = 7.0) -> tuple[str, str]:
+                  min_pick: float = 7.0,
+                  must_read: list[dict] | None = None) -> tuple[str, str]:
+    must_read = must_read or []
     picked = (1 if primary else 0) + len(rest)
+    subject = f"arXiv digest · {local_today}"
     if primary:
-        subject = f"[arXiv 精选] {local_today} · {picked} 篇值得读 · {primary['title'][:50]}"
-    else:
-        subject = f"[arXiv 精选] {local_today} · 没有新论文"
-    lines = [f"# arXiv 每日精选 · {local_today}", ""]
+        subject += f" · {picked} 篇 · {primary['title'][:48]}"
+    lines = [f"# arXiv digest · {local_today}", ""]
     if low_score:
         lines.append(f"> 今天没有论文达到 {min_pick} 分，下面这篇是相对最优，供参考。")
         lines.append("")
-    elif picked > 1:
-        lines.append(f"> 今日扫描 {stats.get('fresh', 0)} 篇新论文，{picked} 篇达到 {min_pick} 分，全部保留。")
+    elif picked:
+        lines.append(f"> 今日扫描 {stats.get('fresh', 0)} 篇新论文，{picked} 篇达到 {min_pick} 分。"
+                     f"每篇都做了 arXiv HTML 全文深读。")
         lines.append("")
 
-    def full_block(p: dict) -> list[str]:
+    def full_block(p: dict, heading: str | None = None) -> list[str]:
         deep = p.get("deep") or {}
-        block: list[str] = []
+        block: list[str] = [heading, ""] if heading else []
+        if deep.get("summary"):
+            block.append(f"> {deep['summary']}")
+            block.append("")
         if p.get("pick_why"):
             block.append(f"- **一句话**：{p['pick_why']}")
         if deep.get("highlights"):
             block.append("- **机制要点**：")
-            for item in deep["highlights"][:4]:
+            for item in deep["highlights"][:5]:
                 block.append(f"  · {item}")
         if deep.get("evidence"):
             block.append(f"- **实验/数据**：{deep['evidence']}")
@@ -620,39 +666,26 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
         if p.get("comment"):
             block.append(f"- **备注**：{p['comment'][:160]}")
         if not deep:
-            block.append("- **说明**：未取到 HTML 全文，按摘要评分")
-        block.append("")
-        return block
-
-    def compact_block(p: dict, idx: int) -> list[str]:
-        deep = p.get("deep") or {}
-        block = [f"### {idx}. {p['title']}（{p['score']} 分）", ""]
-        if p.get("pick_why"):
-            block.append(f"- **一句话**：{p['pick_why']}")
-        if deep.get("evidence"):
-            block.append(f"- **实验/数据**：{deep['evidence']}")
-        line = f"- **链接**：{p['url']} · **PDF**：{p['pdf']}"
-        if p.get("github"):
-            line += f" · **代码**：{p['github']}"
-        block.append(line)
-        meta = " · ".join(x for x in [
-            p.get("pick_topic") or (p.get("topics") or [""])[0],
-            " / ".join((p.get("pick_tags") or [])[:3]),
-        ] if x)
-        if meta:
-            block.append(f"- **主题/标签**：{meta}")
-        up = int(p.get("hf_upvotes") or 0)
-        if up:
-            block.append(f"- **社区**：HF Daily {up} 赞")
+            block.append("- **说明**：该篇未取到 HTML 全文，介绍基于摘要")
         block.append("")
         return block
 
     if primary:
-        lines += ["## ⭐ 今日首选", ""] + full_block(primary)
+        lines += full_block(primary, "## ⭐ 今日首选")
     if rest:
-        lines += [f"## 📄 其余值得读（{len(rest)} 篇）", ""]
-        for idx, p in enumerate(rest, 1):
-            lines += compact_block(p, idx)
+        lines += [f"## 📄 值得读（{len(rest)} 篇）", ""]
+        for idx, paper in enumerate(rest, 1):
+            lines += full_block(paper, f"### {idx}. {paper['title']}（{paper['score']} 分）")
+    if must_read:
+        lines += ["## 🎓 领域必读", ""]
+        kind_map = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}
+        for item in must_read:
+            kind = kind_map.get(str(item.get("kind") or "paper"), "推荐")
+            reading = item.get("reading") or ""
+            meta = f"{kind}" + (f" · {reading}" if reading else "")
+            lines.append(f"- **《{item['title']}》**（{meta}）：{item.get('why') or ''}")
+            lines.append(f"  {item['url']}")
+        lines.append("")
     lines.append("---")
     lines.append(f"> 抓取 {stats.get('fetched', 0)} 篇 · 去重 {stats.get('unique', 0)} 篇 · "
                  f"新论文 {stats.get('fresh', 0)} 篇 · 达标 {picked} 篇（阈值 {min_pick} 分）")
@@ -677,41 +710,57 @@ def join_with_limit(lines: list[str], limit: int = 3900) -> str:
 
 
 def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
-                    local_today: str, min_pick: float) -> str:
-    """TG 短版（HTML parse_mode）：手机上一眼看完，完整内容看邮件。"""
+                    local_today: str, min_pick: float,
+                    must_read: list[dict] | None = None) -> list[str]:
+    """TG 消息组：1 条概览 + 每篇论文 1 条详细介绍（HTML parse_mode）。"""
+    must_read = must_read or []
     esc = html_lib.escape
-    lines = [
-        f"📚 <b>arXiv 精选 · {local_today}</b>",
-        f"<i>扫描 {stats.get('fresh', 0)} 篇 · 达标 {stats.get('picked', 0)} 篇 · "
-        f"阈值 {min_pick} 分 · 深读 {stats.get('deep_read_ok', 0)} 篇</i>",
-        "",
+    papers = ([primary] if primary else []) + rest
+    header = [
+        f"📚 <b>arXiv digest · {local_today}</b>",
+        f"<i>扫描 {stats.get('fresh', 0)} 篇 · 达标 {len(papers)} 篇 · "
+        f"全文深读 {stats.get('deep_read_ok', 0)} 篇 · 阈值 {min_pick} 分</i>",
     ]
     if primary:
-        deep = primary.get("deep") or {}
-        lines += [
-            f"⭐ <b>今日首选 · {primary['score']} 分</b>",
-            f'<a href="{esc(primary["url"], quote=True)}">{esc(primary["title"])}</a>',
+        header += ["", f'⭐ <b>今日首选</b>：<a href="{esc(primary["url"], quote=True)}">'
+                       f'{esc(primary["title"])}</a>']
+    if must_read:
+        header.append("")
+        kind_map = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}
+        for item in must_read:
+            kind = kind_map.get(str(item.get("kind") or "paper"), "推荐")
+            header.append(f"🎓 <b>领域必读</b>（{kind}）："
+                          f'<a href="{esc(item["url"], quote=True)}">{esc(item["title"])}</a>')
+            if item.get("why"):
+                header.append(f"　{esc(str(item['why'])[:90])}")
+    header += ["", "每篇详细介绍见下方消息，完整 HTML 版见邮件 📧"]
+    messages = [join_with_limit(header)]
+
+    for idx, paper in enumerate(papers, 1):
+        deep = paper.get("deep") or {}
+        tag = ("⭐ <b>今日首选</b>" if (primary is not None and paper is primary)
+               else f"📄 <b>{idx}/{len(papers)}</b>")
+        lines = [
+            f"{tag} · <b>{paper['score']} 分</b>",
+            f'<a href="{esc(paper["url"], quote=True)}">{esc(paper["title"])}</a>',
+            f"<i>{esc(authors_str(paper, 3))}</i>",
         ]
-        if primary.get("pick_why"):
-            lines.append(f"💡 {esc(primary['pick_why'])}")
-        for item in deep.get("highlights", [])[:3]:
+        if deep.get("summary"):
+            lines.append(esc(deep["summary"]))
+        elif paper.get("pick_why"):
+            lines.append(esc(paper["pick_why"]))
+        for item in deep.get("highlights", [])[:4]:
             lines.append(f"• {esc(item)}")
         if deep.get("evidence"):
             lines.append(f"📊 {esc(deep['evidence'])}")
-        links = [f'<a href="{esc(primary["pdf"], quote=True)}">PDF</a>']
-        if primary.get("github"):
-            links.append(f'<a href="{esc(primary["github"], quote=True)}">代码</a>')
-        lines += [" · ".join(links), ""]
-    if rest:
-        lines.append(f"📄 <b>其余值得读（{len(rest)} 篇）</b>")
-        for idx, paper in enumerate(rest, 1):
-            lines.append(
-                f'{idx}. <a href="{esc(paper["url"], quote=True)}">{esc(paper["title"])}</a>'
-                f' · {paper["score"]}'
-            )
-        lines.append("")
-    lines.append("完整日报（机制要点 / 实验数据 / 局限）已发邮件 📧")
-    return join_with_limit(lines)
+        if deep.get("limitations"):
+            lines.append(f"⚠️ {esc(deep['limitations'])}")
+        links = [f'<a href="{esc(paper["pdf"], quote=True)}">PDF</a>']
+        if paper.get("github"):
+            links.append(f'<a href="{esc(paper["github"], quote=True)}">代码</a>')
+        lines.append(" · ".join(links))
+        messages.append(join_with_limit(lines))
+    return messages
 
 
 def md_to_plain(md: str) -> str:
@@ -757,10 +806,13 @@ def md_to_html(md: str) -> str:
 
 
 def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
-                      local_today: str, min_pick: float, low_score: bool = False) -> str:
+                      local_today: str, min_pick: float, low_score: bool = False,
+                      must_read: list[dict] | None = None) -> str:
     """邮件 HTML：内联样式 + 卡片布局，QQ / Gmail / Apple Mail 都能正常渲染。"""
+    must_read = must_read or []
     esc = html_lib.escape
-    picked = (1 if primary else 0) + len(rest)
+    papers = ([primary] if primary else []) + rest
+    picked = len(papers)
     accent, ink, muted, line = "#3949ab", "#15202b", "#78909c", "#eef1f5"
 
     def chips(tags: list[str]) -> str:
@@ -775,80 +827,85 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                 f'padding:9px 18px;border-radius:8px;background:{bg};color:{color};font-size:13px;'
                 f'font-weight:600;text-decoration:none">{esc(label)}</a>')
 
-    primary_html = ""
-    if primary:
-        deep = primary.get("deep") or {}
-        highlights = ""
+    def paper_card(paper: dict, idx: int, big: bool) -> str:
+        deep = paper.get("deep") or {}
+        parts: list[str] = []
+        if deep.get("summary"):
+            parts.append(f'<div style="margin:12px 0;font-size:13.5px;line-height:1.75;color:#37474f">'
+                         f'{esc(deep["summary"])}</div>')
+        if paper.get("pick_why"):
+            parts.append(f'<div style="margin:12px 0 0;padding:12px 14px;background:#f3f5fd;'
+                         f'border-left:4px solid {accent};border-radius:6px;font-size:13.5px;'
+                         f'line-height:1.7;color:#263238">{esc(paper["pick_why"])}</div>')
         if deep.get("highlights"):
             items = "".join(f'<li style="margin:4px 0">{esc(h)}</li>'
-                            for h in deep["highlights"][:4])
-            highlights = (f'<ul style="margin:10px 0 6px 20px;padding:0;font-size:14px;'
-                          f'line-height:1.65;color:#37474f">{items}</ul>')
-        evidence = ""
+                            for h in deep["highlights"][:5])
+            parts.append(f'<ul style="margin:10px 0 4px 20px;padding:0;font-size:13.5px;'
+                         f'line-height:1.7;color:#37474f">{items}</ul>')
         if deep.get("evidence"):
-            evidence = (f'<div style="margin:10px 0;padding:10px 14px;border-radius:8px;'
-                        f'background:#f4f8f4;border-left:3px solid #2e7d32;font-size:13px;'
-                        f'line-height:1.65;color:#2e4a2f"><b>实验 / 数据</b><br>'
-                        f'{esc(deep["evidence"])}</div>')
-        limitations = ""
+            parts.append(f'<div style="margin:10px 0;padding:10px 14px;border-radius:8px;'
+                         f'background:#f4f8f4;border-left:3px solid #2e7d32;font-size:13px;'
+                         f'line-height:1.7;color:#2e4a2f"><b>实验 / 数据</b><br>'
+                         f'{esc(deep["evidence"])}</div>')
         if deep.get("limitations"):
-            limitations = (f'<div style="margin:8px 0;font-size:13px;line-height:1.6;color:#8a5a00">'
-                           f'<b>局限</b>　{esc(deep["limitations"])}</div>')
-        cats = " / ".join(primary.get("categories", [])[:4])
-        stars = int(primary.get("hf_upvotes") or 0)
+            parts.append(f'<div style="margin:8px 0;font-size:13px;line-height:1.7;color:#8a5a00">'
+                         f'<b>局限</b>　{esc(deep["limitations"])}</div>')
+        cats = " / ".join(paper.get("categories", [])[:4])
+        stars = int(paper.get("hf_upvotes") or 0)
         hot = f"　🔥 {stars}" if stars else ""
-        buttons = button("arXiv", primary["url"], True) + button("PDF", primary["pdf"])
-        if primary.get("github"):
-            buttons += button("代码", primary["github"])
-        primary_html = f"""
-            <tr><td style="padding:26px 32px 8px 32px">
-              <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:{accent}">⭐ 今日首选</div>
-              <div style="font-size:11px;color:{muted};margin-top:2px">{esc(primary.get('pick_topic') or '')}</div>
-              <h1 style="margin:10px 0 8px;font-size:21px;line-height:1.45;color:{ink}">
-                <a href="{esc(primary['url'], quote=True)}" style="color:{ink};text-decoration:none">{esc(primary['title'])}</a>
+        buttons = button("arXiv", paper["url"], True) + button("PDF", paper["pdf"])
+        if paper.get("github"):
+            buttons += button("代码", paper["github"])
+        title_size = 21 if big else 17
+        tag = "⭐ 今日首选" if big else f"📄 {idx} / {picked}"
+        pad_top = 26 if big else 22
+        return f"""
+            <tr><td style="padding:{pad_top}px 32px 10px 32px">
+              <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:{accent}">{tag}</div>
+              <div style="font-size:11px;color:{muted};margin-top:2px">{esc(paper.get('pick_topic') or '')}</div>
+              <h1 style="margin:10px 0 8px;font-size:{title_size}px;line-height:1.45;color:{ink}">
+                <a href="{esc(paper['url'], quote=True)}" style="color:{ink};text-decoration:none">{esc(paper['title'])}</a>
               </h1>
               <div style="font-size:12px;color:{muted};line-height:1.6">
-                {esc(authors_str(primary, 4))}　·　{esc(cats)}{hot}
+                {esc(authors_str(paper, 4))}　·　{esc(cats)}{hot}
               </div>
-              <div style="margin:16px 0 0;padding:14px 16px;background:#f3f5fd;border-left:4px solid {accent};
-                          border-radius:6px;font-size:14px;line-height:1.7;color:#263238">
-                {esc(primary.get('pick_why') or '')}
-              </div>
-              {highlights}{evidence}{limitations}
-              <div style="margin:14px 0 0">{chips(primary.get('pick_tags') or [])}</div>
-              <div style="margin:16px 0 4px">{buttons}</div>
+              {''.join(parts)}
+              <div style="margin:12px 0 0">{chips(paper.get('pick_tags') or [])}</div>
+              <div style="margin:14px 0 4px">{buttons}</div>
             </td></tr>"""
 
-    rest_html = ""
-    if rest:
+    cards = "".join(paper_card(p, i, big=(p is primary)) for i, p in enumerate(papers, 1))
+
+    must_html = ""
+    if must_read:
+        kind_map = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}
         rows = ""
-        for idx, paper in enumerate(rest, 1):
-            verdict = paper.get("pick_why") or ""
+        for item in must_read:
+            kind = kind_map.get(str(item.get("kind") or "paper"), "推荐")
+            reading = item.get("reading") or ""
+            meta = kind + (f" · {reading}" if reading else "")
             rows += f"""
-              <tr>
-                <td style="padding:13px 0;border-bottom:1px solid {line};width:34px;vertical-align:top;
-                           font-size:13px;font-weight:700;color:#b0bec5">{idx:02d}</td>
-                <td style="padding:13px 0;border-bottom:1px solid {line}">
-                  <div style="font-size:15px;font-weight:600;line-height:1.45">
-                    <a href="{esc(paper['url'], quote=True)}" style="color:#1a237e;text-decoration:none">{esc(paper['title'])}</a>
-                    <span style="color:#7d8bd6;font-size:12px;font-weight:500">　{paper['score']}</span>
-                  </div>
-                  <div style="font-size:13px;color:#607d8b;line-height:1.6;margin-top:4px">{esc(verdict[:110])}</div>
-                </td>
-              </tr>"""
-        rest_html = f"""
-            <tr><td style="padding:6px 32px 22px 32px">
-              <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:{accent};
-                          padding-top:18px;border-top:1px solid {line}">📄 其余值得读（{len(rest)} 篇）</div>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>
+              <div style="margin:4px 0 14px 0">
+                <div style="font-size:14px;font-weight:600;line-height:1.5">
+                  <a href="{esc(item['url'], quote=True)}" style="color:#1a237e;text-decoration:none">{esc(item['title'])}</a>
+                </div>
+                <div style="font-size:12px;color:{muted};margin:2px 0 4px 0">{esc(meta)}</div>
+                <div style="font-size:13px;line-height:1.65;color:#546e7a">{esc(item.get('why') or '')}</div>
+              </div>"""
+        must_html = f"""
+            <tr><td style="padding:6px 32px 20px 32px">
+              <div style="padding:18px;background:#fffdf3;border:1px solid #f3e9c8;border-radius:10px">
+                <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:#b28704">🎓 领域必读</div>
+                {rows}
+              </div>
             </td></tr>"""
 
     header_note = (f"今日最高分不足 {min_pick} 分，以下为相对最优" if low_score
-                   else f"{picked} 篇达到 {min_pick} 分 · 全部保留")
+                   else f"{picked} 篇达到 {min_pick} 分")
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>arXiv 精选 · {local_today}</title></head>
+<title>arXiv digest · {local_today}</title></head>
 <body style="margin:0;padding:0;background:#f2f4f8;-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;color:#f2f4f8">
 {esc(primary['title'] if primary else '今日无新论文')} · 扫描 {stats.get('fresh', 0)} 篇 · {header_note}
@@ -861,16 +918,17 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
               'Microsoft YaHei',sans-serif;box-shadow:0 2px 14px rgba(20,30,60,.08)">
   <tr><td style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
                  padding:30px 32px 26px 32px;color:#ffffff">
-    <div style="font-size:11px;letter-spacing:3px;opacity:.75">ARXIV DIGEST · {local_today}</div>
-    <div style="font-size:25px;font-weight:700;margin:8px 0 6px;letter-spacing:.5px">今日 {picked} 篇值得读</div>
-    <div style="font-size:13px;opacity:.85">{header_note}　·　扫描 {stats.get('fresh', 0)} 篇 · 深读 {stats.get('deep_read_ok', 0)} 篇</div>
+    <div style="font-size:11px;letter-spacing:3px;opacity:.75">DAILY DIGEST · {local_today}</div>
+    <div style="font-size:27px;font-weight:700;margin:8px 0 6px;letter-spacing:.3px">arXiv digest</div>
+    <div style="font-size:13px;opacity:.85">今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · 全文深读 {stats.get('deep_read_ok', 0)} 篇</div>
   </td></tr>
-  {primary_html}
-  {rest_html}
+  {cards}
+  {must_html}
   <tr><td style="padding:18px 32px 26px 32px;background:#fafbfd;border-top:1px solid {line};
                  font-size:11px;line-height:1.8;color:#9aa7b4">
-    由 <b>arxiv-digest</b> 自动生成 · 每天 08:30 投递 · 摘要初筛 + arXiv HTML 全文深读<br>
-    想调整标准：编辑 <code>interests.md</code>（兴趣画像）或 <code>config.toml</code>（分数线 / 主题）
+    由 <b>arxiv-digest</b> 自动生成 · 每天 08:30 投递 · 摘要初筛 + arXiv HTML 全文深读 + 领域必读轮播<br>
+    想调整标准：编辑 <code>interests.md</code>（兴趣画像）、<code>must_read.toml</code>（必读清单）
+    或 <code>config.toml</code>（分数线 / 主题）
   </td></tr>
 </table>
 </td></tr></table>
@@ -919,16 +977,19 @@ def send_dingtalk(conf: dict, subject: str, md: str) -> tuple[bool, str]:
     return True, "ok"
 
 
-def send_telegram(conf: dict, subject: str, text: str) -> tuple[bool, str]:
+def send_telegram(conf: dict, subject: str, text: str | list[str]) -> tuple[bool, str]:
     _need(conf, "bot_token", "chat_id")
     url = f"https://api.telegram.org/bot{conf['bot_token']}/sendMessage"
-    body = join_with_limit(text.splitlines(), 3900)
-    resp = json.loads(http_post_json(url, {"chat_id": conf["chat_id"], "text": body,
-                                           "parse_mode": "HTML",
-                                           "disable_web_page_preview": True}, timeout=30))
-    if not resp.get("ok"):
-        raise RuntimeError(f"Telegram 返回错误：{resp}")
-    return True, "ok"
+    messages = text if isinstance(text, list) else [text]
+    for msg in messages:
+        body = join_with_limit(str(msg).splitlines(), 3900)
+        resp = json.loads(http_post_json(url, {"chat_id": conf["chat_id"], "text": body,
+                                               "parse_mode": "HTML",
+                                               "disable_web_page_preview": True}, timeout=30))
+        if not resp.get("ok"):
+            raise RuntimeError(f"Telegram 返回错误：{resp}")
+        time.sleep(1.0)
+    return True, f"{len(messages)} 条消息"
 
 
 def send_smtp(conf: dict, subject: str, md: str,
@@ -944,7 +1005,7 @@ def send_smtp(conf: dict, subject: str, md: str,
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = f"{conf.get('subject_prefix', '')}{subject}"
-    msg["From"] = formataddr(("arXiv 精选", sender))
+    msg["From"] = formataddr(("arXiv digest", sender))
     msg["To"] = ", ".join(recipients)
     msg.attach(MIMEText(md_to_plain(md), "plain", "utf-8"))
     msg.attach(MIMEText(html_body or md_to_html(md), "html", "utf-8"))
@@ -1020,7 +1081,7 @@ def print_chat_ids(cfg: dict) -> None:
         log(f"  → 写进 .env：TELEGRAM_CHAT_ID={cid}")
 
 
-def deliver(cfg: dict, subject: str, md: str, md_tg: str | None = None,
+def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = None,
             html_body: str | None = None) -> bool:
     delivery = cfg.get("delivery") or {}
     channels = delivery.get("channels") or []
@@ -1114,7 +1175,7 @@ def main(argv=None) -> int:
     local_today = now.astimezone(tz).date().isoformat()
     seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
 
-    log(f"══ arXiv 每日精选 · {local_today} ══")
+    log(f"══ arXiv digest · {local_today} ══")
     log(f"抓取窗口：{start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z，已读记录 {len(seen)} 篇")
 
     # 1) 抓取
@@ -1202,17 +1263,24 @@ def main(argv=None) -> int:
     min_pick = float(args.min_score if args.min_score is not None
                      else settings.get("min_pick_score", 7.0))
     max_daily = int(settings.get("max_daily_picks", 0) or 0)
-    picks = [p for p in ranked if p["score"] >= min_pick]
+    # 每篇入选论文都必须有全文深读（保证"详细介绍"）；没有深读数据时退回摘要分
+    deep_pool = [p for p in ranked if p.get("deep")]
+    pooled = deep_pool or ranked
+    stats["deep_only"] = bool(deep_pool)
+    picks = [p for p in pooled if p["score"] >= min_pick]
     if max_daily > 0:
         picks = picks[:max_daily]
     low_score = False
-    if not picks and ranked and settings.get("fallback_to_best", True):
-        picks = ranked[:1]
+    if not picks and pooled and settings.get("fallback_to_best", True):
+        picks = pooled[:1]
         low_score = True
     primary = picks[0] if picks else None
     rest = picks[1:]
     stats["picked"] = len(picks)
     stats["min_pick"] = min_pick
+    must_read = pick_must_read(cfg, meta)
+    if must_read:
+        log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
 
     if args.dump:
         dump_path = Path(args.dump)
@@ -1226,15 +1294,18 @@ def main(argv=None) -> int:
 
     # 6) 渲染 + 落地
     subject, md = render_digest(primary, rest, stats, cfg, local_today,
-                                low_score=low_score, min_pick=min_pick)
-    tg_text = render_telegram(primary, rest, stats, local_today, min_pick) if primary else None
+                                low_score=low_score, min_pick=min_pick,
+                                must_read=must_read)
+    tg_messages = (render_telegram(primary, rest, stats, local_today, min_pick,
+                                   must_read=must_read) if primary else [])
     email_html = (render_email_html(primary, rest, stats, cfg, local_today, min_pick,
-                                    low_score=low_score) if primary else None)
+                                    low_score=low_score, must_read=must_read)
+                  if primary else None)
     if primary:
         log("")
         log(f"今日首选：{primary['title']}（{primary['score']} 分）")
         log(f"  {primary['url']}")
-        log(f"达标 {len(picks)} 篇（阈值 {min_pick} 分，不设上限）")
+        log(f"达标 {len(picks)} 篇（阈值 {min_pick} 分，不设上限；每篇都有全文深读）")
     if low_score:
         log(f"! 今天没有论文达到 {min_pick} 分，推送相对最优的一篇")
 
@@ -1253,14 +1324,14 @@ def main(argv=None) -> int:
             preview.write_text(email_html, encoding="utf-8")
             log(f"[预览] 邮件 HTML 已写入 {preview}")
         log("\n" + "─" * 70 + "\n" + md + "\n" + "─" * 70)
-        if tg_text:
-            log("\n【Telegram 短版】\n" + tg_text + "\n" + "─" * 70)
+        for i, msg in enumerate(tg_messages, 1):
+            log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】\n{msg}\n" + "─" * 70)
         log("（dry-run：未推送、未写状态）")
         return 0
     if not picks:
         log("没有达标的论文，跳过推送。")
     else:
-        deliver(cfg, subject, md, md_tg=tg_text, html_body=email_html)
+        deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html)
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
     for paper in candidates.values():

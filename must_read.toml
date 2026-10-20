@@ -1,0 +1,176 @@
+# 领域必读清单（每天轮播 1 条，字段可按需增删）
+# kind: paper | blog | news | tool
+# 轮播顺序按文件顺序；全部轮完一遍后自动从头开始
+# 想加自己的清单：直接往后追加 [[items]] 即可
+
+# ── Agent Runtime / Sandbox ──────────────────────────────────────────
+
+[[items]]
+title = "Firecracker: Lightweight Virtualization for Serverless Applications (NSDI'20)"
+url = "https://www.usenix.org/conference/nsdi20/presentation/agache"
+kind = "paper"
+topic = "Agent Runtime / Sandbox"
+reading = "~40 min"
+why = "microVM 隔离与启动延迟的经典工程答案（125ms 启动、5MiB 内存开销），agent 沙箱设计的必读基线。"
+
+[[items]]
+title = "gVisor Documentation — User-space kernel for containers"
+url = "https://gvisor.dev/docs/"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~30 min"
+why = "用户态内核 + syscall 拦截路线，理解容器隔离能力边界与性能代价的最佳入口。"
+
+[[items]]
+title = "CRIU — Checkpoint/Restore In Userspace"
+url = "https://criu.org/"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~20 min"
+why = "长时 agent 的会话快照、迁移与恢复，底层就是 checkpoint/restore；先看 CRIU 的限制再谈方案。"
+
+[[items]]
+title = "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering"
+url = "https://arxiv.org/abs/2405.15793"
+kind = "paper"
+topic = "Agent Runtime / Sandbox"
+reading = "~30 min"
+why = "把「agent 与执行环境的接口」当作系统设计问题的代表作：ACI 设计直接决定 agent 能力上限。"
+
+[[items]]
+title = "OSWorld: Benchmarking Multimodal Agents in Real Computer Environments"
+url = "https://arxiv.org/abs/2404.07972"
+kind = "paper"
+topic = "Agent Runtime / Sandbox"
+reading = "~30 min"
+why = "computer-use agent 的系统级评测基线，看清 VM/桌面环境下 agent 的真实失败模式。"
+
+[[items]]
+title = "Model Context Protocol (MCP) Specification"
+url = "https://modelcontextprotocol.io/"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~40 min"
+why = "工具执行的协议层抽象：tool runtime / 权限边界 / 能力编排，做 agent infra 绕不开的接口层。"
+
+[[items]]
+title = "eBPF Documentation — Programmable kernel observability & control"
+url = "https://ebpf.io/"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~30 min"
+why = "在内核层做 agent 出站流量、文件访问与系统调用治理的主要工具，Connection Escrow 一类工作的基础。"
+
+[[items]]
+title = "Kata Containers — VM-level isolation for containers"
+url = "https://katacontainers.io/"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~20 min"
+why = "容器体验 + VM 隔离的工程折中；对比 gVisor，理解沙箱技术选型的第三种路线。"
+
+[[items]]
+title = "WebAssembly System Interface (WASI)"
+url = "https://github.com/WebAssembly/WASI"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~30 min"
+why = "能力化（capability-based）的沙箱接口设计，轻量隔离与跨平台工具执行的另一条路线。"
+
+[[items]]
+title = "Anthropic Engineering Blog — Agent 系统的工程实践"
+url = "https://www.anthropic.com/engineering"
+kind = "blog"
+topic = "Agent Runtime / Sandbox"
+reading = "持续追"
+why = "真实生产 agent 系统的运行时、沙箱与上下文管理经验，和论文互补；适合定期翻。"
+
+# ── AI Compiler ──────────────────────────────────────────────────────
+
+[[items]]
+title = "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning (OSDI'18)"
+url = "https://arxiv.org/abs/1802.04799"
+kind = "paper"
+topic = "AI Compiler"
+reading = "~50 min"
+why = "AI 编译器的起点：计算图与 schedule 分离，后续 Ansor/AutoTVM/MLIR 生态的共同祖先。"
+
+[[items]]
+title = "MLIR — Multi-Level Intermediate Representation"
+url = "https://mlir.llvm.org/"
+kind = "tool"
+topic = "AI Compiler"
+reading = "~60 min"
+why = "现代编译基础设施的事实标准：dialect、progressive lowering、pass 管理，理解 AI 编译器工程化的入口。"
+
+[[items]]
+title = "Triton — Language and Compiler for Tiled Neural Network Computations"
+url = "https://triton-lang.org/"
+kind = "tool"
+topic = "AI Compiler"
+reading = "~40 min"
+why = "block-level 编程模型 + 自动 tiling/codegen，是当前 kernel 生成与 AI 编译器研究的主流基座。"
+
+[[items]]
+title = "Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation (PLDI'13)"
+url = "https://people.csail.mit.edu/jrk/halide-pldi13.pdf"
+kind = "paper"
+topic = "AI Compiler"
+reading = "~45 min"
+why = "调度与算法分离思想的开创工作，理解 tiling/fusion/recompute 取舍的必读经典。"
+
+[[items]]
+title = "Ansor: Generating High-Performance Tensor Programs for Deep Learning (OSDI'20)"
+url = "https://www.usenix.org/conference/osdi20/presentation/zheng"
+kind = "paper"
+topic = "AI Compiler"
+reading = "~40 min"
+why = "自动调度搜索的代表作：sketch + 进化搜索 + 代价模型，auto-tuning 方向的必读。"
+
+[[items]]
+title = "TASO: Optimizing Deep Learning Computation with Automatic Generation of Graph Substitutions (SOSP'19)"
+url = "https://dl.acm.org/doi/10.1145/3341301.3359641"
+kind = "paper"
+topic = "AI Compiler"
+reading = "~35 min"
+why = "图级优化（算子替换/融合）的自动化范式，理解编译器与运行时边界的工作。"
+
+[[items]]
+title = "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"
+url = "https://arxiv.org/abs/2205.14135"
+kind = "paper"
+topic = "AI Compiler"
+reading = "~30 min"
+why = "IO-aware 算法设计的教科书案例；理解「算法-硬件协同」为什么比单纯减少 FLOPs 更有效。"
+
+[[items]]
+title = "KernelBench: Can LLMs Write Efficient GPU Kernels?"
+url = "https://arxiv.org/abs/2501.16295"
+kind = "paper"
+topic = "AI Compiler"
+reading = "~30 min"
+why = "LLM 生成 kernel 的评测基线与失败模式，判断这条路线当前真实水位的最佳参考。"
+
+[[items]]
+title = "CUTLASS — CUDA Templates for Linear Algebra Subroutines"
+url = "https://github.com/NVIDIA/cutlass"
+kind = "tool"
+topic = "AI Compiler"
+reading = "~60 min"
+why = "工业级 GEMM/conv kernel 模板库；对比手写 kernel 与编译器生成的上限，做性能分析必备。"
+
+[[items]]
+title = "LLVM Weekly"
+url = "https://llvmweekly.org/"
+kind = "news"
+topic = "AI Compiler"
+reading = "每周 5 min"
+why = "跟踪 LLVM/MLIR 生态动向最省时间的信息源，编译栈新闻的默认订阅。"
+
+[[items]]
+title = "vLLM Blog — Inference 系统与 kernel 优化实践"
+url = "https://blog.vllm.ai/"
+kind = "blog"
+topic = "AI Compiler"
+reading = "持续追"
+why = "推理系统里 kernel、调度、KV cache 的真实工程权衡，很多论文 idea 在实际系统里的落地结果。"
