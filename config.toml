@@ -14,14 +14,17 @@ lookback_hours = 36
 # 每个主题最多取多少条（按提交时间倒序）
 max_results_per_topic = 200
 # ── 选片策略：达到分数线的论文全部保留，不设数量上限 ──
-# DeepSeek + 全文深读校准后的分数线；8.0 = 宁少勿滥（可能 0~2 篇/天）
-min_pick_score = 8.0
+# 校准后 7.5：8.0 在低分日会经常 0 篇（只剩 fallback 的 1 篇）；7.5 更接近 1~2 篇/天
+# 跑满一周后可用 `python daily.py --calibrate` 再定稿
+min_pick_score = 7.5
 # 最多保留几篇（0 = 不限）
 max_daily_picks = 0
 # 一篇都没达标时，是否仍然推送"相对最优"的 1 篇
 fallback_to_best = true
-# 已读记录保留天数
-seen_retention_days = 120
+# 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
+seen_retention_days = 365
+# 校准目标：平均每天希望看到几篇（用于 --calibrate 的阈值建议）
+calibration_target_per_day = 2.0
 # Hugging Face Daily Papers 的 upvotes 作为"社区热度"信号
 hf_boost = true
 # 主推主题多样性：如果今天第一名和昨天的主题一样，且备选差距小于该值，则换一篇

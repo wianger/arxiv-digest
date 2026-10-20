@@ -430,6 +430,38 @@ class StateTest(unittest.TestCase):
         self.assertIn("b", pruned)
 
 
+class CalibrationTest(unittest.TestCase):
+    def test_compute_calibration(self):
+        history = {"days": {
+            "2026-10-19": {"deep_scores": [8.4, 8.1, 7.6, 7.2, 6.9]},
+            "2026-10-20": {"deep_scores": [8.2, 7.9, 7.4]},
+        }}
+        rows = daily.compute_calibration(history, [7.0, 8.0])
+        self.assertEqual(rows[0]["counts"], [4, 3])
+        self.assertEqual(rows[0]["mean"], 3.5)
+        self.assertEqual(rows[1]["counts"], [2, 1])
+        self.assertEqual(rows[1]["mean"], 1.5)
+
+    def test_compute_calibration_empty(self):
+        self.assertEqual(daily.compute_calibration({}, [8.0]), [])
+
+    def test_save_score_history(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = {"settings": {"state_file": "state/seen.json"}}
+            fresh = [{"id": "1", "score": 8.4, "deep": {"score": 8.4}},
+                     {"id": "2", "score": 6.5},
+                     {"id": "3", "score": 7.9, "deep": {"score": 7.9}}]
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                daily.save_score_history(cfg, "2026-10-20", fresh, 8.0, [])
+                data = json.loads(
+                    (tmp_path / "state" / "score_history.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["days"]["2026-10-20"]["deep_scores"], [8.4, 7.9])
+
+
 class SignalsTest(unittest.TestCase):
     def test_venue_signal(self):
         cfg = {"signals": {"venue_boost": True}}

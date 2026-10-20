@@ -110,7 +110,8 @@ def http_get(url: str, timeout: int = 60, retries: int = 3,
                 wait = min(wait, 120)
                 last_err = e
                 log(f"  ! 429 限流，等待 {wait}s 后重试（{i + 1}/{retries}）")
-                time.sleep(wait)
+                if i < retries - 1:
+                    time.sleep(wait)
                 continue
             if 400 <= e.code < 500:  # 参数错误，重试也没用
                 raise
@@ -833,6 +834,7 @@ def fetch_s2_signals(cfg: dict, papers: list[dict]) -> int:
     cache = load_s2_cache(cfg)
     items = cache.get("papers") or {}
     updated = 0
+    failures = 0
     for paper in papers:
         pid = paper["id"]
         if pid in items:
@@ -852,9 +854,14 @@ def fetch_s2_signals(cfg: dict, papers: list[dict]) -> int:
             items[pid] = entry
             paper["s2"] = entry
             updated += 1
+            failures = 0
             time.sleep(1.0)  # 未认证 API 约 1 req/s
         except Exception:  # noqa: BLE001
             paper["s2"] = None
+            failures += 1
+            if failures >= 2:
+                log("  ! Semantic Scholar 不可用（限流/网络），跳过剩余请求")
+                break
     if updated:
         cache["papers"] = dict(list(items.items())[-800:])
         _save_json(_state_dir(cfg) / "s2_cache.json", cache)
@@ -928,6 +935,57 @@ def feedback_weight_for(paper: dict, weights: dict) -> float:
 
 
 # ────────────────────────────── 每日记录 / 周报 ──────────────────────────────
+
+# ────────────────────────────── 阈值校准 ──────────────────────────────
+
+def save_score_history(cfg: dict, local_today: str, fresh: list[dict],
+                       min_pick: float, picks: list[dict]) -> None:
+    """记录每天深读后的分数分布，用于回溯不同阈值的每日篇数。"""
+    path = _state_dir(cfg) / "score_history.json"
+    data = _load_json(path, {"version": 1, "days": {}})
+    days = data.get("days") or {}
+    deep_scores = sorted((round(float(p["score"]), 2) for p in fresh if p.get("deep")),
+                         reverse=True)
+    days[local_today] = {"deep_scores": deep_scores, "picked": len(picks),
+                         "min_pick": min_pick}
+    cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
+              - timedelta(days=90)).strftime("%Y-%m-%d")
+    data["days"] = {k: v for k, v in days.items() if k >= cutoff}
+    _save_json(path, data)
+
+
+def compute_calibration(history: dict, thresholds: list[float]) -> list[dict]:
+    days = sorted((history or {}).get("days") or {})
+    if not days:
+        return []
+    rows = []
+    for threshold in thresholds:
+        counts = [sum(1 for score in (history["days"][day].get("deep_scores") or [])
+                      if float(score) >= threshold) for day in days]
+        rows.append({"threshold": threshold, "counts": counts,
+                     "mean": round(sum(counts) / len(counts), 2) if counts else 0.0})
+    return rows
+
+
+def print_calibration(cfg: dict) -> None:
+    data = _load_json(_state_dir(cfg) / "score_history.json", {"version": 1, "days": {}})
+    days = sorted(data.get("days") or {})
+    if not days:
+        log("还没有分数历史：至少成功跑一天日报后才有数据")
+        return
+    rows = compute_calibration(data, [7.0, 7.3, 7.5, 7.8, 8.0, 8.2, 8.5])
+    log(f"[校准] 基于 {len(days)} 天数据（{days[0]} ~ {days[-1]}）")
+    log(f"  {'阈值':>6}  {'篇/天':>6}  各天")
+    for row in rows:
+        log(f"  {row['threshold']:>6.1f}  {row['mean']:>6.2f}  {row['counts']}")
+    target = float((cfg.get("settings") or {}).get("calibration_target_per_day", 2))
+    best = min(rows, key=lambda r: (abs(r["mean"] - target), -r["threshold"]))
+    current = (cfg.get("settings") or {}).get("min_pick_score", 8.0)
+    log(f"  目标 {target:g} 篇/天 → 建议 min_pick_score = {best['threshold']:.1f}"
+        f"（当前 {current}）")
+    if len(days) < 7:
+        log("  ! 数据不足 7 天，结论仅供参考；建议跑满一周再定稿")
+
 
 def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: dict,
                        must_read: list[dict] | None = None) -> None:
@@ -2125,6 +2183,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="补跑模式：只在本日定时任务尚未成功时运行")
     parser.add_argument("--weekly", action="store_true",
                         help="生成并发送本周周报（配合 --dry-run 可只预览）")
+    parser.add_argument("--calibrate", action="store_true",
+                        help="根据历史分数分布，输出不同阈值的每日篇数与建议分数线")
     return parser.parse_args(argv)
 
 
@@ -2160,6 +2220,9 @@ def main(argv=None) -> int:
     if args.refresh_interests:
         ok = update_interests_from_feedback(cfg, force=True)
         log("✓ interests.md 已更新" if ok else "没有可用反馈或更新失败")
+        return 0
+    if args.calibrate:
+        print_calibration(cfg)
         return 0
     settings = cfg.get("settings") or {}
     delivery = cfg.get("delivery") or {}
@@ -2258,6 +2321,8 @@ def main(argv=None) -> int:
             meta["last_run"] = now.isoformat()
             save_state(cfg, seen, meta)
             save_digest_record(cfg, local_today, [], stats, [])
+            save_score_history(cfg, local_today, [],
+                               float(settings.get("min_pick_score", 8.0)), [])
         return 0
 
     # 4) 打分
@@ -2405,6 +2470,7 @@ def main(argv=None) -> int:
     meta["last_run_local"] = local_today
     save_state(cfg, seen, meta)
     save_digest_record(cfg, local_today, picks, stats, must_read)
+    save_score_history(cfg, local_today, fresh, min_pick, picks)
     log(f"[状态] 已记录 {len(seen)} 篇")
     return 0
 

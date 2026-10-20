@@ -100,6 +100,8 @@ python daily.py
 | `--dump candidates.json` | 导出所有候选的分数与深读结论，用来校准 prompt |
 | `--get-chat-id` | 从 bot 消息里自动查出 Telegram chat_id |
 | `--refresh-must-read` | 立即用 LLM 生成一批新的「领域必读」条目并写回 `must_read_auto.toml` |
+| `--calibrate` | 按历史分数分布输出不同阈值的每日篇数 + 建议分数线 |
+| `--weekly` | 立即生成并发送周报（`--dry-run` 只预览） |
 
 ## 配置
 
@@ -108,7 +110,7 @@ python daily.py
 ```toml
 [settings]
 lookback_hours = 36        # 抓取时间窗（覆盖 arXiv 两次公布 + 容错）
-min_pick_score = 8.0       # 分数线：达到的全部保留（宁少勿滥）
+min_pick_score = 7.5       # 分数线：达到的全部保留（用 --calibrate 按历史分布校准）
 max_daily_picks = 0        # 0 = 不限数量
 fallback_to_best = true    # 一篇都没达标时，仍推相对最优的 1 篇
 
@@ -293,9 +295,9 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 重试仍失败会自动回退到 **arXiv 官方分类 RSS**（本地做关键词过滤），不会因为一次限流就断更。
 所有主题都抓取失败时会给你发一条 TG 告警并以非 0 退出，方便在 Actions 里发现。请不要把 `top_n` 调得过高或在同一小时反复跑 `--force`。
 
-**为什么今天只有 0~2 篇？**
-当前分数线是 **8.0**（DeepSeek + 全文深读校准后的分数），宁少勿滥：大多数日子 0~2 篇，偶尔 3~5 篇。
-想多看可以 `--min-score 7.5` 或调低 `min_pick_score`；如果长期 0 篇，说明分数线偏高或主题关键词太窄。
+**为什么今天只有几篇？**
+分数线用 `python daily.py --calibrate` 按历史分数分布校准（默认目标约 2 篇/天）。
+分数是 DeepSeek 读完全文后的尺度，每天波动较大；低于阈值时 `fallback_to_best` 会保证至少推 1 篇相对最优并标注。
 
 **每篇论文都读全文吗？**
 只对摘要分前 `top_n`（默认 12）篇读全文（arXiv HTML，缺失则 PDF 回退）；入选阈值的一定是深读过的（保证详细介绍质量），其余只用摘要分参与排序。
