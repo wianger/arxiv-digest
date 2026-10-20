@@ -27,6 +27,7 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 | 📖 **每篇都详细介绍** | 入选论文统一给出：详细摘要 / 机制要点 / 实验数据 / 局限 / 标签 / 链接 |
 | 🎓 **领域必读轮播** | 每天附 1 条经典论文、博客、工具或新闻源（`must_read.toml` 可自定义，轮完自动补充） |
 | 🔁 **读完反馈闭环** | 在 TG 里对某篇回复 `+`/`-`/👍/👎 → 记录反馈，实时参与打分并更新兴趣画像 |
+| 🛟 **失败自动补跑** | 主任务失败时，12:30 的 `retry.yml` 自动补跑一次；仍失败发 TG 告警 |
 | ♾️ **阈值制选片** | 达到分数线全部保留（不设数量上限），不设「只推一篇」的人工限制 |
 | 📬 **双通道推送** | Telegram 分条详细推送 + 邮件 HTML 卡片归档（支持飞书/企微/钉钉/Server酱等） |
 | 🕗 **零服务器** | GitHub Actions 每天 08:30 定时跑，成本 ≈ 0（LLM 约 ¥0.2/天） |
@@ -46,7 +47,7 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
                                          └────────────┬────────────┘
                                          ┌────────────▼────────────┐
                                          │ ④ 全文深读（前 N 篇）     │  arXiv HTML
-                                         │ 抓 HTML → 节选 → 二次打分 │  无需 PDF 解析
+                                         │ 抓 HTML → 节选 → 二次打分 │  缺失时 PDF 回退
                                          │ 生成：详细介绍/要点/数据/局限│
                                          └────────────┬────────────┘
                                          ┌────────────▼────────────┐
@@ -58,11 +59,16 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 **为什么用 arXiv HTML 而不是 PDF 解析？**
 arXiv 从 2023 年起为绝大多数论文生成官方 HTML（LaTeXML），保留章节结构、表格和公式的 LaTeX 源码。
 直接抓 `arxiv.org/html/<id>` 比 PDF → Markdown（marker / markitdown / MinerU）快一个数量级、零依赖、无需 GPU 模型，
-而且没有扫描件/双栏排版问题。取不到 HTML 的论文自动回退到摘要分，不会卡住流水线。
+而且没有扫描件/双栏排版问题。HTML 缺失的少数论文（约 5~10%）会用 **pypdf 抽取 PDF 文本**回退；
+两者都取不到的才回退摘要分，不会卡住流水线。
 
 ## 快速开始
 
-只需 Python 3.11+（全部用标准库，无第三方依赖）：
+只需 Python 3.11+（除可选的 PDF 解析外，全部用标准库）：
+
+```bash
+pip install pypdf        # 可选：让 HTML 缺失的论文走 PDF 回退（Actions 里会自动安装）
+```
 
 ```bash
 git clone https://github.com/wianger/arxiv-digest.git
@@ -236,6 +242,7 @@ python daily.py --refresh-interests    # 立即根据反馈重写兴趣画像的
 | `SMTP_PASSWORD` | 邮件推送（QQ/163 邮箱的 16 位授权码） |
 
 3. 默认 cron `30 0 * * *`（UTC）= 每天北京时间 08:30；`feedback.yml` 每 6 小时收集反馈；
+   `retry.yml` 在北京时间 12:30 检查当天是否成功，失败会自动补跑一次；
 4. 首次验证：`Actions → arXiv daily digest → Run workflow`（可勾 `dry_run` 只验证不发）。
 
 ### Windows 本机
@@ -263,16 +270,20 @@ python daily.py --refresh-interests    # 立即根据反馈重写兴趣画像的
 想多看可以 `--min-score 7.5` 或调低 `min_pick_score`；如果长期 0 篇，说明分数线偏高或主题关键词太窄。
 
 **每篇论文都读全文吗？**
-只对摘要分前 `top_n`（默认 12）篇读 arXiv HTML 全文；入选阈值的一定是深读过的（保证详细介绍质量），其余只用摘要分参与排序。
+只对摘要分前 `top_n`（默认 12）篇读全文（arXiv HTML，缺失则 PDF 回退）；入选阈值的一定是深读过的（保证详细介绍质量），其余只用摘要分参与排序。
 
 **取不到 HTML 全文怎么办？**
-自动回退到摘要分并在日报里标注「基于摘要」；该篇不会占据首选位置。
+自动用 pypdf 抽 PDF 文本回退；HTML 和 PDF 都取不到时才回退摘要分并在日报里标注「基于摘要」，该篇不会占据首选位置。
 
 **邮件进垃圾箱 / 被退信？**
 海外 IP 发国内邮箱有风控概率；建议同时开 Telegram 通道，并把发件人加入白名单。
 
 **GitHub Actions 会自己停吗？**
 仓库 60 天无活动会自动停用 schedule；本 workflow 每天回写 `state/` 和 `output/`，通常能保持活跃。若发现断更，Actions 页面点 Enable 即可。
+
+**某天没收到推送怎么办？**
+先看 Actions 页面当天的 run 是否失败；`retry.yml` 会在北京时间 12:30 自动补跑一次，仍失败会发 TG 告警。
+手动补跑：`Actions → Digest retry → Run workflow`。
 
 **论文全文会不会被上传到别处？**
 只在本地/你的 Actions runner 上抓取，发给配置的 LLM API（默认 DeepSeek）做评分，没有第三方中间服务。
@@ -294,9 +305,9 @@ arxiv-digest/
 ├── interests.md              # 兴趣画像（喂给 LLM）
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
-├── tests/test_core.py        # 26 个纯函数单元测试（不联网）
+├── tests/test_core.py        # 31 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件日报效果图
-├── .github/workflows/        # daily.yml（定时）+ feedback.yml（反馈收集）+ ci.yml（测试）
+├── .github/workflows/        # daily.yml（定时）+ retry.yml（补跑）+ feedback.yml（反馈收集）+ ci.yml（测试）
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）
 ├── state/feedback.json       # 论文反馈原始记录（自动提交）

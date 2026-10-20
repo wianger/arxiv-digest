@@ -801,8 +801,46 @@ def html_to_text(raw_html: str) -> str:
     return "\n".join(line.strip() for line in text.splitlines() if line.strip())
 
 
-def fetch_fulltext(paper_id: str, timeout: int = 60) -> str | None:
-    """优先取 arXiv 官方 HTML 全文，失败再试 v1；取不到返回 None。"""
+def fetch_pdf_text(paper_id: str, max_chars: int = 60000) -> str | None:
+    """HTML 不可用时的回退：用 pypdf 抽 PDF 文本（可选依赖，纯 Python）。"""
+    try:
+        import io
+
+        from pypdf import PdfReader
+    except ImportError:
+        return None
+    try:
+        raw = http_get(f"https://arxiv.org/pdf/{paper_id}", timeout=120, retries=2,
+                       ua="arxiv-daily-digest/1.0")
+    except Exception:  # noqa: BLE001
+        return None
+    try:
+        reader = PdfReader(io.BytesIO(raw))
+        parts: list[str] = []
+        total = 0
+        for page in reader.pages:
+            try:
+                chunk = page.extract_text() or ""
+            except Exception:  # noqa: BLE001
+                continue
+            if chunk:
+                parts.append(chunk)
+                total += len(chunk)
+                if total >= max_chars:
+                    break
+    except Exception:  # noqa: BLE001
+        return None
+    text = "\n".join(parts)
+    text = re.sub(r"[ \t\u00a0]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    text = re.split(r"\n\s*(?:References|REFERENCES)\s*\n", text, maxsplit=1)[0]
+    if len(text) < 4000:
+        return None
+    return text
+
+
+def fetch_fulltext(paper_id: str, timeout: int = 60) -> tuple[str, str] | None:
+    """优先取 arXiv 官方 HTML 全文；HTML 不可用时用 pypdf 回退解析 PDF。"""
     for url in (f"https://arxiv.org/html/{paper_id}", f"https://arxiv.org/html/{paper_id}v1"):
         try:
             raw = http_get(url, timeout=timeout, retries=2, ua="arxiv-daily-digest/1.0")
@@ -812,8 +850,9 @@ def fetch_fulltext(paper_id: str, timeout: int = 60) -> str | None:
         text = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text, maxsplit=1,
                         flags=re.I)[0]
         if len(text) >= 4000:
-            return text
-    return None
+            return text, "html"
+    pdf_text = fetch_pdf_text(paper_id)
+    return (pdf_text, "pdf") if pdf_text else None
 
 
 def smart_excerpt(text: str, max_chars: int = 16000) -> str:
@@ -867,9 +906,12 @@ def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
         try:
             fulltext = fetch_fulltext(paper["id"], timeout=timeout)
             if not fulltext:
-                log("    ! 没有 HTML 全文，保留摘要分")
+                log("    ! 没有 HTML/PDF 全文，保留摘要分")
                 paper["deep"] = None
                 continue
+            fulltext, source = fulltext
+            if source == "pdf":
+                log("    · HTML 缺失，已用 PDF 抽取回退")
             user_msg = (
                 f"标题：{paper['title']}\n"
                 f"分类：{', '.join(paper['categories'][:6])}\n"
@@ -1649,6 +1691,11 @@ def prune_seen(seen: dict, retention_days: int, today: str) -> dict:
     return {pid: day for pid, day in seen.items() if day >= cutoff}
 
 
+def already_ran_today(meta: dict, local_today: str) -> bool:
+    """补跑判断：今天的定时任务是否已经成功跑完。"""
+    return str(meta.get("last_run_local") or "") == local_today
+
+
 # ────────────────────────────── 主流程 ──────────────────────────────
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -1671,6 +1718,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="拉取 Telegram 反馈（点赞/差评/回复）并写入 state/feedback.json")
     parser.add_argument("--refresh-interests", action="store_true",
                         help="根据已有反馈立即重写 interests.md 的自动反馈区块")
+    parser.add_argument("--only-if-missed", action="store_true",
+                        help="补跑模式：只在本日定时任务尚未成功时运行")
     return parser.parse_args(argv)
 
 
@@ -1715,6 +1764,12 @@ def main(argv=None) -> int:
     start = now - timedelta(hours=int(settings.get("lookback_hours", 36)))
     local_today = now.astimezone(tz).date().isoformat()
     seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
+
+    if args.only_if_missed and not args.dry_run:
+        if already_ran_today(meta, local_today):
+            log(f"[补跑] 今天（{local_today}）已经成功运行过，跳过")
+            return 0
+        log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
 
     log(f"══ arXiv digest · {local_today} ══")
     log(f"抓取窗口：{start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z，已读记录 {len(seen)} 篇")
@@ -1777,6 +1832,10 @@ def main(argv=None) -> int:
         if delivery.get("send_when_empty") and not args.dry_run:
             subject, md = render_digest(None, [], stats, cfg, local_today)
             deliver(cfg, subject, md)
+        if not args.dry_run:
+            meta["last_run_local"] = local_today
+            meta["last_run"] = now.isoformat()
+            save_state(cfg, seen, meta)
         return 0
 
     # 4) 打分
@@ -1896,6 +1955,7 @@ def main(argv=None) -> int:
     seen = prune_seen(seen, int(settings.get("seen_retention_days", 120)), local_today)
     meta["last_primary_topic"] = primary.get("pick_topic") if primary else meta.get("last_primary_topic")
     meta["last_run"] = now.isoformat()
+    meta["last_run_local"] = local_today
     save_state(cfg, seen, meta)
     log(f"[状态] 已记录 {len(seen)} 篇")
     return 0

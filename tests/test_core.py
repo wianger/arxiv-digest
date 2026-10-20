@@ -171,6 +171,66 @@ class RenderTest(unittest.TestCase):
         self.assertIn("已截断", out)
 
 
+class RetryTest(unittest.TestCase):
+    def test_already_ran_today(self):
+        self.assertTrue(daily.already_ran_today({"last_run_local": "2026-10-20"}, "2026-10-20"))
+        self.assertFalse(daily.already_ran_today({"last_run_local": "2026-10-19"}, "2026-10-20"))
+        self.assertFalse(daily.already_ran_today({}, "2026-10-20"))
+
+
+class FeedbackCollectTest(unittest.TestCase):
+    def test_collect_feedback_with_message_and_reaction(self):
+        import tempfile
+        from unittest import mock
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            mapping = {
+                "101": {"paper_id": "2610.1", "title": "P1", "topic": "AI Compiler",
+                        "date": today},
+                "102": {"paper_id": "2610.2", "title": "P2",
+                        "topic": "Agent Runtime / Sandbox", "date": today},
+            }
+            (tmp_path / "state" / "tg_messages.json").write_text(
+                json.dumps({"version": 1, "messages": mapping, "offset": 0}), encoding="utf-8")
+            updates = {"ok": True, "result": [
+                {"update_id": 5, "message": {"text": "+ 机制清楚",
+                                             "reply_to_message": {"message_id": 101}}},
+                {"update_id": 6, "message_reaction": {
+                    "message_id": 102,
+                    "new_reaction": [{"type": "emoji", "emoji": "👍"}]}},
+            ]}
+            cfg = {"settings": {"state_file": "state/seen.json"},
+                   "delivery": {"telegram": {"bot_token": "t", "chat_id": "c"}},
+                   "feedback": {"enabled": True, "ack": True, "update_interests": False,
+                                "min_feedback_for_summary": 5}}
+            acks: list = []
+
+            def fake_post(*args, **kwargs):
+                acks.append(args)
+                return b'{"ok":true}'
+
+            with mock.patch.object(daily, "ROOT", tmp_path), \
+                    mock.patch.object(daily, "http_get",
+                                      return_value=json.dumps(updates).encode()), \
+                    mock.patch.object(daily, "http_post_json", side_effect=fake_post):
+                count = daily.collect_feedback(cfg)
+
+            self.assertEqual(count, 2)
+            feedback = json.loads(
+                (tmp_path / "state" / "feedback.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(feedback["items"]), 2)
+            self.assertEqual({i["action"] for i in feedback["items"]}, {"positive"})
+            self.assertEqual({i["paper_id"] for i in feedback["items"]},
+                             {"2610.1", "2610.2"})
+            self.assertTrue(acks, "应发送一条确认消息")
+            state = json.loads(
+                (tmp_path / "state" / "tg_messages.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["offset"], 7)
+
+
 class FeedbackTest(unittest.TestCase):
     def test_parse_feedback_message(self):
         cases = {

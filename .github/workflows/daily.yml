@@ -39,6 +39,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Optional PDF parser (pypdf)
+        run: pip install --quiet pypdf || echo "pypdf 安装失败，PDF 回退不可用"
+
       - name: Run digest
         working-directory: .
         env:
