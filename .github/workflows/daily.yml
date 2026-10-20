@@ -14,6 +14,10 @@ on:
         description: "临时覆盖分数线（留空则用 config.toml 里的值）"
         type: string
         default: ""
+      dry_run:
+        description: "只跑不打推送（云端验证用）"
+        type: boolean
+        default: false
 
 permissions:
   contents: write          # 需要写回 state/ 和 output/
@@ -50,10 +54,12 @@ jobs:
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
           FORCE: ${{ inputs.force }}
           MIN_SCORE: ${{ inputs.min_score }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=()
           if [ "$FORCE" = "true" ]; then args+=(--force); fi
           if [ -n "$MIN_SCORE" ]; then args+=(--min-score "$MIN_SCORE"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           python daily.py "${args[@]}"
 
       - name: Persist state and archive

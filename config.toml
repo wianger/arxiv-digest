@@ -14,9 +14,8 @@ lookback_hours = 36
 # 每个主题最多取多少条（按提交时间倒序）
 max_results_per_topic = 200
 # ── 选片策略：达到分数线的论文全部保留，不设数量上限 ──
-# 当前没配 LLM key（关键词兜底打分偏保守），先用 6.0；
-# 接上 DEEPSEEK_API_KEY 后改成 7.0
-min_pick_score = 6.0
+# 已接入 DeepSeek 打分，7.0 起步；跑一周后看每天保留几篇再微调
+min_pick_score = 7.0
 # 最多保留几篇（0 = 不限）
 max_daily_picks = 0
 # 一篇都没达标时，是否仍然推送"相对最优"的 1 篇
