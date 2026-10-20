@@ -2608,7 +2608,13 @@ def main(argv=None) -> int:
         log("（dry-run：未推送、未写状态）")
         return 0
     if not picks:
-        log("没有达标的论文，跳过推送。")
+        top_score = ranked[0]["score"] if ranked else 0
+        log(f"没有达标的论文（最高 {top_score} 分），不推送低分论文。")
+        if settings.get("notify_when_no_picks", True):
+            notify_telegram(
+                cfg,
+                f"📭 arXiv digest：今天没有论文达到 {min_pick} 分"
+                f"（最高 {top_score} 分），按「宁缺毋滥」不推送低分论文。")
     else:
         deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
                 tg_paper_meta=tg_paper_meta)

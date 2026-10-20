@@ -14,13 +14,13 @@ lookback_hours = 36
 # 每个主题最多取多少条（按提交时间倒序）
 max_results_per_topic = 200
 # ── 选片策略：达到分数线的论文全部保留，不设数量上限 ──
-# 校准后 7.5：8.0 在低分日会经常 0 篇（只剩 fallback 的 1 篇）；7.5 更接近 1~2 篇/天
-# 跑满一周后可用 `python daily.py --calibrate` 再定稿
-min_pick_score = 7.5
+# 宁缺毋滥：起始 8.0；自动校准会把阈值收敛到约 1 篇/天
+min_pick_score = 8.0
 # 最多保留几篇（0 = 不限）
 max_daily_picks = 0
-# 一篇都没达标时，是否仍然推送"相对最优"的 1 篇
-fallback_to_best = true
+# 一篇都没达标时：不推低分论文，只发一条"今日无达标"通知（宁缺毋滥）
+fallback_to_best = false
+notify_when_no_picks = true
 # 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
 seen_retention_days = 365
 # 校准目标：平均每天希望看到几篇（用于 --calibrate 的阈值建议）
@@ -125,11 +125,11 @@ lookback_days = 7
 auto = true
 window_days = 14
 min_days = 7
-target_per_day = 2.0
-tolerance = 0.8          # 当前平均篇数与目标差 <= 该值时不调
+target_per_day = 1.0     # 宁缺毋滥：期望每天约 1 篇
+tolerance = 0.5          # 当前平均篇数与目标差 <= 该值时不调
 hysteresis = 0.3         # 调整收益（更接近目标的程度）必须大于该值
 max_step = 0.3           # 单次最多调整 0.3
-min_threshold = 6.5
+min_threshold = 7.0      # 宁缺毋滥：阈值不自动低于 7.0
 max_threshold = 8.8
 min_interval_days = 3    # 两次调整至少间隔几天
 notify = true            # 调整后在 TG 发一条说明

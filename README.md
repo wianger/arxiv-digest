@@ -112,9 +112,10 @@ python daily.py
 ```toml
 [settings]
 lookback_hours = 36        # 抓取时间窗（覆盖 arXiv 两次公布 + 容错）
-min_pick_score = 7.5       # 分数线：达到的全部保留（用 --calibrate 按历史分布校准）
+min_pick_score = 8.0       # 分数线：达到的全部保留（用 --calibrate 自动校准到约 1 篇/天）
 max_daily_picks = 0        # 0 = 不限数量
-fallback_to_best = true    # 一篇都没达标时，仍推相对最优的 1 篇
+fallback_to_best = false   # 宁缺毋滥：没达标就不推低分论文
+notify_when_no_picks = true # 0 篇达标时发一条"今日无达标"通知
 
 [llm]                      # 任何 OpenAI 兼容接口
 provider = "deepseek"
@@ -154,7 +155,7 @@ lookback_days = 7
 auto = true
 window_days = 14
 min_days = 7
-target_per_day = 2.0
+target_per_day = 1.0
 max_step = 0.3
 min_interval_days = 3
 
@@ -270,7 +271,7 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 ### 阈值自动校准
 
 `[calibration]` 默认开启：每天运行前根据最近 `window_days=14` 天的深读分数分布，找平均篇数最接近
-`target_per_day=2` 的阈值，并自动写回 `config.toml`（工作流提交，TG 收到「⚙️ 阈值自动校准」通知）。
+`target_per_day=1` 的阈值，并自动写回 `config.toml`（工作流提交，TG 收到「⚙️ 阈值自动校准」通知）。
 
 保护措施（避免每天抖动）：
 
@@ -323,9 +324,10 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 重试仍失败会自动回退到 **arXiv 官方分类 RSS**（本地做关键词过滤），不会因为一次限流就断更。
 所有主题都抓取失败时会给你发一条 TG 告警并以非 0 退出，方便在 Actions 里发现。请不要把 `top_n` 调得过高或在同一小时反复跑 `--force`。
 
-**为什么今天只有几篇？**
-分数线用 `python daily.py --calibrate` 按历史分数分布校准（默认目标约 2 篇/天）。
-分数是 DeepSeek 读完全文后的尺度，每天波动较大；低于阈值时 `fallback_to_best` 会保证至少推 1 篇相对最优并标注。
+**为什么今天一篇都没推？**
+当前是「宁缺毋滥」模式：阈值自动校准到约 1 篇/天，没论文达标时 `fallback_to_best = false` 不会推低分论文，
+只会给你发一条「📭 今天没有论文达到 X 分」的通知。想看宽松一些：临时 `--min-score 7.0`，或调
+`[calibration] target_per_day`。
 
 **每篇论文都读全文吗？**
 只对摘要分前 `top_n`（默认 12）篇读全文（arXiv HTML，缺失则 PDF 回退）；入选阈值的一定是深读过的（保证详细介绍质量），其余只用摘要分参与排序。
