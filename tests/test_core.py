@@ -1,0 +1,167 @@
+"""纯函数单元测试：不联网、不依赖第三方库。"""
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import daily  # noqa: E402
+
+
+def make_paper(**overrides):
+    paper = {
+        "id": "2610.12345",
+        "title": "Sandboxing Long-Running Agents",
+        "abstract": "We build a microVM sandbox.",
+        "authors": ["A", "B", "C", "D"],
+        "categories": ["cs.OS", "cs.AI"],
+        "primary_category": "cs.OS",
+        "comment": "OSDI 2026; code at github.com/x/y",
+        "url": "https://arxiv.org/abs/2610.12345",
+        "pdf": "https://arxiv.org/pdf/2610.12345",
+        "github": "https://github.com/x/y",
+        "hf_upvotes": 7,
+        "score": 8.4,
+        "pick_why": "可快照 microVM，启动 9ms",
+        "pick_topic": "Agent Runtime / Sandbox",
+        "pick_tags": ["sandbox", "microVM"],
+        "deep": {
+            "score": 8.4,
+            "verdict": "可快照 microVM，启动 9ms",
+            "highlights": ["CRIU 快照", "预热内存池"],
+            "evidence": "9ms vs 120ms；64 并发 2.1x",
+            "limitations": "仅 x86",
+            "topic": "Agent Runtime / Sandbox",
+        },
+    }
+    paper.update(overrides)
+    return paper
+
+
+class BuildQueryTest(unittest.TestCase):
+    def test_query_has_categories_keywords_and_date_window(self):
+        topic = {"arxiv_categories": ["cs.OS", "cs.AI"],
+                 "keywords": ["sandbox", "agent runtime"]}
+        start = daily.datetime(2026, 10, 19, 0, 0, tzinfo=daily.timezone.utc)
+        end = daily.datetime(2026, 10, 20, 0, 0, tzinfo=daily.timezone.utc)
+        query = daily.build_query(topic, start, end)
+        self.assertIn("cat:cs.OS", query)
+        self.assertIn('abs:"agent runtime"', query)
+        self.assertIn("submittedDate:[202610190000 TO 202610200000]", query)
+        self.assertIn(" AND ", query)
+
+    def test_query_without_keywords(self):
+        topic = {"arxiv_categories": ["cs.PL"], "keywords": []}
+        start = end = daily.datetime(2026, 10, 19, tzinfo=daily.timezone.utc)
+        query = daily.build_query(topic, start, end)
+        self.assertNotIn("abs:", query)
+        self.assertIn("cat:cs.PL", query)
+
+
+class ParseTest(unittest.TestCase):
+    def test_parse_picks_accepts_fenced_json(self):
+        content = '```json\n{"picks":[{"id":"2610.1v2","score":8.2,"topic":"AI Compiler",' \
+                  '"why":"w","tags":["t"]}]}\n```'
+        picks = daily.parse_picks(content)
+        self.assertEqual(picks["2610.1"]["score"], 8.2)
+        self.assertEqual(picks["2610.1"]["tags"], ["t"])
+
+    def test_parse_picks_clamps_score(self):
+        picks = daily.parse_picks('{"picks":[{"id":"1","score":99}]}')
+        self.assertEqual(picks["1"]["score"], 10.0)
+
+    def test_parse_deep(self):
+        deep = daily.parse_deep(json.dumps({
+            "score": 7.5, "verdict": "v", "highlights": ["a", "b"],
+            "evidence": "e", "limitations": "l", "topic": "AI Compiler"}))
+        self.assertEqual(deep["score"], 7.5)
+        self.assertEqual(deep["highlights"], ["a", "b"])
+        self.assertEqual(deep["topic"], "AI Compiler")
+
+    def test_parse_deep_rejects_non_json(self):
+        with self.assertRaises(ValueError):
+            daily.parse_deep("no json here")
+
+
+class HtmlTextTest(unittest.TestCase):
+    SAMPLE = (
+        "<html><body><article><h2>1 Intro</h2>"
+        '<p>Hello <math alttext="x^2"><mi>x</mi></math> world.</p>'
+        "<h2>2 Results</h2><p>2x speedup.</p>"
+        "<script>evil()</script><h2>References</h2><p>[1] ref</p></article></body></html>"
+    )
+
+    def test_keeps_math_alttext_and_drops_scripts(self):
+        text = daily.html_to_text(self.SAMPLE)
+        self.assertIn("x^2", text)
+        self.assertIn("2x speedup", text)
+        self.assertNotIn("evil", text)
+
+    def test_fetch_fulltext_truncation_points(self):
+        text = daily.html_to_text(self.SAMPLE)
+        cut = daily.re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text,
+                             maxsplit=1, flags=daily.re.I)[0]
+        self.assertNotIn("ref", cut)
+
+
+class ExcerptTest(unittest.TestCase):
+    def test_short_text_unchanged(self):
+        self.assertEqual(daily.smart_excerpt("abc", 100), "abc")
+
+    def test_long_text_bounded(self):
+        out = daily.smart_excerpt("A" * 50000, 1000)
+        self.assertLessEqual(len(out), 1000)
+        self.assertIn("中间省略", out)
+
+
+class RenderTest(unittest.TestCase):
+    def test_email_html_contains_cards_and_escapes(self):
+        paper = make_paper(title="Sandbox <script>alert(1)</script>")
+        html = daily.render_email_html(paper, [make_paper(id="2", title="B")],
+                                      {"fresh": 10, "picked": 2, "deep_read_ok": 2},
+                                      {}, "2026-10-20", 7.0)
+        self.assertIn("<!DOCTYPE html>", html)
+        self.assertIn("今日首选", html)
+        self.assertIn("其余值得读", html)
+        self.assertNotIn("<script>alert", html)
+
+    def test_telegram_html_balanced_and_escaped(self):
+        paper = make_paper(title="A & B <c>")
+        text = daily.render_telegram(paper, [make_paper(id="2")],
+                                     {"fresh": 5, "picked": 2, "deep_read_ok": 2},
+                                     "2026-10-20", 7.0)
+        self.assertIn("<b>", text)
+        self.assertIn("&amp;", text)
+        self.assertNotIn("<c>", text)
+        self.assertLessEqual(len(text.encode("utf-8")), 3900)
+
+    def test_markdown_digest_has_deep_fields(self):
+        _, md = daily.render_digest(make_paper(), [make_paper(id="2")],
+                                    {"fetched": 10, "unique": 10, "fresh": 10, "picked": 2,
+                                     "deep_read_ok": 2, "scorer": "LLM", "seen_total": 3},
+                                    {}, "2026-10-20", min_pick=7.0)
+        self.assertIn("机制要点", md)
+        self.assertIn("实验/数据", md)
+        self.assertIn("局限", md)
+
+    def test_join_with_limit(self):
+        lines = [f"line-{i}-" + "x" * 100 for i in range(100)]
+        out = daily.join_with_limit(lines, 2000)
+        self.assertLessEqual(len(out.encode("utf-8")), 2000)
+        self.assertIn("已截断", out)
+
+
+class StateTest(unittest.TestCase):
+    def test_prune_seen(self):
+        seen = {"a": "2026-01-01", "b": "2026-10-20"}
+        pruned = daily.prune_seen(seen, 30, "2026-10-20")
+        self.assertNotIn("a", pruned)
+        self.assertIn("b", pruned)
+
+
+if __name__ == "__main__":
+    unittest.main()

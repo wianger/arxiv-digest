@@ -26,6 +26,7 @@ from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib import parse, request
 from urllib.error import HTTPError, URLError
@@ -209,27 +210,200 @@ def fetch_hf_daily(limit: int = 100) -> dict[str, dict]:
     return out
 
 
+# ────────────────────────────── 全文深读（arXiv HTML）──────────────────────────────
+
+def load_interests(cfg: dict) -> str:
+    settings = cfg.get("settings") or {}
+    path = ROOT / (settings.get("interests_file") or "interests.md")
+    if not path.exists():
+        return "（未提供兴趣画像）"
+    try:
+        return path.read_text(encoding="utf-8")[:6000]
+    except OSError:
+        return "（读取兴趣画像失败）"
+
+
+_HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
+_HTML_BREAK = {"p", "li", "div", "section", "br", "tr", "td", "blockquote", "pre", "figcaption"}
+
+
+class _HTMLText(HTMLParser):
+    """把 arXiv 的 LaTeXML HTML 正文抽成纯文本，保留标题层级、保留公式 alttext。"""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "math":
+            alt = dict(attrs).get("alttext")
+            if alt:
+                self.parts.append(f" {alt} ")
+            self.skip += 1
+        elif tag in _HTML_SKIP:
+            self.skip += 1
+        elif tag in ("h1", "h2", "h3", "h4", "h5"):
+            self.parts.append("\n\n## ")
+        elif tag in _HTML_BREAK:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "math" or tag in _HTML_SKIP:
+            if self.skip:
+                self.skip -= 1
+        elif tag in ("p", "li", "h1", "h2", "h3", "h4", "h5", "tr", "blockquote",
+                     "pre", "figcaption"):
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self.skip:
+            self.parts.append(data)
+
+
+def html_to_text(raw_html: str) -> str:
+    parser = _HTMLText()
+    try:
+        parser.feed(raw_html)
+        parser.close()
+    except Exception:  # noqa: BLE001
+        pass
+    text = "".join(parser.parts)
+    text = re.sub(r"[ \t\u00a0]+", " ", text)
+    text = re.sub(r"\n[ \t]*\n+", "\n\n", text)
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
+
+
+def fetch_fulltext(paper_id: str, timeout: int = 60) -> str | None:
+    """优先取 arXiv 官方 HTML 全文，失败再试 v1；取不到返回 None。"""
+    for url in (f"https://arxiv.org/html/{paper_id}", f"https://arxiv.org/html/{paper_id}v1"):
+        try:
+            raw = http_get(url, timeout=timeout, retries=2, ua="arxiv-daily-digest/1.0")
+        except Exception:  # noqa: BLE001
+            continue
+        text = html_to_text(raw.decode("utf-8", errors="ignore"))
+        text = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text, maxsplit=1,
+                        flags=re.I)[0]
+        if len(text) >= 4000:
+            return text
+    return None
+
+
+def smart_excerpt(text: str, max_chars: int = 16000) -> str:
+    """长文截取：前 72% 覆盖 intro/method，尾部 28% 覆盖结论/局限。"""
+    if len(text) <= max_chars:
+        return text
+    head = int(max_chars * 0.72)
+    tail = max_chars - head - 40
+    return text[:head] + "\n\n[…中间省略…]\n\n" + text[-tail:]
+
+
+def parse_deep(content: str) -> dict:
+    match = re.search(r"\{.*\}", content, re.S)
+    if not match:
+        raise ValueError("模型输出里找不到 JSON")
+    obj = json.loads(match.group(0))
+    try:
+        score = max(0.0, min(10.0, float(obj.get("score", 0))))
+    except (TypeError, ValueError):
+        score = 0.0
+
+    def as_list(value, limit: int = 4) -> list[str]:
+        if isinstance(value, str):
+            value = [value]
+        return [clean(str(v)) for v in (value or []) if str(v).strip()][:limit]
+
+    return {
+        "score": round(score, 2),
+        "verdict": clean(str(obj.get("verdict") or "")),
+        "highlights": as_list(obj.get("highlights")),
+        "evidence": clean(str(obj.get("evidence") or "")),
+        "limitations": clean(str(obj.get("limitations") or "")),
+        "topic": clean(str(obj.get("topic") or "")),
+    }
+
+
+def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
+    """对摘要分最高的前 N 篇读 arXiv HTML 全文，二次评分并补全内容。返回成功篇数。"""
+    deep_cfg = cfg.get("deep_read") or {}
+    if not candidates:
+        return 0
+    max_chars = int(deep_cfg.get("max_chars", 16000))
+    timeout = int(deep_cfg.get("timeout_seconds", 60))
+    system = DEEP_READ_PROMPT.replace("__INTERESTS__", load_interests(cfg))
+    ok = 0
+    for idx, paper in enumerate(candidates, 1):
+        log(f"  深读 {idx}/{len(candidates)} · {paper['id']} …")
+        try:
+            fulltext = fetch_fulltext(paper["id"], timeout=timeout)
+            if not fulltext:
+                log("    ! 没有 HTML 全文，保留摘要分")
+                paper["deep"] = None
+                continue
+            user_msg = (
+                f"标题：{paper['title']}\n"
+                f"分类：{', '.join(paper['categories'][:6])}\n"
+                f"摘要：{paper['abstract'][:1200]}\n\n"
+                f"全文节选：\n{smart_excerpt(fulltext, max_chars)}\n\n请按系统提示输出 JSON。"
+            )
+            content = llm_chat(cfg, [{"role": "system", "content": system},
+                                     {"role": "user", "content": user_msg}], max_tokens=900)
+            deep = parse_deep(content)
+        except Exception as e:  # noqa: BLE001
+            log(f"    ! 深读失败：{e}")
+            paper["deep"] = None
+            continue
+        paper["deep"] = deep
+        paper["score"] = deep["score"]
+        if deep["verdict"]:
+            paper["pick_why"] = deep["verdict"]
+        if deep["topic"]:
+            paper["pick_topic"] = deep["topic"]
+        ok += 1
+        time.sleep(1.2)  # 对 arXiv 友好一点
+    return ok
+
+
 # ────────────────────────────── 打分 ──────────────────────────────
 
-SYSTEM_PROMPT = """你是一位资深 AI 系统研究员，为一位工程师选出「今天所有值得读的 arXiv 论文」并排序。
+SYSTEM_PROMPT = """你是 AI 系统方向（操作系统 / 虚拟化 / 编译栈）的资深研究员，正在给一位 **AI infra 方向的 PhD** 挑选「今天所有值得读的 arXiv 论文」并排序。
 
-用户兴趣画像：
+读者画像：
 __INTERESTS__
 
-评分维度（0-10 分）：
-- 相关性 40%：与上面关注点的直接相关程度（只是"沾边"给 4 分以下）
-- 潜在影响 30%：是否解决真实工程问题、结论能否指导系统设计、有没有可复现的系统级收益
-- 新颖性 20%：相对已有工作的实质增量；纯换数据集/换模型/刷点降分
-- 可信度 10%：实验是否充分（baseline、ablation、真实延迟/吞吐/硬件数据）；纯 benchmark 排名降分
+评分维度（0-10 分，可给小数）：
+- 系统机制洞察 40%：是否提出或验证了底层机制（OS 隔离、虚拟化、沙箱、调度、内存/存储、运行时、编译器 IR 与 codegen），能否迁移到读者自己的系统设计
+- 方向契合 25%：Agent Runtime / 沙箱 / 执行环境，或 AI Compiler / kernel / 代码生成。只是"沾边"给 4 分以下
+- 实验可信 20%：真实系统指标（延迟、吞吐、内存、开销、加速比）、合理 baseline、ablation；只有 benchmark 排名或仿真数据降分
+- 新意 15%：相对已有工作的实质增量；纯工程组合/换数据集降分
 
-额外规则：
-- 系统/机制/工程洞察类 > 纯刷榜类
-- 有开源代码、有真实指标 => 加分
-- survey/综述一般 4 分以下（除非是该方向第一篇系统综述）
-- 不要被标题里的 "novel framework" 迷惑，看摘要里到底做了什么
+明确降分（出现这些直接 ≤5 分）：
+- 上层编排框架、prompt 工程、角色扮演/多智能体对话协议、纯 agent benchmark 排行榜
+- 只讲"我们提出一个 novel framework"但摘要里没有具体机制
+- 与底层系统无关的纯应用 / 纯对齐 / 纯训练技巧
 
-只输出 JSON，不要任何解释，格式：
-{"picks":[{"id":"2610.01234","score":8.5,"topic":"Agent Infra","why":"一句话中文说明为什么值得读（<=60字，不要复述摘要）","tags":["agent","tool-use"]}]}"""
+加分：
+- 有开源代码、有真实硬件或真实 OS 栈实验、有可复现的测量方法
+- 给出了负面结果或失败分析（对系统研究很有价值）
+
+只输出 JSON，不要任何解释：
+{"picks":[{"id":"2610.01234","score":8.5,"topic":"Agent Runtime / Sandbox","why":"一句话中文说明为什么值得读（<=60字，说清机制或结论，不要复述摘要）","tags":["sandbox","isolation"]}]}"""
+
+DEEP_READ_PROMPT = """你是 AI 系统方向（OS / 虚拟化 / 编译栈）的资深审稿人，正在精读一篇 arXiv 论文的全文节选，为一位 AI infra 方向的 PhD 判断「值不值得读」。
+
+读者画像：
+__INTERESTS__
+
+评分（0-10 分，可给小数；读完全文后允许比只看摘要时更低）：
+- 系统机制 40%：核心机制是什么、是否真的解决了底层问题、能否迁移到读者自己的系统
+- 方向契合 25%：Agent Runtime / 沙箱 / 隔离 / 执行环境，或 AI Compiler / IR / codegen / kernel；上层编排、prompt 技巧直接降分
+- 实验可信 20%：有无真实系统测量、baseline、ablation；数据是否支持结论
+- 新意 15%：相对已有工作的实质增量
+
+读全文时重点看：机制设计是否具体、实验设置与关键数字、结论是否被数据支撑、有哪些局限。摘要里夸大的部分要扣分。
+
+只输出 JSON，不要任何解释：
+{"score": 8.4, "verdict": "一句话中文结论（<=60字，说清做了什么 + 为什么值得/不值得读）", "highlights": ["具体机制要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "Agent Runtime / Sandbox 或 AI Compiler"}"""
 
 
 def llm_ready(cfg: dict) -> bool:
@@ -240,7 +414,7 @@ def llm_ready(cfg: dict) -> bool:
     return provider == "ollama" or bool(llm.get("api_key"))
 
 
-def llm_chat(cfg: dict, messages: list[dict]) -> str:
+def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096) -> str:
     llm = cfg.get("llm") or {}
     provider = (llm.get("provider") or "openai").lower()
     base_url = (llm.get("base_url") or ("http://localhost:11434/v1" if provider == "ollama"
@@ -252,7 +426,7 @@ def llm_chat(cfg: dict, messages: list[dict]) -> str:
         "model": llm.get("model") or "deepseek-chat",
         "messages": messages,
         "temperature": 0,
-        "max_tokens": 4096,
+        "max_tokens": max_tokens,
     }
     if provider in ("deepseek", "openai"):
         body["response_format"] = {"type": "json_object"}
@@ -339,11 +513,7 @@ def score_with_llm(candidates: list[dict], cfg: dict) -> dict[str, dict]:
     llm = cfg.get("llm") or {}
     batch_size = max(1, int(llm.get("batch_size", 40)))
     abstract_chars = int(llm.get("abstract_chars", 900))
-    interests = ""
-    interests_path = ROOT / (cfg.get("settings", {}).get("interests_file") or "interests.md")
-    if interests_path.exists():
-        interests = interests_path.read_text(encoding="utf-8")[:3000]
-    system = SYSTEM_PROMPT.replace("__INTERESTS__", interests or "（未提供）")
+    system = SYSTEM_PROMPT.replace("__INTERESTS__", load_interests(cfg))
 
     results: dict[str, dict] = {}
     total = len(candidates)
@@ -418,9 +588,18 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
         lines.append("")
 
     def full_block(p: dict) -> list[str]:
+        deep = p.get("deep") or {}
         block: list[str] = []
         if p.get("pick_why"):
             block.append(f"- **一句话**：{p['pick_why']}")
+        if deep.get("highlights"):
+            block.append("- **机制要点**：")
+            for item in deep["highlights"][:4]:
+                block.append(f"  · {item}")
+        if deep.get("evidence"):
+            block.append(f"- **实验/数据**：{deep['evidence']}")
+        if deep.get("limitations"):
+            block.append(f"- **局限**：{deep['limitations']}")
         block.append(f"- **主题**：{p.get('pick_topic') or (p.get('topics') or [''])[0]}")
         cats = " / ".join(p.get("categories", [])[:4]) or p.get("primary_category", "")
         if cats:
@@ -440,13 +619,18 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
             block.append(f"- **标签**：{' / '.join(p['pick_tags'])}")
         if p.get("comment"):
             block.append(f"- **备注**：{p['comment'][:160]}")
+        if not deep:
+            block.append("- **说明**：未取到 HTML 全文，按摘要评分")
         block.append("")
         return block
 
     def compact_block(p: dict, idx: int) -> list[str]:
+        deep = p.get("deep") or {}
         block = [f"### {idx}. {p['title']}（{p['score']} 分）", ""]
         if p.get("pick_why"):
             block.append(f"- **一句话**：{p['pick_why']}")
+        if deep.get("evidence"):
+            block.append(f"- **实验/数据**：{deep['evidence']}")
         line = f"- **链接**：{p['url']} · **PDF**：{p['pdf']}"
         if p.get("github"):
             line += f" · **代码**：{p['github']}"
@@ -472,33 +656,62 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
     lines.append("---")
     lines.append(f"> 抓取 {stats.get('fetched', 0)} 篇 · 去重 {stats.get('unique', 0)} 篇 · "
                  f"新论文 {stats.get('fresh', 0)} 篇 · 达标 {picked} 篇（阈值 {min_pick} 分）")
-    lines.append(f"> 打分方式：{stats.get('scorer', '?')} · 已读去重记录 {stats.get('seen_total', 0)} 篇")
+    lines.append(f"> 打分：{stats.get('scorer', '?')} · 全文深读 {stats.get('deep_read_ok', 0)} 篇 · "
+                 f"已读记录 {stats.get('seen_total', 0)} 篇")
     return subject, "\n".join(lines)
+
+
+def join_with_limit(lines: list[str], limit: int = 3900) -> str:
+    """按行拼接，保证每行（含链接标签）完整，不破坏 Telegram HTML。"""
+    note = "…（内容过长已截断，完整版见邮件）"
+    reserve = len(note.encode("utf-8")) + 1
+    out, total = [], 0
+    for line in lines:
+        size = len(line.encode("utf-8")) + 1
+        if total + size > limit - reserve:
+            out.append(note)
+            break
+        out.append(line)
+        total += size
+    return "\n".join(out)
 
 
 def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
                     local_today: str, min_pick: float) -> str:
-    """TG 短版：手机上一眼看完，完整内容看邮件（避开 TG 单条 4096 字符上限）。"""
-    lines = [f"📚 arXiv 精选 · {local_today}", ""]
+    """TG 短版（HTML parse_mode）：手机上一眼看完，完整内容看邮件。"""
+    esc = html_lib.escape
+    lines = [
+        f"📚 <b>arXiv 精选 · {local_today}</b>",
+        f"<i>扫描 {stats.get('fresh', 0)} 篇 · 达标 {stats.get('picked', 0)} 篇 · "
+        f"阈值 {min_pick} 分 · 深读 {stats.get('deep_read_ok', 0)} 篇</i>",
+        "",
+    ]
     if primary:
-        lines.append(f"⭐ 今日首选（{primary['score']} 分）")
-        lines.append(primary["title"])
-        lines.append(primary["url"])
+        deep = primary.get("deep") or {}
+        lines += [
+            f"⭐ <b>今日首选 · {primary['score']} 分</b>",
+            f'<a href="{esc(primary["url"], quote=True)}">{esc(primary["title"])}</a>',
+        ]
         if primary.get("pick_why"):
-            lines.append(f"💡 {primary['pick_why']}")
-        if primary.get("pick_tags"):
-            lines.append("🏷 " + " / ".join(primary["pick_tags"][:4]))
+            lines.append(f"💡 {esc(primary['pick_why'])}")
+        for item in deep.get("highlights", [])[:3]:
+            lines.append(f"• {esc(item)}")
+        if deep.get("evidence"):
+            lines.append(f"📊 {esc(deep['evidence'])}")
+        links = [f'<a href="{esc(primary["pdf"], quote=True)}">PDF</a>']
+        if primary.get("github"):
+            links.append(f'<a href="{esc(primary["github"], quote=True)}">代码</a>')
+        lines += [" · ".join(links), ""]
     if rest:
-        lines += ["", f"📄 其余值得读（{len(rest)} 篇）"]
-        for idx, paper in enumerate(rest[:12], 1):
-            lines.append(f"{idx}. {paper['title']}（{paper['score']} 分）")
-        if len(rest) > 12:
-            lines.append(f"…另有 {len(rest) - 12} 篇，见邮件完整版")
-    lines += ["",
-              f"🔍 今日扫描 {stats.get('fresh', 0)} 篇 · 达标 {stats.get('picked', 0)} 篇"
-              f"（阈值 {min_pick} 分）",
-              "完整日报（作者 / PDF / 代码链接）已发邮件 📧"]
-    return truncate_bytes("\n".join(lines), 3900)
+        lines.append(f"📄 <b>其余值得读（{len(rest)} 篇）</b>")
+        for idx, paper in enumerate(rest, 1):
+            lines.append(
+                f'{idx}. <a href="{esc(paper["url"], quote=True)}">{esc(paper["title"])}</a>'
+                f' · {paper["score"]}'
+            )
+        lines.append("")
+    lines.append("完整日报（机制要点 / 实验数据 / 局限）已发邮件 📧")
+    return join_with_limit(lines)
 
 
 def md_to_plain(md: str) -> str:
@@ -543,6 +756,127 @@ def md_to_html(md: str) -> str:
             "font-size:14px;line-height:1.65;max-width:780px;color:#1a1a1a'>" + inner + "</div>")
 
 
+def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
+                      local_today: str, min_pick: float, low_score: bool = False) -> str:
+    """邮件 HTML：内联样式 + 卡片布局，QQ / Gmail / Apple Mail 都能正常渲染。"""
+    esc = html_lib.escape
+    picked = (1 if primary else 0) + len(rest)
+    accent, ink, muted, line = "#3949ab", "#15202b", "#78909c", "#eef1f5"
+
+    def chips(tags: list[str]) -> str:
+        return "".join(
+            f'<span style="display:inline-block;margin:2px 6px 2px 0;padding:3px 10px;'
+            f'border-radius:999px;background:#eef1fb;color:#3949ab;font-size:12px">{esc(t)}</span>'
+            for t in (tags or [])[:6])
+
+    def button(label: str, url: str, solid: bool = False) -> str:
+        bg, color = ("#3949ab", "#ffffff") if solid else ("#eef1fb", "#3949ab")
+        return (f'<a href="{esc(url, quote=True)}" style="display:inline-block;margin:0 8px 8px 0;'
+                f'padding:9px 18px;border-radius:8px;background:{bg};color:{color};font-size:13px;'
+                f'font-weight:600;text-decoration:none">{esc(label)}</a>')
+
+    primary_html = ""
+    if primary:
+        deep = primary.get("deep") or {}
+        highlights = ""
+        if deep.get("highlights"):
+            items = "".join(f'<li style="margin:4px 0">{esc(h)}</li>'
+                            for h in deep["highlights"][:4])
+            highlights = (f'<ul style="margin:10px 0 6px 20px;padding:0;font-size:14px;'
+                          f'line-height:1.65;color:#37474f">{items}</ul>')
+        evidence = ""
+        if deep.get("evidence"):
+            evidence = (f'<div style="margin:10px 0;padding:10px 14px;border-radius:8px;'
+                        f'background:#f4f8f4;border-left:3px solid #2e7d32;font-size:13px;'
+                        f'line-height:1.65;color:#2e4a2f"><b>实验 / 数据</b><br>'
+                        f'{esc(deep["evidence"])}</div>')
+        limitations = ""
+        if deep.get("limitations"):
+            limitations = (f'<div style="margin:8px 0;font-size:13px;line-height:1.6;color:#8a5a00">'
+                           f'<b>局限</b>　{esc(deep["limitations"])}</div>')
+        cats = " / ".join(primary.get("categories", [])[:4])
+        stars = int(primary.get("hf_upvotes") or 0)
+        hot = f"　🔥 {stars}" if stars else ""
+        buttons = button("arXiv", primary["url"], True) + button("PDF", primary["pdf"])
+        if primary.get("github"):
+            buttons += button("代码", primary["github"])
+        primary_html = f"""
+            <tr><td style="padding:26px 32px 8px 32px">
+              <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:{accent}">⭐ 今日首选</div>
+              <div style="font-size:11px;color:{muted};margin-top:2px">{esc(primary.get('pick_topic') or '')}</div>
+              <h1 style="margin:10px 0 8px;font-size:21px;line-height:1.45;color:{ink}">
+                <a href="{esc(primary['url'], quote=True)}" style="color:{ink};text-decoration:none">{esc(primary['title'])}</a>
+              </h1>
+              <div style="font-size:12px;color:{muted};line-height:1.6">
+                {esc(authors_str(primary, 4))}　·　{esc(cats)}{hot}
+              </div>
+              <div style="margin:16px 0 0;padding:14px 16px;background:#f3f5fd;border-left:4px solid {accent};
+                          border-radius:6px;font-size:14px;line-height:1.7;color:#263238">
+                {esc(primary.get('pick_why') or '')}
+              </div>
+              {highlights}{evidence}{limitations}
+              <div style="margin:14px 0 0">{chips(primary.get('pick_tags') or [])}</div>
+              <div style="margin:16px 0 4px">{buttons}</div>
+            </td></tr>"""
+
+    rest_html = ""
+    if rest:
+        rows = ""
+        for idx, paper in enumerate(rest, 1):
+            verdict = paper.get("pick_why") or ""
+            rows += f"""
+              <tr>
+                <td style="padding:13px 0;border-bottom:1px solid {line};width:34px;vertical-align:top;
+                           font-size:13px;font-weight:700;color:#b0bec5">{idx:02d}</td>
+                <td style="padding:13px 0;border-bottom:1px solid {line}">
+                  <div style="font-size:15px;font-weight:600;line-height:1.45">
+                    <a href="{esc(paper['url'], quote=True)}" style="color:#1a237e;text-decoration:none">{esc(paper['title'])}</a>
+                    <span style="color:#7d8bd6;font-size:12px;font-weight:500">　{paper['score']}</span>
+                  </div>
+                  <div style="font-size:13px;color:#607d8b;line-height:1.6;margin-top:4px">{esc(verdict[:110])}</div>
+                </td>
+              </tr>"""
+        rest_html = f"""
+            <tr><td style="padding:6px 32px 22px 32px">
+              <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:{accent};
+                          padding-top:18px;border-top:1px solid {line}">📄 其余值得读（{len(rest)} 篇）</div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>
+            </td></tr>"""
+
+    header_note = (f"今日最高分不足 {min_pick} 分，以下为相对最优" if low_score
+                   else f"{picked} 篇达到 {min_pick} 分 · 全部保留")
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>arXiv 精选 · {local_today}</title></head>
+<body style="margin:0;padding:0;background:#f2f4f8;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;color:#f2f4f8">
+{esc(primary['title'] if primary else '今日无新论文')} · 扫描 {stats.get('fresh', 0)} 篇 · {header_note}
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8">
+<tr><td align="center" style="padding:26px 12px">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0"
+       style="width:640px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;
+              font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',
+              'Microsoft YaHei',sans-serif;box-shadow:0 2px 14px rgba(20,30,60,.08)">
+  <tr><td style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
+                 padding:30px 32px 26px 32px;color:#ffffff">
+    <div style="font-size:11px;letter-spacing:3px;opacity:.75">ARXIV DIGEST · {local_today}</div>
+    <div style="font-size:25px;font-weight:700;margin:8px 0 6px;letter-spacing:.5px">今日 {picked} 篇值得读</div>
+    <div style="font-size:13px;opacity:.85">{header_note}　·　扫描 {stats.get('fresh', 0)} 篇 · 深读 {stats.get('deep_read_ok', 0)} 篇</div>
+  </td></tr>
+  {primary_html}
+  {rest_html}
+  <tr><td style="padding:18px 32px 26px 32px;background:#fafbfd;border-top:1px solid {line};
+                 font-size:11px;line-height:1.8;color:#9aa7b4">
+    由 <b>arxiv-digest</b> 自动生成 · 每天 08:30 投递 · 摘要初筛 + arXiv HTML 全文深读<br>
+    想调整标准：编辑 <code>interests.md</code>（兴趣画像）或 <code>config.toml</code>（分数线 / 主题）
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>"""
+
+
 # ────────────────────────────── 推送渠道 ──────────────────────────────
 
 def _need(conf: dict, *keys: str) -> None:
@@ -585,18 +919,20 @@ def send_dingtalk(conf: dict, subject: str, md: str) -> tuple[bool, str]:
     return True, "ok"
 
 
-def send_telegram(conf: dict, subject: str, md: str) -> tuple[bool, str]:
+def send_telegram(conf: dict, subject: str, text: str) -> tuple[bool, str]:
     _need(conf, "bot_token", "chat_id")
-    text = truncate_bytes(md_to_plain(md), 4000)
     url = f"https://api.telegram.org/bot{conf['bot_token']}/sendMessage"
-    resp = json.loads(http_post_json(url, {"chat_id": conf["chat_id"], "text": text,
+    body = join_with_limit(text.splitlines(), 3900)
+    resp = json.loads(http_post_json(url, {"chat_id": conf["chat_id"], "text": body,
+                                           "parse_mode": "HTML",
                                            "disable_web_page_preview": True}, timeout=30))
     if not resp.get("ok"):
         raise RuntimeError(f"Telegram 返回错误：{resp}")
     return True, "ok"
 
 
-def send_smtp(conf: dict, subject: str, md: str) -> tuple[bool, str]:
+def send_smtp(conf: dict, subject: str, md: str,
+              html_body: str | None = None) -> tuple[bool, str]:
     _need(conf, "host", "username", "password")
     host = conf["host"]
     port = int(conf.get("port", 465))
@@ -611,7 +947,7 @@ def send_smtp(conf: dict, subject: str, md: str) -> tuple[bool, str]:
     msg["From"] = formataddr(("arXiv 精选", sender))
     msg["To"] = ", ".join(recipients)
     msg.attach(MIMEText(md_to_plain(md), "plain", "utf-8"))
-    msg.attach(MIMEText(md_to_html(md), "html", "utf-8"))
+    msg.attach(MIMEText(html_body or md_to_html(md), "html", "utf-8"))
 
     if conf.get("ssl", True):
         with smtplib.SMTP_SSL(host, port, timeout=30) as srv:
@@ -684,7 +1020,8 @@ def print_chat_ids(cfg: dict) -> None:
         log(f"  → 写进 .env：TELEGRAM_CHAT_ID={cid}")
 
 
-def deliver(cfg: dict, subject: str, md: str, md_tg: str | None = None) -> bool:
+def deliver(cfg: dict, subject: str, md: str, md_tg: str | None = None,
+            html_body: str | None = None) -> bool:
     delivery = cfg.get("delivery") or {}
     channels = delivery.get("channels") or []
     if not channels:
@@ -697,9 +1034,13 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | None = None) -> bool:
             log(f"  ! 未知渠道 {name}（可选：{', '.join(CHANNELS)}）")
             continue
         try:
-            # Telegram 发短版提醒，邮件等渠道发完整日报
-            body = md_tg if (name == "telegram" and md_tg) else md
-            ok, detail = fn(delivery.get(name) or {}, subject, body)
+            if name == "smtp":
+                ok, detail = send_smtp(delivery.get("smtp") or {}, subject, md,
+                                       html_body=html_body)
+            else:
+                # Telegram 发短版提醒，其他渠道发完整日报
+                body = md_tg if (name == "telegram" and md_tg) else md
+                ok, detail = fn(delivery.get(name) or {}, subject, body)
             log(f"  ✓ 已推送到 {name}（{detail}）")
             ok_any = ok_any or ok
         except Exception as e:  # noqa: BLE001
@@ -741,10 +1082,14 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="只抓取和打分，不推送、不写状态")
     parser.add_argument("--force", action="store_true", help="忽略已读记录")
     parser.add_argument("--no-hf", action="store_true", help="不使用 Hugging Face 热度信号")
+    parser.add_argument("--no-deep-read", action="store_true",
+                        help="跳过度摘要分前 N 篇的全文深读（省时间/费用）")
     parser.add_argument("--min-score", type=float, default=None,
                         help="临时覆盖达标分数线（例如 --min-score 6.0 多看几篇）")
     parser.add_argument("--get-chat-id", action="store_true",
                         help="从 bot 的最近消息里查出 chat_id（首次配置 Telegram 用）")
+    parser.add_argument("--dump", default=None,
+                        help="把所有候选的分数/深读结论导出为 JSON（调评分用）")
     return parser.parse_args(argv)
 
 
@@ -776,7 +1121,8 @@ def main(argv=None) -> int:
     topics = cfg.get("topics") or []
     if not topics:
         fatal("config.toml 里没有 [[topics]]，请先配置跟踪主题")
-    stats = {"fetched": 0, "unique": 0, "fresh": 0, "scorer": "", "seen_total": 0}
+    stats = {"fetched": 0, "unique": 0, "fresh": 0, "scorer": "", "seen_total": 0,
+             "deep_read_total": 0, "deep_read_ok": 0}
     candidates: dict[str, dict] = {}
     for idx, topic in enumerate(topics):
         if idx:
@@ -836,7 +1182,22 @@ def main(argv=None) -> int:
         paper["pick_topic"] = pick.get("topic") or (paper.get("topics") or [""])[0]
         paper["pick_tags"] = pick.get("tags") or []
 
+    # 4.5) 全文深读：摘要分前 N 篇抓 arXiv HTML 读全文，二次评分 + 补全内容
+    deep_cfg = cfg.get("deep_read") or {}
+    if use_llm and deep_cfg.get("enabled", True) and not args.no_deep_read:
+        shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
+        shortlist = sorted(fresh, key=lambda p: p["score"], reverse=True)[:shortlist_n]
+        stats["deep_read_total"] = len(shortlist)
+        if shortlist:
+            log(f"[深读] 摘要分前 {len(shortlist)} 篇读全文（arXiv HTML）…")
+            stats["deep_read_ok"] = deep_read_candidates(cfg, shortlist)
+            log(f"[深读] 完成 {stats['deep_read_ok']}/{len(shortlist)} 篇，分数已按全文校准")
+
     # 5) 排序 + 选片：达到分数线的一律保留，不设数量上限
+    topic_names = {t.get("name") or f"topic{i + 1}" for i, t in enumerate(topics)}
+    for paper in fresh:
+        if paper.get("pick_topic") not in topic_names:
+            paper["pick_topic"] = (paper.get("topics") or [""])[0]
     ranked = rank_candidates(fresh, cfg, meta)
     min_pick = float(args.min_score if args.min_score is not None
                      else settings.get("min_pick_score", 7.0))
@@ -853,10 +1214,22 @@ def main(argv=None) -> int:
     stats["picked"] = len(picks)
     stats["min_pick"] = min_pick
 
+    if args.dump:
+        dump_path = Path(args.dump)
+        dump_path.parent.mkdir(parents=True, exist_ok=True)
+        dump_path.write_text(json.dumps([{
+            "id": p["id"], "title": p["title"], "score": p["score"],
+            "topic": p.get("pick_topic"), "why": p.get("pick_why"),
+            "deep": p.get("deep"), "published": p.get("published"), "url": p["url"],
+        } for p in ranked], ensure_ascii=False, indent=2), encoding="utf-8")
+        log(f"[debug] 候选评分已写入 {dump_path}")
+
     # 6) 渲染 + 落地
     subject, md = render_digest(primary, rest, stats, cfg, local_today,
                                 low_score=low_score, min_pick=min_pick)
     tg_text = render_telegram(primary, rest, stats, local_today, min_pick) if primary else None
+    email_html = (render_email_html(primary, rest, stats, cfg, local_today, min_pick,
+                                    low_score=low_score) if primary else None)
     if primary:
         log("")
         log(f"今日首选：{primary['title']}（{primary['score']} 分）")
@@ -873,6 +1246,12 @@ def main(argv=None) -> int:
 
     # 7) 推送
     if args.dry_run:
+        out_dir = ROOT / (settings.get("output_dir") or "output")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if email_html:
+            preview = out_dir / "preview-email.html"
+            preview.write_text(email_html, encoding="utf-8")
+            log(f"[预览] 邮件 HTML 已写入 {preview}")
         log("\n" + "─" * 70 + "\n" + md + "\n" + "─" * 70)
         if tg_text:
             log("\n【Telegram 短版】\n" + tg_text + "\n" + "─" * 70)
@@ -881,7 +1260,7 @@ def main(argv=None) -> int:
     if not picks:
         log("没有达标的论文，跳过推送。")
     else:
-        deliver(cfg, subject, md, md_tg=tg_text)
+        deliver(cfg, subject, md, md_tg=tg_text, html_body=email_html)
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
     for paper in candidates.values():

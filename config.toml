@@ -49,6 +49,17 @@ abstract_chars = 900
 timeout_seconds = 120
 
 # ------------------------------------------------------------
+# 全文深读：摘要初筛后，把分数最高的前 N 篇抓 arXiv HTML 全文再评一次
+# 只用 arXiv 官方 HTML（arxiv.org/html/<id>），不需要 PDF 解析；
+# 取不到 HTML 全文的论文自动退回摘要分
+# ------------------------------------------------------------
+[deep_read]
+enabled = true
+top_n = 12           # 深读前几篇（越多越准，也越慢/越贵）
+max_chars = 16000    # 每篇送进模型的全文节选（前 72% 覆盖 intro/method，尾 28% 覆盖结论/局限）
+timeout_seconds = 60
+
+# ------------------------------------------------------------
 # 推送渠道（可多选）
 # 可选：feishu / wecom / dingtalk / telegram / smtp / pushplus / serverchan
 # ------------------------------------------------------------
@@ -102,28 +113,42 @@ token = "${PUSHPLUS_TOKEN}"
 # ============================================================
 
 [[topics]]
-name = "Agent Infra"
-arxiv_categories = ["cs.AI", "cs.LG", "cs.SE", "cs.DC"]
+name = "Agent Runtime / Sandbox"
+arxiv_categories = ["cs.OS", "cs.DC", "cs.CR", "cs.SE", "cs.AI"]
 keywords = [
-  "agent harness",
-  "agent infrastructure",
-  "agent framework",
-  "tool use",
-  "tool calling",
-  "computer-use agent",
-  "agent memory",
-  "context engineering",
-  "context management",
-  "inference serving",
-  "KV cache",
-  "prompt caching",
+  "agent sandbox",
   "sandbox",
-  "environment synthesis",
+  "microVM",
+  "gVisor",
+  "Firecracker",
+  "seccomp",
+  "syscall",
+  "system call",
+  "container isolation",
+  "VM isolation",
+  "snapshot",
+  "checkpoint",
+  "CRIU",
+  "WebAssembly",
+  "WASM",
+  "agent runtime",
+  "tool execution",
+  "computer-use agent",
+  "OS-level",
+  "virtualization",
+  "resource isolation",
+  "cgroup",
+  "session state",
+  "long-running agent",
+  "overlayfs",
+  "agent memory",
+  "isolation",
+  "runtime",
 ]
 
 [[topics]]
 name = "AI Compiler"
-arxiv_categories = ["cs.PL", "cs.LG", "cs.DC", "cs.AR", "cs.MS"]
+arxiv_categories = ["cs.PL", "cs.AR", "cs.DC", "cs.MS", "cs.LG"]
 keywords = [
   "compiler",
   "compilation",
@@ -133,6 +158,7 @@ keywords = [
   "LLVM",
   "codegen",
   "kernel generation",
+  "kernel synthesis",
   "GPU kernel",
   "kernel fusion",
   "tensor compiler",
@@ -142,7 +168,27 @@ keywords = [
   "tiling",
   "lowering",
   "auto-tuning",
-  "code generation for accelerators",
-  "hardware acceleration",
+  "autotuning",
+  "code generation",
+  "PTX",
+  "CUDA",
+  "accelerator",
   "quantization kernel",
+  "IR",
 ]
+
+# 可选：如果你也想跟 LLM 推理系统，把下面这段的注释去掉
+# [[topics]]
+# name = "LLM Inference Systems"
+# arxiv_categories = ["cs.DC", "cs.LG", "cs.AI"]
+# keywords = [
+#   "inference serving",
+#   "KV cache",
+#   "prefix caching",
+#   "batching",
+#   "speculative decoding",
+#   "disaggregated serving",
+#   "scheduling",
+#   "GPU memory",
+#   "throughput",
+# ]

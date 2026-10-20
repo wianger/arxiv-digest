@@ -1,27 +1,36 @@
-# 我的兴趣画像（会被拼进 LLM 打分提示词，直接影响"最值得读"的判断）
+# 我的兴趣画像（会拼进 LLM 打分提示词，直接影响"值不值得读"的判断）
 
-## 我在做什么
-- 一线 AI 系统工程 / 研究，关注 **Agent Infra** 和 **AI Compiler** 两个方向。
-- 判断一篇论文的标准：能不能落到工程实践、能不能改我的系统设计、有没有可复现的真实收益（延迟/成本/吞吐/正确率）。
+## 我是谁
+AI infra 方向的 PhD，研究/工程重心在**底层系统**：Agent 的执行环境（OS / 虚拟化 / 沙箱）与 AI 编译栈。读论文是为了找可复现的系统机制、可迁移的设计，以及能变成自己研究问题的 insight，不是追热点。
 
-## Agent Infra：我关心的
-- Agent harness / runtime 的架构：上下文管理、工具调用协议、记忆、沙箱、状态恢复
-- 长时任务的可靠性与评测（长程 agent、computer-use、environment synthesis）
-- 推理侧工程：KV cache / prefix caching / 调度 / 多 agent 通信
-- 我**不太关心**：纯 prompt 技巧、只有 benchmark 排名没有系统分析的 agent 论文、通用 chatbot 应用
+## Agent Runtime / Sandbox：我关心的
+- Agent 执行环境与隔离：microVM / gVisor / Firecracker / WASM / seccomp / syscall 拦截、文件系统与 overlay、进程与容器生命周期
+- 长时 agent 的运行时问题：状态快照与 checkpoint/restore、会话持久化、崩溃恢复、资源回收
+- 工具执行的系统层：tool runtime、MCP 运行时、权限与凭证隔离、prompt injection 在 OS 层的防御
+- 资源管理：CPU/内存/GPU 的隔离与调度、并发沙箱的启动延迟与开销、密度
+- 系统级评测：真实负载下的开销/延迟/安全边界，而不是只在 benchmark 上跑分
 
 ## AI Compiler：我关心的
-- 编译栈/IR 层面的真问题：MLIR、Triton、TVM、polyhedral、自动并行、算子融合
-- 面向新硬件的 codegen / auto-tuning / kernel 生成，且有端到端性能数据
-- LLM 用于编译（kernel 生成、pass 设计）但必须有真实硬件上的加速结果
-- 我**不太关心**：只改图优化没有系统收益、纯 DSL 语法糖、只用仿真数据的新硬件论文
+- 编译栈与 IR：MLIR / LLVM / TVM / Triton、lowering、dialect 设计、pass 基础设施
+- codegen 与 kernel：算子生成/融合、tiling、memory planning、autotuning、PTX/CUDA、张量编译器
+- 面向新硬件/异构加速器的编译与调度，且有端到端加速数据
+- LLM 辅助编译 / kernel 生成，但必须有真实硬件结果与 baseline
+- 编译技术的系统影响：编译时间、运行时开销、可移植性
+
+## 明确不关心（看到直接降分）
+- 上层编排框架、workflow / prompt 工程、角色扮演式多智能体对话协议
+- 纯 agent benchmark 排行榜、纯 dataset 论文、纯应用 demo
+- 纯对齐、纯训练技巧、与系统无关的模型能力提升
+- 只有仿真数据、没有真实系统或硬件测量的 "novel framework"
+- survey / 综述（除非是该方向第一篇系统综述）
 
 ## 加分项
-- 有开源代码、有真实系统/硬件指标、有清晰的 motivating insight
-- 作者所在团队有长期积累（可复现）
-- 结论对工程选型有直接指导（该不该换架构/换 kernel 方案）
+- 有开源代码、可复现实验、真实系统/硬件测量（延迟、吞吐、内存、开销、加速比）
+- 有清晰的机制 insight，能推广到别的系统
+- 负面结果 / 失败分析（系统研究里很值钱）
+- 来自 OSDI / SOSP / ASPLOS / MLSys / PLDI / CGO / NSDI 等系统会议，或 comment 里写了已被接收
 
-## 减分项
-- 摘要里全是 "we propose a novel framework" 但实验只有 toy benchmark
-- survey / 综述（除非领域第一次出现系统综述）
-- 纯 incremental：换模型 / 换数据集 / 刷一个点
+## 读论文的偏好
+- 优先"机制讲清楚 + 实验能落地"的，而不是只给结论的
+- 每篇希望看到：做了什么、关键设计取舍、关键数字、局限
+- 一篇文章如果读完只记得"它提出了一个框架"，那基本不值得读
