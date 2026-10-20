@@ -15,7 +15,7 @@
             "isolation",
             "agent-security"
           ],
-          "why": "机制具体、有真实内核测量与对抗测试，做 agent 沙箱出网/权限隔离的值得读；但决策逻辑留白、单节点原型。"
+          "why": "机制具体、有真实内核测量与对抗测试，是 agent 沙箱出网隔离少见的底层落地工作，值得读。"
         },
         {
           "id": "2610.26660",
@@ -26,13 +26,13 @@
             "runtime",
             "npu",
             "checkpoint",
-            "kv-reuse"
+            "gui-agent"
           ],
-          "why": "机制具体、有真机 NPU 测量与开源代码，做端侧推理/状态复用运行时值得读；但偏端侧 agent 服务，与 GPU 驱动/虚拟化主线有距离。"
+          "why": "机制具体、有真实 NPU 硬件测量与开源代码，做端侧推理运行时/状态复用的人值得读；但偏端侧 agent 推理优化，与 GPU 内存去重/多租户方向距离较远。"
         }
       ],
       "must_read": [
-        "OSWorld: Benchmarking Multimodal Agents in Real Computer Environments"
+        "Model Context Protocol (MCP) Specification"
       ],
       "stats": {
         "fresh": 64,

@@ -1986,57 +1986,87 @@ def join_with_limit(lines: list[str], limit: int = 3900) -> str:
     return "\n".join(out)
 
 
+def _tg_cap(text: str, limit: int) -> str:
+    text = clean(str(text or ""))
+    return text if len(text) <= limit else text[: max(0, limit - 1)] + "…"
+
+
 def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
                     local_today: str, min_pick: float,
-                    must_read: list[dict] | None = None) -> list[str]:
-    """TG 消息组：1 条概览 + 每篇论文 1 条详细介绍（HTML parse_mode）。"""
+                    must_read: list[dict] | None = None,
+                    photo_cards: bool = True) -> list[dict]:
+    """TG 消息组：1 条概览 + 每篇一条「可扫读卡片」（有架构图时发带图卡片）。
+
+    返回 [{"text": HTML, "photo": 图片URL或None}, ...]，便于 send_telegram 分类型发送。
+    """
     must_read = must_read or []
     esc = html_lib.escape
     papers = ([primary] if primary else []) + rest
     header = [
         f"📚 <b>arXiv digest · {local_today}</b>",
-        f"<i>扫描 {stats.get('fresh', 0)} 篇 · 达标 {len(papers)} 篇 · "
-        f"全文深读 {stats.get('deep_read_ok', 0)} 篇 · 阈值 {min_pick} 分</i>",
+        f"<i>{len(papers)} 篇达标 · 阈值 {min_pick} 分 · "
+        f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>",
     ]
-    if primary:
-        header += ["", f'⭐ <b>今日首选</b>：<a href="{esc(primary["url"], quote=True)}">'
-                       f'{esc(primary["title"])}</a>']
     if must_read:
-        header.append("")
-        kind_map = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}
-        for item in must_read:
-            kind = kind_map.get(str(item.get("kind") or "paper"), "推荐")
-            header.append(f"🎓 <b>领域必读</b>（{kind}）："
-                          f'<a href="{esc(item["url"], quote=True)}">{esc(item["title"])}</a>')
-            if item.get("why"):
-                header.append(f"　{esc(str(item['why'])[:90])}")
-    header += ["", "每篇详细介绍见下方消息，完整 HTML 版见邮件 📧"]
-    messages = [join_with_limit(header)]
+        item = must_read[0]
+        header.append(f'🎓 必读：<a href="{esc(item["url"], quote=True)}">'
+                      f'{esc(_tg_cap(str(item.get("title") or ""), 60))}</a>')
+    header.append("<i>完整版（机制 / 实验数据 / 局限）见邮件 📧</i>")
+    messages: list[dict] = [{"text": join_with_limit(header), "photo": None}]
 
     for idx, paper in enumerate(papers, 1):
         deep = paper.get("deep") or {}
-        tag = ("⭐ <b>今日首选</b>" if (primary is not None and paper is primary)
+        tag = ("⭐ <b>首选</b>" if (primary is not None and paper is primary)
                else f"📄 <b>{idx}/{len(papers)}</b>")
-        lines = [
-            f"{tag} · <b>{paper['score']} 分</b>",
-            f'<a href="{esc(paper["url"], quote=True)}">{esc(paper["title"])}</a>',
-            f"<i>{esc(authors_str(paper, 3))}</i>",
-        ]
-        if deep.get("summary"):
-            lines.append(esc(deep["summary"]))
-        elif paper.get("pick_why"):
-            lines.append(esc(paper["pick_why"]))
-        for item in deep.get("highlights", [])[:4]:
-            lines.append(f"• {esc(item)}")
-        if deep.get("evidence"):
-            lines.append(f"📊 {esc(deep['evidence'])}")
-        if deep.get("limitations"):
-            lines.append(f"⚠️ {esc(deep['limitations'])}")
-        links = [f'<a href="{esc(paper["pdf"], quote=True)}">PDF</a>']
+        verdict = _tg_cap(paper.get("pick_why") or deep.get("verdict") or "", 120)
+        highlights = [_tg_cap(h, 56) for h in (deep.get("highlights") or [])[:3]]
+        evidence = _tg_cap(deep.get("evidence") or "", 90)
+        limitations = _tg_cap(deep.get("limitations") or "", 70)
+        authors = esc(_tg_cap(authors_str(paper, 2), 46))
+        cats = esc(" / ".join(paper.get("categories", [])[:2]))
+        title = esc(paper["title"])
+        url = esc(paper["url"], quote=True)
+        links = [f'<a href="{url}">arXiv</a>',
+                 f'<a href="{esc(paper["pdf"], quote=True)}">PDF</a>']
         if paper.get("github"):
             links.append(f'<a href="{esc(paper["github"], quote=True)}">代码</a>')
-        lines.append(" · ".join(links))
-        messages.append(join_with_limit(lines))
+        link_line = " · ".join(links)
+
+        head = [
+            f"{tag} · <b>{paper['score']} 分</b>",
+            f'<b><a href="{url}">{title}</a></b>',
+            f"<i>{authors} · {cats}</i>",
+            "",
+            f"💡 {esc(verdict)}",
+        ]
+        details: list[str] = []
+        if highlights:
+            details.append("<b>机制</b>")
+            details += [f"• {esc(h)}" for h in highlights]
+        if evidence:
+            details.append(f"<b>实验</b> {esc(evidence)}")
+        if limitations:
+            details.append(f"<b>局限</b> {esc(limitations)}")
+        if details:
+            head.append("<blockquote expandable>" + "\n".join(details) + "</blockquote>")
+        head.append(link_line)
+        text = join_with_limit(head)
+
+        photo = None
+        figure = paper.get("figure") or {}
+        if photo_cards and figure.get("url"):
+            photo = str(figure["url"])
+            caption = [
+                f"{tag} · <b>{paper['score']} 分</b>",
+                f'<b><a href="{url}">{title}</a></b>',
+                f"💡 {esc(verdict)}",
+            ]
+            caption += [f"▸ {esc(h)}" for h in highlights[:2]]
+            if evidence:
+                caption.append(f"📊 {esc(evidence)}")
+            caption.append(link_line)
+            text = join_with_limit(caption, limit=1000)
+        messages.append({"text": text, "photo": photo})
     return messages
 
 
@@ -2293,22 +2323,40 @@ def send_dingtalk(conf: dict, subject: str, md: str) -> tuple[bool, str]:
     return True, "ok"
 
 
-def send_telegram(conf: dict, subject: str, text: str | list[str],
+def send_telegram(conf: dict, subject: str, text: str | list,
                   paper_meta: list[dict | None] | None = None) -> tuple[bool, str, list[dict]]:
     _need(conf, "bot_token", "chat_id")
-    url = f"https://api.telegram.org/bot{conf['bot_token']}/sendMessage"
+    api = f"https://api.telegram.org/bot{conf['bot_token']}"
     messages = text if isinstance(text, list) else [text]
     paper_meta = paper_meta or []
     today = datetime.now(timezone.utc).date().isoformat()
     sent: list[dict] = []
-    for idx, msg in enumerate(messages):
-        body = join_with_limit(str(msg).splitlines(), 3900)
-        resp = json.loads(http_post_json(url, {"chat_id": conf["chat_id"], "text": body,
-                                               "parse_mode": "HTML",
-                                               "disable_web_page_preview": True}, timeout=30))
-        if not resp.get("ok"):
-            raise RuntimeError(f"Telegram 返回错误：{resp}")
-        mid = (resp.get("result") or {}).get("message_id")
+    for idx, item in enumerate(messages):
+        if isinstance(item, dict):
+            body_text = str(item.get("text") or "")
+            photo = item.get("photo")
+        else:
+            body_text, photo = str(item), None
+        body = join_with_limit(body_text.splitlines(), 3900)
+        mid = None
+        if photo:
+            try:
+                resp = json.loads(http_post_json(
+                    f"{api}/sendPhoto",
+                    {"chat_id": conf["chat_id"], "photo": str(photo),
+                     "caption": body[:1000], "parse_mode": "HTML"}, timeout=60))
+                if resp.get("ok"):
+                    mid = (resp.get("result") or {}).get("message_id")
+            except Exception:  # noqa: BLE001
+                mid = None  # 图片发送失败则退回纯文本
+        if mid is None:
+            resp = json.loads(http_post_json(
+                f"{api}/sendMessage",
+                {"chat_id": conf["chat_id"], "text": body, "parse_mode": "HTML",
+                 "disable_web_page_preview": True}, timeout=30))
+            if not resp.get("ok"):
+                raise RuntimeError(f"Telegram 返回错误：{resp}")
+            mid = (resp.get("result") or {}).get("message_id")
         meta = paper_meta[idx] if idx < len(paper_meta) else None
         if mid is not None:
             sent.append({"message_id": mid, "date": today,
@@ -2520,6 +2568,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="生成并发送本周周报（配合 --dry-run 可只预览）")
     parser.add_argument("--calibrate", action="store_true",
                         help="根据历史分数分布，输出不同阈值的每日篇数与建议分数线")
+    parser.add_argument("--channels", default=None,
+                        help="临时覆盖推送渠道（如 --channels telegram），本地测试用")
     parser.add_argument("--apply-calibration", action="store_true",
                         help="立即执行一次自动校准（忽略 min_days / 间隔限制）")
     return parser.parse_args(argv)
@@ -2537,6 +2587,10 @@ def main(argv=None) -> int:
     if args.get_chat_id:
         print_chat_ids(cfg)
         return 0
+    if args.channels:
+        override = [c.strip() for c in str(args.channels).split(",") if c.strip()]
+        cfg.setdefault("delivery", {})["channels"] = override
+        log(f"[渠道] 临时覆盖为：{override}")
     if args.refresh_must_read:
         conf = cfg.get("must_read") or {}
         count = max(1, int(conf.get("refresh_batch", 6)))
@@ -2805,8 +2859,10 @@ def main(argv=None) -> int:
     subject, md = render_digest(primary, rest, stats, cfg, local_today,
                                 low_score=low_score, min_pick=min_pick,
                                 must_read=must_read)
-    tg_messages = (render_telegram(primary, rest, stats, local_today, min_pick,
-                                   must_read=must_read) if primary else [])
+    tg_messages = (render_telegram(
+        primary, rest, stats, local_today, min_pick, must_read=must_read,
+        photo_cards=bool(((cfg.get("delivery") or {}).get("telegram") or {})
+                         .get("photo_cards", True))) if primary else [])
     email_html = (render_email_html(primary, rest, stats, cfg, local_today, min_pick,
                                     low_score=low_score, must_read=must_read)
                   if primary else None)
@@ -2852,7 +2908,10 @@ def main(argv=None) -> int:
             log(f"[预览] 邮件 HTML 已写入 {preview}")
         log("\n" + "─" * 70 + "\n" + md + "\n" + "─" * 70)
         for i, msg in enumerate(tg_messages, 1):
-            log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】\n{msg}\n" + "─" * 70)
+            body = msg.get("text") if isinstance(msg, dict) else str(msg)
+            photo = msg.get("photo") if isinstance(msg, dict) else None
+            flag = "（带图卡片）" if photo else ""
+            log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】{flag}\n{body}\n" + "─" * 70)
         log("（dry-run：未推送、未写状态）")
         return 0
     if not picks:

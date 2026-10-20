@@ -136,6 +136,37 @@
         "kv-reuse"
       ],
       "date": "2026-10-20"
+    },
+    "28": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-20"
+    },
+    "29": {
+      "paper_id": "2610.26501",
+      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "ebpf",
+        "sandbox",
+        "isolation",
+        "agent-security"
+      ],
+      "date": "2026-10-20"
+    },
+    "30": {
+      "paper_id": "2610.26660",
+      "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "runtime",
+        "npu",
+        "checkpoint",
+        "gui-agent"
+      ],
+      "date": "2026-10-20"
     }
   },
   "offset": 417573247

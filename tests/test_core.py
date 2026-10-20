@@ -147,13 +147,27 @@ class RenderTest(unittest.TestCase):
                                          {"fresh": 5, "picked": 2, "deep_read_ok": 2},
                                          "2026-10-20", 7.0)
         self.assertEqual(len(messages), 3)  # 1 概览 + 2 篇
-        text = "\n".join(messages)
+        texts = [m["text"] for m in messages]
+        text = "\n".join(texts)
         self.assertIn("<b>", text)
         self.assertIn("&amp;", text)
         self.assertNotIn("<c>", text)
-        for msg in messages:
-            self.assertLessEqual(len(msg.encode("utf-8")), 3900)
-        self.assertIn("📊", messages[1])
+        for one in texts:
+            self.assertLessEqual(len(one.encode("utf-8")), 3900)
+        self.assertIn("实验", texts[1])
+        self.assertIn("blockquote", texts[1])
+        self.assertIsNone(messages[0]["photo"])
+
+    def test_telegram_photo_caption(self):
+        paper = make_paper()
+        paper["figure"] = {"url": "https://img.example/fig.png",
+                           "caption": "Overview of the architecture"}
+        messages = daily.render_telegram(paper, [],
+                                         {"fresh": 1, "deep_read_ok": 1},
+                                         "2026-10-20", 8.0)
+        self.assertEqual(messages[1]["photo"], "https://img.example/fig.png")
+        self.assertLessEqual(len(messages[1]["text"].encode("utf-8")), 1024)
+        self.assertIn("▸", messages[1]["text"])
 
     def test_markdown_digest_has_deep_fields(self):
         _, md = daily.render_digest(make_paper(), [make_paper(id="2")],

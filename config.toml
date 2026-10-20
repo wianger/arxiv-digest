@@ -170,6 +170,7 @@ send_when_empty = false      # 当天没有新论文时是否仍然推送
 [delivery.telegram]
 bot_token = "${TELEGRAM_BOT_TOKEN}"
 chat_id = "${TELEGRAM_CHAT_ID}"
+photo_cards = true     # 有架构图时发"带图卡片"（图片 + 精简 caption）
 
 # 邮件（QQ 邮箱：设置→账号与安全→开启 SMTP→生成 16 位授权码，密码填授权码）
 [delivery.smtp]
