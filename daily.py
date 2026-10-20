@@ -1930,7 +1930,7 @@ def md_to_html(md: str) -> str:
 def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
                       local_today: str, min_pick: float, low_score: bool = False,
                       must_read: list[dict] | None = None) -> str:
-    """邮件 HTML：内联样式 + 卡片布局，QQ / Gmail / Apple Mail 都能正常渲染。"""
+    """邮件 HTML：移动优先的响应式布局（手机单列、按钮整行、字号可读）。"""
     must_read = must_read or []
     esc = html_lib.escape
     papers = ([primary] if primary else []) + rest
@@ -1938,62 +1938,67 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
     accent, ink, muted, line = "#3949ab", "#15202b", "#78909c", "#eef1f5"
 
     def chips(tags: list[str]) -> str:
-        return "".join(
-            f'<span style="display:inline-block;margin:2px 6px 2px 0;padding:3px 10px;'
-            f'border-radius:999px;background:#eef1fb;color:#3949ab;font-size:12px">{esc(t)}</span>'
+        cells = "".join(
+            f'<span class="email-chip" style="display:inline-block;margin:0 6px 6px 0;'
+            f'padding:4px 10px;border-radius:999px;background:#eef1fb;color:#3949ab;'
+            f'font-size:12px;line-height:1.4">{esc(t)}</span>'
             for t in (tags or [])[:6])
+        return f'<div style="margin:12px 0 0">{cells}</div>'
 
     def button(label: str, url: str, solid: bool = False) -> str:
         bg, color = ("#3949ab", "#ffffff") if solid else ("#eef1fb", "#3949ab")
-        return (f'<a href="{esc(url, quote=True)}" style="display:inline-block;margin:0 8px 8px 0;'
-                f'padding:9px 18px;border-radius:8px;background:{bg};color:{color};font-size:13px;'
-                f'font-weight:600;text-decoration:none">{esc(label)}</a>')
+        return (f'<a class="email-btn" href="{esc(url, quote=True)}" style="display:inline-block;'
+                f'margin:0 8px 8px 0;padding:10px 18px;border-radius:8px;background:{bg};'
+                f'color:{color};font-size:14px;font-weight:600;text-decoration:none">{esc(label)}</a>')
 
     def paper_card(paper: dict, idx: int, big: bool) -> str:
         deep = paper.get("deep") or {}
         parts: list[str] = []
         if deep.get("summary"):
-            parts.append(f'<div style="margin:12px 0;font-size:13.5px;line-height:1.75;color:#37474f">'
-                         f'{esc(deep["summary"])}</div>')
+            parts.append(f'<div class="email-body" style="margin:12px 0;font-size:15px;'
+                         f'line-height:1.75;color:#37474f">{esc(deep["summary"])}</div>')
         if paper.get("pick_why"):
-            parts.append(f'<div style="margin:12px 0 0;padding:12px 14px;background:#f3f5fd;'
-                         f'border-left:4px solid {accent};border-radius:6px;font-size:13.5px;'
-                         f'line-height:1.7;color:#263238">{esc(paper["pick_why"])}</div>')
+            parts.append(f'<div class="email-verdict" style="margin:12px 0 0;padding:12px 14px;'
+                         f'background:#f3f5fd;border-left:4px solid {accent};border-radius:6px;'
+                         f'font-size:14px;line-height:1.7;color:#263238">{esc(paper["pick_why"])}</div>')
         if deep.get("highlights"):
-            items = "".join(f'<li style="margin:4px 0">{esc(h)}</li>'
+            items = "".join(f'<li style="margin:6px 0">{esc(h)}</li>'
                             for h in deep["highlights"][:5])
-            parts.append(f'<ul style="margin:10px 0 4px 20px;padding:0;font-size:13.5px;'
-                         f'line-height:1.7;color:#37474f">{items}</ul>')
+            parts.append(f'<ul class="email-body" style="margin:10px 0 4px 20px;padding:0;'
+                         f'font-size:14px;line-height:1.75;color:#37474f">{items}</ul>')
         if deep.get("evidence"):
-            parts.append(f'<div style="margin:10px 0;padding:10px 14px;border-radius:8px;'
-                         f'background:#f4f8f4;border-left:3px solid #2e7d32;font-size:13px;'
-                         f'line-height:1.7;color:#2e4a2f"><b>实验 / 数据</b><br>'
+            parts.append(f'<div class="email-evidence" style="margin:12px 0;padding:11px 14px;'
+                         f'border-radius:8px;background:#f4f8f4;border-left:3px solid #2e7d32;'
+                         f'font-size:13px;line-height:1.7;color:#2e4a2f"><b>实验 / 数据</b><br>'
                          f'{esc(deep["evidence"])}</div>')
         if deep.get("limitations"):
-            parts.append(f'<div style="margin:8px 0;font-size:13px;line-height:1.7;color:#8a5a00">'
-                         f'<b>局限</b>　{esc(deep["limitations"])}</div>')
+            parts.append(f'<div class="email-lim" style="margin:8px 0;font-size:13px;'
+                         f'line-height:1.7;color:#8a5a00"><b>局限</b>　'
+                         f'{esc(deep["limitations"])}</div>')
         cats = " / ".join(paper.get("categories", [])[:4])
         stars = int(paper.get("hf_upvotes") or 0)
         hot = f"　🔥 {stars}" if stars else ""
         buttons = button("arXiv", paper["url"], True) + button("PDF", paper["pdf"])
         if paper.get("github"):
             buttons += button("代码", paper["github"])
-        title_size = 21 if big else 17
-        tag = "⭐ 今日首选" if big else f"📄 {idx} / {picked}"
-        pad_top = 26 if big else 22
+        tag = "⭐ 今日首选" if big else f"📄 {idx}/{picked}"
         return f"""
-            <tr><td style="padding:{pad_top}px 32px 10px 32px">
-              <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:{accent}">{tag}</div>
-              <div style="font-size:11px;color:{muted};margin-top:2px">{esc(paper.get('pick_topic') or '')}</div>
-              <h1 style="margin:10px 0 8px;font-size:{title_size}px;line-height:1.45;color:{ink}">
+            <tr><td class="email-pad" style="padding:{'22' if big else '16'}px 24px 8px 24px">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+                <td style="font-size:12px;font-weight:700;letter-spacing:1px;color:{accent}">{tag}</td>
+                <td align="right" style="font-size:13px;font-weight:700;color:{accent}">{paper['score']} 分</td>
+              </tr></table>
+              <div style="font-size:11px;color:{muted};margin:2px 0 0">{esc(paper.get('pick_topic') or '')}</div>
+              <h1 class="email-title" style="margin:8px 0 6px;font-size:{'20' if big else '18'}px;
+                  line-height:1.45;color:{ink};font-weight:700">
                 <a href="{esc(paper['url'], quote=True)}" style="color:{ink};text-decoration:none">{esc(paper['title'])}</a>
               </h1>
-              <div style="font-size:12px;color:{muted};line-height:1.6">
-                {esc(authors_str(paper, 4))}　·　{esc(cats)}{hot}
+              <div class="email-meta" style="font-size:12px;color:{muted};line-height:1.6">
+                {esc(authors_str(paper, 3))}　·　{esc(cats)}{hot}
               </div>
               {''.join(parts)}
-              <div style="margin:12px 0 0">{chips(paper.get('pick_tags') or [])}</div>
-              <div style="margin:14px 0 4px">{buttons}</div>
+              {chips(paper.get('pick_tags') or [])}
+              <div style="margin:14px 0 2px">{buttons}</div>
               {feedback_links_html(cfg, paper)}
             </td></tr>"""
 
@@ -2013,12 +2018,12 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                   <a href="{esc(item['url'], quote=True)}" style="color:#1a237e;text-decoration:none">{esc(item['title'])}</a>
                 </div>
                 <div style="font-size:12px;color:{muted};margin:2px 0 4px 0">{esc(meta)}</div>
-                <div style="font-size:13px;line-height:1.65;color:#546e7a">{esc(item.get('why') or '')}</div>
+                <div class="email-body" style="font-size:13px;line-height:1.7;color:#546e7a">{esc(item.get('why') or '')}</div>
               </div>"""
         must_html = f"""
-            <tr><td style="padding:6px 32px 20px 32px">
-              <div style="padding:18px;background:#fffdf3;border:1px solid #f3e9c8;border-radius:10px">
-                <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:#b28704">🎓 领域必读</div>
+            <tr><td class="email-pad" style="padding:8px 24px 18px 24px">
+              <div style="padding:16px;background:#fffdf3;border:1px solid #f3e9c8;border-radius:10px">
+                <div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#b28704">🎓 领域必读</div>
                 {rows}
               </div>
             </td></tr>"""
@@ -2028,26 +2033,43 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>arXiv digest · {local_today}</title></head>
+<meta name="x-apple-disable-message-reformatting">
+<title>arXiv digest · {local_today}</title>
+<style>
+  body {{ margin:0; padding:0; }}
+  @media only screen and (max-width:600px) {{
+    .email-wrap {{ width:100% !important; border-radius:0 !important; }}
+    .email-outer {{ padding:0 !important; }}
+    .email-pad {{ padding-left:16px !important; padding-right:16px !important; }}
+    .email-header {{ padding:22px 16px !important; }}
+    .email-headline {{ font-size:22px !important; }}
+    .email-title {{ font-size:19px !important; }}
+    .email-body {{ font-size:15px !important; }}
+    .email-verdict {{ font-size:15px !important; }}
+    .email-meta {{ font-size:12px !important; }}
+    .email-btn {{ display:block !important; margin:0 0 10px 0 !important; text-align:center !important; }}
+    .email-foot {{ padding:16px 16px 22px 16px !important; }}
+  }}
+</style></head>
 <body style="margin:0;padding:0;background:#f2f4f8;-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;color:#f2f4f8">
 {esc(primary['title'] if primary else '今日无新论文')} · 扫描 {stats.get('fresh', 0)} 篇 · {header_note}
 </div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8">
-<tr><td align="center" style="padding:26px 12px">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0"
-       style="width:640px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;
+<tr><td align="center" class="email-outer" style="padding:20px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" class="email-wrap"
+       style="width:600px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;
               font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',
               'Microsoft YaHei',sans-serif;box-shadow:0 2px 14px rgba(20,30,60,.08)">
-  <tr><td style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
-                 padding:30px 32px 26px 32px;color:#ffffff">
-    <div style="font-size:11px;letter-spacing:3px;opacity:.75">DAILY DIGEST · {local_today}</div>
-    <div style="font-size:27px;font-weight:700;margin:8px 0 6px;letter-spacing:.3px">arXiv digest</div>
+  <tr><td class="email-header" style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
+                 padding:26px 24px 22px 24px;color:#ffffff">
+    <div style="font-size:11px;letter-spacing:2px;opacity:.75">DAILY DIGEST · {local_today}</div>
+    <div class="email-headline" style="font-size:24px;font-weight:700;margin:8px 0 6px">arXiv digest</div>
     <div style="font-size:13px;opacity:.85">今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · 全文深读 {stats.get('deep_read_ok', 0)} 篇</div>
   </td></tr>
   {cards}
   {must_html}
-  <tr><td style="padding:18px 32px 26px 32px;background:#fafbfd;border-top:1px solid {line};
+  <tr><td class="email-foot" style="padding:18px 24px 24px 24px;background:#fafbfd;border-top:1px solid {line};
                  font-size:11px;line-height:1.8;color:#9aa7b4">
     由 <b>arxiv-digest</b> 自动生成 · 每天 08:30 投递 · 摘要初筛 + arXiv HTML 全文深读 + 领域必读轮播<br>
     想调整标准：编辑 <code>interests.md</code>（兴趣画像）、<code>must_read.toml</code>（必读清单）

@@ -8,7 +8,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
-![邮件日报效果](docs/preview-email.png)
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/preview-email-mobile.png" width="300" alt="手机端邮件"><br><sub><b>手机端</b>（390px 渲染）</sub></td>
+<td align="center" valign="top"><img src="docs/preview-email.png" width="470" alt="桌面端邮件"><br><sub><b>桌面端</b>（600px 卡片）</sub></td>
+</tr>
+</table>
 
 ## 为什么做这个
 
@@ -34,7 +39,7 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 | 🗓️ **周日周报** | 每周日 10:00 汇总最近 7 天的入选论文 / 反馈 / 必读，LLM 生成趋势与下周关注 |
 | 🛟 **失败自动补跑** | 主任务失败时，12:30 的 `retry.yml` 自动补跑一次；仍失败发 TG 告警 |
 | ♾️ **阈值制选片** | 达到分数线全部保留（不设数量上限），不设「只推一篇」的人工限制 |
-| 📬 **双通道推送** | Telegram 分条详细推送 + 邮件 HTML 卡片归档（支持飞书/企微/钉钉/Server酱等） |
+| 📬 **双通道推送** | Telegram 分条详细推送 + 邮件 HTML 卡片归档（**移动端响应式**：单列、大字号、整行按钮） |
 | 🕗 **零服务器** | GitHub Actions 每天 08:30 定时跑，成本 ≈ 0（LLM 约 ¥0.2/天） |
 | 🔧 **完全可调** | `interests.md` 兴趣画像、`config.toml` 主题/分数线、`must_read.toml` 必读清单 |
 
@@ -367,7 +372,9 @@ arxiv-digest/
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
 ├── tests/test_core.py        # 41 个纯函数单元测试（不联网）
-├── docs/preview-email.png    # 邮件日报效果图
+├── docs/preview-email.png    # 邮件效果图（桌面端）
+├── docs/preview-email-mobile.png # 邮件效果图（手机端）
+├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）
 ├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / ci.yml
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）
