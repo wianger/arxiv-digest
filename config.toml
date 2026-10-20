@@ -23,8 +23,6 @@ fallback_to_best = false
 notify_when_no_picks = true
 # 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
 seen_retention_days = 365
-# 校准目标：平均每天希望看到几篇（用于 --calibrate 的阈值建议）
-calibration_target_per_day = 2.0
 # Hugging Face Daily Papers 的 upvotes 作为"社区热度"信号
 hf_boost = true
 # 主推主题多样性：如果今天第一名和昨天的主题一样，且备选差距小于该值，则换一篇
