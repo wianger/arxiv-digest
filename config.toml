@@ -22,6 +22,8 @@ max_daily_picks = 0
 fallback_to_best = true
 # 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
 seen_retention_days = 365
+# 同一篇论文 N 天内绝不重复推送（--force/手动重跑也生效；0 = 关闭该保护）
+push_dedup_days = 30
 # Hugging Face Daily Papers 的 upvotes 作为"社区热度"信号
 hf_boost = true
 # 主推主题多样性：如果今天第一名和昨天的主题一样，且备选差距小于该值，则换一篇

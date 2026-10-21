@@ -32,6 +32,7 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 | 📖 **每篇都详细介绍** | 入选论文统一给出：详细摘要 / 机制要点 / 实验数据 / 局限 / 标签 / 链接 |
 | 🎓 **领域必读每日必达** | 每天必发 1 条经典论文、博客、工具或新闻源（即使 0 篇达标、甚至当天没有新论文也照常推送） |
 | 🔁 **读完反馈闭环** | 在 TG 里对某篇回复 `+`/`-`/👍/👎 → 记录反馈，实时参与打分并更新兴趣画像 |
+| 🚫 **绝不重复推送** | `state/pushed.json` 记录推送历史，30 天内同一篇论文（即使 `--force` 重跑）也不会再推 |
 | ✉️ **邮件内反馈** | 邮件卡片带「👍 值得读 / 👎 不相关」按钮，点击生成 GitHub Issue，收集器自动记录并关闭 |
 | ⚖️ **主题权重学习** | 按 topic / tag 的点赞率做可解释的分数微调（±0.3~0.5），减少对提示词调参的依赖 |
 | 📈 **多源信号** | 会议接收（comment 字段，按 accepted/appear + 会议名/年份的上下文匹配，避免误判）+ Semantic Scholar 引用数，作为小幅加分 |
@@ -125,6 +126,7 @@ lookback_hours = 36        # 抓取时间窗（覆盖 arXiv 两次公布 + 容�
 min_pick_score = 8.0       # 分数线：达到的全部保留（用 --calibrate 自动校准到约 1 篇/天）
 max_daily_picks = 0        # 0 = 不限数量
 fallback_to_best = true    # 没论文达标时仍推当天最高分的 1 篇，并在日报里说明
+push_dedup_days = 30       # 同一篇论文 N 天内绝不重复推送（--force 也生效）
 
 [llm]                      # 任何 OpenAI 兼容接口
 provider = "deepseek"
@@ -325,9 +327,33 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
    `weekly.yml` 每周日北京时间 10:00 发周报；
 4. 首次验证：`Actions → arXiv daily digest → Run workflow`（可勾 `dry_run` 只验证不发）。
 
+### 外部定时器（补偿 GitHub schedule 延迟）
+
+GitHub 免费/私有仓库的 `schedule` 可能被延迟数小时（实测 3~5 小时）。除多 cron 兜底外，建议加一个外部定时器，
+在 08:30 直接调 GitHub API 触发 `workflow_dispatch`（`daily.yml` 内部有 `--only-if-missed`，当天已跑过会自动跳过，不会重复推送）。
+
+**Windows 任务计划（本机已注册 `arXiv digest trigger`）**：
+
+```powershell
+# 脚本：tools/trigger-daily.ps1（用 gh CLI 触发）
+$script = (Resolve-Path tools\trigger-daily.ps1).Path
+$action  = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-NoProfile -File `"$script`""
+$trigger = New-ScheduledTaskTrigger -Daily -At "08:30"
+Register-ScheduledTask -TaskName "arXiv digest trigger" -Action $action -Trigger $trigger -Force
+```
+
+**cron-job.org（免费云定时，适合本机关机的情况）**：
+
+1. 创建一个 fine-grained PAT：仓库 `wianger/arxiv-digest`，权限 `Actions: Read and write`；
+2. 新建 Job：`POST https://api.github.com/repos/wianger/arxiv-digest/actions/workflows/daily.yml/dispatches`，
+   Header：`Authorization: Bearer <PAT>`、`Accept: application/vnd.github+json`，
+   Body：`{"ref":"main"}`，时间：每天 08:30（Asia/Shanghai）；
+3. 失败重试设置：失败后 10 分钟重试 1~2 次。
+
 ### Windows 本机
 
 任务计划程序 → 每天 08:30 → 程序 `python`，参数 `C:\path\to\daily.py`，起始位置 `C:\path\to\arxiv-digest`。
+（或者像上面一样把 `tools/trigger-daily.ps1` 注册成任务，交由 GitHub Actions 实际执行。）
 
 ### VPS / cron
 
@@ -344,6 +370,10 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 脚本对 API 请求间隔 3.5s、HTML 抓取每篇间隔 1.2s，并对 429 按 `Retry-After` 退避重试；
 重试仍失败会自动回退到 **arXiv 官方分类 RSS**（本地做关键词过滤），不会因为一次限流就断更。
 所有主题都抓取失败时会给你发一条 TG 告警并以非 0 退出，方便在 Actions 里发现。请不要把 `top_n` 调得过高或在同一小时反复跑 `--force`。
+
+**同一篇论文会被重复推送吗？**
+不会：`state/pushed.json` 记录每篇论文的推送日期，`push_dedup_days`（默认 30 天）内**绝不重复推送**，
+即使手动 `--force` 重跑也会被过滤掉（可能因此只剩必读日报）。`state/seen.json` 另有一层 365 天的去重。
 
 **为什么今天没有达标论文也会收到推送？**
 不会断更：即使没有论文达到分数线，也会推 **1 篇当天最高分**的并注明「今日最高 X 分（未达 Y 分线），仅供参考」；
@@ -397,13 +427,15 @@ arxiv-digest/
 ├── interests.md              # 兴趣画像（喂给 LLM）
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
-├── tests/test_core.py        # 41 个纯函数单元测试（不联网）
+├── tests/test_core.py        # 66 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件效果图（桌面端）
 ├── docs/preview-email-mobile.png # 邮件效果图（手机端）
 ├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）
+├── tools/trigger-daily.ps1  # 外部定时器：08:30 调 GitHub API 立即触发日报
 ├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / ci.yml
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）
+├── state/pushed.json         # 推送去重记录（30 天内不重复推同一篇）
 ├── state/feedback.json       # 反馈原始记录（自动提交）
 ├── state/digests.json        # 每日入选记录（周报数据源）
 ├── state/score_history.json  # 每日深读分数分布（阈值校准数据源）

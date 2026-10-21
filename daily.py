@@ -1189,6 +1189,39 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
     _save_json(path, data)
 
 
+def load_pushed(cfg: dict) -> dict:
+    path = _state_dir(cfg) / "pushed.json"
+    return _load_json(path, {"version": 1, "papers": {}})
+
+
+def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
+    """同一篇论文是否在 push_dedup_days 天内推送过（--force 也不能绕过）。"""
+    days_conf = int((cfg.get("settings") or {}).get("push_dedup_days", 30))
+    pushed_date = (load_pushed(cfg).get("papers") or {}).get(str(paper_id))
+    if not pushed_date:
+        return False
+    try:
+        delta = (datetime.strptime(local_today, "%Y-%m-%d")
+                 - datetime.strptime(str(pushed_date), "%Y-%m-%d")).days
+    except ValueError:
+        return False
+    return 0 <= delta <= days_conf
+
+
+def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
+    """记录已推送的论文，避免 --force / 手动重跑造成重复推送。"""
+    path = _state_dir(cfg) / "pushed.json"
+    data = _load_json(path, {"version": 1, "papers": {}})
+    papers_map = data.get("papers") or {}
+    for paper in papers:
+        papers_map[str(paper["id"])] = local_today
+    cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
+              - timedelta(days=400)).strftime("%Y-%m-%d")
+    data["papers"] = {k: v for k, v in papers_map.items()
+                      if str(v) >= cutoff}
+    _save_json(path, data)
+
+
 def render_weekly_html(subject: str, md: str, data: dict) -> str:
     esc = html_lib.escape
     return f"""<!DOCTYPE html>
@@ -3019,12 +3052,16 @@ def main(argv=None) -> int:
     deep_pool = [p for p in ranked if p.get("deep")]
     pooled = deep_pool or ranked
     stats["deep_only"] = bool(deep_pool)
-    picks = [p for p in pooled if p["score"] >= min_pick]
+    eligible = [p for p in pooled if not recently_pushed(cfg, p["id"], local_today)]
+    skipped = len(pooled) - len(eligible)
+    if skipped:
+        log(f"[去重] 跳过 {skipped} 篇最近推送过的论文（push_dedup_days 内不重复）")
+    picks = [p for p in eligible if p["score"] >= min_pick]
     if max_daily > 0:
         picks = picks[:max_daily]
     low_score = False
-    if not picks and pooled and settings.get("fallback_to_best", True):
-        picks = pooled[:1]
+    if not picks and eligible and settings.get("fallback_to_best", True):
+        picks = eligible[:1]
         low_score = True
     primary = picks[0] if picks else None
     rest = picks[1:]
@@ -3140,6 +3177,8 @@ def main(argv=None) -> int:
         log("[告警] 日报已生成，但所有推送渠道均失败")
         notify_telegram(
             cfg, "⚠️ arXiv digest：日报已生成，但所有推送渠道都失败了，请检查 Actions 日志。")
+    elif picks:
+        record_pushed(cfg, picks, local_today)
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
     for paper in candidates.values():

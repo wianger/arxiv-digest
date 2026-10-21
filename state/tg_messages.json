@@ -217,6 +217,25 @@
         "isolation"
       ],
       "date": "2026-10-21"
+    },
+    "37": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-21"
+    },
+    "38": {
+      "paper_id": "2610.25219",
+      "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "gpu-memory",
+        "deduplication",
+        "serverless",
+        "isolation"
+      ],
+      "date": "2026-10-21"
     }
   },
   "offset": 417573247

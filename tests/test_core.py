@@ -606,6 +606,36 @@ class CalibrationTest(unittest.TestCase):
             self.assertEqual(data["days"]["2026-10-20"]["deep_scores"], [8.4, 7.9])
 
 
+class PushDedupTest(unittest.TestCase):
+    def test_recently_pushed_and_record(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            cfg = {"settings": {"state_file": "state/seen.json", "push_dedup_days": 30}}
+            paper = {"id": "2610.26501", "title": "Connection Escrow"}
+            self.assertFalse(daily.recently_pushed(cfg, paper["id"], "2026-10-21"))
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                daily.record_pushed(cfg, [paper], "2026-10-20")
+                self.assertTrue(daily.recently_pushed(cfg, paper["id"], "2026-10-21"))
+                self.assertFalse(daily.recently_pushed(cfg, "2610.99999", "2026-10-21"))
+                # 超过 30 天不再拦截
+                self.assertFalse(daily.recently_pushed(cfg, paper["id"], "2026-11-25"))
+
+    def test_dedup_does_not_block_never_pushed(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            cfg = {"settings": {"state_file": "state/seen.json", "push_dedup_days": 30}}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                self.assertFalse(daily.recently_pushed(cfg, "2610.11111", "2026-10-21"))
+
+
 class EmptyDigestTest(unittest.TestCase):
     def test_email_without_papers_still_has_must_read(self):
         html = daily.render_email_html(
