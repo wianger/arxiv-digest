@@ -616,8 +616,8 @@ class PushDedupTest(unittest.TestCase):
             (tmp_path / "state").mkdir()
             cfg = {"settings": {"state_file": "state/seen.json", "push_dedup_days": 30}}
             paper = {"id": "2610.26501", "title": "Connection Escrow"}
-            self.assertFalse(daily.recently_pushed(cfg, paper["id"], "2026-10-21"))
             with mock.patch.object(daily, "ROOT", tmp_path):
+                self.assertFalse(daily.recently_pushed(cfg, paper["id"], "2026-10-21"))
                 daily.record_pushed(cfg, [paper], "2026-10-20")
                 self.assertTrue(daily.recently_pushed(cfg, paper["id"], "2026-10-21"))
                 self.assertFalse(daily.recently_pushed(cfg, "2610.99999", "2026-10-21"))
