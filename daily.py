@@ -821,7 +821,7 @@ VENUE_ALIASES = {
     "OSDI": ("osdi",), "SOSP": ("sosp",), "ASPLOS": ("asplos",),
     "MLSys": ("mlsys",), "NSDI": ("nsdi",), "EuroSys": ("eurosys",),
     "FAST": ("fast",),
-    "ATC": ("usenix atc", "sigos atc", "atc"),
+    "ATC": ("usenix atc", "acm sigops atc", "sigops atc", "sigos atc", "atc"),
     "PLDI": ("pldi",), "CGO": ("cgo",),
     "ISCA": ("isca",), "MICRO": ("micro",), "HPCA": ("hpca",),
     "ICML": ("icml",), "NeurIPS": ("neurips", "nips"), "ICLR": ("iclr",),
@@ -857,7 +857,15 @@ def venue_signal(comment: str, cfg: dict) -> tuple[float, str]:
                 continue
             year = re.search(rf"\b{re.escape(alias)}\b[^.]{{0,24}}?(20\d{{2}})",
                              text, re.I)
-            label = f"{venue} {year.group(1)}" if year else venue
+            base = venue
+            if venue == "ATC":
+                # USENIX ATC 从 2026 年起转由 ACM SIGOPS 主办，按 comment 里的主办方区分
+                low = text.lower()
+                if "sigops" in low or "sigos" in low or "acm" in low:
+                    base = "ACM SIGOPS ATC"
+                elif "usenix" in low:
+                    base = "USENIX ATC"
+            label = f"{base} {year.group(1)}" if year else base
             return 0.3, label
     return 0.0, ""
 

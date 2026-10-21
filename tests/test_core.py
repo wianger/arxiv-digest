@@ -826,9 +826,12 @@ class SignalsTest(unittest.TestCase):
 
     def test_venue_signal_atc_variants(self):
         cfg = {"signals": {"venue_boost": True}}
+        # USENIX ATC 从 2026 起转为 ACM SIGOPS 主办，按 comment 里的主办方区分
         self.assertEqual(daily.venue_signal("Accepted by SIGOPS ATC 2026", cfg),
-                         (0.3, "ATC 2026"))
+                         (0.3, "ACM SIGOPS ATC 2026"))
         self.assertEqual(daily.venue_signal("Accepted at USENIX ATC 2026", cfg),
+                         (0.3, "USENIX ATC 2026"))
+        self.assertEqual(daily.venue_signal("Accepted at ATC 2026", cfg),
                          (0.3, "ATC 2026"))
 
     def test_venue_signal_case_and_context(self):
