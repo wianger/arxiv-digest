@@ -820,19 +820,23 @@ def collect_feedback(cfg: dict) -> int:
 VENUE_ALIASES = {
     "OSDI": ("osdi",), "SOSP": ("sosp",), "ASPLOS": ("asplos",),
     "MLSys": ("mlsys",), "NSDI": ("nsdi",), "EuroSys": ("eurosys",),
-    "FAST": ("fast",), "ATC": ("usenix atc",), "PLDI": ("pldi",), "CGO": ("cgo",),
+    "FAST": ("fast",),
+    "ATC": ("usenix atc", "sigos atc", "atc"),
+    "PLDI": ("pldi",), "CGO": ("cgo",),
     "ISCA": ("isca",), "MICRO": ("micro",), "HPCA": ("hpca",),
     "ICML": ("icml",), "NeurIPS": ("neurips", "nips"), "ICLR": ("iclr",),
     "ACL": ("acl",), "EMNLP": ("emnlp",), "CVPR": ("cvpr",),
     "ICCV": ("iccv",), "ECCV": ("eccv",),
 }
-_VENUE_CONTEXT = r"(?:accepted|appear|published|presented|to be presented)"
+_VENUE_CONTEXT = (r"(?:accepted|conditionally accepted|published|appear|appears|"
+                  r"presented|to be presented|camera[- ]ready)")
 
 
 def venue_signal(comment: str, cfg: dict) -> tuple[float, str]:
     """comment 里出现顶会名（如 accepted at OSDI 2026）时给一点加分。
 
-    只在「accepted/appear/published/presented + 会议名」或「会议名 + 年份」这类上下文中生效，
+    返回 (加分, 展示标签)，标签带年份，如 "ATC 2026"。
+    只在「accepted/published/appear/presented + 会议名」或「会议名 + 年份」这类上下文中生效，
     避免把 "fast kernels"、"micro..." 之类的普通词误判为 FAST/MICRO。
     """
     conf = cfg.get("signals") or {}
@@ -843,11 +847,18 @@ def venue_signal(comment: str, cfg: dict) -> tuple[float, str]:
         return 0.0, ""
     for venue, aliases in VENUE_ALIASES.items():
         for alias in aliases:
-            pattern = rf"{_VENUE_CONTEXT}\b[^.]{{0,30}}?\b{re.escape(alias)}\b"
-            if re.search(pattern, text, re.I):
-                return 0.3, venue
-            if re.search(rf"\b{re.escape(alias)}\b\s*['’]?\s*20\d{{2}}", text, re.I):
-                return 0.3, venue
+            matched = False
+            if re.search(rf"{_VENUE_CONTEXT}\b[^.]{{0,30}}?\b{re.escape(alias)}\b",
+                         text, re.I):
+                matched = True
+            elif re.search(rf"\b{re.escape(alias)}\b\s*['’]?\s*20\d{{2}}", text, re.I):
+                matched = True
+            if not matched:
+                continue
+            year = re.search(rf"\b{re.escape(alias)}\b[^.]{{0,24}}?(20\d{{2}})",
+                             text, re.I)
+            label = f"{venue} {year.group(1)}" if year else venue
+            return 0.3, label
     return 0.0, ""
 
 
@@ -905,8 +916,13 @@ def signal_boost(cfg: dict, paper: dict) -> tuple[float, list[str]]:
     vb, venue = venue_signal(str(paper.get("comment") or ""), cfg)
     if vb:
         boost += vb
+        paper["venue"] = venue
         notes.append(f"顶会 {venue}")
     s2 = paper.get("s2") or {}
+    if s2.get("venue") and not paper.get("venue"):
+        label = str(s2["venue"]).strip()
+        if label and label.lower() not in ("arxiv", "corr"):
+            paper["venue"] = label
     cites = int(s2.get("citations") or 0)
     if cites:
         boost += min(cites / 200.0, 0.2)
@@ -1184,6 +1200,7 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
         "picked": len(picks),
         "titles": [{"id": p["id"], "title": p["title"], "score": p["score"],
                     "score_source": p.get("score_source") or "abstract",
+                    "venue": p.get("venue") or "",
                     "topic": p.get("pick_topic") or "",
                     "tags": p.get("pick_tags") or [],
                     "why": p.get("pick_why") or ""} for p in picks],
@@ -2155,6 +2172,8 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
             block.append(f"- **实验/数据**：{deep['evidence']}")
         if deep.get("limitations"):
             block.append(f"- **局限**：{deep['limitations']}")
+        if p.get("venue"):
+            block.append(f"- **发表**：{p['venue']}")
         if p.get("signal_notes"):
             block.append(f"- **信号**：{' · '.join(p['signal_notes'])}")
         if p.get("figure"):
@@ -2277,13 +2296,15 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         if paper.get("github"):
             links.append(f'<a href="{esc(paper["github"], quote=True)}">代码</a>')
         link_line = " · ".join(links)
+        venue_text = esc(str(paper.get("venue") or "").strip())
 
         head = [
             f"{tag} · <b>{paper['score']} 分</b>",
             f'<b><a href="{url}">{title}</a></b>',
-            f"💡 {esc(verdict)}",
-            link_line,
         ]
+        if venue_text:
+            head.append(f"🎓 {venue_text}")
+        head += [f"💡 {esc(verdict)}", link_line]
         details: list[str] = [f"<i>{authors} · {cats}</i>"]
         if highlights:
             details.append("<b>机制</b>")
@@ -2302,6 +2323,10 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
             caption = [
                 f"{tag} · <b>{paper['score']} 分</b>",
                 f'<b><a href="{url}">{title}</a></b>',
+            ]
+            if venue_text:
+                caption.append(f"🎓 {venue_text}")
+            caption += [
                 f"💡 {esc(verdict)}",
                 link_line,
                 "<i>完整机制 / 实验 / 局限见邮件 📧</i>",
@@ -2405,6 +2430,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         cats = " / ".join(paper.get("categories", [])[:4])
         stars = int(paper.get("hf_upvotes") or 0)
         hot = f"　🔥 {stars}" if stars else ""
+        venue_text_raw = str(paper.get("venue") or "").strip()
         buttons = button("arXiv", paper["url"], True) + button("PDF", paper["pdf"])
         if paper.get("github"):
             buttons += button("代码", paper["github"])
@@ -2435,7 +2461,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                 <a href="{esc(paper['url'], quote=True)}" style="color:{ink};text-decoration:none">{esc(paper['title'])}</a>
               </h1>
               <div class="email-meta" style="font-size:12px;color:{muted};line-height:1.6">
-                {esc(authors_str(paper, 3))}　·　{esc(cats)}{hot}
+                {esc(authors_str(paper, 3))}　·　{esc(cats)}{hot}{f"　·　🎓 {esc(venue_text_raw)}" if venue_text_raw else ""}
               </div>
               {figure_html}
               {''.join(parts)}

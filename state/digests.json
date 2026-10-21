@@ -15,7 +15,8 @@
             "serverless",
             "isolation"
           ],
-          "why": "机制具体、有真实 GPU 测量，是少见的 GPU 侧 KSM 系统工作，值得精读。"
+          "why": "机制具体、有真实 GPU 测量，是少见的 GPU 侧 KSM 系统工作，值得精读。",
+          "venue": "ATC 2026"
         }
       ],
       "must_read": [

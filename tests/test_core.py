@@ -821,17 +821,35 @@ class SignalsTest(unittest.TestCase):
         cfg = {"signals": {"venue_boost": True}}
         boost, venue = daily.venue_signal("Accepted at OSDI 2026", cfg)
         self.assertGreater(boost, 0)
-        self.assertEqual(venue, "OSDI")
+        self.assertEqual(venue, "OSDI 2026")
         self.assertEqual(daily.venue_signal("no venue here", cfg), (0.0, ""))
+
+    def test_venue_signal_atc_variants(self):
+        cfg = {"signals": {"venue_boost": True}}
+        self.assertEqual(daily.venue_signal("Accepted by SIGOPS ATC 2026", cfg),
+                         (0.3, "ATC 2026"))
+        self.assertEqual(daily.venue_signal("Accepted at USENIX ATC 2026", cfg),
+                         (0.3, "ATC 2026"))
 
     def test_venue_signal_case_and_context(self):
         cfg = {"signals": {"venue_boost": True}}
-        self.assertEqual(daily.venue_signal("accepted to osdi 2026", cfg)[1], "OSDI")
-        self.assertEqual(daily.venue_signal("To appear at ASPLOS 2026", cfg)[1], "ASPLOS")
-        self.assertEqual(daily.venue_signal("MICRO 2025 camera ready", cfg)[1], "MICRO")
+        self.assertEqual(daily.venue_signal("accepted to osdi 2026", cfg)[1], "OSDI 2026")
+        self.assertEqual(daily.venue_signal("To appear at ASPLOS 2026", cfg)[1], "ASPLOS 2026")
+        self.assertEqual(daily.venue_signal("MICRO 2025 camera ready", cfg)[1], "MICRO 2025")
         # 普通词组不误判
         self.assertEqual(daily.venue_signal("fast kernels are fast", cfg), (0.0, ""))
         self.assertEqual(daily.venue_signal("a micro benchmark", cfg), (0.0, ""))
+
+    def test_venue_shown_in_digest_and_telegram(self):
+        paper = make_paper()
+        paper["venue"] = "ATC 2026"
+        _, md = daily.render_digest(paper, [], {"fresh": 3}, {}, "2026-10-21", 8.0)
+        self.assertIn("ATC 2026", md)
+        messages = daily.render_telegram(paper, [], {"fresh": 3, "deep_read_ok": 3},
+                                         "2026-10-21", 8.0)
+        self.assertIn("🎓 ATC 2026", messages[1]["text"])
+        html = daily.render_email_html(paper, [], {"fresh": 3}, {}, "2026-10-21", 8.0)
+        self.assertIn("ATC 2026", html)
 
     def test_signal_boost_citations(self):
         cfg = {"signals": {"venue_boost": False, "max_total_boost": 0.6}}
