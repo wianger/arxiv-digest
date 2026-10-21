@@ -39,6 +39,18 @@
         "deep_read_ok": 12,
         "min_pick": 7.0
       }
+    },
+    "2026-10-21": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "Kata Containers — VM-level isolation for containers"
+      ],
+      "stats": {
+        "fresh": 106,
+        "deep_read_ok": 12,
+        "min_pick": 8.0
+      }
     }
   }
 }
