@@ -2,8 +2,12 @@ name: arXiv daily digest
 
 on:
   schedule:
-    # 每天 00:30 UTC = 北京时间 08:30（arXiv 在 00:00 UTC 前后公布新一批）
+    # GitHub 免费/私有仓库的 schedule 可能被延迟数小时，多设几个时间点兜底；
+    # 脚本用 --only-if-missed 保证"当天只要成功跑过一次，后续触发都跳过"
+    # 00:30 / 02:30 / 04:30 UTC = 北京 08:30 / 10:30 / 12:30
     - cron: "30 0 * * *"
+    - cron: "30 2 * * *"
+    - cron: "30 4 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -63,7 +67,11 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=()
-          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          if [ "$FORCE" = "true" ]; then
+            args+=(--force)
+          else
+            args+=(--only-if-missed)
+          fi
           if [ -n "$MIN_SCORE" ]; then args+=(--min-score "$MIN_SCORE"); fi
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           python daily.py "${args[@]}"

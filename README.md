@@ -320,8 +320,9 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Telegram 推送 |
 | `SMTP_PASSWORD` | 邮件推送（QQ/163 邮箱的 16 位授权码） |
 
-3. 默认 cron `30 0 * * *`（UTC）= 每天北京时间 08:30；`feedback.yml` 每 6 小时收集反馈；
-   `retry.yml` 在北京时间 12:30 检查当天是否成功，失败会自动补跑一次；
+3. daily 在 UTC `00:30 / 02:30 / 04:30` 三个时间点各触发一次（北京时间 08:30 / 10:30 / 12:30），
+   脚本用 `--only-if-missed` 保证当天只成功跑一次——GitHub 免费/私有仓库的 schedule **可能被延迟数小时**，
+   多时间点是兜底；`feedback.yml` 每 6 小时收集反馈；`retry.yml` 北京时间 12:30 再检查一次；
    `weekly.yml` 每周日北京时间 10:00 发周报；
 4. 首次验证：`Actions → arXiv daily digest → Run workflow`（可勾 `dry_run` 只验证不发）。
 
