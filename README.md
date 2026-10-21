@@ -327,28 +327,49 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
    `weekly.yml` 每周日北京时间 10:00 发周报；
 4. 首次验证：`Actions → arXiv daily digest → Run workflow`（可勾 `dry_run` 只验证不发）。
 
-### 外部定时器（补偿 GitHub schedule 延迟）
+### 外部定时器（cron-job.org，免费）
 
-GitHub 免费/私有仓库的 `schedule` 可能被延迟数小时（实测 3~5 小时）。除多 cron 兜底外，建议加一个外部定时器，
-在 08:30 直接调 GitHub API 触发 `workflow_dispatch`（`daily.yml` 内部有 `--only-if-missed`，当天已跑过会自动跳过，不会重复推送）。
+GitHub 免费/私有仓库的 `schedule` 可能被延迟数小时（实测 3~5 小时）。推荐用 **cron-job.org**（完全免费、无需信用卡、
+不限 job 数量、最小间隔 1 分钟、支持自定义 Header / POST Body / 时区 / 失败邮件通知，
+见 [官网](https://cron-job.org/en/) 与 [FAQ](https://cron-job.org/en/faq/)）在 08:30 直接调 GitHub API 触发
+`workflow_dispatch`。`daily.yml` 内部有 `--only-if-missed`，当天已跑过会自动跳过，不会重复推送。
 
-**Windows 任务计划（本机已注册 `arXiv digest trigger`）**：
+**准备（只需两件事）**
 
-```powershell
-# 脚本：tools/trigger-daily.ps1（用 gh CLI 触发）
-$script = (Resolve-Path tools\trigger-daily.ps1).Path
-$action  = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-NoProfile -File `"$script`""
-$trigger = New-ScheduledTaskTrigger -Daily -At "08:30"
-Register-ScheduledTask -TaskName "arXiv digest trigger" -Action $action -Trigger $trigger -Force
+1. GitHub 创建 **fine-grained PAT**：`Settings → Developer settings → Fine-grained tokens`，
+   仓库只选 `wianger/arxiv-digest`，权限 `Actions: Read and write`，建议 90 天有效期；
+2. [cron-job.org 注册](https://console.cron-job.org/signup)（免费，邮箱验证）→ `Settings` 里生成 **API Key**。
+
+**方式 A：一条命令创建（用 cron-job.org REST API）**
+
+```bash
+# 先预览配置（不联网）
+python tools/setup-cronjob.py --dry-run --token github_pat_xxx
+# 真正创建：每天 08:30 Asia/Shanghai，POST 到 GitHub dispatch 接口
+CRONJOB_API_KEY=xxx GITHUB_DISPATCH_TOKEN=github_pat_xxx python tools/setup-cronjob.py
+# 查看 / 删除
+CRONJOB_API_KEY=xxx python tools/setup-cronjob.py --list
+CRONJOB_API_KEY=xxx python tools/setup-cronjob.py --delete <jobId>
 ```
 
-**cron-job.org（免费云定时，适合本机关机的情况）**：
+**方式 B：在 cron-job.org 网页手动创建**
 
-1. 创建一个 fine-grained PAT：仓库 `wianger/arxiv-digest`，权限 `Actions: Read and write`；
-2. 新建 Job：`POST https://api.github.com/repos/wianger/arxiv-digest/actions/workflows/daily.yml/dispatches`，
-   Header：`Authorization: Bearer <PAT>`、`Accept: application/vnd.github+json`，
-   Body：`{"ref":"main"}`，时间：每天 08:30（Asia/Shanghai）；
-3. 失败重试设置：失败后 10 分钟重试 1~2 次。
+| 字段 | 值 |
+|---|---|
+| URL | `https://api.github.com/repos/wianger/arxiv-digest/actions/workflows/daily.yml/dispatches` |
+| Method | `POST` |
+| Header | `Authorization: Bearer <PAT>`、`Accept: application/vnd.github+json`、`Content-Type: application/json` |
+| Body | `{"ref":"main"}` |
+| 时间 | 每天 `08:30`，时区 `Asia/Shanghai` |
+| 通知 | 开启失败邮件通知（+ 恢复通知） |
+
+保存后点 **Test run**：成功应返回 `HTTP 204`，随后在 GitHub Actions 里能看到一次 `workflow_dispatch` 运行
+（若当天已跑过，会显示 `[补跑] 今天已经成功运行过，跳过`）。
+
+> ⚠️ PAT 过期后 job 会 401 失败（cron-job.org 会发邮件提醒）；token 只授予本仓库 Actions 写权限，随时可 revoke。
+
+**可选：本机 Windows 任务计划兜底**（本机已注册 `arXiv digest trigger`，用 `tools/trigger-daily.ps1` 调 `gh` 触发；
+仅电脑登录时生效，cron-job.org 配好后可删除）。
 
 ### Windows 本机
 
@@ -427,11 +448,12 @@ arxiv-digest/
 ├── interests.md              # 兴趣画像（喂给 LLM）
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
-├── tests/test_core.py        # 66 个纯函数单元测试（不联网）
+├── tests/test_core.py        # 67 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件效果图（桌面端）
 ├── docs/preview-email-mobile.png # 邮件效果图（手机端）
 ├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）
 ├── tools/trigger-daily.ps1  # 外部定时器：08:30 调 GitHub API 立即触发日报
+├── tools/setup-cronjob.py   # 用 cron-job.org REST API 创建外部定时任务
 ├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / ci.yml
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）

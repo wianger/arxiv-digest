@@ -606,6 +606,28 @@ class CalibrationTest(unittest.TestCase):
             self.assertEqual(data["days"]["2026-10-20"]["deep_scores"], [8.4, 7.9])
 
 
+class CronJobSetupTest(unittest.TestCase):
+    def test_build_job_payload(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "setup_cronjob", ROOT / "tools" / "setup-cronjob.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        job = module.build_job("github_pat_test")["job"]
+        self.assertEqual(job["requestMethod"], 1)  # POST
+        self.assertIn("actions/workflows/daily.yml/dispatches", job["url"])
+        schedule = job["schedule"]
+        self.assertEqual(schedule["timezone"], "Asia/Shanghai")
+        self.assertEqual(schedule["hours"], [8])
+        self.assertEqual(schedule["minutes"], [30])
+        self.assertEqual(job["extendedData"]["body"], '{"ref": "main"}')
+        headers = job["extendedData"]["headers"]
+        self.assertEqual(headers["Authorization"], "Bearer github_pat_test")
+        self.assertEqual(headers["Accept"], "application/vnd.github+json")
+        self.assertTrue(job["notification"]["onFailure"])
+
+
 class PushDedupTest(unittest.TestCase):
     def test_recently_pushed_and_record(self):
         import tempfile
