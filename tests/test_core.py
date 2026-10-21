@@ -606,6 +606,36 @@ class CalibrationTest(unittest.TestCase):
             self.assertEqual(data["days"]["2026-10-20"]["deep_scores"], [8.4, 7.9])
 
 
+class EmptyDigestTest(unittest.TestCase):
+    def test_email_without_papers_still_has_must_read(self):
+        html = daily.render_email_html(
+            None, [], {"fresh": 0, "deep_read_ok": 0}, {}, "2026-10-21", 8.0,
+            must_read=[{"title": "Kata Containers", "url": "https://katacontainers.io/",
+                        "kind": "paper", "why": "VM-level isolation for containers"}])
+        self.assertIn("领域必读", html)
+        self.assertIn("Kata Containers", html)
+        self.assertIn("今日无达标论文", html)
+
+    def test_telegram_without_papers_still_has_must_read(self):
+        messages = daily.render_telegram(
+            None, [], {"fresh": 0, "deep_read_ok": 0}, "2026-10-21", 8.0,
+            must_read=[{"title": "Kata Containers", "url": "https://katacontainers.io/"}])
+        self.assertEqual(len(messages), 1)
+        self.assertIn("必读", messages[0]["text"])
+        self.assertIn("今天没有新论文", messages[0]["text"])
+
+    def test_low_score_wording_explains_fallback(self):
+        paper = make_paper(score=7.6)
+        messages = daily.render_telegram(paper, [], {"fresh": 3, "deep_read_ok": 3},
+                                         "2026-10-21", 8.0, low_score=True)
+        self.assertIn("无论文达标", messages[0]["text"])
+        self.assertIn("供参考", messages[0]["text"])
+        self.assertIn("今日最高分", messages[1]["text"])
+        html = daily.render_email_html(paper, [], {"fresh": 3}, {}, "2026-10-21",
+                                       8.0, low_score=True)
+        self.assertIn("未达 8.0 分线", html)
+
+
 class LlmRetryTest(unittest.TestCase):
     def test_llm_chat_retries_then_succeeds(self):
         from unittest import mock

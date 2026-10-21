@@ -198,6 +198,25 @@
         "egress"
       ],
       "date": "2026-10-20"
+    },
+    "35": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-21"
+    },
+    "36": {
+      "paper_id": "2610.26501",
+      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "ebpf",
+        "sandbox",
+        "egress-control",
+        "isolation"
+      ],
+      "date": "2026-10-21"
     }
   },
   "offset": 417573247

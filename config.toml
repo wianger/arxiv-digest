@@ -1,5 +1,5 @@
 # ============================================================
-#  arXiv 每日精选 · 配置文件
+#  arXiv digest · 配置文件
 #  所有 ${XXX} 会被替换成同名环境变量（GitHub Actions 里用 secrets 注入）
 # ============================================================
 
@@ -14,13 +14,12 @@ lookback_hours = 36
 # 每个主题最多取多少条（按提交时间倒序）
 max_results_per_topic = 200
 # ── 选片策略：达到分数线的论文全部保留，不设数量上限 ──
-# 宁缺毋滥：起始 8.0；自动校准会把阈值收敛到约 1 篇/天
+# 起始 8.0；自动校准会把阈值收敛到约 1 篇/天
 min_pick_score = 8.0
 # 最多保留几篇（0 = 不限）
 max_daily_picks = 0
-# 一篇都没达标时：不推低分论文，只发一条"今日无达标"通知（宁缺毋滥）
-fallback_to_best = false
-notify_when_no_picks = true
+# 没有论文达标时，仍推送当天最高分的 1 篇，并在日报里说明
+fallback_to_best = true
 # 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
 seen_retention_days = 365
 # Hugging Face Daily Papers 的 upvotes 作为"社区热度"信号
@@ -138,11 +137,11 @@ jpeg_quality = 82
 auto = true
 window_days = 14
 min_days = 7
-target_per_day = 1.0     # 宁缺毋滥：期望每天约 1 篇
+target_per_day = 1.0     # 期望每天约 1 篇（自动校准用）
 tolerance = 0.5          # 当前平均篇数与目标差 <= 该值时不调
 hysteresis = 0.3         # 调整收益（更接近目标的程度）必须大于该值
 max_step = 0.3           # 单次最多调整 0.3
-min_threshold = 7.0      # 宁缺毋滥：阈值不自动低于 7.0
+min_threshold = 7.0      # 阈值不自动低于 7.0
 max_threshold = 8.8
 min_interval_days = 3    # 两次调整至少间隔几天
 notify = true            # 调整后在 TG 发一条说明
@@ -155,7 +154,8 @@ notify = true            # 调整后在 TG 发一条说明
 # TG 发短版提醒（手机一眼看完）+ 邮件发完整日报（HTML 排版，方便细读和存档）
 # 完整内容只进邮件，TG 不截断
 channels = ["telegram", "smtp"]
-send_when_empty = false      # 当天没有新论文时是否仍然推送
+# 当天没有新论文时也发一份「领域必读」日报（保证必读资料每天都有）
+send_when_empty = true
 
 # 飞书群自定义机器人（最简单，免费，国内可用）
 # 群设置 → 群机器人 → 添加"自定义机器人" → 复制 Webhook 地址

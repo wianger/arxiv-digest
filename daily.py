@@ -2062,7 +2062,9 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
         subject += f" · {picked} 篇 · {primary['title'][:48]}"
     lines = [f"# arXiv digest · {local_today}", ""]
     if low_score:
-        lines.append(f"> 今天没有论文达到 {min_pick} 分，下面这篇是相对最优，供参考。")
+        top = primary["score"] if primary else "-"
+        lines.append(f"> 今天没有论文达到 {min_pick} 分（今日最高 {top} 分）；"
+                     f"以下为最高分的一篇，仅供参考。")
         lines.append("")
     elif picked:
         lines.append(f"> 今日扫描 {stats.get('fresh', 0)} 篇新论文，{picked} 篇达到 {min_pick} 分。"
@@ -2160,7 +2162,8 @@ def _tg_cap(text: str, limit: int) -> str:
 def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
                     local_today: str, min_pick: float,
                     must_read: list[dict] | None = None,
-                    photo_cards: bool = True) -> list[dict]:
+                    photo_cards: bool = True,
+                    low_score: bool = False) -> list[dict]:
     """TG 消息组：1 条概览 + 每篇一条「可扫读卡片」（有架构图时发带图卡片）。
 
     返回 [{"text": HTML, "photo": 图片URL或None}, ...]，便于 send_telegram 分类型发送。
@@ -2168,15 +2171,22 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
     must_read = must_read or []
     esc = html_lib.escape
     papers = ([primary] if primary else []) + rest
-    header = [
-        f"📚 <b>arXiv digest · {local_today}</b>",
-        f"<i>{len(papers)} 篇达标 · 阈值 {min_pick} 分 · "
-        f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>",
-    ]
+    header = [f"📚 <b>arXiv digest · {local_today}</b>"]
+    if low_score:
+        header.append(f"<i>今日无论文达标 · 阈值 {min_pick} 分 · "
+                      f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
+    else:
+        header.append(f"<i>{len(papers)} 篇达标 · 阈值 {min_pick} 分 · "
+                      f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
     if must_read:
         item = must_read[0]
         header.append(f'🎓 必读：<a href="{esc(item["url"], quote=True)}">'
                       f'{esc(_tg_cap(str(item.get("title") or ""), 60))}</a>')
+    if low_score and primary:
+        header.append(f"<i>今日没有论文达到 {min_pick} 分，以下是最高分的 1 篇"
+                      f"（{primary['score']} 分），供参考</i>")
+    elif not papers:
+        header.append("<i>今天没有新论文，先看今日领域必读</i>")
     header.append("<i>完整版（机制 / 实验数据 / 局限）见邮件 📧</i>")
     messages: list[dict] = [{"text": join_with_limit(header), "photo": None}]
 
@@ -2184,6 +2194,8 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         deep = paper.get("deep") or {}
         tag = ("⭐ <b>首选</b>" if (primary is not None and paper is primary)
                else f"📄 <b>{idx}/{len(papers)}</b>")
+        if low_score and paper is primary:
+            tag = "📌 <b>今日最高分</b>"
         verdict = _tg_cap(paper.get("pick_why") or deep.get("verdict") or "", 120)
         highlights = [_tg_cap(h, 56) for h in (deep.get("highlights") or [])[:3]]
         evidence = _tg_cap(deep.get("evidence") or "", 90)
@@ -2390,8 +2402,15 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
               </div>
             </td></tr>"""
 
-    header_note = (f"今日最高分不足 {min_pick} 分，以下为相对最优" if low_score
-                   else f"{picked} 篇达到 {min_pick} 分")
+    header_note = (f"今日最高 {primary['score'] if primary else '-'} 分（未达 {min_pick} 分线）"
+                   if low_score else
+                   (f"{picked} 篇达到 {min_pick} 分" if picked else "今日无达标论文"))
+    hero = (f"今日无达标论文 · 最高 {primary['score']} 分（未达 {min_pick} 线）　·　"
+            f"扫描 {stats.get('fresh', 0)} 篇" if low_score else
+            (f"今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · "
+             f"全文深读 {stats.get('deep_read_ok', 0)} 篇"
+             if picked else
+             f"今日无达标论文 · 先看领域必读　·　扫描 {stats.get('fresh', 0)} 篇"))
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2427,7 +2446,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                  padding:26px 24px 22px 24px;color:#ffffff">
     <div style="font-size:11px;letter-spacing:2px;opacity:.75">DAILY DIGEST · {local_today}</div>
     <div class="email-headline" style="font-size:24px;font-weight:700;margin:8px 0 6px">arXiv digest</div>
-    <div style="font-size:13px;opacity:.85">今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · 全文深读 {stats.get('deep_read_ok', 0)} 篇</div>
+    <div style="font-size:13px;opacity:.85">{hero}</div>
   </td></tr>
   {cards}
   {must_html}
@@ -2904,17 +2923,36 @@ def main(argv=None) -> int:
     log(f"[去重] 候选 {len(candidates)} 篇 → 新论文 {len(fresh)} 篇")
 
     if not fresh:
-        log("今天没有新论文，结束。")
-        if delivery.get("send_when_empty") and not args.dry_run:
-            subject, md = render_digest(None, [], stats, cfg, local_today)
-            deliver(cfg, subject, md)
-        if not args.dry_run:
-            meta["last_run_local"] = local_today
-            meta["last_run"] = now.isoformat()
-            save_state(cfg, seen, meta)
-            save_digest_record(cfg, local_today, [], stats, [])
-            save_score_history(cfg, local_today, [],
-                               float(settings.get("min_pick_score", 8.0)), [])
+        log("今天没有新论文，发送「领域必读」日报。")
+        min_pick = float(args.min_score if args.min_score is not None
+                         else settings.get("min_pick_score", 7.0))
+        must_read = pick_must_read(cfg, meta, local_today)
+        if must_read:
+            log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
+        stats["picked"] = 0
+        stats["min_pick"] = min_pick
+        subject, md = render_digest(None, [], stats, cfg, local_today,
+                                    min_pick=min_pick, must_read=must_read)
+        tg_messages = render_telegram(None, [], stats, local_today, min_pick,
+                                      must_read=must_read)
+        email_html = render_email_html(None, [], stats, cfg, local_today,
+                                       min_pick, must_read=must_read)
+        if args.dry_run:
+            log("\n" + "─" * 70 + "\n" + md + "\n" + "─" * 70)
+            for i, msg in enumerate(tg_messages, 1):
+                log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】\n{msg['text']}\n"
+                    + "─" * 70)
+            log("（dry-run：未推送、未写状态）")
+            return 0
+        if delivery.get("send_when_empty", True) and must_read:
+            if not deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html):
+                notify_telegram(cfg, "⚠️ arXiv digest：今日「领域必读」日报推送失败。")
+                return 1
+        meta["last_run_local"] = local_today
+        meta["last_run"] = now.isoformat()
+        save_state(cfg, seen, meta)
+        save_digest_record(cfg, local_today, [], stats, [])
+        save_score_history(cfg, local_today, [], min_pick, [])
         return 0
 
     # 4) 打分
@@ -3039,13 +3077,12 @@ def main(argv=None) -> int:
     subject, md = render_digest(primary, rest, stats, cfg, local_today,
                                 low_score=low_score, min_pick=min_pick,
                                 must_read=must_read)
-    tg_messages = (render_telegram(
+    tg_messages = render_telegram(
         primary, rest, stats, local_today, min_pick, must_read=must_read,
         photo_cards=bool(((cfg.get("delivery") or {}).get("telegram") or {})
-                         .get("photo_cards", True))) if primary else [])
-    email_html = (render_email_html(primary, rest, stats, cfg, local_today, min_pick,
-                                    low_score=low_score, must_read=must_read)
-                  if primary else None)
+                         .get("photo_cards", True)), low_score=low_score)
+    email_html = render_email_html(primary, rest, stats, cfg, local_today, min_pick,
+                                   low_score=low_score, must_read=must_read)
     inline_images = [
         {"cid": p["figure"]["cid"], "data": p["figure"]["data"],
          "ctype": p["figure"]["ctype"]}
@@ -3062,30 +3099,29 @@ def main(argv=None) -> int:
         log(f"  {primary['url']}")
         log(f"达标 {len(picks)} 篇（阈值 {min_pick} 分，不设上限；每篇都有全文深读）")
     if low_score:
-        log(f"! 今天没有论文达到 {min_pick} 分，推送相对最优的一篇")
+        log(f"[说明] 今日最高分 {primary['score']}，未达 {min_pick} 分线；"
+            f"推送这 1 篇并在日报里说明")
 
     if not args.dry_run:
         out_dir = ROOT / (settings.get("output_dir") or "output")
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / f"{local_today}.md").write_text(md, encoding="utf-8")
-        if primary:
-            last_html = render_email_html(primary, rest, stats, cfg, local_today, min_pick,
-                                          low_score=low_score, must_read=must_read,
-                                          figure_mode="remote")
-            (out_dir / "last-email.html").write_text(last_html, encoding="utf-8")
+        last_html = render_email_html(primary, rest, stats, cfg, local_today, min_pick,
+                                      low_score=low_score, must_read=must_read,
+                                      figure_mode="remote")
+        (out_dir / "last-email.html").write_text(last_html, encoding="utf-8")
         log(f"[归档] {out_dir / (local_today + '.md')}")
 
     # 7) 推送
     if args.dry_run:
         out_dir = ROOT / (settings.get("output_dir") or "output")
         out_dir.mkdir(parents=True, exist_ok=True)
-        if primary:
-            preview_html = render_email_html(primary, rest, stats, cfg, local_today,
-                                             min_pick, low_score=low_score,
-                                             must_read=must_read, figure_mode="remote")
-            preview = out_dir / "preview-email.html"
-            preview.write_text(preview_html, encoding="utf-8")
-            log(f"[预览] 邮件 HTML 已写入 {preview}")
+        preview_html = render_email_html(primary, rest, stats, cfg, local_today,
+                                         min_pick, low_score=low_score,
+                                         must_read=must_read, figure_mode="remote")
+        preview = out_dir / "preview-email.html"
+        preview.write_text(preview_html, encoding="utf-8")
+        log(f"[预览] 邮件 HTML 已写入 {preview}")
         log("\n" + "─" * 70 + "\n" + md + "\n" + "─" * 70)
         for i, msg in enumerate(tg_messages, 1):
             body = msg.get("text") if isinstance(msg, dict) else str(msg)
@@ -3096,21 +3132,14 @@ def main(argv=None) -> int:
         return 0
     push_failed = False
     if not picks:
-        top_score = ranked[0]["score"] if ranked else 0
-        log(f"没有达标的论文（最高 {top_score} 分），不推送低分论文。")
-        if settings.get("notify_when_no_picks", True):
-            notify_telegram(
-                cfg,
-                f"📭 arXiv digest：今天没有论文达到 {min_pick} 分"
-                f"（最高 {top_score} 分），按「宁缺毋滥」不推送低分论文。")
-    else:
-        delivered = deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
-                            tg_paper_meta=tg_paper_meta, inline_images=inline_images)
-        if not delivered:
-            push_failed = True
-            log("[告警] 日报已生成，但所有推送渠道均失败")
-            notify_telegram(
-                cfg, "⚠️ arXiv digest：日报已生成，但所有推送渠道都失败了，请检查 Actions 日志。")
+        log("今日没有达标论文，推送「领域必读」日报。")
+    delivered = deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
+                        tg_paper_meta=tg_paper_meta, inline_images=inline_images)
+    if not delivered:
+        push_failed = True
+        log("[告警] 日报已生成，但所有推送渠道均失败")
+        notify_telegram(
+            cfg, "⚠️ arXiv digest：日报已生成，但所有推送渠道都失败了，请检查 Actions 日志。")
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
     for paper in candidates.values():
