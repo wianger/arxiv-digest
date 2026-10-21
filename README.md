@@ -368,13 +368,10 @@ CRONJOB_API_KEY=xxx python tools/setup-cronjob.py --delete <jobId>
 
 > ⚠️ PAT 过期后 job 会 401 失败（cron-job.org 会发邮件提醒）；token 只授予本仓库 Actions 写权限，随时可 revoke。
 
-**可选：本机 Windows 任务计划兜底**（本机已注册 `arXiv digest trigger`，用 `tools/trigger-daily.ps1` 调 `gh` 触发；
-仅电脑登录时生效，cron-job.org 配好后可删除）。
-
 ### Windows 本机
 
 任务计划程序 → 每天 08:30 → 程序 `python`，参数 `C:\path\to\daily.py`，起始位置 `C:\path\to\arxiv-digest`。
-（或者像上面一样把 `tools/trigger-daily.ps1` 注册成任务，交由 GitHub Actions 实际执行。）
+也可以直接运行 `tools/trigger-daily.ps1` 手动触发云端日报（需本机 `gh` 已登录）。
 
 ### VPS / cron
 
@@ -452,7 +449,7 @@ arxiv-digest/
 ├── docs/preview-email.png    # 邮件效果图（桌面端）
 ├── docs/preview-email-mobile.png # 邮件效果图（手机端）
 ├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）
-├── tools/trigger-daily.ps1  # 外部定时器：08:30 调 GitHub API 立即触发日报
+├── tools/trigger-daily.ps1  # 手动触发：调 GitHub API 立即跑一次日报（可选）
 ├── tools/setup-cronjob.py   # 用 cron-job.org REST API 创建外部定时任务
 ├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / ci.yml
 ├── .env.example              # 本地凭据模板（.env 不入库）
