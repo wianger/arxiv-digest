@@ -240,8 +240,12 @@ def _keyword_match(text: str, keywords: list[str]) -> bool:
 
 
 def fetch_topic_rss(topic: dict, start: datetime, end: datetime,
-                    limit: int = 200) -> list[dict]:
-    """arXiv API 被限流时的回退：抓官方分类 RSS，再在本地按关键词过滤。"""
+                    limit: int = 200, include_replace: bool = False) -> list[dict]:
+    """arXiv API 被限流时的回退：抓官方分类 RSS，再在本地按关键词过滤。
+
+    arXiv RSS 同时包含 new / cross / replace 三类公告；replace 是旧论文的修订版，
+    默认丢弃（避免把几年前的论文当成今日新论文）。
+    """
     keywords = [str(k) for k in (topic.get("keywords") or [])]
     papers: dict[str, dict] = {}
     for idx, cat in enumerate(topic.get("arxiv_categories") or []):
@@ -260,6 +264,10 @@ def fetch_topic_rss(topic: dict, start: datetime, end: datetime,
             pid = match.group(1)
             title = html_lib.unescape(clean(item.findtext("title")))
             desc = clean(item.findtext("description"))
+            announce_match = re.search(r"Announce Type:\s*(\w+)", desc)
+            announce = (announce_match.group(1) if announce_match else "").lower()
+            if announce == "replace" and not include_replace:
+                continue
             abstract = desc.split("Abstract:", 1)[1].strip() if "Abstract:" in desc else desc
             abstract = re.sub(r"^arXiv:\S+\s+Announce Type:\s*\w+\s*", "", abstract).strip()
             abstract = html_lib.unescape(abstract)
@@ -1175,6 +1183,7 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
     days[local_today] = {
         "picked": len(picks),
         "titles": [{"id": p["id"], "title": p["title"], "score": p["score"],
+                    "score_source": p.get("score_source") or "abstract",
                     "topic": p.get("pick_topic") or "",
                     "tags": p.get("pick_tags") or [],
                     "why": p.get("pick_why") or ""} for p in picks],
@@ -1792,6 +1801,29 @@ def parse_deep(content: str) -> dict:
     }
 
 
+def select_deep_read_pool(candidates: list[dict], top_n: int, min_pick: float,
+                          boundary_band: float, boundary_extra: int) -> list[dict]:
+    """挑选要读全文的论文：摘要分前 top_n 名 + 阈值附近的边界候选。
+
+    边界候选（|摘要分 - 阈值| <= boundary_band，最多 boundary_extra 篇）也读全文，
+    保证"是否达标"尽量由全文深读分决定，而不是被摘要粗分的抖动切换。
+    """
+    ordered = sorted(candidates, key=lambda p: (-float(p.get("score") or 0), str(p["id"])))
+    chosen = ordered[:max(1, int(top_n))]
+    chosen_ids = {p["id"] for p in chosen}
+    extras: list[dict] = []
+    if boundary_extra > 0 and boundary_band > 0:
+        for paper in ordered:
+            if paper["id"] in chosen_ids:
+                continue
+            score = float(paper.get("score") or 0)
+            if abs(score - min_pick) <= boundary_band + 1e-9:
+                extras.append(paper)
+                if len(extras) >= int(boundary_extra):
+                    break
+    return chosen + extras
+
+
 def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
     """对摘要分最高的前 N 篇读 arXiv HTML 全文，二次评分并补全内容。返回成功篇数。"""
     deep_cfg = cfg.get("deep_read") or {}
@@ -1837,6 +1869,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
         consecutive_failures = 0
         paper["deep"] = deep
         paper["score"] = deep["score"]
+        paper["score_source"] = "deep"
         if deep["verdict"]:
             paper["pick_why"] = deep["verdict"]
         if deep["topic"]:
@@ -2029,9 +2062,11 @@ def score_with_llm(candidates: list[dict], cfg: dict) -> dict[str, dict]:
               .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
 
     results: dict[str, dict] = {}
-    total = len(candidates)
+    # 按 arXiv id 排序后再分批：同一批成员/顺序稳定，摘要分不会因抓取顺序波动
+    ordered = sorted(candidates, key=lambda p: str(p["id"]))
+    total = len(ordered)
     for i in range(0, total, batch_size):
-        batch = candidates[i:i + batch_size]
+        batch = ordered[i:i + batch_size]
         payload = [{
             "id": p["id"],
             "title": p["title"],
@@ -2918,7 +2953,8 @@ def main(argv=None) -> int:
         except Exception as e:  # noqa: BLE001
             log(f"[抓取] {name}：API 失败（{e}），尝试 RSS 回退…")
             try:
-                papers = fetch_topic_rss(topic, start, now)
+                papers = fetch_topic_rss(topic, start, now,
+                                         include_replace=bool(settings.get("rss_include_replace", False)))
             except Exception as e2:  # noqa: BLE001
                 log(f"[抓取] {name}：RSS 回退也失败（{e2}）")
                 continue
@@ -3000,18 +3036,24 @@ def main(argv=None) -> int:
             pick = heuristic[paper["id"]]
             pick["why"] = f"（兜底分）{pick['why']}"
         paper["score"] = pick["score"]
+        paper["score_source"] = "abstract"
         paper["pick_why"] = pick["why"]
         paper["pick_topic"] = pick.get("topic") or (paper.get("topics") or [""])[0]
         paper["pick_tags"] = pick.get("tags") or []
 
-    # 4.5) 全文深读：摘要分前 N 篇抓 arXiv HTML 读全文，二次评分 + 补全内容
+    # 4.5) 全文深读：摘要分前 N 篇 + 阈值附近边界候选，抓 arXiv HTML 读全文二次评分
+    min_pick = float(args.min_score if args.min_score is not None
+                     else settings.get("min_pick_score", 7.0))
     deep_cfg = cfg.get("deep_read") or {}
     if use_llm and deep_cfg.get("enabled", True) and not args.no_deep_read:
         shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
-        shortlist = sorted(fresh, key=lambda p: p["score"], reverse=True)[:shortlist_n]
+        band = float(deep_cfg.get("boundary_band", 0.4))
+        extra = max(0, int(deep_cfg.get("boundary_extra", 4)))
+        shortlist = select_deep_read_pool(fresh, shortlist_n, min_pick, band, extra)
         stats["deep_read_total"] = len(shortlist)
         if shortlist:
-            log(f"[深读] 摘要分前 {len(shortlist)} 篇读全文（arXiv HTML）…")
+            log(f"[深读] 读全文 {len(shortlist)} 篇"
+                f"（摘要前 {shortlist_n} 名 + 阈值 {min_pick}±{band} 边界复评）…")
             stats["deep_read_ok"] = deep_read_candidates(cfg, shortlist)
             log(f"[深读] 完成 {stats['deep_read_ok']}/{len(shortlist)} 篇，分数已按全文校准")
 
@@ -3045,8 +3087,6 @@ def main(argv=None) -> int:
         if paper.get("pick_topic") not in topic_names:
             paper["pick_topic"] = (paper.get("topics") or [""])[0]
     ranked = rank_candidates(fresh, cfg, meta)
-    min_pick = float(args.min_score if args.min_score is not None
-                     else settings.get("min_pick_score", 7.0))
     max_daily = int(settings.get("max_daily_picks", 0) or 0)
     # 每篇入选论文都必须有全文深读（保证"详细介绍"）；没有深读数据时退回摘要分
     deep_pool = [p for p in ranked if p.get("deep")]

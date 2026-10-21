@@ -424,6 +424,26 @@ class RssTest(unittest.TestCase):
     def test_parse_rss_date_invalid(self):
         self.assertIsNone(daily.parse_rss_date("not a date"))
 
+    def test_rss_fallback_skips_replace(self):
+        from unittest import mock
+
+        xml = """<rss><channel>
+          <item><title>New Kernel Work</title><link>https://arxiv.org/abs/2610.11111</link>
+            <description>arXiv:2610.11111v1 Announce Type: new Abstract: kernel optimization for GPU.</description>
+            <pubDate>Tue, 21 Oct 2026 00:00:00 +0000</pubDate></item>
+          <item><title>Old Kernel Work</title><link>https://arxiv.org/abs/2310.22222</link>
+            <description>arXiv:2310.22222v3 Announce Type: replace Abstract: kernel optimization for GPU.</description>
+            <pubDate>Tue, 21 Oct 2026 00:00:00 +0000</pubDate></item>
+        </channel></rss>"""
+        topic = {"arxiv_categories": ["cs.OS"], "keywords": ["kernel"]}
+        start = datetime(2026, 10, 19, tzinfo=timezone.utc)
+        end = datetime(2026, 10, 22, tzinfo=timezone.utc)
+        with mock.patch.object(daily, "http_get", return_value=xml.encode()):
+            papers = daily.fetch_topic_rss(topic, start, end)
+            with_replace = daily.fetch_topic_rss(topic, start, end, include_replace=True)
+        self.assertEqual([p["id"] for p in papers], ["2610.11111"])
+        self.assertEqual(len(with_replace), 2)
+
 
 class MustReadDedupeTest(unittest.TestCase):
     def test_title_tokens_skip_stopwords(self):
@@ -626,6 +646,34 @@ class CronJobSetupTest(unittest.TestCase):
         self.assertEqual(headers["Authorization"], "Bearer github_pat_test")
         self.assertEqual(headers["Accept"], "application/vnd.github+json")
         self.assertTrue(job["notification"]["onFailure"])
+
+
+class DeepReadPoolTest(unittest.TestCase):
+    def test_top_n_plus_boundary_candidates(self):
+        papers = [{"id": f"2610.{i:05d}", "score": score} for i, score in enumerate(
+            [9.0, 8.5, 8.2, 8.0, 7.9, 7.8, 7.6, 7.2, 6.0, 5.0])]
+        pool = daily.select_deep_read_pool(papers, top_n=3, min_pick=8.0,
+                                           boundary_band=0.4, boundary_extra=4)
+        ids = [p["id"] for p in pool]
+        self.assertEqual(ids[:3], ["2610.00000", "2610.00001", "2610.00002"])
+        # 7.6 ~ 8.4 的边界候选被补进来
+        self.assertIn("2610.00003", ids)   # 8.0
+        self.assertIn("2610.00005", ids)   # 7.8
+        self.assertIn("2610.00006", ids)   # 7.6
+        self.assertNotIn("2610.00008", ids)  # 6.0 太远
+
+    def test_boundary_extra_cap_and_deterministic_order(self):
+        papers = [{"id": f"2610.{i:05d}", "score": 7.9} for i in range(6)]
+        pool = daily.select_deep_read_pool(papers, top_n=2, min_pick=8.0,
+                                           boundary_band=0.2, boundary_extra=2)
+        self.assertEqual([p["id"] for p in pool],
+                         ["2610.00000", "2610.00001", "2610.00002", "2610.00003"])
+
+    def test_no_boundary_when_disabled(self):
+        papers = [{"id": "a", "score": 8.0}, {"id": "b", "score": 7.9}]
+        pool = daily.select_deep_read_pool(papers, top_n=1, min_pick=8.0,
+                                           boundary_band=0, boundary_extra=4)
+        self.assertEqual([p["id"] for p in pool], ["a"])
 
 
 class PushDedupTest(unittest.TestCase):

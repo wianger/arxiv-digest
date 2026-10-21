@@ -22,6 +22,8 @@ max_daily_picks = 0
 fallback_to_best = true
 # 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
 seen_retention_days = 365
+# RSS 回退时是否包含 replace（旧论文修订版）；默认 false，避免旧论文当成今日新论文
+rss_include_replace = false
 # 同一篇论文 N 天内绝不重复推送（--force/手动重跑也生效；0 = 关闭该保护）
 push_dedup_days = 30
 # Hugging Face Daily Papers 的 upvotes 作为"社区热度"信号
@@ -60,6 +62,9 @@ retry_backoff_seconds = 2  # 退避基数：第 n 次重试等 2*n 秒
 [deep_read]
 enabled = true
 top_n = 12           # 深读前几篇（越多越准，也越慢/越贵）
+# 阈值附近的论文也读全文（边界复评）：避免"摘要粗分刚好在线上/线下"导致达标判定抖动
+boundary_band = 0.4  # 摘要分在 |score - min_pick| <= 0.4 内的候选
+boundary_extra = 4   # 边界候选最多额外深读几篇
 max_chars = 16000    # 每篇送进模型的全文节选（前 72% 覆盖 intro/method，尾 28% 覆盖结论/局限）
 timeout_seconds = 60
 
