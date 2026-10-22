@@ -255,6 +255,24 @@
         "isolation"
       ],
       "date": "2026-10-21"
+    },
+    "41": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-22"
+    },
+    "42": {
+      "paper_id": "2610.28500",
+      "title": "BitMTP: When Multi-Token Prediction Meets Low-Bit Large Language Models",
+      "topic": "AI Compiler",
+      "tags": [
+        "quantization",
+        "speculative-decoding",
+        "co-design"
+      ],
+      "date": "2026-10-22"
     }
   },
   "offset": 417573247

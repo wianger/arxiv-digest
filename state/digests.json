@@ -27,6 +27,33 @@
         "deep_read_ok": 12,
         "min_pick": 8.0
       }
+    },
+    "2026-10-22": {
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2610.28500",
+          "title": "BitMTP: When Multi-Token Prediction Meets Low-Bit Large Language Models",
+          "score": 7.1,
+          "score_source": "deep",
+          "venue": "NeurIPS 2026",
+          "topic": "AI Compiler",
+          "tags": [
+            "quantization",
+            "speculative-decoding",
+            "co-design"
+          ],
+          "why": "系统机制（accepted-prefix 对齐 + 共享 KV 图重放）具体可迁移，有真实 GPU 测量与消融，值得读；但偏推理加速而非 Agent 运行时。"
+        }
+      ],
+      "must_read": [
+        "gVisor Documentation — User-space kernel for containers"
+      ],
+      "stats": {
+        "fresh": 31,
+        "deep_read_ok": 12,
+        "min_pick": 8.0
+      }
     }
   }
 }
