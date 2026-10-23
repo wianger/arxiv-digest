@@ -54,6 +54,34 @@
         "deep_read_ok": 12,
         "min_pick": 8.0
       }
+    },
+    "2026-10-23": {
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2610.29873",
+          "title": "HAWK: Heterogeneity-Aware KV Cache Transfer for Efficient GPU-NPU Phase-Disaggregated LLM Inference",
+          "score": 6.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Agent Runtime / Sandbox",
+          "tags": [
+            "kv-cache",
+            "heterogeneous",
+            "gpu-npu",
+            "disaggregation"
+          ],
+          "why": "机制具体、有真实异构硬件测量，但增量偏工程化，适合关注 KV 传输与异构部署的读者速读。"
+        }
+      ],
+      "must_read": [
+        "CRIU — Checkpoint/Restore In Userspace"
+      ],
+      "stats": {
+        "fresh": 20,
+        "deep_read_ok": 12,
+        "min_pick": 8.0
+      }
     }
   }
 }

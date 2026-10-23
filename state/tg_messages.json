@@ -273,6 +273,25 @@
         "co-design"
       ],
       "date": "2026-10-22"
+    },
+    "43": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-23"
+    },
+    "44": {
+      "paper_id": "2610.29873",
+      "title": "HAWK: Heterogeneity-Aware KV Cache Transfer for Efficient GPU-NPU Phase-Disaggregated LLM Inference",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "kv-cache",
+        "heterogeneous",
+        "gpu-npu",
+        "disaggregation"
+      ],
+      "date": "2026-10-23"
     }
   },
   "offset": 417573247
