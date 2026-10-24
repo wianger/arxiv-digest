@@ -292,6 +292,25 @@
         "disaggregation"
       ],
       "date": "2026-10-23"
+    },
+    "45": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-24"
+    },
+    "46": {
+      "paper_id": "2610.31479",
+      "title": "Evaluating the Applicability of LLM Inference Optimizations on Apple Silicon",
+      "topic": "AI Compiler",
+      "tags": [
+        "inference",
+        "apple-silicon",
+        "negative-result",
+        "measurement"
+      ],
+      "date": "2026-10-24"
     }
   },
   "offset": 417573247
