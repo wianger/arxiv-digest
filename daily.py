@@ -1215,7 +1215,8 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
         "must_read": [m.get("title") for m in (must_read or [])],
         "stats": {"fresh": stats.get("fresh", 0),
                   "deep_read_ok": stats.get("deep_read_ok", 0),
-                  "min_pick": stats.get("min_pick")},
+                  "min_pick": stats.get("min_pick"),
+                  "low_score": stats.get("low_score", False)},
     }
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
               - timedelta(days=60)).strftime("%Y-%m-%d")
@@ -3141,6 +3142,7 @@ def main(argv=None) -> int:
     rest = picks[1:]
     stats["picked"] = len(picks)
     stats["min_pick"] = min_pick
+    stats["low_score"] = low_score
     must_read = pick_must_read(cfg, meta, local_today)
     if must_read:
         log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
@@ -3208,7 +3210,11 @@ def main(argv=None) -> int:
         log("")
         log(f"今日首选：{primary['title']}（{primary['score']} 分）")
         log(f"  {primary['url']}")
-        log(f"达标 {len(picks)} 篇（阈值 {min_pick} 分，不设上限；每篇都有全文深读）")
+        if low_score:
+            log(f"入选 {len(picks)} 篇（今日无达标论文，补推最高分；"
+                f"阈值 {min_pick} 分；每篇都有全文深读）")
+        else:
+            log(f"达标 {len(picks)} 篇（阈值 {min_pick} 分，不设上限；每篇都有全文深读）")
     if low_score:
         log(f"[说明] 今日最高分 {primary['score']}，未达 {min_pick} 分线；"
             f"推送这 1 篇并在日报里说明")

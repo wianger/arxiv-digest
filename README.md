@@ -123,7 +123,7 @@ python daily.py
 ```toml
 [settings]
 lookback_hours = 36        # 抓取时间窗（覆盖 arXiv 两次公布 + 容错）
-min_pick_score = 8.0       # 分数线：达到的全部保留（用 --calibrate 自动校准到约 1 篇/天）
+min_pick_score = 7.5       # 分数线：达到的全部保留（用 --calibrate 自动校准到约 1 篇/天）
 max_daily_picks = 0        # 0 = 不限数量
 fallback_to_best = true    # 没论文达标时仍推当天最高分的 1 篇，并在日报里说明
 push_dedup_days = 30       # 同一篇论文 N 天内绝不重复推送（--force 也生效）
@@ -156,9 +156,9 @@ min_feedback_for_weights = 3
 max_topic_weight = 0.5
 max_tag_weight = 0.3
 
-[signals]                  # 会议 / Semantic Scholar 小幅加分
+[signals]                  # 会议接收小幅加分（Semantic Scholar 对新论文意义不大，默认关）
 venue_boost = true
-s2_enabled = true
+s2_enabled = false
 max_total_boost = 0.6
 
 [weekly]                   # 周日周报
@@ -266,8 +266,8 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 **主题/标签权重**：反馈攒够 `min_feedback_for_weights`（默认 3 条）后，按 topic/tag 的点赞率给论文分数做可解释微调
 （单项上限 `max_topic_weight` / `max_tag_weight`），比只靠提示词更稳定。
 
-**多源信号**：`comment` 里出现 OSDI/SOSP/ASPLOS/MLSys/PLDI/CGO 等顶会名 +0.3；Semantic Scholar 引用数少量加分（缓存到
-`state/s2_cache.json`）。这些只做小幅校准，排序仍以全文深读为主。
+**多源信号**：`comment` 里出现 OSDI/SOSP/ASPLOS/MLSys/PLDI/CGO/ATC 等顶会名 +0.3（按主办方区分 ATC 新旧名称）；Semantic Scholar 引用数少量加分（缓存到
+`state/s2_cache.json`，对当天新论文一般为 0，默认关闭 `s2_enabled`）。这些只做小幅校准，排序仍以全文深读为主。
 
 **周日周报**：`weekly.yml` 每周日 10:00 把最近 7 天的入选论文、反馈、必读轮播汇总，LLM 生成
 「本周方向 / 值得回看 / 下周留意」，TG + 邮件各一份。

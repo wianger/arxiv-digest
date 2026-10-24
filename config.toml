@@ -14,8 +14,9 @@ lookback_hours = 36
 # 每个主题最多取多少条（按提交时间倒序）
 max_results_per_topic = 200
 # ── 选片策略：达到分数线的论文全部保留，不设数量上限 ──
-# 起始 8.0；自动校准会把阈值收敛到约 1 篇/天
-min_pick_score = 8.0
+# 起始 7.5（前 4 天实测：8.0 只有 1 天有论文达标；7.5 在最近 3 天能选到约 1 篇/天；
+# 跑满 7 天后自动校准会继续微调）
+min_pick_score = 7.5
 # 最多保留几篇（0 = 不限）
 max_daily_picks = 0
 # 没有论文达标时，仍推送当天最高分的 1 篇，并在日报里说明
@@ -109,7 +110,9 @@ max_tag_weight = 0.3             # 单个标签最大加减分
 # ------------------------------------------------------------
 [signals]
 venue_boost = true
-s2_enabled = true
+# Semantic Scholar 引用数：对"当天新论文"几乎都是 0，且未认证接口频繁 429，默认关闭；
+# 想查历史论文引用时再打开
+s2_enabled = false
 s2_timeout_seconds = 15
 max_total_boost = 0.6
 
