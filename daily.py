@@ -2865,6 +2865,22 @@ def parse_args(argv=None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def compute_lookback_hours(configured: int, weekday: int, last_run_iso: str | None,
+                           now: datetime, weekend_hours: int = 96) -> int:
+    """动态抓取窗口：周一覆盖周末（arXiv 周末不公告），漏跑时按间隔自动补足。"""
+    lookback = max(1, int(configured))
+    if weekday == 0:  # 周一：把周末积累的论文一起抓回来
+        lookback = max(lookback, int(weekend_hours))
+    if last_run_iso:
+        try:
+            last = datetime.fromisoformat(str(last_run_iso))
+            gap_hours = (now - last).total_seconds() / 3600
+            lookback = max(lookback, min(120, int(gap_hours) + 12))
+        except (ValueError, TypeError):
+            pass
+    return min(120, lookback)
+
+
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
@@ -2928,9 +2944,16 @@ def main(argv=None) -> int:
     tz = timezone(timedelta(hours=int(settings.get("utc_offset_hours", 8))))
 
     now = datetime.now(timezone.utc)
-    start = now - timedelta(hours=int(settings.get("lookback_hours", 36)))
     local_today = now.astimezone(tz).date().isoformat()
     seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
+    lookback_hours = compute_lookback_hours(
+        int(settings.get("lookback_hours", 36)),
+        now.astimezone(tz).weekday(),
+        meta.get("last_run"),
+        now,
+        int(settings.get("weekend_lookback_hours", 96)),
+    )
+    start = now - timedelta(hours=lookback_hours)
 
     if args.only_if_missed and not args.dry_run:
         if already_ran_today(meta, local_today):
@@ -2970,7 +2993,8 @@ def main(argv=None) -> int:
         return 0
 
     log(f"══ arXiv digest · {local_today} ══")
-    log(f"抓取窗口：{start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z，已读记录 {len(seen)} 篇")
+    log(f"抓取窗口：{start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z"
+        f"（{lookback_hours}h），已读记录 {len(seen)} 篇")
 
     # 1) 抓取
     topics = cfg.get("topics") or []
@@ -2979,6 +3003,7 @@ def main(argv=None) -> int:
     stats = {"fetched": 0, "unique": 0, "fresh": 0, "scorer": "", "seen_total": 0,
              "deep_read_total": 0, "deep_read_ok": 0}
     candidates: dict[str, dict] = {}
+    fetch_errors = 0
     for idx, topic in enumerate(topics):
         if idx:
             time.sleep(3.5)  # arXiv 礼貌间隔
@@ -2992,6 +3017,7 @@ def main(argv=None) -> int:
                                          include_replace=bool(settings.get("rss_include_replace", False)))
             except Exception as e2:  # noqa: BLE001
                 log(f"[抓取] {name}：RSS 回退也失败（{e2}）")
+                fetch_errors += 1
                 continue
             log(f"[抓取] {name}：RSS 回退得到 {len(papers)} 篇")
         else:
@@ -3004,10 +3030,15 @@ def main(argv=None) -> int:
                 paper["topics"] = [name]
                 candidates[paper["id"]] = paper
 
-    if stats["fetched"] == 0:
-        log("[告警] 所有主题都抓取失败（可能是 arXiv 限流），今天不生成日报")
-        notify_telegram(cfg, "⚠️ arXiv digest：今天所有主题抓取失败（可能被 arXiv 限流），没有生成日报。")
+    if fetch_errors >= len(topics):
+        log("[告警] 所有主题均抓取失败（可能是 arXiv 限流/网络故障），今天不生成日报")
+        notify_telegram(cfg, "⚠️ arXiv digest：今天所有主题抓取失败（可能是 arXiv 限流/网络故障），没有生成日报。")
         return 1
+    if fetch_errors:
+        log(f"[抓取] {fetch_errors}/{len(topics)} 个主题抓取失败；其余主题正常")
+    if stats["fetched"] == 0:
+        # arXiv 周末/节假日不公告：这是正常情况，发一封「领域必读」日报而不是报错
+        log("[抓取] 今天没有新论文（arXiv 周末/节假日不公告），发送「领域必读」日报")
 
     # 2) 社区热度
     if settings.get("hf_boost", True) and not args.no_hf:

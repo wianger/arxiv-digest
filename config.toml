@@ -11,6 +11,8 @@ utc_offset_hours = 8
 # 抓取窗口：往前看多少小时。arXiv 每天 00:00 UTC 公布新一批，
 # 36 小时可以覆盖两次公布 + 容错，重复由 state/seen.json 去重
 lookback_hours = 36
+# 周一晨跑窗口（覆盖周末积累；arXiv 周末不公告，周日通常 0 篇新论文）
+weekend_lookback_hours = 96
 # 每个主题最多取多少条（按提交时间倒序）
 max_results_per_topic = 200
 # ── 选片策略：达到分数线的论文全部保留，不设数量上限 ──

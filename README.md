@@ -122,7 +122,7 @@ python daily.py
 
 ```toml
 [settings]
-lookback_hours = 36        # 抓取时间窗（覆盖 arXiv 两次公布 + 容错）
+lookback_hours = 36        # 抓取时间窗（周一自动扩到 weekend_lookback_hours=96h）
 min_pick_score = 7.5       # 分数线：达到的全部保留（用 --calibrate 自动校准到约 1 篇/天）
 max_daily_picks = 0        # 0 = 不限数量
 fallback_to_best = true    # 没论文达标时仍推当天最高分的 1 篇，并在日报里说明
@@ -411,6 +411,11 @@ CRONJOB_API_KEY=xxx python tools/setup-cronjob.py --delete <jobId>
 即使当天没有新论文，也会发一封只有「领域必读」的日报。想严格只看达标论文：
 把 `fallback_to_best` 改成 `false`（此时 0 篇达标就只发必读日报）。
 想看宽松一些：临时 `--min-score 7.0`，或调 `[calibration] target_per_day`。
+
+**为什么周日/节假日可能没有新论文？**
+arXiv 只在周日到周四晚上（美东时间）公告新一批，周末不公告，所以**周日晨跑通常拿不到新论文**——这是正常情况，
+不是抓取失败：脚本会正常发出「领域必读」日报并记为成功。周一晨跑会自动把抓取窗口扩大到
+`weekend_lookback_hours`（默认 96h），补上周末积累的论文；漏跑一天也会按间隔自动扩大窗口（上限 120h）。
 
 **每篇论文都读全文吗？**
 只对摘要分前 `top_n`（默认 12）篇读全文（arXiv HTML，缺失则 PDF 回退）；入选阈值的一定是深读过的（保证详细介绍质量），其余只用摘要分参与排序。

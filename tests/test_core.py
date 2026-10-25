@@ -706,6 +706,31 @@ class PushDedupTest(unittest.TestCase):
                 self.assertFalse(daily.recently_pushed(cfg, "2610.11111", "2026-10-21"))
 
 
+class LookbackTest(unittest.TestCase):
+    def test_weekday_uses_configured(self):
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)  # 周三
+        self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), None, now), 36)
+
+    def test_monday_covers_weekend(self):
+        now = datetime(2026, 10, 26, 0, 30, tzinfo=timezone.utc)  # 周一
+        self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), None, now), 96)
+
+    def test_missed_days_extend_window(self):
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)
+        last = (now - timedelta(hours=60)).isoformat()
+        self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), last, now), 72)
+
+    def test_window_capped_at_120(self):
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)
+        last = (now - timedelta(hours=500)).isoformat()
+        self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), last, now), 120)
+
+    def test_invalid_last_run_falls_back(self):
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)
+        self.assertEqual(
+            daily.compute_lookback_hours(36, now.weekday(), "not-a-date", now), 36)
+
+
 class EmptyDigestTest(unittest.TestCase):
     def test_email_without_papers_still_has_must_read(self):
         html = daily.render_email_html(
