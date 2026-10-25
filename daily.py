@@ -1257,27 +1257,106 @@ def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
     _save_json(path, data)
 
 
+def _weekly_blocks(md: str) -> list[tuple[str, list[tuple[str, str]]]]:
+    """把周报 Markdown 拆成 [(小标题, [(类型, 文本)...]), ...]。"""
+    sections: list[tuple[str, list[tuple[str, str]]]] = []
+    title, blocks = "", []
+    for raw in md.splitlines():
+        line = raw.strip()
+        if line.startswith("## "):
+            if title or blocks:
+                sections.append((title, blocks))
+            title, blocks = line[3:].strip(), []
+        elif line.startswith("# ") or not line:
+            continue
+        elif line.startswith(">"):
+            blocks.append(("quote", line.lstrip("> ").strip()))
+        elif line.startswith("- "):
+            blocks.append(("item", line[2:].strip()))
+        else:
+            blocks.append(("para", line))
+    if title or blocks:
+        sections.append((title, blocks))
+    return sections
+
+
 def render_weekly_html(subject: str, md: str, data: dict) -> str:
+    """周报 HTML：移动优先响应式（手机单列、卡片化小节、大字号）。"""
     esc = html_lib.escape
+    accent, ink, muted, line_color = "#3949ab", "#15202b", "#78909c", "#eef1f5"
+    pos = len((data or {}).get("feedback_positive") or [])
+    neg = len((data or {}).get("feedback_negative") or [])
+
+    section_rows: list[str] = []
+    for title, blocks in _weekly_blocks(md):
+        parts: list[str] = []
+        for kind, text in blocks:
+            content = _inline_html(text)
+            if kind == "quote":
+                parts.append(
+                    f'<div style="margin:8px 0;padding:12px 14px;background:#f3f5fd;'
+                    f'border-left:4px solid {accent};border-radius:6px;font-size:14px;'
+                    f'line-height:1.75;color:#263238">{content}</div>')
+            elif kind == "item":
+                parts.append(
+                    f'<div class="w-body" style="margin:6px 0;padding-left:4px;'
+                    f'font-size:15px;line-height:1.75;color:#37474f">•&nbsp;{content}</div>')
+            else:
+                parts.append(
+                    f'<div class="w-body" style="margin:6px 0;font-size:15px;'
+                    f'line-height:1.75;color:#37474f">{content}</div>')
+        body_html = "".join(parts)
+        if title:
+            section_rows.append(f"""
+  <tr><td class="w-pad" style="padding:12px 24px 0 24px">
+    <div style="padding:14px 16px;background:#ffffff;border:1px solid {line_color};border-radius:10px">
+      <div class="w-h2" style="font-size:16px;font-weight:700;color:{ink};margin:0 0 8px">{esc(title)}</div>
+      {body_html}
+    </div>
+  </td></tr>""")
+        else:
+            section_rows.append(f"""
+  <tr><td class="w-pad" style="padding:16px 24px 0 24px">{body_html}</td></tr>""")
+
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(subject)}</title></head>
+<meta name="x-apple-disable-message-reformatting">
+<title>{esc(subject)}</title>
+<style>
+  body {{ margin:0; padding:0; }}
+  @media only screen and (max-width:600px) {{
+    .w-wrap {{ width:100% !important; border-radius:0 !important; }}
+    .w-outer {{ padding:0 !important; }}
+    .w-pad {{ padding-left:16px !important; padding-right:16px !important; }}
+    .w-header {{ padding:22px 16px !important; }}
+    .w-title {{ font-size:22px !important; }}
+    .w-h2 {{ font-size:16px !important; }}
+    .w-body {{ font-size:15px !important; }}
+    .w-foot {{ padding:16px 16px 22px 16px !important; }}
+  }}
+</style></head>
 <body style="margin:0;padding:0;background:#f2f4f8;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;color:#f2f4f8">
+{esc(subject)} · 运行 {data.get('days', 0)} 天 · 入选 {data.get('picked', 0)} 篇
+</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8">
-<tr><td align="center" style="padding:26px 12px">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0"
-       style="width:640px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;
+<tr><td align="center" class="w-outer" style="padding:20px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" class="w-wrap"
+       style="width:600px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;
               font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',
-              'Microsoft YaHei',sans-serif">
-  <tr><td style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
-                 padding:30px 32px;color:#ffffff">
-    <div style="font-size:11px;letter-spacing:3px;opacity:.75">WEEKLY DIGEST</div>
-    <div style="font-size:25px;font-weight:700;margin:8px 0 6px">arXiv digest 周报</div>
-    <div style="font-size:13px;opacity:.85">{esc(str(data.get('range') or ''))}　·　入选 {data.get('picked', 0)} 篇</div>
+              'Microsoft YaHei',sans-serif;box-shadow:0 2px 14px rgba(20,30,60,.08)">
+  <tr><td class="w-header" style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
+                 padding:26px 24px 22px 24px;color:#ffffff">
+    <div style="font-size:11px;letter-spacing:2px;opacity:.75">WEEKLY DIGEST</div>
+    <div class="w-title" style="font-size:24px;font-weight:700;margin:8px 0 6px">arXiv digest 周报</div>
+    <div style="font-size:13px;opacity:.88">{esc(str(data.get('range') or ''))}</div>
+    <div style="font-size:13px;opacity:.88;margin-top:3px">
+      运行 {data.get('days', 0)} 天　·　入选 {data.get('picked', 0)} 篇　·　👍{pos} / 👎{neg}
+    </div>
   </td></tr>
-  <tr><td style="padding:24px 32px 10px 32px">{md_to_html(md)}</td></tr>
-  <tr><td style="padding:16px 32px 26px 32px;background:#fafbfd;border-top:1px solid #eef1f5;
+  {''.join(section_rows)}
+  <tr><td class="w-foot" style="padding:18px 24px 24px 24px;background:#fafbfd;border-top:1px solid {line_color};
                  font-size:11px;line-height:1.8;color:#9aa7b4">
     由 <b>arxiv-digest</b> 自动生成 · 每周日 10:00 投递 · 数据来自最近一周的入选论文与反馈
   </td></tr>
@@ -1393,7 +1472,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     if threshold_changes:
         lines += ["## 🎚 阈值变化", ""]
         for day, value, prev in threshold_changes:
-            change = "首次" if prev is None else f"{prev:g} → {value:g}"
+            change = "首次" if prev is None else f"{prev:.1f} → {value:.1f}"
             lines.append(f"- {day}: {change}")
         lines.append("")
     hints = summary.get("keyword_hints") or {}
@@ -1416,7 +1495,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     if threshold_changes:
         last_day, last_value, last_prev = threshold_changes[-1]
         if last_prev is not None:
-            tg.append(f"🎚 阈值 {last_prev:g} → {last_value:g}")
+            tg.append(f"🎚 阈值 {last_prev:.1f} → {last_value:.1f}")
     for trend in narrative["trends"][:3]:
         tg.append(f"• {html_lib.escape(trend)}")
     if narrative["highlights"]:
