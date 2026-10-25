@@ -3086,7 +3086,7 @@ def main(argv=None) -> int:
         meta["last_run_local"] = local_today
         meta["last_run"] = now.isoformat()
         save_state(cfg, seen, meta)
-        save_digest_record(cfg, local_today, [], stats, [])
+        save_digest_record(cfg, local_today, [], stats, must_read)
         save_score_history(cfg, local_today, [], min_pick, [])
         return 0
 

@@ -711,6 +711,23 @@ class LookbackTest(unittest.TestCase):
         now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)  # 周三
         self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), None, now), 36)
 
+    def test_empty_day_digest_records_must_read(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            cfg = {"settings": {"state_file": "state/seen.json"}}
+            must = [{"title": "OSWorld: Benchmarking Multimodal Agents",
+                     "url": "https://arxiv.org/abs/2404.07972"}]
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                daily.save_digest_record(cfg, "2026-10-25", [], {"fresh": 0}, must)
+                data = json.loads(
+                    (tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["days"]["2026-10-25"]["must_read"],
+                             ["OSWorld: Benchmarking Multimodal Agents"])
+
     def test_monday_covers_weekend(self):
         now = datetime(2026, 10, 26, 0, 30, tzinfo=timezone.utc)  # 周一
         self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), None, now), 96)
