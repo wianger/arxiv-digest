@@ -110,6 +110,17 @@
         "deep_read_ok": 12,
         "min_pick": 8.0
       }
+    },
+    "2026-10-25": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [],
+      "stats": {
+        "fresh": 0,
+        "deep_read_ok": 0,
+        "min_pick": 7.5,
+        "low_score": false
+      }
     }
   }
 }
