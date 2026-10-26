@@ -325,6 +325,25 @@
       "topic": "",
       "tags": [],
       "date": "2026-10-25"
+    },
+    "53": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-26"
+    },
+    "54": {
+      "paper_id": "2610.30868",
+      "title": "uGDS: A User-Space Development Kit for High-Performance GPU Direct Storage",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "gds",
+        "nvme",
+        "user-space",
+        "p2p-dma"
+      ],
+      "date": "2026-10-26"
     }
   },
   "offset": 417573247
