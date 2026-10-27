@@ -122,7 +122,7 @@ python daily.py
 
 ```toml
 [settings]
-lookback_hours = 36        # 抓取时间窗（周一自动扩到 weekend_lookback_hours=96h）
+lookback_hours = 96        # 抓取时间窗：容忍 arXiv API 索引延迟 1~3 天（seen 去重防重复）
 min_pick_score = 7.5       # 分数线：达到的全部保留（用 --calibrate 自动校准到约 1 篇/天）
 max_daily_picks = 0        # 0 = 不限数量
 fallback_to_best = true    # 没论文达标时仍推当天最高分的 1 篇，并在日报里说明
@@ -416,8 +416,8 @@ CRONJOB_API_KEY=xxx python tools/setup-cronjob.py --delete <jobId>
 arXiv 只在周日到周四晚上（美东时间）公告新一批，周末不公告，所以**周日晨跑通常拿不到新论文**——这是正常情况，
 不是抓取失败：脚本会正常发出「领域必读」日报并记为成功。如果只是**公告/索引延迟**（例如当天 08:30 还没更新），
 脚本会先发必读日报，并在后续时间点（10:30 / 12:30 的 cron 与 retry）**自动重查**：一旦论文出现就补发完整日报，
-不会重复发必读。周一晨跑会自动把抓取窗口扩大到 `weekend_lookback_hours`（默认 96h），补上周末积累的论文；
-漏跑一天也会按间隔自动扩大窗口（上限 120h）。
+不会重复发必读。抓取窗口默认 **96h**（`lookback_hours`），专门容忍 arXiv 索引比公告晚 1~3 天的情况，
+否则那些"晚出现"的论文会被滚动窗口永久漏掉；周一还会用 `weekend_lookback_hours` 兜底，漏跑按间隔扩窗（上限 120h）。
 
 **每篇论文都读全文吗？**
 只对摘要分前 `top_n`（默认 12）篇读全文（arXiv HTML，缺失则 PDF 回退）；入选阈值的一定是深读过的（保证详细介绍质量），其余只用摘要分参与排序。
