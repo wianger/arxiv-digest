@@ -3050,12 +3050,12 @@ def main(argv=None) -> int:
     )
     start = now - timedelta(hours=lookback_hours)
 
+    recheck_run = is_empty_day_recheck(meta, local_today)
     if args.only_if_missed and not args.dry_run:
-        recheck = is_empty_day_recheck(meta, local_today)
-        if already_ran_today(meta, local_today) and not recheck:
+        if already_ran_today(meta, local_today) and not recheck_run:
             log(f"[补跑] 今天（{local_today}）已经成功运行过，跳过")
             return 0
-        if recheck:
+        if recheck_run:
             log(f"[重查] 今天已发过必读日报（当时无新论文），重查 arXiv 是否已更新…")
         else:
             log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
@@ -3280,7 +3280,7 @@ def main(argv=None) -> int:
     stats["picked"] = len(picks)
     stats["min_pick"] = min_pick
     stats["low_score"] = low_score
-    must_read = pick_must_read(cfg, meta, local_today)
+    must_read = [] if recheck_run else pick_must_read(cfg, meta, local_today)
     if must_read:
         log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
 
