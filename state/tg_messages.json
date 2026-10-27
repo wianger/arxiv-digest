@@ -351,6 +351,25 @@
       "topic": "",
       "tags": [],
       "date": "2026-10-27"
+    },
+    "56": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-27"
+    },
+    "57": {
+      "paper_id": "2610.32695",
+      "title": "Tile-Based Decompression in Compiled GPU Engines",
+      "topic": "AI Compiler",
+      "tags": [
+        "compiler",
+        "GPU",
+        "decompression",
+        "operator"
+      ],
+      "date": "2026-10-27"
     }
   },
   "offset": 417573247
