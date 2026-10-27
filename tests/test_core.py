@@ -748,23 +748,35 @@ class LookbackTest(unittest.TestCase):
             daily.compute_lookback_hours(36, now.weekday(), "not-a-date", now), 36)
 
 
+class RecheckTest(unittest.TestCase):
+    def test_empty_day_triggers_recheck(self):
+        meta = {"last_run_local": "2026-10-27", "empty_day": True}
+        self.assertTrue(daily.is_empty_day_recheck(meta, "2026-10-27"))
+        self.assertFalse(daily.is_empty_day_recheck(
+            {"last_run_local": "2026-10-27"}, "2026-10-27"))
+        self.assertFalse(daily.is_empty_day_recheck(meta, "2026-10-28"))
+
+
 class EmptyDigestTest(unittest.TestCase):
     def test_email_without_papers_still_has_must_read(self):
         html = daily.render_email_html(
-            None, [], {"fresh": 0, "deep_read_ok": 0}, {}, "2026-10-21", 8.0,
+            None, [], {"fresh": 0, "deep_read_ok": 0, "empty_day": True}, {},
+            "2026-10-21", 8.0,
             must_read=[{"title": "Kata Containers", "url": "https://katacontainers.io/",
                         "kind": "paper", "why": "VM-level isolation for containers"}])
         self.assertIn("领域必读", html)
         self.assertIn("Kata Containers", html)
-        self.assertIn("今日无达标论文", html)
+        self.assertIn("今日 arXiv 没有新论文", html)
+        self.assertIn("公告可能延迟", html)
 
     def test_telegram_without_papers_still_has_must_read(self):
         messages = daily.render_telegram(
-            None, [], {"fresh": 0, "deep_read_ok": 0}, "2026-10-21", 8.0,
+            None, [], {"fresh": 0, "deep_read_ok": 0, "empty_day": True},
+            "2026-10-21", 8.0,
             must_read=[{"title": "Kata Containers", "url": "https://katacontainers.io/"}])
         self.assertEqual(len(messages), 1)
         self.assertIn("必读", messages[0]["text"])
-        self.assertIn("今天没有新论文", messages[0]["text"])
+        self.assertIn("arXiv 还没有新论文", messages[0]["text"])
 
     def test_low_score_wording_explains_fallback(self):
         paper = make_paper(score=7.6)

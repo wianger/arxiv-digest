@@ -2239,6 +2239,9 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
         lines.append(f"> 今天没有论文达到 {min_pick} 分（今日最高 {top} 分）；"
                      f"以下为最高分的一篇，仅供参考。")
         lines.append("")
+    elif stats.get("empty_day"):
+        lines.append("> 今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读。")
+        lines.append("")
     elif picked:
         lines.append(f"> 今日扫描 {stats.get('fresh', 0)} 篇新论文，{picked} 篇达到 {min_pick} 分。"
                      f"每篇都做了 arXiv HTML 全文深读。")
@@ -2350,6 +2353,8 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
     if low_score:
         header.append(f"<i>今日无论文达标 · 阈值 {min_pick} 分 · "
                       f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
+    elif stats.get("empty_day"):
+        header.append(f"<i>今日 arXiv 无新论文 · 阈值 {min_pick} 分</i>")
     else:
         header.append(f"<i>{len(papers)} 篇达标 · 阈值 {min_pick} 分 · "
                       f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
@@ -2361,7 +2366,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         header.append(f"<i>今日没有论文达到 {min_pick} 分，以下是最高分的 1 篇"
                       f"（{primary['score']} 分），供参考</i>")
     elif not papers:
-        header.append("<i>今天没有新论文，先看今日领域必读</i>")
+        header.append("<i>今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读</i>")
     header.append("<i>完整版（机制 / 实验数据 / 局限）见邮件 📧</i>")
     messages: list[dict] = [{"text": join_with_limit(header), "photo": None}]
 
@@ -2584,15 +2589,20 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
               </div>
             </td></tr>"""
 
-    header_note = (f"今日最高 {primary['score'] if primary else '-'} 分（未达 {min_pick} 分线）"
-                   if low_score else
-                   (f"{picked} 篇达到 {min_pick} 分" if picked else "今日无达标论文"))
-    hero = (f"今日无达标论文 · 最高 {primary['score']} 分（未达 {min_pick} 线）　·　"
-            f"扫描 {stats.get('fresh', 0)} 篇" if low_score else
-            (f"今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · "
-             f"全文深读 {stats.get('deep_read_ok', 0)} 篇"
-             if picked else
-             f"今日无达标论文 · 先看领域必读　·　扫描 {stats.get('fresh', 0)} 篇"))
+    if low_score:
+        header_note = f"今日最高 {primary['score'] if primary else '-'} 分（未达 {min_pick} 分线）"
+        hero = (f"今日无达标论文 · 最高 {primary['score']} 分（未达 {min_pick} 线）　·　"
+                f"扫描 {stats.get('fresh', 0)} 篇")
+    elif stats.get("empty_day"):
+        header_note = "今日 arXiv 没有新论文"
+        hero = "今天 arXiv 还没有新论文（公告可能延迟）　·　先看领域必读"
+    elif picked:
+        header_note = f"{picked} 篇达到 {min_pick} 分"
+        hero = (f"今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · "
+                f"全文深读 {stats.get('deep_read_ok', 0)} 篇")
+    else:
+        header_note = "今日无达标论文"
+        hero = f"今日无达标论文 · 先看领域必读　·　扫描 {stats.get('fresh', 0)} 篇"
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2907,6 +2917,12 @@ def already_ran_today(meta: dict, local_today: str) -> bool:
     return str(meta.get("last_run_local") or "") == local_today
 
 
+def is_empty_day_recheck(meta: dict, local_today: str) -> bool:
+    """今天发过「无新论文」的必读日报：后续时间点应重查 arXiv，而不是直接跳过。"""
+    return (str(meta.get("last_run_local") or "") == local_today
+            and bool(meta.get("empty_day")))
+
+
 # ────────────────────────────── 主流程 ──────────────────────────────
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -3035,10 +3051,14 @@ def main(argv=None) -> int:
     start = now - timedelta(hours=lookback_hours)
 
     if args.only_if_missed and not args.dry_run:
-        if already_ran_today(meta, local_today):
+        recheck = is_empty_day_recheck(meta, local_today)
+        if already_ran_today(meta, local_today) and not recheck:
             log(f"[补跑] 今天（{local_today}）已经成功运行过，跳过")
             return 0
-        log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
+        if recheck:
+            log(f"[重查] 今天已发过必读日报（当时无新论文），重查 arXiv 是否已更新…")
+        else:
+            log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
 
     # 自动校准阈值（写回 config.toml，由工作流提交）
     if not args.dry_run:
@@ -3137,6 +3157,11 @@ def main(argv=None) -> int:
     log(f"[去重] 候选 {len(candidates)} 篇 → 新论文 {len(fresh)} 篇")
 
     if not fresh:
+        if is_empty_day_recheck(meta, local_today):
+            log("[重查] 今天已发过「无新论文」必读日报，arXiv 仍无新论文，本次不重复推送")
+            meta["last_run"] = now.isoformat()
+            save_state(cfg, seen, meta)
+            return 0
         log("今天没有新论文，发送「领域必读」日报。")
         min_pick = float(args.min_score if args.min_score is not None
                          else settings.get("min_pick_score", 7.0))
@@ -3145,6 +3170,7 @@ def main(argv=None) -> int:
             log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
         stats["picked"] = 0
         stats["min_pick"] = min_pick
+        stats["empty_day"] = True
         subject, md = render_digest(None, [], stats, cfg, local_today,
                                     min_pick=min_pick, must_read=must_read)
         tg_messages = render_telegram(None, [], stats, local_today, min_pick,
@@ -3164,6 +3190,7 @@ def main(argv=None) -> int:
                 return 1
         meta["last_run_local"] = local_today
         meta["last_run"] = now.isoformat()
+        meta["empty_day"] = True
         save_state(cfg, seen, meta)
         save_digest_record(cfg, local_today, [], stats, must_read)
         save_score_history(cfg, local_today, [], min_pick, [])
@@ -3377,6 +3404,7 @@ def main(argv=None) -> int:
     meta["last_primary_topic"] = primary.get("pick_topic") if primary else meta.get("last_primary_topic")
     meta["last_run"] = now.isoformat()
     meta["last_run_local"] = local_today
+    meta["empty_day"] = False
     save_state(cfg, seen, meta)
     save_digest_record(cfg, local_today, picks, stats, must_read)
     save_score_history(cfg, local_today, fresh, min_pick, picks)
