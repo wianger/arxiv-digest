@@ -152,6 +152,19 @@
         "min_pick": 7.5,
         "low_score": false
       }
+    },
+    "2026-10-27": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "eBPF Documentation — Programmable kernel observability & control"
+      ],
+      "stats": {
+        "fresh": 0,
+        "deep_read_ok": 0,
+        "min_pick": 7.5,
+        "low_score": false
+      }
     }
   }
 }
