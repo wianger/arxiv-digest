@@ -124,8 +124,8 @@ python daily.py
 ```toml
 [settings]
 lookback_hours = 96        # 抓取时间窗：容忍 arXiv API 索引延迟 1~3 天（seen 去重防重复）
-min_pick_score = 7.5       # 分数线：达到的全部保留（用 --calibrate 自动校准到约 1 篇/天）
-max_daily_picks = 0        # 0 = 不限数量
+min_pick_score = 7.8       # 分数线：达到的全部保留（用 --calibrate 自动校准）
+max_daily_picks = 5        # 安全上限（0 = 不限数量）
 fallback_to_best = true    # 没论文达标时仍推当天最高分的 1 篇，并在日报里说明
 push_dedup_days = 30       # 同一篇论文 N 天内绝不重复推送（--force 也生效）
 
