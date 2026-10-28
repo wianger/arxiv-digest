@@ -174,3 +174,60 @@ kind = "blog"
 topic = "AI Compiler"
 reading = "持续追"
 why = "推理系统里 kernel、调度、KV cache 的真实工程权衡，很多论文 idea 在实际系统里的落地结果。"
+
+# ── 推理 / 服务系统 ──────────────────────────────────────────────────
+
+[[items]]
+title = "Efficient Memory Management for Large Language Model Serving with PagedAttention (SOSP'23)"
+url = "https://arxiv.org/abs/2309.06180"
+kind = "paper"
+topic = "LLM Serving & Inference"
+reading = "~60 min"
+why = "vLLM 的论文版：KV cache 分页管理 + continuous batching，现代 LLM 推理系统设计的起点。"
+
+[[items]]
+title = "Orca: A Distributed Serving System for Transformer-Based Generative Models (OSDI'22)"
+url = "https://www.usenix.org/conference/osdi22/presentation/yu"
+kind = "paper"
+topic = "LLM Serving & Inference"
+reading = "~50 min"
+why = "iteration-level scheduling 的开山工作，理解 continuous batching 之前必读。"
+
+# ── 训练 / 分布式系统 ────────────────────────────────────────────────
+
+[[items]]
+title = "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism"
+url = "https://arxiv.org/abs/1909.08053"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~50 min"
+why = "张量并行/流水线并行工程实现的经典参考，理解大模型训练系统绕不开。"
+
+[[items]]
+title = "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"
+url = "https://arxiv.org/abs/1910.02054"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~50 min"
+why = "显存优化与数据并行的分片思路，DeepSpeed 生态的基础论文。"
+
+# ── GPU / 加速器 ─────────────────────────────────────────────────────
+
+[[items]]
+title = "NVIDIA Ampere Architecture In-Depth (developer blog)"
+url = "https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/"
+kind = "blog"
+topic = "GPU & Accelerator Systems"
+reading = "~40 min"
+why = "SM / HBM / NVLink 的硬件细节，做 GPU 内存、调度、编译优化时的第一手资料。"
+
+# ── 存储 / 网络 ──────────────────────────────────────────────────────
+
+[[items]]
+title = "NCCL Documentation — Collective Communication Library"
+url = "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/"
+kind = "tool"
+topic = "Storage, Network & Data Infra"
+reading = "~30 min"
+why = "集合通信与拓扑感知算法的工程实现，分布式训练性能分析与调优必备。"
+

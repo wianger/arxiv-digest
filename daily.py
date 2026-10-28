@@ -1986,7 +1986,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
 
 # ────────────────────────────── 打分 ──────────────────────────────
 
-SYSTEM_PROMPT = """你是 AI 系统方向（操作系统 / 虚拟化 / 编译栈）的资深研究员，正在给一位 **AI infra 方向的 PhD** 挑选「今天所有值得读的 arXiv 论文」并排序。
+SYSTEM_PROMPT = """你是 AI 基础设施（AI Infra）方向的资深研究员（覆盖 LLM 推理/服务系统、分布式训练、编译器与 kernel、GPU/加速器体系结构、agent 运行时/沙箱、存储与网络），正在给一位 **AI infra 方向的 PhD** 挑选「今天所有值得读的 arXiv 论文」并排序。
 
 读者画像：
 __INTERESTS__
@@ -1995,9 +1995,9 @@ __INTERESTS__
 __FEEDBACK__
 
 评分维度（0-10 分，可给小数）：
-- 系统机制洞察 40%：是否提出或验证了底层机制（OS 隔离、虚拟化、沙箱、调度、内存/存储、运行时、编译器 IR 与 codegen），能否迁移到读者自己的系统设计
-- 方向契合 25%：Agent Runtime / 沙箱 / 执行环境，或 AI Compiler / kernel / 代码生成。只是"沾边"给 4 分以下
-- 实验可信 20%：真实系统指标（延迟、吞吐、内存、开销、加速比）、合理 baseline、ablation；只有 benchmark 排名或仿真数据降分
+- 系统机制洞察 40%：是否提出或验证了底层机制（推理调度/KV cache/显存、分布式训练与通信、编译器 IR 与 codegen、GPU/加速器架构、OS 隔离/沙箱、存储与网络），能否迁移到读者自己的系统设计
+- 方向契合 25%：整个 AI Infra 栈（LLM serving、training systems、compiler/kernel、agent runtime/sandbox、GPU/accelerator、storage/network）。只是"沾边"给 4 分以下
+- 实验可信 20%：真实系统指标（延迟、吞吐、内存、开销、加速比、能耗）、合理 baseline、ablation；只有 benchmark 排名或仿真数据降分
 - 新意 15%：相对已有工作的实质增量；纯工程组合/换数据集降分
 
 明确降分（出现这些直接 ≤5 分）：
@@ -2010,9 +2010,9 @@ __FEEDBACK__
 - 给出了负面结果或失败分析（对系统研究很有价值）
 
 只输出 JSON，不要任何解释：
-{"picks":[{"id":"2610.01234","score":8.5,"topic":"Agent Runtime / Sandbox","why":"一句话中文说明为什么值得读（<=60字，说清机制或结论，不要复述摘要）","tags":["sandbox","isolation"]}]}"""
+{"picks":[{"id":"2610.01234","score":8.5,"topic":"LLM Serving & Inference","why":"一句话中文说明为什么值得读（<=60字，说清机制或结论，不要复述摘要）","tags":["kv-cache","serving"]}]}"""
 
-DEEP_READ_PROMPT = """你是 AI 系统方向（OS / 虚拟化 / 编译栈）的资深审稿人，正在精读一篇 arXiv 论文的全文节选，为一位 AI infra 方向的 PhD 判断「值不值得读」。
+DEEP_READ_PROMPT = """你是 AI 基础设施（AI Infra）方向的资深审稿人（推理/训练系统、编译器与 kernel、GPU/加速器、agent 运行时/沙箱、存储与网络），正在精读一篇 arXiv 论文的全文节选，为一位 AI infra 方向的 PhD 判断「值不值得读」。
 
 读者画像：
 __INTERESTS__
@@ -2022,14 +2022,14 @@ __FEEDBACK__
 
 评分（0-10 分，可给小数；读完全文后允许比只看摘要时更低）：
 - 系统机制 40%：核心机制是什么、是否真的解决了底层问题、能否迁移到读者自己的系统
-- 方向契合 25%：Agent Runtime / 沙箱 / 隔离 / 执行环境，或 AI Compiler / IR / codegen / kernel；上层编排、prompt 技巧直接降分
+- 方向契合 25%：整个 AI Infra（LLM serving、分布式训练、编译/kernel、GPU/加速器、agent runtime/沙箱、存储/网络）；上层编排、prompt 技巧直接降分
 - 实验可信 20%：有无真实系统测量、baseline、ablation；数据是否支持结论
 - 新意 15%：相对已有工作的实质增量
 
 读全文时重点看：机制设计是否具体、实验设置与关键数字、结论是否被数据支撑、有哪些局限。摘要里夸大的部分要扣分。
 
 只输出 JSON，不要任何解释：
-{"score": 8.4, "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "Agent Runtime / Sandbox 或 AI Compiler"}"""
+{"score": 8.4, "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "LLM Serving & Inference / Training & Distributed Systems / AI Compiler & Kernels / Agent Runtime & Sandbox / GPU & Accelerator Systems / Storage, Network & Data Infra"}"""
 
 
 def llm_ready(cfg: dict) -> bool:

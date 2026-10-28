@@ -15,12 +15,12 @@ lookback_hours = 96
 weekend_lookback_hours = 96
 # 每个主题最多取多少条（按提交时间倒序）
 max_results_per_topic = 200
-# ── 选片策略：达到分数线的论文全部保留，不设数量上限 ──
-# 起始 7.5（前 4 天实测：8.0 只有 1 天有论文达标；7.5 在最近 3 天能选到约 1 篇/天；
-# 跑满 7 天后自动校准会继续微调）
-min_pick_score = 7.5
-# 最多保留几篇（0 = 不限）
-max_daily_picks = 0
+# ── 选片策略：达到分数线的论文全部保留，另设安全上限 ──
+# 覆盖整个 AI Infra 后候选池约 400~600 篇/天（深读 12~18 篇）；
+# 阈值 7.8 + 上限 5 篇/天，先跑一周再让自动校准按 target_per_day 微调
+min_pick_score = 7.8
+# 每天最多保留几篇（安全上限；避免某天突然推送过多）
+max_daily_picks = 5
 # 没有论文达标时，仍推送当天最高分的 1 篇，并在日报里说明
 fallback_to_best = true
 # 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
@@ -67,7 +67,7 @@ enabled = true
 top_n = 12           # 深读前几篇（越多越准，也越慢/越贵）
 # 阈值附近的论文也读全文（边界复评）：避免"摘要粗分刚好在线上/线下"导致达标判定抖动
 boundary_band = 0.4  # 摘要分在 |score - min_pick| <= 0.4 内的候选
-boundary_extra = 4   # 边界候选最多额外深读几篇
+boundary_extra = 6   # 边界候选最多额外深读几篇（宽主题下边界论文更多）
 max_chars = 16000    # 每篇送进模型的全文节选（前 72% 覆盖 intro/method，尾 28% 覆盖结论/局限）
 timeout_seconds = 60
 
@@ -149,7 +149,7 @@ jpeg_quality = 82
 auto = true
 window_days = 14
 min_days = 7
-target_per_day = 1.0     # 期望每天约 1 篇（自动校准用）
+target_per_day = 2.0     # 期望每天约 2 篇（覆盖整个 AI Infra 后适当放宽）
 tolerance = 0.5          # 当前平均篇数与目标差 <= 该值时不调
 hysteresis = 0.3         # 调整收益（更接近目标的程度）必须大于该值
 max_step = 0.3           # 单次最多调整 0.3
@@ -209,12 +209,108 @@ token = "${PUSHPLUS_TOKEN}"
 # sendkey = "${SERVERCHAN_SENDKEY}"
 
 # ============================================================
-#  跟踪主题：想加就复制一段 [[topics]]，关键词越具体越好
+#  跟踪主题：整个 AI Infra（推理/训练系统、编译器与内核、GPU/加速器、
+#  agent 运行时/沙箱、存储与网络）。想加就复制一段 [[topics]]。
 #  查询语法：分类 AND (摘要里出现任一关键词) AND 提交时间窗口
 # ============================================================
 
+# 推理 / 服务系统
 [[topics]]
-name = "Agent Runtime / Sandbox"
+name = "LLM Serving & Inference"
+arxiv_categories = ["cs.DC", "cs.LG", "cs.AI", "cs.PF", "cs.NI", "cs.AR"]
+keywords = [
+  "LLM serving",
+  "LLM inference",
+  "inference serving",
+  "serving system",
+  "KV cache",
+  "prefix caching",
+  "paged attention",
+  "PagedAttention",
+  "speculative decoding",
+  "disaggregated serving",
+  "prefill",
+  "decode",
+  "continuous batching",
+  "request scheduling",
+  "model serving",
+  "long context inference",
+  "MoE inference",
+  "agent serving",
+  "inference cluster",
+  "serving latency",
+  "serving throughput",
+]
+
+# 训练 / 分布式系统
+[[topics]]
+name = "Training & Distributed Systems"
+arxiv_categories = ["cs.DC", "cs.LG", "cs.AI", "cs.PF", "cs.NI"]
+keywords = [
+  "distributed training",
+  "data parallelism",
+  "tensor parallelism",
+  "pipeline parallelism",
+  "expert parallelism",
+  "all-reduce",
+  "collective communication",
+  "RDMA",
+  "checkpointing",
+  "fault tolerance",
+  "training system",
+  "pre-training infrastructure",
+  "RLHF infrastructure",
+  "reinforcement learning system",
+  "training throughput",
+  "MoE training",
+  "gradient compression",
+  "ZeRO",
+  "Megatron",
+  "DeepSpeed",
+  "parameter server",
+  "elastic training",
+  "communication overlap",
+]
+
+# 编译器 / kernel
+[[topics]]
+name = "AI Compiler & Kernels"
+arxiv_categories = ["cs.PL", "cs.AR", "cs.DC", "cs.MS", "cs.LG"]
+keywords = [
+  "compiler",
+  "compilation",
+  "MLIR",
+  "TVM",
+  "Triton",
+  "LLVM",
+  "codegen",
+  "kernel generation",
+  "kernel synthesis",
+  "GPU kernel",
+  "kernel fusion",
+  "tensor compiler",
+  "graph compilation",
+  "operator fusion",
+  "polyhedral",
+  "tiling",
+  "lowering",
+  "auto-tuning",
+  "autotuning",
+  "code generation",
+  "PTX",
+  "CUDA",
+  "accelerator",
+  "quantization kernel",
+  "IR",
+  "TileLang",
+  "tensor program",
+  "kernel optimization",
+  "compiler backend",
+]
+
+# agent 运行时 / 沙箱 / serverless
+[[topics]]
+name = "Agent Runtime & Sandbox"
 arxiv_categories = ["cs.OS", "cs.DC", "cs.CR", "cs.SE", "cs.AI"]
 keywords = [
   "agent sandbox",
@@ -245,51 +341,64 @@ keywords = [
   "agent memory",
   "isolation",
   "runtime",
+  "serverless",
+  "function as a service",
+  "confidential computing",
+  "TEE",
+  "remote attestation",
 ]
 
+# GPU / 加速器 / 硬件系统
 [[topics]]
-name = "AI Compiler"
-arxiv_categories = ["cs.PL", "cs.AR", "cs.DC", "cs.MS", "cs.LG"]
+name = "GPU & Accelerator Systems"
+arxiv_categories = ["cs.AR", "cs.DC", "cs.ET", "cs.PF", "cs.OS"]
 keywords = [
-  "compiler",
-  "compilation",
-  "MLIR",
-  "TVM",
-  "Triton",
-  "LLVM",
-  "codegen",
-  "kernel generation",
-  "kernel synthesis",
-  "GPU kernel",
-  "kernel fusion",
-  "tensor compiler",
-  "graph compilation",
-  "operator fusion",
-  "polyhedral",
-  "tiling",
-  "lowering",
-  "auto-tuning",
-  "autotuning",
-  "code generation",
-  "PTX",
-  "CUDA",
+  "GPU memory",
+  "GPU sharing",
+  "GPU scheduling",
+  "HBM",
+  "tensor core",
+  "NVLink",
+  "PCIe",
+  "peer-to-peer",
   "accelerator",
-  "quantization kernel",
-  "IR",
+  "NPU",
+  "TPU",
+  "ASIC",
+  "FPGA",
+  "chiplet",
+  "CXL",
+  "memory bandwidth",
+  "roofline",
+  "hardware-software co-design",
+  "in-memory computing",
+  "wafer-scale",
+  "heterogeneous computing",
+  "GPU architecture",
 ]
 
-# 可选：如果你也想跟 LLM 推理系统，把下面这段的注释去掉
-# [[topics]]
-# name = "LLM Inference Systems"
-# arxiv_categories = ["cs.DC", "cs.LG", "cs.AI"]
-# keywords = [
-#   "inference serving",
-#   "KV cache",
-#   "prefix caching",
-#   "batching",
-#   "speculative decoding",
-#   "disaggregated serving",
-#   "scheduling",
-#   "GPU memory",
-#   "throughput",
-# ]
+# 存储 / 网络 / 数据基础设施
+[[topics]]
+name = "Storage, Network & Data Infra"
+arxiv_categories = ["cs.DC", "cs.NI", "cs.OS", "cs.DB", "cs.LG"]
+keywords = [
+  "GPU direct storage",
+  "checkpoint storage",
+  "SSD",
+  "NVMe",
+  "tiered storage",
+  "KV store",
+  "caching",
+  "dataset loading",
+  "data pipeline",
+  "network fabric",
+  "datacenter network",
+  "congestion control",
+  "remote memory",
+  "object storage",
+  "CXL",
+  "memory disaggregation",
+  "storage system",
+  "file system",
+]
+

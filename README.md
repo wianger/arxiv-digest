@@ -21,7 +21,8 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 通用订阅服务没法按**你的研究品味**筛选，最后要么被淹没，要么漏掉真正相关的工作。
 
 `arXiv digest` 的目标：**每天只读 2~5 篇真正值得读的论文，每篇都有读完正文才写得出的介绍**，剩下的交给规则和 LLM 过滤。
-它面向 AI 系统 / AI infra 方向的研究者与工程师，默认配置偏向 **Agent Runtime / Sandbox（OS 级）** 和 **AI Compiler**。
+它面向 AI 系统 / AI infra 方向的研究者与工程师，默认覆盖**整个 AI Infra**：LLM 推理/服务系统、分布式训练、
+编译器与 kernel、GPU/加速器、agent 运行时/沙箱、存储与网络。
 
 ## 特性
 
@@ -184,23 +185,44 @@ min_interval_days = 3
 channels = ["telegram", "smtp"]
 ```
 
-主题（可多段）：
+主题（可多段，默认覆盖整个 AI Infra）：
 
 ```toml
 [[topics]]
-name = "Agent Runtime / Sandbox"
+name = "LLM Serving & Inference"
+arxiv_categories = ["cs.DC", "cs.LG", "cs.AI", "cs.PF", "cs.NI", "cs.AR"]
+keywords = ["LLM serving", "KV cache", "PagedAttention", "speculative decoding", ...]
+
+[[topics]]
+name = "Training & Distributed Systems"
+arxiv_categories = ["cs.DC", "cs.LG", "cs.AI", "cs.PF", "cs.NI"]
+keywords = ["distributed training", "tensor parallelism", "all-reduce", "RDMA", ...]
+
+[[topics]]
+name = "AI Compiler & Kernels"
+arxiv_categories = ["cs.PL", "cs.AR", "cs.DC", "cs.MS", "cs.LG"]
+keywords = ["MLIR", "TVM", "Triton", "LLVM", "codegen", "kernel fusion", ...]
+
+[[topics]]
+name = "Agent Runtime & Sandbox"
 arxiv_categories = ["cs.OS", "cs.DC", "cs.CR", "cs.SE", "cs.AI"]
 keywords = ["agent sandbox", "microVM", "gVisor", "seccomp", "checkpoint", ...]
 
 [[topics]]
-name = "AI Compiler"
-arxiv_categories = ["cs.PL", "cs.AR", "cs.DC", "cs.MS", "cs.LG"]
-keywords = ["MLIR", "TVM", "Triton", "LLVM", "codegen", "kernel fusion", ...]
+name = "GPU & Accelerator Systems"
+arxiv_categories = ["cs.AR", "cs.DC", "cs.ET", "cs.PF", "cs.OS"]
+keywords = ["GPU memory", "HBM", "tensor core", "CXL", "chiplet", ...]
+
+[[topics]]
+name = "Storage, Network & Data Infra"
+arxiv_categories = ["cs.DC", "cs.NI", "cs.OS", "cs.DB", "cs.LG"]
+keywords = ["GPU direct storage", "RDMA", "tiered storage", "network fabric", ...]
 ```
 
 ### 领域必读清单
 
-[`must_read.toml`](must_read.toml) 内置了 21 条 Agent Runtime / AI Compiler 方向的经典资源（论文 / 博客 / 工具 / 新闻源），
+[`must_read.toml`](must_read.toml) 内置了 27 条 AI Infra 方向的经典资源（论文 / 博客 / 工具 / 新闻源，
+覆盖推理、训练、编译器、GPU、agent 运行时、存储与网络），
 每天按文件顺序轮播 1 条，轮完自动从头开始。想加自己的清单直接追加：
 
 ```toml
@@ -277,7 +299,7 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 评分由 [`interests.md`](interests.md)（兴趣画像）+ 提示词定义的 4 个维度驱动：
 
 1. **系统机制洞察 40%** — 是否提出了可迁移的底层机制
-2. **方向契合 25%** — Agent Runtime / 沙箱 / 执行环境，或 AI Compiler / IR / codegen
+2. **方向契合 25%** — 整个 AI Infra：LLM serving、分布式训练、编译/kernel、GPU/加速器、agent runtime/沙箱、存储/网络
 3. **实验可信 20%** — 真实系统测量、baseline、ablation
 4. **新意 15%** — 相对已有工作的实质增量
 
@@ -382,7 +404,9 @@ CRONJOB_API_KEY=xxx python tools/setup-cronjob.py --delete <jobId>
 ## 常见问题
 
 **成本多少？**
-每天约 65 篇摘要初筛（~3 万 token）+ 12 篇全文深读（~8 万 token），DeepSeek 约 **¥0.1~0.3/天**。可以调小 `deep_read.top_n` 或 `max_results_per_topic` 进一步压缩。
+覆盖整个 AI Infra 后，每天约 **400~600 篇摘要初筛**（~10 万 token）+ 12~18 篇全文深读，DeepSeek 约 **¥0.4~0.8/天**。
+想省钱可以调小 `lookback_hours`（96→48）、`max_results_per_topic`（200→100）、`deep_read.top_n` 或
+`deep_read.max_chars`；只跟窄主题时成本会回到 ¥0.1~0.3/天。
 
 **会被 arXiv 限流吗？**
 脚本对 API 请求间隔 3.5s、HTML 抓取每篇间隔 1.2s，并对 429 按 `Retry-After` 退避重试；
