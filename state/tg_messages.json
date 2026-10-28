@@ -370,6 +370,48 @@
         "operator"
       ],
       "date": "2026-10-27"
+    },
+    "58": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-28"
+    },
+    "59": {
+      "paper_id": "2610.34560",
+      "title": "CVM-Store: A Secure Storage System for Confidential Virtual Machines",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "CVM",
+        "storage",
+        "isolation",
+        "NDSS"
+      ],
+      "date": "2026-10-28"
+    },
+    "60": {
+      "paper_id": "2610.35835",
+      "title": "I-HITL: Inalienable Human-in-the-Loop",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "hitl",
+        "trust-boundary",
+        "agent-security"
+      ],
+      "date": "2026-10-28"
+    },
+    "61": {
+      "paper_id": "2610.35309",
+      "title": "Shared Context, Separate Engines: Streaming Vision--Language Inference on Edge SoCs",
+      "topic": "Agent Runtime / Sandbox",
+      "tags": [
+        "heterogeneous-soc",
+        "kv-state",
+        "streaming",
+        "dispatch"
+      ],
+      "date": "2026-10-28"
     }
   },
   "offset": 417573247
