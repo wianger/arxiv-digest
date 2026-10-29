@@ -412,6 +412,36 @@
         "dispatch"
       ],
       "date": "2026-10-28"
+    },
+    "62": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-10-29"
+    },
+    "63": {
+      "paper_id": "2610.37200",
+      "title": "PipeLink: Contract-Guided Linking of GPU Kernel Components",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "kernel-linker",
+        "LTO",
+        "SM-resource",
+        "codegen"
+      ],
+      "date": "2026-10-29"
+    },
+    "64": {
+      "paper_id": "2610.36347",
+      "title": "Callosal: Rethinking the Kernel Page Cache for Disaggregated Storage and Memory",
+      "topic": "Storage, Network & Data Infra",
+      "tags": [
+        "page-cache",
+        "disaggregated-memory",
+        "rdma"
+      ],
+      "date": "2026-10-29"
     }
   },
   "offset": 417573247

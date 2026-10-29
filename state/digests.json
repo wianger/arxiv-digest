@@ -237,6 +237,49 @@
         "min_pick": 7.5,
         "low_score": false
       }
+    },
+    "2026-10-29": {
+      "picked": 2,
+      "titles": [
+        {
+          "id": "2610.37200",
+          "title": "PipeLink: Contract-Guided Linking of GPU Kernel Components",
+          "score": 8.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "kernel-linker",
+            "LTO",
+            "SM-resource",
+            "codegen"
+          ],
+          "why": "把链接器/重定位思想引入 GPU kernel 组件化，机制清晰、真实硬件测量扎实，AI Infra 系统方向很值得读。"
+        },
+        {
+          "id": "2610.36347",
+          "title": "Callosal: Rethinking the Kernel Page Cache for Disaggregated Storage and Memory",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Storage, Network & Data Infra",
+          "tags": [
+            "page-cache",
+            "disaggregated-memory",
+            "rdma"
+          ],
+          "why": "系统机制清晰、有真实内核实现与交换机硬件测量，做存储/内存解耦与分布式一致性的值得精读。"
+        }
+      ],
+      "must_read": [
+        "WebAssembly System Interface (WASI)"
+      ],
+      "stats": {
+        "fresh": 250,
+        "deep_read_ok": 18,
+        "min_pick": 7.8,
+        "low_score": false
+      }
     }
   }
 }
