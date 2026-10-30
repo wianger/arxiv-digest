@@ -282,14 +282,57 @@
       }
     },
     "2026-10-30": {
-      "picked": 0,
-      "titles": [],
-      "must_read": [
-        "Anthropic Engineering Blog — Agent 系统的工程实践"
+      "picked": 3,
+      "titles": [
+        {
+          "id": "2610.38228",
+          "title": "The Endgame of FSDP Communication: Layout-Aware Collectives on Copy Engines, RDMA, and NVSwitch",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "fsdp",
+            "collective",
+            "nvswitch",
+            "rdma"
+          ],
+          "why": "机制具体、真实 64-GPU 测量扎实，是 FSDP 通信栈值得精读的系统工作。"
+        },
+        {
+          "id": "2610.38355",
+          "title": "FlatCake: A Flat KVCache Storage Architecture for LLM Serving",
+          "score": 8.3,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "storage",
+            "serving"
+          ],
+          "why": "机制清晰、真实硬件与生产 trace 测量扎实，KV 存储布局与调度 insight 可迁移，值得精读。"
+        },
+        {
+          "id": "2610.37810",
+          "title": "ConfluxServe: Reconciling Resource Utilization and Parallelism Efficiency across Prefill and Decode in LLM Serving",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "prefill-decode",
+            "parallelism",
+            "serving",
+            "slo"
+          ],
+          "why": "机制清晰、有真实 GPU 测量与 vLLM 实现，prefill/decode 异构并行这一思路值得读，但需自行核实实验细节。"
+        }
       ],
+      "must_read": [],
       "stats": {
-        "fresh": 0,
-        "deep_read_ok": 0,
+        "fresh": 133,
+        "deep_read_ok": 15,
         "min_pick": 7.8,
         "low_score": false
       }
