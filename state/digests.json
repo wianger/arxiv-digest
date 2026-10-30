@@ -280,6 +280,19 @@
         "min_pick": 7.8,
         "low_score": false
       }
+    },
+    "2026-10-30": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "Anthropic Engineering Blog — Agent 系统的工程实践"
+      ],
+      "stats": {
+        "fresh": 0,
+        "deep_read_ok": 0,
+        "min_pick": 7.8,
+        "low_score": false
+      }
     }
   }
 }

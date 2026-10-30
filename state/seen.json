@@ -755,19 +755,20 @@
   },
   "meta": {
     "must_read_seen": [
-      "https://www.usenix.org/conference/nsdi20/presentation/agache",
+      "https://github.com/WebAssembly/WASI",
       "https://arxiv.org/abs/2404.07972",
-      "https://modelcontextprotocol.io/",
-      "https://criu.org/",
-      "https://gvisor.dev/docs/",
       "https://arxiv.org/abs/2405.15793",
-      "https://ebpf.io/",
       "https://katacontainers.io/",
-      "https://github.com/WebAssembly/WASI"
+      "https://criu.org/",
+      "https://ebpf.io/",
+      "https://modelcontextprotocol.io/",
+      "https://www.usenix.org/conference/nsdi20/presentation/agache",
+      "https://gvisor.dev/docs/",
+      "https://www.anthropic.com/engineering"
     ],
     "last_primary_topic": "AI Compiler & Kernels",
-    "last_run": "2026-10-29T00:30:32.909793+00:00",
-    "last_run_local": "2026-10-29",
-    "empty_day": false
+    "last_run": "2026-10-30T00:30:33.478326+00:00",
+    "last_run_local": "2026-10-30",
+    "empty_day": true
   }
 }
