@@ -336,6 +336,93 @@
         "min_pick": 7.8,
         "low_score": false
       }
+    },
+    "2026-10-31": {
+      "picked": 5,
+      "titles": [
+        {
+          "id": "2610.38981",
+          "title": "Why Speculative Decoding Works Better Than Predicted on Sparse MoE Models",
+          "score": 8.1,
+          "score_source": "deep",
+          "venue": "NeurIPS 2026",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "speculative-decoding",
+            "moe",
+            "kernel-profiling",
+            "h100"
+          ],
+          "why": "机制 insight 扎实、H100/B200 真实 profiling 数据充分，值得读；但偏测量与建模分析，系统新构建有限。"
+        },
+        {
+          "id": "2610.40287",
+          "title": "Only Accepted Tokens Count: An Energy Accounting of Speculative Decoding Under Latency Targets",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "speculative-decoding",
+            "energy",
+            "serving"
+          ],
+          "why": "机制与测量都扎实、数字可迁移，值得读；但属测量/分析型工作，无新系统构建。"
+        },
+        {
+          "id": "2610.39999",
+          "title": "PhOSv1: Efficient Scaling of Model Sleeping on a Single Server for Autoscaling with GPU-Context Deduplication",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "serving",
+            "autoscaling",
+            "gpu-context",
+            "vllm"
+          ],
+          "why": "机制清晰、有真实 GPU 测量与开源代码，是 LLM serving 冷启动/多模型池化方向值得一读的系统工作。"
+        },
+        {
+          "id": "2610.39852",
+          "title": "DWISE: Denoising Workload-Informed Scheduling Engine",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "diffusion-llm",
+            "scheduling",
+            "serving"
+          ],
+          "why": "机制清晰、有真实 SGLang 实现与多模型测量，dLLM serving 调度方向值得一读。"
+        },
+        {
+          "id": "2610.39711",
+          "title": "Sandman: Building and Operating Sandboxes for Agentic Reinforcement Learning on Shared Kubernetes",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Agent Runtime & Sandbox",
+          "tags": [
+            "sandbox",
+            "kubernetes",
+            "agent-runtime",
+            "rl-infra"
+          ],
+          "why": "生产规模数据与运维教训扎实，机制清晰可迁移，值得读；但系统新意有限，偏经验报告。"
+        }
+      ],
+      "must_read": [
+        "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning (OSDI'18)"
+      ],
+      "stats": {
+        "fresh": 159,
+        "deep_read_ok": 17,
+        "min_pick": 7.8,
+        "low_score": false
+      }
     }
   }
 }
