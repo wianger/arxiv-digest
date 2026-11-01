@@ -1047,21 +1047,22 @@
   },
   "meta": {
     "must_read_seen": [
-      "https://www.anthropic.com/engineering",
-      "https://criu.org/",
-      "https://ebpf.io/",
-      "https://modelcontextprotocol.io/",
-      "https://www.usenix.org/conference/nsdi20/presentation/agache",
-      "https://arxiv.org/abs/2404.07972",
-      "https://arxiv.org/abs/2405.15793",
-      "https://gvisor.dev/docs/",
       "https://github.com/WebAssembly/WASI",
+      "https://www.anthropic.com/engineering",
+      "https://www.usenix.org/conference/nsdi20/presentation/agache",
+      "https://gvisor.dev/docs/",
+      "https://ebpf.io/",
+      "https://arxiv.org/abs/1802.04799",
+      "https://arxiv.org/abs/2405.15793",
+      "https://modelcontextprotocol.io/",
       "https://katacontainers.io/",
-      "https://arxiv.org/abs/1802.04799"
+      "https://criu.org/",
+      "https://arxiv.org/abs/2404.07972",
+      "https://mlir.llvm.org/"
     ],
     "last_primary_topic": "LLM Serving & Inference",
-    "last_run": "2026-10-31T00:30:35.034574+00:00",
-    "last_run_local": "2026-10-31",
-    "empty_day": false
+    "last_run": "2026-11-01T00:30:32.769597+00:00",
+    "last_run_local": "2026-11-01",
+    "empty_day": true
   }
 }
