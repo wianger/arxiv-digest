@@ -438,16 +438,30 @@
       }
     },
     "2026-11-02": {
-      "picked": 0,
-      "titles": [],
-      "must_read": [
-        "Triton — Language and Compiler for Tiled Neural Network Computations"
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2610.41073",
+          "title": "bf16 Rounding Silently Discards Most RL Policy Updates: A Hidden Training-Inference Mismatch and an Unbiased One-Line Fix",
+          "score": 7.4,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "rl-training",
+            "bf16",
+            "stochastic-rounding",
+            "training-inference-mismatch"
+          ],
+          "why": "机制洞察扎实、修复极轻量且有真实测量，但属训练侧数值问题，与推理系统主线关联有限，值得快速精读。"
+        }
       ],
+      "must_read": [],
       "stats": {
-        "fresh": 0,
-        "deep_read_ok": 0,
+        "fresh": 47,
+        "deep_read_ok": 12,
         "min_pick": 7.8,
-        "low_score": false
+        "low_score": true
       }
     }
   }
