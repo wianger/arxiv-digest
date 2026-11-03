@@ -596,6 +596,35 @@
         "training-inference-mismatch"
       ],
       "date": "2026-11-02"
+    },
+    "81": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-03"
+    },
+    "82": {
+      "paper_id": "2610.42147",
+      "title": "Latent Sparse Attention: Towards Subquadratic Ultra-Long Context Attention",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "long-context",
+        "sparse-attention",
+        "indexer"
+      ],
+      "date": "2026-11-03"
+    },
+    "83": {
+      "paper_id": "2610.41508",
+      "title": "HiState: Hierarchical Prefix Cache Management for Hybrid LLM Serving in Agentic Workloads",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "prefix-cache",
+        "hybrid-attention",
+        "agent-serving"
+      ],
+      "date": "2026-11-03"
     }
   },
   "offset": 417573247

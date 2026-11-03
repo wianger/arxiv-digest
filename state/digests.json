@@ -463,6 +463,48 @@
         "min_pick": 7.8,
         "low_score": true
       }
+    },
+    "2026-11-03": {
+      "picked": 2,
+      "titles": [
+        {
+          "id": "2610.42147",
+          "title": "Latent Sparse Attention: Towards Subquadratic Ultra-Long Context Attention",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "long-context",
+            "sparse-attention",
+            "indexer"
+          ],
+          "why": "机制清晰、有真实 GPU 测量与开源代码，超长上下文 indexer 瓶颈的切入点值得读，但原生训练规模偏小。"
+        },
+        {
+          "id": "2610.41508",
+          "title": "HiState: Hierarchical Prefix Cache Management for Hybrid LLM Serving in Agentic Workloads",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "prefix-cache",
+            "hybrid-attention",
+            "agent-serving"
+          ],
+          "why": "机制清晰、有真实 trace 与 vLLM 实现，混合模型前缀缓存方向值得一读，但需自行核验 baseline 公平性。"
+        }
+      ],
+      "must_read": [
+        "Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation (PLDI'13)"
+      ],
+      "stats": {
+        "fresh": 77,
+        "deep_read_ok": 12,
+        "min_pick": 7.8,
+        "low_score": false
+      }
     }
   }
 }
