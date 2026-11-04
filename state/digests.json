@@ -505,6 +505,93 @@
         "min_pick": 7.8,
         "low_score": false
       }
+    },
+    "2026-11-04": {
+      "picked": 5,
+      "titles": [
+        {
+          "id": "2611.03344",
+          "title": "FLAMIA: FLAsh MIcroscaling Attention for Fast and Causally Safe Training on Blackwell",
+          "score": 9.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "attention-kernel",
+            "fp8",
+            "blackwell"
+          ],
+          "why": "机制、数值陷阱分析与真实 Blackwell 测量都扎实，低比特 attention 训练值得精读。"
+        },
+        {
+          "id": "2611.02543",
+          "title": "When Cache Pressure Becomes a Trap: Metastability in Agent Serving",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "pd-disaggregation",
+            "metastability",
+            "serving"
+          ],
+          "why": "机制清晰、有真实 H200 干预实验与因果验证，是 agent serving 缓存稳定性少见的系统级分析，值得精读。"
+        },
+        {
+          "id": "2611.02508",
+          "title": "AttentionIndex: Accelerating Learned Sparse Attention with a Causal Inverted-File Index",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "sparse-attention",
+            "prefill",
+            "index",
+            "long-context"
+          ],
+          "why": "机制具体、有真实模型与 SGLang 端到端测量，是长上下文稀疏注意力选择环节值得读的系统工作。"
+        },
+        {
+          "id": "2611.02297",
+          "title": "FactorSpec: Serving Exact Relational Constraints as Speculative Drafts",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "speculative-decoding",
+            "structured-output",
+            "constraint"
+          ],
+          "why": "机制清晰、双引擎真实测量、约束即 drafter 的 insight 可迁移，值得精读。"
+        },
+        {
+          "id": "2611.01735",
+          "title": "CacheWeave: Learning to Recompute for Efficient Position-Independent KV Caching",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "recompute",
+            "serving",
+            "prefix-cache"
+          ],
+          "why": "机制清晰、真实 GPU 测量充分，是 PIC/KV 复用方向值得精读的系统工作。"
+        }
+      ],
+      "must_read": [
+        "Ansor: Generating High-Performance Tensor Programs for Deep Learning (OSDI'20)"
+      ],
+      "stats": {
+        "fresh": 364,
+        "deep_read_ok": 18,
+        "min_pick": 7.8,
+        "low_score": false
+      }
     }
   }
 }

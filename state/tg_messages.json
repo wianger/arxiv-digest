@@ -1,204 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "8": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "date": "2026-10-20"
-    },
-    "9": {
-      "paper_id": "2610.25219",
-      "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
-      "topic": "Agent Runtime / Sandbox",
-      "date": "2026-10-20"
-    },
-    "10": {
-      "paper_id": "2610.26501",
-      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
-      "topic": "Agent Runtime / Sandbox",
-      "date": "2026-10-20"
-    },
-    "11": {
-      "paper_id": "2610.24349",
-      "title": "FlashRT-PAI: Fast Kernels Are Not Fast Pipelines for Physical AI Inference",
-      "topic": "AI Compiler",
-      "date": "2026-10-20"
-    },
-    "12": {
-      "paper_id": "2610.26660",
-      "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
-      "topic": "Agent Runtime / Sandbox",
-      "date": "2026-10-20"
-    },
-    "13": {
-      "paper_id": "2610.24816",
-      "title": "First-Order LoRA Training with Phone NPUs",
-      "topic": "AI Compiler",
-      "date": "2026-10-20"
-    },
-    "14": {
-      "paper_id": "2610.25231",
-      "title": "AgentLens: Framework-Aware Characterization and Resource Control for Heterogeneous LLM Agents",
-      "topic": "Agent Runtime / Sandbox",
-      "date": "2026-10-20"
-    },
-    "15": {
-      "paper_id": "2610.25012",
-      "title": "Conjugate Compilation: Self-Improving Agentic Co-Compilation for Speculative Decoding",
-      "topic": "AI Compiler",
-      "date": "2026-10-20"
-    },
-    "19": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-20"
-    },
-    "20": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-20"
-    },
-    "21": {
-      "paper_id": "2610.26501",
-      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "ebpf",
-        "sandbox",
-        "isolation",
-        "network"
-      ],
-      "date": "2026-10-20"
-    },
-    "22": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-20"
-    },
-    "23": {
-      "paper_id": "2610.26501",
-      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "ebpf",
-        "sandbox",
-        "egress-control",
-        "isolation"
-      ],
-      "date": "2026-10-20"
-    },
-    "24": {
-      "paper_id": "2610.26660",
-      "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "runtime",
-        "npu",
-        "checkpoint",
-        "gui-agent"
-      ],
-      "date": "2026-10-20"
-    },
-    "25": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-20"
-    },
-    "26": {
-      "paper_id": "2610.26501",
-      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "ebpf",
-        "sandbox",
-        "isolation",
-        "agent-security"
-      ],
-      "date": "2026-10-20"
-    },
-    "27": {
-      "paper_id": "2610.26660",
-      "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "runtime",
-        "npu",
-        "checkpoint",
-        "kv-reuse"
-      ],
-      "date": "2026-10-20"
-    },
-    "28": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-20"
-    },
-    "29": {
-      "paper_id": "2610.26501",
-      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "ebpf",
-        "sandbox",
-        "isolation",
-        "agent-security"
-      ],
-      "date": "2026-10-20"
-    },
-    "30": {
-      "paper_id": "2610.26660",
-      "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "runtime",
-        "npu",
-        "checkpoint",
-        "gui-agent"
-      ],
-      "date": "2026-10-20"
-    },
-    "31": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-20"
-    },
-    "32": {
-      "paper_id": "2610.26660",
-      "title": "Tandem: Serving Hybrid Linear-Attention GUI Agents on Mobile NPUs",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "runtime",
-        "npu",
-        "checkpoint",
-        "agent"
-      ],
-      "date": "2026-10-20"
-    },
-    "33": {
-      "paper_id": "2610.26501",
-      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "ebpf",
-        "sandbox",
-        "isolation",
-        "egress"
-      ],
-      "date": "2026-10-20"
-    },
     "35": {
       "paper_id": null,
       "title": "",
@@ -625,6 +427,71 @@
         "agent-serving"
       ],
       "date": "2026-11-03"
+    },
+    "84": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-04"
+    },
+    "85": {
+      "paper_id": "2611.03344",
+      "title": "FLAMIA: FLAsh MIcroscaling Attention for Fast and Causally Safe Training on Blackwell",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "attention-kernel",
+        "fp8",
+        "blackwell"
+      ],
+      "date": "2026-11-04"
+    },
+    "86": {
+      "paper_id": "2611.02543",
+      "title": "When Cache Pressure Becomes a Trap: Metastability in Agent Serving",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "pd-disaggregation",
+        "metastability",
+        "serving"
+      ],
+      "date": "2026-11-04"
+    },
+    "87": {
+      "paper_id": "2611.02508",
+      "title": "AttentionIndex: Accelerating Learned Sparse Attention with a Causal Inverted-File Index",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "sparse-attention",
+        "prefill",
+        "index",
+        "long-context"
+      ],
+      "date": "2026-11-04"
+    },
+    "88": {
+      "paper_id": "2611.02297",
+      "title": "FactorSpec: Serving Exact Relational Constraints as Speculative Drafts",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "speculative-decoding",
+        "structured-output",
+        "constraint"
+      ],
+      "date": "2026-11-04"
+    },
+    "89": {
+      "paper_id": "2611.01735",
+      "title": "CacheWeave: Learning to Recompute for Efficient Position-Independent KV Caching",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "recompute",
+        "serving",
+        "prefix-cache"
+      ],
+      "date": "2026-11-04"
     }
   },
   "offset": 417573247
