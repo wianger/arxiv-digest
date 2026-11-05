@@ -592,6 +592,92 @@
         "min_pick": 7.8,
         "low_score": false
       }
+    },
+    "2026-11-05": {
+      "picked": 5,
+      "titles": [
+        {
+          "id": "2611.04137",
+          "title": "LoopKV: Loop-Aware KV Cache Compression for Serving Looped Transformers",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "quantization",
+            "looped-transformer"
+          ],
+          "why": "机制具体、有真实 GPU 测量与 vLLM 集成，是 looped 模型 serving 值得读的系统工作。"
+        },
+        {
+          "id": "2611.04331",
+          "title": "Warpline: Binary-Level Tracing and Unified Evidence for Agentic GPU Kernel Optimization",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "gpu-kernel",
+            "tracing",
+            "binary-instrumentation",
+            "agent"
+          ],
+          "why": "二进制级低扰动 tracing 机制具体、测量扎实，是 agentic kernel 优化里少见的真系统工作，值得读。"
+        },
+        {
+          "id": "2611.03768",
+          "title": "Multi-layer Indexer: Overlapping Selection and Attention in DeepSeek Sparse Attention",
+          "score": 7.9,
+          "score_source": "deep",
+          "venue": "NeurIPS 2026",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "sparse-attention",
+            "long-context",
+            "decode",
+            "dsa"
+          ],
+          "why": "机制简单但切中真实生产瓶颈，有 H100 上 SGLang 实测与开源代码，值得读；但增益受 batch 大小限制。"
+        },
+        {
+          "id": "2611.04897",
+          "title": "TapeSAC: Automated, Pareto-Optimal Fine-Grained Memory Management for Large Model Training",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "activation-checkpointing",
+            "pytorch",
+            "memory"
+          ],
+          "why": "机制清晰、真实大模型多卡测量扎实，是训练显存管理值得读的系统工作。"
+        },
+        {
+          "id": "2611.04887",
+          "title": "FourSight: Stable FP4 RL Post-Training via Sequence Filtering and Sparse Channel Compensation",
+          "score": 7.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "fp4",
+            "rl-post-training",
+            "quantization"
+          ],
+          "why": "机制诊断扎实、有真实多引擎多规模测量，做低比特 RL 训练/推理系统的人值得读。"
+        }
+      ],
+      "must_read": [
+        "TASO: Optimizing Deep Learning Computation with Automatic Generation of Graph Substitutions (SOSP'19)"
+      ],
+      "stats": {
+        "fresh": 171,
+        "deep_read_ok": 18,
+        "min_pick": 7.8,
+        "low_score": false
+      }
     }
   }
 }

@@ -1,63 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "35": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-21"
-    },
-    "36": {
-      "paper_id": "2610.26501",
-      "title": "Connection Escrow: Holding AI-Agent Pod Egress in the Kernel Until an Isolated Verifier Rules",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "ebpf",
-        "sandbox",
-        "egress-control",
-        "isolation"
-      ],
-      "date": "2026-10-21"
-    },
-    "37": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-21"
-    },
-    "38": {
-      "paper_id": "2610.25219",
-      "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "gpu-memory",
-        "deduplication",
-        "serverless",
-        "isolation"
-      ],
-      "date": "2026-10-21"
-    },
-    "39": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-21"
-    },
-    "40": {
-      "paper_id": "2610.25219",
-      "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "gpu-memory",
-        "deduplication",
-        "serverless",
-        "isolation"
-      ],
-      "date": "2026-10-21"
-    },
     "41": {
       "paper_id": null,
       "title": "",
@@ -492,6 +435,70 @@
         "prefix-cache"
       ],
       "date": "2026-11-04"
+    },
+    "90": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-05"
+    },
+    "91": {
+      "paper_id": "2611.04137",
+      "title": "LoopKV: Loop-Aware KV Cache Compression for Serving Looped Transformers",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "quantization",
+        "looped-transformer"
+      ],
+      "date": "2026-11-05"
+    },
+    "92": {
+      "paper_id": "2611.04331",
+      "title": "Warpline: Binary-Level Tracing and Unified Evidence for Agentic GPU Kernel Optimization",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "gpu-kernel",
+        "tracing",
+        "binary-instrumentation",
+        "agent"
+      ],
+      "date": "2026-11-05"
+    },
+    "93": {
+      "paper_id": "2611.03768",
+      "title": "Multi-layer Indexer: Overlapping Selection and Attention in DeepSeek Sparse Attention",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "sparse-attention",
+        "long-context",
+        "decode",
+        "dsa"
+      ],
+      "date": "2026-11-05"
+    },
+    "94": {
+      "paper_id": "2611.04897",
+      "title": "TapeSAC: Automated, Pareto-Optimal Fine-Grained Memory Management for Large Model Training",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "activation-checkpointing",
+        "pytorch",
+        "memory"
+      ],
+      "date": "2026-11-05"
+    },
+    "95": {
+      "paper_id": "2611.04887",
+      "title": "FourSight: Stable FP4 RL Post-Training via Sequence Filtering and Sparse Channel Compensation",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "fp4",
+        "rl-post-training",
+        "quantization"
+      ],
+      "date": "2026-11-05"
     }
   },
   "offset": 417573247
