@@ -1,24 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "41": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-22"
-    },
-    "42": {
-      "paper_id": "2610.28500",
-      "title": "BitMTP: When Multi-Token Prediction Meets Low-Bit Large Language Models",
-      "topic": "AI Compiler",
-      "tags": [
-        "quantization",
-        "speculative-decoding",
-        "co-design"
-      ],
-      "date": "2026-10-22"
-    },
     "43": {
       "paper_id": null,
       "title": "",
@@ -499,6 +481,61 @@
         "quantization"
       ],
       "date": "2026-11-05"
+    },
+    "97": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-06"
+    },
+    "98": {
+      "paper_id": "2611.06828",
+      "title": "Systolic Linear Attention: Co-Designing Tile-Grouped Gated Delta Attention for TPUs",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "tpu",
+        "linear-attention",
+        "kernel-fusion",
+        "co-design"
+      ],
+      "date": "2026-11-06"
+    },
+    "99": {
+      "paper_id": "2611.06084",
+      "title": "Shallow Encoding Emits Deep Memories",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "hybrid-llm",
+        "kv-cache",
+        "prefill",
+        "recurrent-state"
+      ],
+      "date": "2026-11-06"
+    },
+    "100": {
+      "paper_id": "2611.05642",
+      "title": "Runway Characters: Serving a 57B Video Diffusion Transformer for Real-Time Conversation",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "serving",
+        "kv-cache",
+        "tensor-parallel",
+        "diffusion"
+      ],
+      "date": "2026-11-06"
+    },
+    "101": {
+      "paper_id": "2611.06057",
+      "title": "vExpert: Virtualizing Expert Storage for Adaptive Load Balancing in Distributed MoE Inference",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "moe",
+        "offloading",
+        "pcie",
+        "load-balancing"
+      ],
+      "date": "2026-11-06"
     }
   },
   "offset": 417573247

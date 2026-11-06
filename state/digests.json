@@ -678,6 +678,80 @@
         "min_pick": 7.8,
         "low_score": false
       }
+    },
+    "2026-11-06": {
+      "picked": 4,
+      "titles": [
+        {
+          "id": "2611.06828",
+          "title": "Systolic Linear Attention: Co-Designing Tile-Grouped Gated Delta Attention for TPUs",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "tpu",
+            "linear-attention",
+            "kernel-fusion",
+            "co-design"
+          ],
+          "why": "硬件-算法协同设计的扎实案例，机制清晰、真实 TPU 大规模测量充分，值得读。"
+        },
+        {
+          "id": "2611.06084",
+          "title": "Shallow Encoding Emits Deep Memories",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "hybrid-llm",
+            "kv-cache",
+            "prefill",
+            "recurrent-state"
+          ],
+          "why": "机制清晰、有真实生产模型与硬件测量，是混合模型serving值得精读的系统+算法协同设计。"
+        },
+        {
+          "id": "2611.05642",
+          "title": "Runway Characters: Serving a 57B Video Diffusion Transformer for Real-Time Conversation",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "serving",
+            "kv-cache",
+            "tensor-parallel",
+            "diffusion"
+          ],
+          "why": "值得读：真实生产系统、逐阶段 profiling 与可迁移的写时 KV cache 和融合通信机制，数字扎实。"
+        },
+        {
+          "id": "2611.06057",
+          "title": "vExpert: Virtualizing Expert Storage for Adaptive Load Balancing in Distributed MoE Inference",
+          "score": 8.1,
+          "score_source": "deep",
+          "venue": "NeurIPS 2026",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "moe",
+            "offloading",
+            "pcie",
+            "load-balancing"
+          ],
+          "why": "机制具体、有真实集群测量和开源代码，MoE 推理负载均衡方向值得精读，但需注意收益依赖 PCIe 带宽与主机 DRAM 富余。"
+        }
+      ],
+      "must_read": [
+        "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"
+      ],
+      "stats": {
+        "fresh": 153,
+        "deep_read_ok": 18,
+        "min_pick": 7.9,
+        "low_score": false
+      }
     }
   }
 }
