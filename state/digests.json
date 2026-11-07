@@ -752,6 +752,92 @@
         "min_pick": 7.9,
         "low_score": false
       }
+    },
+    "2026-11-07": {
+      "picked": 5,
+      "titles": [
+        {
+          "id": "2611.06956",
+          "title": "Octopus: One Brain, Many Branches for Latent-KV Multi-Agent Reinforcement Learning",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Agent Runtime & Sandbox",
+          "tags": [
+            "kv-cache",
+            "radix-fork",
+            "multi-agent-rl"
+          ],
+          "why": "机制具体、有真实 GPU 测量与消融，KV 分支/挂载与 DAG-RL 训练耦合值得精读。"
+        },
+        {
+          "id": "2611.07477",
+          "title": "KOSMOS: Self-scheduling Persistent Kernels for Communication-Compute Overlap",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "persistent-kernel",
+            "comm-compute-overlap",
+            "expert-parallelism"
+          ],
+          "why": "机制清晰、真实硬件测量扎实，是通信-计算重叠方向值得精读的系统工作。"
+        },
+        {
+          "id": "2611.08363",
+          "title": "StrataFlux: Memory-Hierarchy-Native Low-Bit LLM Inference",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "quantization",
+            "kv-cache",
+            "offloading",
+            "memory-hierarchy"
+          ],
+          "why": "机制具体、有真实硬件测量与多组消融，是低比特推理与内存分层结合的可读系统工作。"
+        },
+        {
+          "id": "2611.07542",
+          "title": "FlashOffloading: Low-Latency KV Cache Offloading for Long-Context LLM Serving",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache-offload",
+            "long-context",
+            "serving"
+          ],
+          "why": "机制具体、有真实 NPU 端到端测量且已进 vLLM-Ascend，做 KV 卸载/长上下文服务的人值得精读。"
+        },
+        {
+          "id": "2611.07535",
+          "title": "Characterizing CUDA Locality Domains on Blackwell GPUs",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "GPU & Accelerator Systems",
+          "tags": [
+            "blackwell",
+            "locality-domain",
+            "nccl",
+            "gpu-architecture"
+          ],
+          "why": "双 die GPU 局部性控制的扎实实测刻画，机制、数字、驱动修复俱全，值得读。"
+        }
+      ],
+      "must_read": [
+        "KernelBench: Can LLMs Write Efficient GPU Kernels?"
+      ],
+      "stats": {
+        "fresh": 136,
+        "deep_read_ok": 12,
+        "min_pick": 7.9,
+        "low_score": false
+      }
     }
   }
 }

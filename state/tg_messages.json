@@ -1,25 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "43": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-23"
-    },
-    "44": {
-      "paper_id": "2610.29873",
-      "title": "HAWK: Heterogeneity-Aware KV Cache Transfer for Efficient GPU-NPU Phase-Disaggregated LLM Inference",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "kv-cache",
-        "heterogeneous",
-        "gpu-npu",
-        "disaggregation"
-      ],
-      "date": "2026-10-23"
-    },
     "45": {
       "paper_id": null,
       "title": "",
@@ -536,6 +517,70 @@
         "load-balancing"
       ],
       "date": "2026-11-06"
+    },
+    "102": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-07"
+    },
+    "103": {
+      "paper_id": "2611.06956",
+      "title": "Octopus: One Brain, Many Branches for Latent-KV Multi-Agent Reinforcement Learning",
+      "topic": "Agent Runtime & Sandbox",
+      "tags": [
+        "kv-cache",
+        "radix-fork",
+        "multi-agent-rl"
+      ],
+      "date": "2026-11-07"
+    },
+    "104": {
+      "paper_id": "2611.07477",
+      "title": "KOSMOS: Self-scheduling Persistent Kernels for Communication-Compute Overlap",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "persistent-kernel",
+        "comm-compute-overlap",
+        "expert-parallelism"
+      ],
+      "date": "2026-11-07"
+    },
+    "105": {
+      "paper_id": "2611.08363",
+      "title": "StrataFlux: Memory-Hierarchy-Native Low-Bit LLM Inference",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "quantization",
+        "kv-cache",
+        "offloading",
+        "memory-hierarchy"
+      ],
+      "date": "2026-11-07"
+    },
+    "106": {
+      "paper_id": "2611.07542",
+      "title": "FlashOffloading: Low-Latency KV Cache Offloading for Long-Context LLM Serving",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache-offload",
+        "long-context",
+        "serving"
+      ],
+      "date": "2026-11-07"
+    },
+    "107": {
+      "paper_id": "2611.07535",
+      "title": "Characterizing CUDA Locality Domains on Blackwell GPUs",
+      "topic": "GPU & Accelerator Systems",
+      "tags": [
+        "blackwell",
+        "locality-domain",
+        "nccl",
+        "gpu-architecture"
+      ],
+      "date": "2026-11-07"
     }
   },
   "offset": 417573247
