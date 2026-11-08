@@ -838,6 +838,19 @@
         "min_pick": 7.9,
         "low_score": false
       }
+    },
+    "2026-11-08": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "CUTLASS — CUDA Templates for Linear Algebra Subroutines"
+      ],
+      "stats": {
+        "fresh": 0,
+        "deep_read_ok": 0,
+        "min_pick": 7.9,
+        "low_score": false
+      }
     }
   }
 }

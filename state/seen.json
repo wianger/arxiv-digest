@@ -1995,28 +1995,29 @@
   },
   "meta": {
     "must_read_seen": [
-      "https://arxiv.org/abs/2205.14135",
-      "https://arxiv.org/abs/1802.04799",
       "https://mlir.llvm.org/",
+      "https://arxiv.org/abs/2205.14135",
       "https://www.anthropic.com/engineering",
-      "https://github.com/WebAssembly/WASI",
-      "https://gvisor.dev/docs/",
-      "https://criu.org/",
-      "https://ebpf.io/",
+      "https://www.usenix.org/conference/osdi20/presentation/zheng",
       "https://katacontainers.io/",
       "https://arxiv.org/abs/2405.15793",
-      "https://arxiv.org/abs/2404.07972",
-      "https://www.usenix.org/conference/osdi20/presentation/zheng",
-      "https://dl.acm.org/doi/10.1145/3341301.3359641",
-      "https://modelcontextprotocol.io/",
+      "https://arxiv.org/abs/1802.04799",
       "https://www.usenix.org/conference/nsdi20/presentation/agache",
-      "https://people.csail.mit.edu/jrk/halide-pldi13.pdf",
+      "https://dl.acm.org/doi/10.1145/3341301.3359641",
       "https://triton-lang.org/",
-      "https://arxiv.org/abs/2501.16295"
+      "https://criu.org/",
+      "https://github.com/WebAssembly/WASI",
+      "https://arxiv.org/abs/2501.16295",
+      "https://arxiv.org/abs/2404.07972",
+      "https://ebpf.io/",
+      "https://modelcontextprotocol.io/",
+      "https://gvisor.dev/docs/",
+      "https://people.csail.mit.edu/jrk/halide-pldi13.pdf",
+      "https://github.com/NVIDIA/cutlass"
     ],
     "last_primary_topic": "Agent Runtime & Sandbox",
-    "last_run": "2026-11-07T00:30:47.384623+00:00",
-    "last_run_local": "2026-11-07",
-    "empty_day": false
+    "last_run": "2026-11-08T00:30:32.604512+00:00",
+    "last_run_local": "2026-11-08",
+    "empty_day": true
   }
 }

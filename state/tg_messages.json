@@ -1,25 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "45": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-24"
-    },
-    "46": {
-      "paper_id": "2610.31479",
-      "title": "Evaluating the Applicability of LLM Inference Optimizations on Apple Silicon",
-      "topic": "AI Compiler",
-      "tags": [
-        "inference",
-        "apple-silicon",
-        "negative-result",
-        "measurement"
-      ],
-      "date": "2026-10-24"
-    },
     "51": {
       "paper_id": null,
       "title": "",
@@ -581,6 +562,13 @@
         "gpu-architecture"
       ],
       "date": "2026-11-07"
+    },
+    "108": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-08"
     }
   },
   "offset": 417573247
