@@ -1,25 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "53": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-26"
-    },
-    "54": {
-      "paper_id": "2610.30868",
-      "title": "uGDS: A User-Space Development Kit for High-Performance GPU Direct Storage",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "gds",
-        "nvme",
-        "user-space",
-        "p2p-dma"
-      ],
-      "date": "2026-10-26"
-    },
     "55": {
       "paper_id": null,
       "title": "",
@@ -587,6 +568,72 @@
         "pytorch"
       ],
       "date": "2026-11-09"
+    },
+    "114": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-10"
+    },
+    "115": {
+      "paper_id": "2611.09722",
+      "title": "FOSCAR: Accelerating Decode Attention over 2- and 4-Bit KV Caches through Affine Folding",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "quantization",
+        "decode-attention",
+        "kernel"
+      ],
+      "date": "2026-11-10"
+    },
+    "116": {
+      "paper_id": "2611.09825",
+      "title": "BitDecoding-FP4: Native FP4 KV Cache Decoding via Algorithm-System Co-Design",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "fp4",
+        "quantization",
+        "attention-kernel"
+      ],
+      "date": "2026-11-10"
+    },
+    "117": {
+      "paper_id": "2611.09474",
+      "title": "Nebula: Distributed Position-Independent Caching for LLM Serving",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "prefix-caching",
+        "distributed-serving"
+      ],
+      "date": "2026-11-10"
+    },
+    "118": {
+      "paper_id": "2611.09207",
+      "title": "RPEG: Training Reasoning Language Models Scalably and Cost-Effectively",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "rl-training",
+        "graph-ir",
+        "scheduling",
+        "parallelism"
+      ],
+      "date": "2026-11-10"
+    },
+    "119": {
+      "paper_id": "2611.09008",
+      "title": "ISER-MoE: Dynamic In-Switch Replication of Hot Experts for Load Balancing in Expert-Parallel",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "moe",
+        "expert-parallel",
+        "nvlink",
+        "load-balancing"
+      ],
+      "date": "2026-11-10"
     }
   },
   "offset": 417573247

@@ -877,6 +877,94 @@
         "min_pick": 8.2,
         "low_score": false
       }
+    },
+    "2026-11-10": {
+      "picked": 5,
+      "titles": [
+        {
+          "id": "2611.09722",
+          "title": "FOSCAR: Accelerating Decode Attention over 2- and 4-Bit KV Caches through Affine Folding",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "quantization",
+            "decode-attention",
+            "kernel"
+          ],
+          "why": "机制清晰、真实双卡测量完整、已开源并集成 SGLang，低比特 KV 推理方向值得精读。"
+        },
+        {
+          "id": "2611.09825",
+          "title": "BitDecoding-FP4: Native FP4 KV Cache Decoding via Algorithm-System Co-Design",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "fp4",
+            "quantization",
+            "attention-kernel"
+          ],
+          "why": "机制具体、真实 B300 测量充分、有开源代码，是 FP4 KV 解码少见的算法-内核闭环工作，值得精读。"
+        },
+        {
+          "id": "2611.09474",
+          "title": "Nebula: Distributed Position-Independent Caching for LLM Serving",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "prefix-caching",
+            "distributed-serving"
+          ],
+          "why": "机制具体、真实集群测量充分，是分布式 KV 缓存与 PIC 结合的好系统论文，值得精读。"
+        },
+        {
+          "id": "2611.09207",
+          "title": "RPEG: Training Reasoning Language Models Scalably and Cost-Effectively",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "rl-training",
+            "graph-ir",
+            "scheduling",
+            "parallelism"
+          ],
+          "why": "机制具体、有 256 卡真实测量与开源代码，是 RL 训练系统值得精读的一篇。"
+        },
+        {
+          "id": "2611.09008",
+          "title": "ISER-MoE: Dynamic In-Switch Replication of Hot Experts for Load Balancing in Expert-Parallel",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "moe",
+            "expert-parallel",
+            "nvlink",
+            "load-balancing"
+          ],
+          "why": "机制具体、有真实 GB300/Rubin 硬件测量与开源 PR，是 MoE 推理负载均衡值得精读的系统工作。"
+        }
+      ],
+      "must_read": [
+        "vLLM Blog — Inference 系统与 kernel 优化实践"
+      ],
+      "stats": {
+        "fresh": 105,
+        "deep_read_ok": 12,
+        "min_pick": 8.2,
+        "low_score": false
+      }
     }
   }
 }
