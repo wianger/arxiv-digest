@@ -1,32 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "55": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-27"
-    },
-    "56": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-27"
-    },
-    "57": {
-      "paper_id": "2610.32695",
-      "title": "Tile-Based Decompression in Compiled GPU Engines",
-      "topic": "AI Compiler",
-      "tags": [
-        "compiler",
-        "GPU",
-        "decompression",
-        "operator"
-      ],
-      "date": "2026-10-27"
-    },
     "58": {
       "paper_id": null,
       "title": "",
@@ -634,6 +608,71 @@
         "load-balancing"
       ],
       "date": "2026-11-10"
+    },
+    "120": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-11"
+    },
+    "121": {
+      "paper_id": "2611.12304",
+      "title": "Evolving Infra: Agent-Adaptive LLM Serving at Scale",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "pd-disaggregation",
+        "kv-cache",
+        "agent-serving"
+      ],
+      "date": "2026-11-11"
+    },
+    "122": {
+      "paper_id": "2611.11402",
+      "title": "A Per-Step Load-Balancing Engine for Expert-Parallel MoE Serving",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "moe-serving",
+        "load-balance",
+        "expert-parallel",
+        "kernel"
+      ],
+      "date": "2026-11-11"
+    },
+    "123": {
+      "paper_id": "2611.12296",
+      "title": "RecoGEM: A Serving System for Production-Scale Generative Recommendation",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "serving",
+        "recsys",
+        "runtime-decoupling"
+      ],
+      "date": "2026-11-11"
+    },
+    "124": {
+      "paper_id": "2611.11533",
+      "title": "Ostinato: Fast CPU-GPU MoE Inference for Local Agents via Resident Experts in Every Forward Pass",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "moe",
+        "cpu-gpu",
+        "kv-cache",
+        "local-agent"
+      ],
+      "date": "2026-11-11"
+    },
+    "125": {
+      "paper_id": "2611.11319",
+      "title": "Verify Before You Fetch: Reliable KV Cache Compression for LLM Inference",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "offloading",
+        "compression",
+        "long-context"
+      ],
+      "date": "2026-11-11"
     }
   },
   "offset": 417573247

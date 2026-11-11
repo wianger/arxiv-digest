@@ -965,6 +965,93 @@
         "min_pick": 8.2,
         "low_score": false
       }
+    },
+    "2026-11-11": {
+      "picked": 5,
+      "titles": [
+        {
+          "id": "2611.12304",
+          "title": "Evolving Infra: Agent-Adaptive LLM Serving at Scale",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "pd-disaggregation",
+            "kv-cache",
+            "agent-serving"
+          ],
+          "why": "机制清晰、真实硬件大规模测量充分，是 agent 负载下 PD 分离服务的重要系统工作，强烈值得读。"
+        },
+        {
+          "id": "2611.11402",
+          "title": "A Per-Step Load-Balancing Engine for Expert-Parallel MoE Serving",
+          "score": 8.5,
+          "score_source": "deep",
+          "venue": "HPCA 2027",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "moe-serving",
+            "load-balance",
+            "expert-parallel",
+            "kernel"
+          ],
+          "why": "机制清晰、三种真实部署均有测量，是 MoE 服务负载均衡少见的可落地工作，值得精读。"
+        },
+        {
+          "id": "2611.12296",
+          "title": "RecoGEM: A Serving System for Production-Scale Generative Recommendation",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "serving",
+            "recsys",
+            "runtime-decoupling"
+          ],
+          "why": "值得读：真实生产 GR 负载、机制具体、有端到端数字，是 LLM serving 假设失效的一个好案例。"
+        },
+        {
+          "id": "2611.11533",
+          "title": "Ostinato: Fast CPU-GPU MoE Inference for Local Agents via Resident Experts in Every Forward Pass",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "moe",
+            "cpu-gpu",
+            "kv-cache",
+            "local-agent"
+          ],
+          "why": "机制具体、真实硬件与真实 agent 会话测量扎实，是本地异构 MoE 推理值得读的一篇。"
+        },
+        {
+          "id": "2611.11319",
+          "title": "Verify Before You Fetch: Reliable KV Cache Compression for LLM Inference",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "offloading",
+            "compression",
+            "long-context"
+          ],
+          "why": "机制清晰、有误差证书和真实 vLLM 测量，KV cache 压缩/卸载方向值得精读。"
+        }
+      ],
+      "must_read": [
+        "Efficient Memory Management for Large Language Model Serving with PagedAttention (SOSP'23)"
+      ],
+      "stats": {
+        "fresh": 309,
+        "deep_read_ok": 18,
+        "min_pick": 8.2,
+        "low_score": false
+      }
     }
   }
 }
