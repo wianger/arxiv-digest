@@ -1,48 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "58": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-28"
-    },
-    "59": {
-      "paper_id": "2610.34560",
-      "title": "CVM-Store: A Secure Storage System for Confidential Virtual Machines",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "CVM",
-        "storage",
-        "isolation",
-        "NDSS"
-      ],
-      "date": "2026-10-28"
-    },
-    "60": {
-      "paper_id": "2610.35835",
-      "title": "I-HITL: Inalienable Human-in-the-Loop",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "hitl",
-        "trust-boundary",
-        "agent-security"
-      ],
-      "date": "2026-10-28"
-    },
-    "61": {
-      "paper_id": "2610.35309",
-      "title": "Shared Context, Separate Engines: Streaming Vision--Language Inference on Edge SoCs",
-      "topic": "Agent Runtime / Sandbox",
-      "tags": [
-        "heterogeneous-soc",
-        "kv-state",
-        "streaming",
-        "dispatch"
-      ],
-      "date": "2026-10-28"
-    },
     "62": {
       "paper_id": null,
       "title": "",
@@ -673,6 +631,71 @@
         "long-context"
       ],
       "date": "2026-11-11"
+    },
+    "126": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-12"
+    },
+    "127": {
+      "paper_id": "2611.13762",
+      "title": "Exploiting What NVIDIA Profilers Hide: Fast and Accurate Analytical GPU Performance Modeling",
+      "topic": "GPU & Accelerator Systems",
+      "tags": [
+        "gpu-modeling",
+        "queueing",
+        "performance"
+      ],
+      "date": "2026-11-12"
+    },
+    "128": {
+      "paper_id": "2611.13188",
+      "title": "One-Sided Expert-Parallel All-to-All for Mixture-of-Experts Inference over NVLink",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "moe",
+        "all-to-all",
+        "nvlink",
+        "ep"
+      ],
+      "date": "2026-11-12"
+    },
+    "129": {
+      "paper_id": "2611.13741",
+      "title": "Retargetable Compilation for Tensor Kernels via a Unified Layout Abstraction",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "compiler",
+        "layout",
+        "tensor-kernel",
+        "retargetable"
+      ],
+      "date": "2026-11-12"
+    },
+    "130": {
+      "paper_id": "2611.13442",
+      "title": "ForeSpark: Joint Draft and Verification Budget Scheduling for Parallel Speculative Decoding",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "speculative-decoding",
+        "scheduling",
+        "serving"
+      ],
+      "date": "2026-11-12"
+    },
+    "131": {
+      "paper_id": "2611.13413",
+      "title": "Placing LLM Lookup Tables by Per-Layer Prefetch Deadlines",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "memory-tiering",
+        "serving",
+        "prefetch"
+      ],
+      "date": "2026-11-12"
     }
   },
   "offset": 417573247

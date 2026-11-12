@@ -1052,6 +1052,93 @@
         "min_pick": 8.2,
         "low_score": false
       }
+    },
+    "2026-11-12": {
+      "picked": 5,
+      "titles": [
+        {
+          "id": "2611.13762",
+          "title": "Exploiting What NVIDIA Profilers Hide: Fast and Accurate Analytical GPU Performance Modeling",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "GPU & Accelerator Systems",
+          "tags": [
+            "gpu-modeling",
+            "queueing",
+            "performance"
+          ],
+          "why": "机制清晰、有真实硬件测量与强 baseline，做 GPU 建模/DSE 或 kernel 性能分析值得精读。"
+        },
+        {
+          "id": "2611.13188",
+          "title": "One-Sided Expert-Parallel All-to-All for Mixture-of-Experts Inference over NVLink",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "moe",
+            "all-to-all",
+            "nvlink",
+            "ep"
+          ],
+          "why": "机制清晰、真实 Blackwell 测量充分、已进 FlashInfer/vLLM/SGLang，MoE 推理通信方向值得精读。"
+        },
+        {
+          "id": "2611.13741",
+          "title": "Retargetable Compilation for Tensor Kernels via a Unified Layout Abstraction",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "compiler",
+            "layout",
+            "tensor-kernel",
+            "retargetable"
+          ],
+          "why": "机制具体、三后端真实硬件测量齐全，是 retargetable 编译与 layout 求解方向值得精读的一篇。"
+        },
+        {
+          "id": "2611.13442",
+          "title": "ForeSpark: Joint Draft and Verification Budget Scheduling for Parallel Speculative Decoding",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "speculative-decoding",
+            "scheduling",
+            "serving"
+          ],
+          "why": "机制具体、真实 serving 测量扎实，是并行投机解码调度值得读的一篇。"
+        },
+        {
+          "id": "2611.13413",
+          "title": "Placing LLM Lookup Tables by Per-Layer Prefetch Deadlines",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "memory-tiering",
+            "serving",
+            "prefetch"
+          ],
+          "why": "机制清晰、真实硬件测量扎实、有可迁移的 per-layer deadline 放置规则，值得读。"
+        }
+      ],
+      "must_read": [
+        "Orca: A Distributed Serving System for Transformer-Based Generative Models (OSDI'22)"
+      ],
+      "stats": {
+        "fresh": 167,
+        "deep_read_ok": 15,
+        "min_pick": 8.2,
+        "low_score": false
+      }
     }
   }
 }
