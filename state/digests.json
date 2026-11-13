@@ -1139,6 +1139,19 @@
         "min_pick": 8.2,
         "low_score": false
       }
+    },
+    "2026-11-13": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism"
+      ],
+      "stats": {
+        "fresh": 0,
+        "deep_read_ok": 0,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }
