@@ -673,6 +673,25 @@
       "topic": "",
       "tags": [],
       "date": "2026-11-13"
+    },
+    "134": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-13"
+    },
+    "135": {
+      "paper_id": "2611.14776",
+      "title": "SlipStream: Enabling HBF for GPU Systems by Mitigating the Latency and SRAM Overheads",
+      "topic": "GPU & Accelerator Systems",
+      "tags": [
+        "HBF",
+        "prefetch",
+        "memory-hierarchy",
+        "LLM-inference"
+      ],
+      "date": "2026-11-13"
     }
   },
   "offset": 417573247
