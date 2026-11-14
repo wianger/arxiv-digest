@@ -1,55 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "65": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-30"
-    },
-    "66": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-30"
-    },
-    "67": {
-      "paper_id": "2610.38228",
-      "title": "The Endgame of FSDP Communication: Layout-Aware Collectives on Copy Engines, RDMA, and NVSwitch",
-      "topic": "Training & Distributed Systems",
-      "tags": [
-        "fsdp",
-        "collective",
-        "nvswitch",
-        "rdma"
-      ],
-      "date": "2026-10-30"
-    },
-    "68": {
-      "paper_id": "2610.38355",
-      "title": "FlatCake: A Flat KVCache Storage Architecture for LLM Serving",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "storage",
-        "serving"
-      ],
-      "date": "2026-10-30"
-    },
-    "69": {
-      "paper_id": "2610.37810",
-      "title": "ConfluxServe: Reconciling Resource Utilization and Parallelism Efficiency across Prefill and Decode in LLM Serving",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "prefill-decode",
-        "parallelism",
-        "serving",
-        "slo"
-      ],
-      "date": "2026-10-30"
-    },
     "70": {
       "paper_id": null,
       "title": "",
@@ -692,6 +643,25 @@
         "LLM-inference"
       ],
       "date": "2026-11-13"
+    },
+    "136": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-14"
+    },
+    "137": {
+      "paper_id": "2611.16248",
+      "title": "MegaOps: A Kernel Overlapping Framework with PyTorch-like Modularity and Megakernel Performance",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "megakernel",
+        "fusion",
+        "gpu",
+        "overlap"
+      ],
+      "date": "2026-11-14"
     }
   },
   "offset": 417573247

@@ -1166,6 +1166,35 @@
         "min_pick": 8.3,
         "low_score": false
       }
+    },
+    "2026-11-14": {
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2611.16248",
+          "title": "MegaOps: A Kernel Overlapping Framework with PyTorch-like Modularity and Megakernel Performance",
+          "score": 8.3,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "megakernel",
+            "fusion",
+            "gpu",
+            "overlap"
+          ],
+          "why": "机制清晰、真实硬件测量充分，是 kernel 级重叠与 megakernel 替代路线的必读工作。"
+        }
+      ],
+      "must_read": [
+        "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"
+      ],
+      "stats": {
+        "fresh": 200,
+        "deep_read_ok": 13,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }
