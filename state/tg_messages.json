@@ -1,71 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "70": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-10-31"
-    },
-    "71": {
-      "paper_id": "2610.38981",
-      "title": "Why Speculative Decoding Works Better Than Predicted on Sparse MoE Models",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "speculative-decoding",
-        "moe",
-        "kernel-profiling",
-        "h100"
-      ],
-      "date": "2026-10-31"
-    },
-    "72": {
-      "paper_id": "2610.40287",
-      "title": "Only Accepted Tokens Count: An Energy Accounting of Speculative Decoding Under Latency Targets",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "speculative-decoding",
-        "energy",
-        "serving"
-      ],
-      "date": "2026-10-31"
-    },
-    "73": {
-      "paper_id": "2610.39999",
-      "title": "PhOSv1: Efficient Scaling of Model Sleeping on a Single Server for Autoscaling with GPU-Context Deduplication",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "serving",
-        "autoscaling",
-        "gpu-context",
-        "vllm"
-      ],
-      "date": "2026-10-31"
-    },
-    "74": {
-      "paper_id": "2610.39852",
-      "title": "DWISE: Denoising Workload-Informed Scheduling Engine",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "diffusion-llm",
-        "scheduling",
-        "serving"
-      ],
-      "date": "2026-10-31"
-    },
-    "75": {
-      "paper_id": "2610.39711",
-      "title": "Sandman: Building and Operating Sandboxes for Agentic Reinforcement Learning on Shared Kubernetes",
-      "topic": "Agent Runtime & Sandbox",
-      "tags": [
-        "sandbox",
-        "kubernetes",
-        "agent-runtime",
-        "rl-infra"
-      ],
-      "date": "2026-10-31"
-    },
     "76": {
       "paper_id": null,
       "title": "",
@@ -662,6 +597,13 @@
         "overlap"
       ],
       "date": "2026-11-14"
+    },
+    "138": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-15"
     }
   },
   "offset": 417573247

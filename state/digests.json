@@ -1195,6 +1195,19 @@
         "min_pick": 8.3,
         "low_score": false
       }
+    },
+    "2026-11-15": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "NVIDIA Ampere Architecture In-Depth (developer blog)"
+      ],
+      "stats": {
+        "fresh": 0,
+        "deep_read_ok": 0,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }
