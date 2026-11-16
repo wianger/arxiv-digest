@@ -604,6 +604,25 @@
       "topic": "",
       "tags": [],
       "date": "2026-11-16"
+    },
+    "141": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-16"
+    },
+    "142": {
+      "paper_id": "2611.17526",
+      "title": "User-Schedulable Approximations for Quantized Tensor Programs",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "halide",
+        "quantization",
+        "codegen",
+        "kernel"
+      ],
+      "date": "2026-11-16"
     }
   },
   "offset": 417573247

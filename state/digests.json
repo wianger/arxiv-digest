@@ -1210,14 +1210,28 @@
       }
     },
     "2026-11-16": {
-      "picked": 0,
-      "titles": [],
-      "must_read": [
-        "NCCL Documentation — Collective Communication Library"
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2611.17526",
+          "title": "User-Schedulable Approximations for Quantized Tensor Programs",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "halide",
+            "quantization",
+            "codegen",
+            "kernel"
+          ],
+          "why": "机制清晰、真实硬件测量扎实、代码量对比有说服力，量化 kernel 生成方向值得精读。"
+        }
       ],
+      "must_read": [],
       "stats": {
-        "fresh": 0,
-        "deep_read_ok": 0,
+        "fresh": 58,
+        "deep_read_ok": 12,
         "min_pick": 8.3,
         "low_score": false
       }
