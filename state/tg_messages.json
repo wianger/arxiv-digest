@@ -1,32 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "78": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-02"
-    },
-    "79": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-02"
-    },
-    "80": {
-      "paper_id": "2610.41073",
-      "title": "bf16 Rounding Silently Discards Most RL Policy Updates: A Hidden Training-Inference Mismatch and an Unbiased One-Line Fix",
-      "topic": "Training & Distributed Systems",
-      "tags": [
-        "rl-training",
-        "bf16",
-        "stochastic-rounding",
-        "training-inference-mismatch"
-      ],
-      "date": "2026-11-02"
-    },
     "81": {
       "paper_id": null,
       "title": "",
@@ -623,6 +597,37 @@
         "kernel"
       ],
       "date": "2026-11-16"
+    },
+    "143": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-17"
+    },
+    "144": {
+      "paper_id": "2611.18075",
+      "title": "Zero-SM NCCL: A Systematic Guide to Designing and Deploying SM-Free GPU Communication",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "nccl",
+        "gpu-communication",
+        "rdma",
+        "overlap"
+      ],
+      "date": "2026-11-17"
+    },
+    "145": {
+      "paper_id": "2611.18145",
+      "title": "Compiling Specialized GPU-Initiated Networking",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "compiler",
+        "gin",
+        "nvshmem",
+        "codegen"
+      ],
+      "date": "2026-11-17"
     }
   },
   "offset": 417573247

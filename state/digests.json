@@ -1235,6 +1235,50 @@
         "min_pick": 8.3,
         "low_score": false
       }
+    },
+    "2026-11-17": {
+      "picked": 2,
+      "titles": [
+        {
+          "id": "2611.18075",
+          "title": "Zero-SM NCCL: A Systematic Guide to Designing and Deploying SM-Free GPU Communication",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "nccl",
+            "gpu-communication",
+            "rdma",
+            "overlap"
+          ],
+          "why": "机制清晰、真实硬件端到端测量扎实，还给出负面结论与适用边界，是通信/训练系统方向值得精读的一篇。"
+        },
+        {
+          "id": "2611.18145",
+          "title": "Compiling Specialized GPU-Initiated Networking",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "compiler",
+            "gin",
+            "nvshmem",
+            "codegen"
+          ],
+          "why": "机制具体、真实多卡测量扎实，是通信-编译交叉方向值得精读的系统工作。"
+        }
+      ],
+      "must_read": [
+        "The Design and Implementation of the FreeBSD Operating System — Jails & Virtualization 章节"
+      ],
+      "stats": {
+        "fresh": 59,
+        "deep_read_ok": 12,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }
