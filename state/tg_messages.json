@@ -1,35 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "81": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-03"
-    },
-    "82": {
-      "paper_id": "2610.42147",
-      "title": "Latent Sparse Attention: Towards Subquadratic Ultra-Long Context Attention",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "long-context",
-        "sparse-attention",
-        "indexer"
-      ],
-      "date": "2026-11-03"
-    },
-    "83": {
-      "paper_id": "2610.41508",
-      "title": "HiState: Hierarchical Prefix Cache Management for Hybrid LLM Serving in Agentic Workloads",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "prefix-cache",
-        "hybrid-attention",
-        "agent-serving"
-      ],
-      "date": "2026-11-03"
-    },
     "84": {
       "paper_id": null,
       "title": "",
@@ -628,6 +599,25 @@
         "codegen"
       ],
       "date": "2026-11-17"
+    },
+    "146": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-18"
+    },
+    "147": {
+      "paper_id": "2611.21288",
+      "title": "GNoF: A Low-SM-Overhead GPU-Native NVMe-over-Fabrics Completion Path for Data-Intensive GPU Workloads",
+      "topic": "Storage, Network & Data Infra",
+      "tags": [
+        "gpu-initiated-io",
+        "nvme-of",
+        "rdma",
+        "storage"
+      ],
+      "date": "2026-11-18"
     }
   },
   "offset": 417573247
