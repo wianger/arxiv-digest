@@ -1,71 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "84": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-04"
-    },
-    "85": {
-      "paper_id": "2611.03344",
-      "title": "FLAMIA: FLAsh MIcroscaling Attention for Fast and Causally Safe Training on Blackwell",
-      "topic": "AI Compiler & Kernels",
-      "tags": [
-        "attention-kernel",
-        "fp8",
-        "blackwell"
-      ],
-      "date": "2026-11-04"
-    },
-    "86": {
-      "paper_id": "2611.02543",
-      "title": "When Cache Pressure Becomes a Trap: Metastability in Agent Serving",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "pd-disaggregation",
-        "metastability",
-        "serving"
-      ],
-      "date": "2026-11-04"
-    },
-    "87": {
-      "paper_id": "2611.02508",
-      "title": "AttentionIndex: Accelerating Learned Sparse Attention with a Causal Inverted-File Index",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "sparse-attention",
-        "prefill",
-        "index",
-        "long-context"
-      ],
-      "date": "2026-11-04"
-    },
-    "88": {
-      "paper_id": "2611.02297",
-      "title": "FactorSpec: Serving Exact Relational Constraints as Speculative Drafts",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "speculative-decoding",
-        "structured-output",
-        "constraint"
-      ],
-      "date": "2026-11-04"
-    },
-    "89": {
-      "paper_id": "2611.01735",
-      "title": "CacheWeave: Learning to Recompute for Efficient Position-Independent KV Caching",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "recompute",
-        "serving",
-        "prefix-cache"
-      ],
-      "date": "2026-11-04"
-    },
     "90": {
       "paper_id": null,
       "title": "",
@@ -618,6 +553,25 @@
         "storage"
       ],
       "date": "2026-11-18"
+    },
+    "148": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-19"
+    },
+    "149": {
+      "paper_id": "2611.22206",
+      "title": "TAILROLL: Tail-Aware Rollout Acceleration for RL-Based LLM Post-Training",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "rl-training",
+        "rollout",
+        "scheduling",
+        "tail-latency"
+      ],
+      "date": "2026-11-19"
     }
   },
   "offset": 417573247

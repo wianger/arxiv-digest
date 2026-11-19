@@ -1308,6 +1308,35 @@
         "min_pick": 8.3,
         "low_score": true
       }
+    },
+    "2026-11-19": {
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2611.22206",
+          "title": "TAILROLL: Tail-Aware Rollout Acceleration for RL-Based LLM Post-Training",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "rl-training",
+            "rollout",
+            "scheduling",
+            "tail-latency"
+          ],
+          "why": "机制清晰、真实 NPU 测量扎实，RL rollout 调度方向值得精读，尤其迁移与终止的设计取舍。"
+        }
+      ],
+      "must_read": [
+        "OverlayFS — Linux 内核官方文档"
+      ],
+      "stats": {
+        "fresh": 158,
+        "deep_read_ok": 12,
+        "min_pick": 8.3,
+        "low_score": true
+      }
     }
   }
 }
