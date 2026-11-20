@@ -1337,6 +1337,35 @@
         "min_pick": 8.3,
         "low_score": true
       }
+    },
+    "2026-11-20": {
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2611.24437",
+          "title": "Dissecting an Unexplored SASS Control-Code Field: Barrier Exemption and Programmable Warp Priority",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "GPU & Accelerator Systems",
+          "tags": [
+            "gpu-arch",
+            "sass",
+            "scheduler",
+            "microbenchmark"
+          ],
+          "why": "机制逆向扎实、真实硬件测量充分、可直接迁移到 kernel 与推理优化，非常值得读。"
+        }
+      ],
+      "must_read": [
+        "Userfaultfd — Linux 内核文档（按需分页与内存快照）"
+      ],
+      "stats": {
+        "fresh": 166,
+        "deep_read_ok": 12,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }

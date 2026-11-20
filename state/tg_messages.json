@@ -1,70 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "90": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-05"
-    },
-    "91": {
-      "paper_id": "2611.04137",
-      "title": "LoopKV: Loop-Aware KV Cache Compression for Serving Looped Transformers",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "quantization",
-        "looped-transformer"
-      ],
-      "date": "2026-11-05"
-    },
-    "92": {
-      "paper_id": "2611.04331",
-      "title": "Warpline: Binary-Level Tracing and Unified Evidence for Agentic GPU Kernel Optimization",
-      "topic": "AI Compiler & Kernels",
-      "tags": [
-        "gpu-kernel",
-        "tracing",
-        "binary-instrumentation",
-        "agent"
-      ],
-      "date": "2026-11-05"
-    },
-    "93": {
-      "paper_id": "2611.03768",
-      "title": "Multi-layer Indexer: Overlapping Selection and Attention in DeepSeek Sparse Attention",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "sparse-attention",
-        "long-context",
-        "decode",
-        "dsa"
-      ],
-      "date": "2026-11-05"
-    },
-    "94": {
-      "paper_id": "2611.04897",
-      "title": "TapeSAC: Automated, Pareto-Optimal Fine-Grained Memory Management for Large Model Training",
-      "topic": "Training & Distributed Systems",
-      "tags": [
-        "activation-checkpointing",
-        "pytorch",
-        "memory"
-      ],
-      "date": "2026-11-05"
-    },
-    "95": {
-      "paper_id": "2611.04887",
-      "title": "FourSight: Stable FP4 RL Post-Training via Sequence Filtering and Sparse Channel Compensation",
-      "topic": "Training & Distributed Systems",
-      "tags": [
-        "fp4",
-        "rl-post-training",
-        "quantization"
-      ],
-      "date": "2026-11-05"
-    },
     "97": {
       "paper_id": null,
       "title": "",
@@ -572,6 +508,25 @@
         "tail-latency"
       ],
       "date": "2026-11-19"
+    },
+    "150": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-20"
+    },
+    "151": {
+      "paper_id": "2611.24437",
+      "title": "Dissecting an Unexplored SASS Control-Code Field: Barrier Exemption and Programmable Warp Priority",
+      "topic": "GPU & Accelerator Systems",
+      "tags": [
+        "gpu-arch",
+        "sass",
+        "scheduler",
+        "microbenchmark"
+      ],
+      "date": "2026-11-20"
     }
   },
   "offset": 417573247
