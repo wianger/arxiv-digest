@@ -1366,6 +1366,50 @@
         "min_pick": 8.3,
         "low_score": false
       }
+    },
+    "2026-11-21": {
+      "picked": 2,
+      "titles": [
+        {
+          "id": "2611.26268",
+          "title": "Accelerating Mixture of Block Attention via Dynamic Routing, KV-Centric Execution and Runtime Pipelining",
+          "score": 8.8,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "sparse-attention",
+            "long-context",
+            "kernel",
+            "pipelining"
+          ],
+          "why": "机制具体、有真实 Hopper 测量与消融，是值得读的稀疏注意力系统 co-design 工作。"
+        },
+        {
+          "id": "2611.26020",
+          "title": "FrontierReplay: Split-Free Exact Prefix Caching for Hybrid Language Models",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "prefix-cache",
+            "hybrid-llm",
+            "serving",
+            "kv-cache"
+          ],
+          "why": "机制清晰、真实硬件测量充分、有开源实现基础，是混合模型 serving 值得精读的系统工作。"
+        }
+      ],
+      "must_read": [
+        "The Path to a VM-based Sandbox for AI Agents — E2B 工程博客"
+      ],
+      "stats": {
+        "fresh": 175,
+        "deep_read_ok": 12,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }

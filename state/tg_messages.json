@@ -1,61 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "97": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-06"
-    },
-    "98": {
-      "paper_id": "2611.06828",
-      "title": "Systolic Linear Attention: Co-Designing Tile-Grouped Gated Delta Attention for TPUs",
-      "topic": "AI Compiler & Kernels",
-      "tags": [
-        "tpu",
-        "linear-attention",
-        "kernel-fusion",
-        "co-design"
-      ],
-      "date": "2026-11-06"
-    },
-    "99": {
-      "paper_id": "2611.06084",
-      "title": "Shallow Encoding Emits Deep Memories",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "hybrid-llm",
-        "kv-cache",
-        "prefill",
-        "recurrent-state"
-      ],
-      "date": "2026-11-06"
-    },
-    "100": {
-      "paper_id": "2611.05642",
-      "title": "Runway Characters: Serving a 57B Video Diffusion Transformer for Real-Time Conversation",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "serving",
-        "kv-cache",
-        "tensor-parallel",
-        "diffusion"
-      ],
-      "date": "2026-11-06"
-    },
-    "101": {
-      "paper_id": "2611.06057",
-      "title": "vExpert: Virtualizing Expert Storage for Adaptive Load Balancing in Distributed MoE Inference",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "moe",
-        "offloading",
-        "pcie",
-        "load-balancing"
-      ],
-      "date": "2026-11-06"
-    },
     "102": {
       "paper_id": null,
       "title": "",
@@ -527,6 +472,37 @@
         "microbenchmark"
       ],
       "date": "2026-11-20"
+    },
+    "152": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-21"
+    },
+    "153": {
+      "paper_id": "2611.26268",
+      "title": "Accelerating Mixture of Block Attention via Dynamic Routing, KV-Centric Execution and Runtime Pipelining",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "sparse-attention",
+        "long-context",
+        "kernel",
+        "pipelining"
+      ],
+      "date": "2026-11-21"
+    },
+    "154": {
+      "paper_id": "2611.26020",
+      "title": "FrontierReplay: Split-Free Exact Prefix Caching for Hybrid Language Models",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "prefix-cache",
+        "hybrid-llm",
+        "serving",
+        "kv-cache"
+      ],
+      "date": "2026-11-21"
     }
   },
   "offset": 417573247
