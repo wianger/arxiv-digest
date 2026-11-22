@@ -1410,6 +1410,19 @@
         "min_pick": 8.3,
         "low_score": false
       }
+    },
+    "2026-11-22": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "The Machine Scheduler: A New Approach to Scheduling in LLVM"
+      ],
+      "stats": {
+        "fresh": 0,
+        "deep_read_ok": 0,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }
