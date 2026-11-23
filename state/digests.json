@@ -1425,16 +1425,30 @@
       }
     },
     "2026-11-23": {
-      "picked": 0,
-      "titles": [],
-      "must_read": [
-        "gVisor: The Container Security Platform (Systrap & platform internals)"
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2611.27119",
+          "title": "CTRL: Concurrent Training and Rollout for LLM Reinforcement Learning via GPU Co-Residency",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "rl-training",
+            "gpu-co-residency",
+            "cuda-mps",
+            "colocated"
+          ],
+          "why": "机制具体、三平台真实测量充分，是 RL 训练系统里值得读的共驻设计。"
+        }
       ],
+      "must_read": [],
       "stats": {
-        "fresh": 0,
-        "deep_read_ok": 0,
+        "fresh": 54,
+        "deep_read_ok": 12,
         "min_pick": 8.3,
-        "low_score": false
+        "low_score": true
       }
     }
   }

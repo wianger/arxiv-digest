@@ -446,6 +446,25 @@
       "topic": "",
       "tags": [],
       "date": "2026-11-23"
+    },
+    "158": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-23"
+    },
+    "159": {
+      "paper_id": "2611.27119",
+      "title": "CTRL: Concurrent Training and Rollout for LLM Reinforcement Learning via GPU Co-Residency",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "rl-training",
+        "gpu-co-residency",
+        "cuda-mps",
+        "colocated"
+      ],
+      "date": "2026-11-23"
     }
   },
   "offset": 417573247
