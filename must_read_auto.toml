@@ -1,49 +1,41 @@
 # 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）
 
 [[items]]
-title = "The Design and Implementation of the FreeBSD Operating System — Jails & Virtualization 章节"
-url = "https://www.freebsd.org/doc/en_US.ISO8859-1/books/handbook/jails.html"
-kind = "tool"
+title = "gVisor: The Container Security Platform (Systrap & platform internals)"
+url = "https://gvisor.dev/docs/architecture_guide/"
+kind = "blog"
 topic = "Agent Runtime / Sandbox"
 reading = "~40 min"
-why = "OS 级隔离的经典实现，理解 jail/namespace 机制对设计 agent 沙箱边界很有参考价值"
+why = "深入 syscall 拦截与 Systrap 平台机制，是理解用户态内核隔离的关键"
 
 [[items]]
-title = "Firecracker 官方设计文档与性能基准"
-url = "https://github.com/firecracker-microvm/firecracker/blob/main/docs/design.md"
-kind = "tool"
-topic = "Agent Runtime / Sandbox"
-reading = "~25 min"
-why = "补充 Firecracker 论文之外的实现细节与启动/内存开销数据，适合做沙箱密度分析"
-
-[[items]]
-title = "OverlayFS — Linux 内核官方文档"
-url = "https://www.kernel.org/doc/html/latest/filesystems/overlayfs.html"
-kind = "tool"
-topic = "Agent Runtime / Sandbox"
-reading = "~30 min"
-why = "agent 文件系统快照与写时复制的基础机制，理解 overlay 语义对 checkpoint 设计很关键"
-
-[[items]]
-title = "Userfaultfd — Linux 内核文档（按需分页与内存快照）"
-url = "https://www.kernel.org/doc/html/latest/admin-guide/mm/userfaultfd.html"
-kind = "tool"
-topic = "Agent Runtime / Sandbox"
-reading = "~25 min"
-why = "实现惰性恢复与内存快照的核心原语，长时 agent 的 checkpoint/restore 常依赖它"
-
-[[items]]
-title = "The Path to a VM-based Sandbox for AI Agents — E2B 工程博客"
-url = "https://e2b.dev/blog"
+title = "Trap-based Virtualization with Linux/KVM (KVM Forum) — The Definitive KVM API Guide"
+url = "https://www.kernel.org/doc/html/latest/virt/kvm/api.html"
 kind = "blog"
 topic = "Agent Runtime / Sandbox"
 reading = "持续追"
-why = "真实 agent 沙箱产品的启动延迟与隔离取舍，含 microVM 落地经验与开销数据"
+why = "KVM 用户态 API 权威参考，microVM 沙箱实现与性能调优的底层依据"
 
 [[items]]
-title = "The Machine Scheduler: A New Approach to Scheduling in LLVM"
-url = "https://llvm.org/docs/CodeGenerator.html"
+title = "Snapshotting and Restoring Firecracker microVMs at scale (Firecracker docs)"
+url = "https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md"
+kind = "blog"
+topic = "Agent Runtime / Sandbox"
+reading = "~20 min"
+why = "microVM 快照/恢复机制细节，长时 agent 会话持久化与冷启动优化的核心"
+
+[[items]]
+title = "Wasmtime: A Bytecode Alliance WebAssembly runtime (design & pooling allocator)"
+url = "https://docs.wasmtime.dev/"
 kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "持续追"
+why = "WASM 运行时官方文档，含实例池与快速启动机制，轻量沙箱的工程参考"
+
+[[items]]
+title = "MLIR: Scaling Compiler Infrastructure for Domain Specific Computation (CGO'21)"
+url = "https://arxiv.org/abs/2002.11054"
+kind = "paper"
 topic = "AI Compiler"
 reading = "~40 min"
-why = "LLVM 后端 codegen 与调度基础设施的权威文档，理解 lowering 到机器码的关键环节"
+why = "MLIR 设计论文，dialect/pass 基础设施的机制与取舍，编译栈必读"
