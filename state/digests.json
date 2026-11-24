@@ -1450,6 +1450,35 @@
         "min_pick": 8.3,
         "low_score": true
       }
+    },
+    "2026-11-24": {
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2611.27765",
+          "title": "Weave: Routing-Adaptive Runtime Warp Scheduling for MoE Megakernels",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "moe",
+            "megakernel",
+            "warp-scheduling",
+            "expert-parallelism"
+          ],
+          "why": "机制具体、三平台真实硬件测量充分，是 MoE 推理系统值得精读的 warp 级调度工作。"
+        }
+      ],
+      "must_read": [
+        "Trap-based Virtualization with Linux/KVM (KVM Forum) — The Definitive KVM API Guide"
+      ],
+      "stats": {
+        "fresh": 110,
+        "deep_read_ok": 12,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }

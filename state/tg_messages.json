@@ -1,31 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "111": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-09"
-    },
-    "112": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-09"
-    },
-    "113": {
-      "paper_id": "2611.08660",
-      "title": "AutoParallel: Composable, PyTorch-Native Automatic Parallelism for Production Training",
-      "topic": "Training & Distributed Systems",
-      "tags": [
-        "distributed-training",
-        "auto-parallel",
-        "pytorch"
-      ],
-      "date": "2026-11-09"
-    },
     "114": {
       "paper_id": null,
       "title": "",
@@ -465,6 +440,25 @@
         "colocated"
       ],
       "date": "2026-11-23"
+    },
+    "160": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-24"
+    },
+    "161": {
+      "paper_id": "2611.27765",
+      "title": "Weave: Routing-Adaptive Runtime Warp Scheduling for MoE Megakernels",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "moe",
+        "megakernel",
+        "warp-scheduling",
+        "expert-parallelism"
+      ],
+      "date": "2026-11-24"
     }
   },
   "offset": 417573247
