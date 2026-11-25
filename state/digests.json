@@ -1479,6 +1479,36 @@
         "min_pick": 8.3,
         "low_score": false
       }
+    },
+    "2026-11-25": {
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2611.30027",
+          "title": "Fast 4-bit KV-Cache Decoding on Hopper GPUs: Why Existing Kernels Are Slow and How to Fix Them",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "4bit",
+            "hopper",
+            "kernel",
+            "decode"
+          ],
+          "why": "机制诊断扎实、H200 真实测量与 vLLM 端到端数据齐全，是低比特 KV 解码值得精读的系统工作。"
+        }
+      ],
+      "must_read": [
+        "Snapshotting and Restoring Firecracker microVMs at scale (Firecracker docs)"
+      ],
+      "stats": {
+        "fresh": 306,
+        "deep_read_ok": 18,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }
