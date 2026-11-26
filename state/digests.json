@@ -1509,6 +1509,63 @@
         "min_pick": 8.3,
         "low_score": false
       }
+    },
+    "2026-11-26": {
+      "picked": 3,
+      "titles": [
+        {
+          "id": "2611.32057",
+          "title": "Generalized Tensor Parallelism: Powering Trillion-Parameter LLM Training at 10+ EFLOP/s",
+          "score": 8.7,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "tensor-parallelism",
+            "distributed-training",
+            "fsdp"
+          ],
+          "why": "NVIDIA 出品、机制清晰、超大规模真实测量且已开源，训练系统方向强烈值得读。"
+        },
+        {
+          "id": "2611.32954",
+          "title": "LoomKV: Lossless KV Cache Compression from GPU Memory to SSD for LLM Serving",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "ssd-offload",
+            "serving"
+          ],
+          "why": "机制具体、真实硬件测量充分、与 vLLM/LMCache 集成可复现，KV cache 方向值得精读。"
+        },
+        {
+          "id": "2611.32440",
+          "title": "Joule is FLOP: Optimizing Tensor-Core Kernels Beyond Latency Hiding at the GPU Power Wall",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "gpu",
+            "energy",
+            "tensor-core",
+            "roofline"
+          ],
+          "why": "机制清晰、真实硬件测量扎实，把功耗墙纳入 kernel 设计空间，值得精读。"
+        }
+      ],
+      "must_read": [
+        "Wasmtime: A Bytecode Alliance WebAssembly runtime (design & pooling allocator)"
+      ],
+      "stats": {
+        "fresh": 198,
+        "deep_read_ok": 15,
+        "min_pick": 8.3,
+        "low_score": false
+      }
     }
   }
 }

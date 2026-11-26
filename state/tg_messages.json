@@ -1,71 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "120": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-11"
-    },
-    "121": {
-      "paper_id": "2611.12304",
-      "title": "Evolving Infra: Agent-Adaptive LLM Serving at Scale",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "pd-disaggregation",
-        "kv-cache",
-        "agent-serving"
-      ],
-      "date": "2026-11-11"
-    },
-    "122": {
-      "paper_id": "2611.11402",
-      "title": "A Per-Step Load-Balancing Engine for Expert-Parallel MoE Serving",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "moe-serving",
-        "load-balance",
-        "expert-parallel",
-        "kernel"
-      ],
-      "date": "2026-11-11"
-    },
-    "123": {
-      "paper_id": "2611.12296",
-      "title": "RecoGEM: A Serving System for Production-Scale Generative Recommendation",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "serving",
-        "recsys",
-        "runtime-decoupling"
-      ],
-      "date": "2026-11-11"
-    },
-    "124": {
-      "paper_id": "2611.11533",
-      "title": "Ostinato: Fast CPU-GPU MoE Inference for Local Agents via Resident Experts in Every Forward Pass",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "moe",
-        "cpu-gpu",
-        "kv-cache",
-        "local-agent"
-      ],
-      "date": "2026-11-11"
-    },
-    "125": {
-      "paper_id": "2611.11319",
-      "title": "Verify Before You Fetch: Reliable KV Cache Compression for LLM Inference",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "offloading",
-        "compression",
-        "long-context"
-      ],
-      "date": "2026-11-11"
-    },
     "126": {
       "paper_id": null,
       "title": "",
@@ -413,6 +348,47 @@
         "decode"
       ],
       "date": "2026-11-25"
+    },
+    "164": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-26"
+    },
+    "165": {
+      "paper_id": "2611.32057",
+      "title": "Generalized Tensor Parallelism: Powering Trillion-Parameter LLM Training at 10+ EFLOP/s",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "tensor-parallelism",
+        "distributed-training",
+        "fsdp"
+      ],
+      "date": "2026-11-26"
+    },
+    "166": {
+      "paper_id": "2611.32954",
+      "title": "LoomKV: Lossless KV Cache Compression from GPU Memory to SSD for LLM Serving",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "ssd-offload",
+        "serving"
+      ],
+      "date": "2026-11-26"
+    },
+    "167": {
+      "paper_id": "2611.32440",
+      "title": "Joule is FLOP: Optimizing Tensor-Core Kernels Beyond Latency Hiding at the GPU Power Wall",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "gpu",
+        "energy",
+        "tensor-core",
+        "roofline"
+      ],
+      "date": "2026-11-26"
     }
   },
   "offset": 417573247
