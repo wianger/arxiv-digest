@@ -1,0 +1,55 @@
+name: Scoring regression
+
+# 金标准回归：用固定的 20 篇论文重跑「全文深读」评分，比较当前 prompt/模型
+# 下的分数与 golden_set.json 里的基线。偏差超阈值会发 TG 告警并让任务失败。
+# 手动更新基线：Actions → Scoring regression → Run workflow，
+# 或本地 `python daily.py --regression --update-baseline`。
+
+on:
+  schedule:
+    - cron: "0 3 1 * *"      # 每月 1 号 11:00 北京时间
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arxiv-digest
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Optional PDF parser (pypdf)
+        run: pip install --quiet pypdf || echo "pypdf 安装失败，PDF 回退不可用"
+
+      - name: Run golden-set regression
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: python daily.py --regression
+
+      - name: Persist regression report
+        if: always()
+        run: |
+          git config user.name "arxiv-digest-bot"
+          git config user.email "arxiv-digest-bot@users.noreply.github.com"
+          git add state golden_set.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "no regression change"
+          else
+            git commit -m "chore: scoring regression $(date -u +%F)"
+            git push
+          fi

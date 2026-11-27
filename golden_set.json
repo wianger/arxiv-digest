@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "created": "2026-11-28",
+  "tolerance": 0.8,
+  "mean_tolerance": 0.6,
+  "max_tolerance": 1.2,
+  "note": "金标准集：用于检测评分 prompt/模型漂移；baseline 由当前 prompt 重跑校准",
+  "items": [
+    {
+      "id": "2611.06084",
+      "title": "Shallow Encoding Emits Deep Memories",
+      "topic": "LLM Serving & Inference",
+      "baseline": 8.7,
+      "source_date": "2026-11-06"
+    },
+    {
+      "id": "2611.03344",
+      "title": "FLAMIA: FLAsh MIcroscaling Attention for Fast and Causally Safe Training on Blackwell",
+      "topic": "AI Compiler & Kernels",
+      "baseline": 8.2,
+      "source_date": "2026-11-04"
+    },
+    {
+      "id": "2611.18075",
+      "title": "Zero-SM NCCL: A Systematic Guide to Designing and Deploying SM-Free GPU Communication",
+      "topic": "Training & Distributed Systems",
+      "baseline": 8.7,
+      "source_date": "2026-11-17"
+    },
+    {
+      "id": "2610.25219",
+      "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
+      "topic": "Agent Runtime / Sandbox",
+      "baseline": 8.2,
+      "source_date": "2026-10-21"
+    },
+    {
+      "id": "2611.24437",
+      "title": "Dissecting an Unexplored SASS Control-Code Field: Barrier Exemption and Programmable Warp Priority",
+      "topic": "GPU & Accelerator Systems",
+      "baseline": 8.2,
+      "source_date": "2026-11-20"
+    },
+    {
+      "id": "2610.31479",
+      "title": "Evaluating the Applicability of LLM Inference Optimizations on Apple Silicon",
+      "topic": "AI Compiler",
+      "baseline": 7.2,
+      "source_date": "2026-10-24"
+    },
+    {
+      "id": "2610.36347",
+      "title": "Callosal: Rethinking the Kernel Page Cache for Disaggregated Storage and Memory",
+      "topic": "Storage, Network & Data Infra",
+      "baseline": 8.2,
+      "source_date": "2026-10-29"
+    },
+    {
+      "id": "2611.06956",
+      "title": "Octopus: One Brain, Many Branches for Latent-KV Multi-Agent Reinforcement Learning",
+      "topic": "Agent Runtime & Sandbox",
+      "baseline": 8.7,
+      "source_date": "2026-11-07"
+    },
+    {
+      "id": "2611.05642",
+      "title": "Runway Characters: Serving a 57B Video Diffusion Transformer for Real-Time Conversation",
+      "topic": "LLM Serving & Inference",
+      "baseline": 8.7,
+      "source_date": "2026-11-06"
+    },
+    {
+      "id": "2610.37200",
+      "title": "PipeLink: Contract-Guided Linking of GPU Kernel Components",
+      "topic": "AI Compiler & Kernels",
+      "baseline": 8.7,
+      "source_date": "2026-10-29"
+    },
+    {
+      "id": "2611.32057",
+      "title": "Generalized Tensor Parallelism: Powering Trillion-Parameter LLM Training at 10+ EFLOP/s",
+      "topic": "Training & Distributed Systems",
+      "baseline": 8.7,
+      "source_date": "2026-11-26"
+    },
+    {
+      "id": "2610.34560",
+      "title": "CVM-Store: A Secure Storage System for Confidential Virtual Machines",
+      "topic": "Agent Runtime / Sandbox",
+      "baseline": 8.2,
+      "source_date": "2026-10-28"
+    },
+    {
+      "id": "2611.14776",
+      "title": "SlipStream: Enabling HBF for GPU Systems by Mitigating the Latency and SRAM Overheads",
+      "topic": "GPU & Accelerator Systems",
+      "baseline": 8.7,
+      "source_date": "2026-11-13"
+    },
+    {
+      "id": "2610.32695",
+      "title": "Tile-Based Decompression in Compiled GPU Engines",
+      "topic": "AI Compiler",
+      "baseline": 6.8,
+      "source_date": "2026-10-27"
+    },
+    {
+      "id": "2611.21288",
+      "title": "GNoF: A Low-SM-Overhead GPU-Native NVMe-over-Fabrics Completion Path for Data-Intensive GPU Workloads",
+      "topic": "Storage, Network & Data Infra",
+      "baseline": 8.2,
+      "source_date": "2026-11-18"
+    },
+    {
+      "id": "2610.39711",
+      "title": "Sandman: Building and Operating Sandboxes for Agentic Reinforcement Learning on Shared Kubernetes",
+      "topic": "Agent Runtime & Sandbox",
+      "baseline": 7.6,
+      "source_date": "2026-10-31"
+    },
+    {
+      "id": "2611.09722",
+      "title": "FOSCAR: Accelerating Decode Attention over 2- and 4-Bit KV Caches through Affine Folding",
+      "topic": "LLM Serving & Inference",
+      "baseline": 8.7,
+      "source_date": "2026-11-10"
+    },
+    {
+      "id": "2611.26268",
+      "title": "Accelerating Mixture of Block Attention via Dynamic Routing, KV-Centric Execution and Runtime Pipelining",
+      "topic": "AI Compiler & Kernels",
+      "baseline": 7.8,
+      "source_date": "2026-11-21"
+    },
+    {
+      "id": "2610.38228",
+      "title": "The Endgame of FSDP Communication: Layout-Aware Collectives on Copy Engines, RDMA, and NVSwitch",
+      "topic": "Training & Distributed Systems",
+      "baseline": 8.7,
+      "source_date": "2026-10-30"
+    },
+    {
+      "id": "2610.30868",
+      "title": "uGDS: A User-Space Development Kit for High-Performance GPU Direct Storage",
+      "topic": "Agent Runtime / Sandbox",
+      "baseline": 7.8,
+      "source_date": "2026-10-26"
+    }
+  ],
+  "prompt_hash": "65682583546e",
+  "updated_at": "2026-11-27"
+}

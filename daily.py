@@ -13,6 +13,7 @@ arXiv 每日精选 —— 抓取 → 去重 → LLM 打分 → 主推 1 篇 + �
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html as html_lib
 import json
 import os
@@ -72,12 +73,41 @@ def load_dotenv() -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
+KEYWORDS_AUTO_FILE = "keywords_auto.toml"
+
+
 def load_config(path: Path) -> dict:
     if not path.exists():
         fatal(f"找不到配置文件 {path}")
     with open(path, "rb") as f:
         cfg = tomllib.load(f)
-    return _expand_env(cfg)
+    cfg = _expand_env(cfg)
+    _merge_extra_keywords(cfg)
+    return cfg
+
+
+def _merge_extra_keywords(cfg: dict) -> None:
+    """把反馈自动学习的补充关键词（keywords_auto.toml）合并进 topics。"""
+    path = ROOT / KEYWORDS_AUTO_FILE
+    if not path.exists():
+        return
+    try:
+        with open(path, "rb") as f:
+            extra = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return
+    by_name = {str(t.get("name") or ""): t for t in (cfg.get("topics") or [])}
+    for item in extra.get("topics") or []:
+        topic = by_name.get(str(item.get("name") or ""))
+        if not topic:
+            continue
+        words = topic.setdefault("keywords", [])
+        seen = {str(w).lower() for w in words}
+        for word in item.get("keywords") or []:
+            word = str(word).strip()
+            if word and word.lower() not in seen:
+                words.append(word)
+                seen.add(word.lower())
 
 
 def _expand_env(obj):
@@ -722,7 +752,7 @@ def update_interests_from_feedback(cfg: dict, force: bool = False) -> bool:
     return True
 
 
-def collect_feedback(cfg: dict) -> int:
+def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
     """拉取 Telegram 更新，把对论文消息的回复/表情记录成反馈，并触发画像更新。"""
     conf = cfg.get("feedback") or {}
     if not conf.get("enabled", True):
@@ -812,6 +842,19 @@ def collect_feedback(cfg: dict) -> int:
         threshold = int(conf.get("min_feedback_for_summary", 3))
         if total - int(feedback.get("last_summary_count") or 0) >= threshold:
             update_interests_from_feedback(cfg)
+
+    # 反馈学习：更新画像建议 + 自动补充关键词（达到权重启用门槛后）
+    if new_items:
+        try:
+            suggestions = build_profile_suggestions(cfg)
+            _save_json(_state_dir(cfg) / "profile_suggestions.json", suggestions)
+            total = len(feedback.get("items") or [])
+            if total >= int(conf.get("min_feedback_for_weights", 3)):
+                added = apply_keyword_suggestions(cfg)
+                if added:
+                    log(f"  · 自动补充关键词 {len(added)} 个：{', '.join(added[:6])}")
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! 画像/关键词自动更新失败：{e}")
     return len(new_items)
 
 
@@ -1022,6 +1065,85 @@ def suggest_topic_keywords(cfg: dict) -> dict[str, list[str]]:
     return out
 
 
+# ────────────────────────────── 反馈学习：主题画像 / 关键词自动补充 ──────────────────────────────
+
+def build_profile_suggestions(cfg: dict) -> dict:
+    """汇总反馈学习结果（主题/标签权重 + 关键词候选），写入 state 供审计。"""
+    weights = compute_feedback_weights(cfg)
+    items = load_feedback(cfg).get("items") or []
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "feedback_total": len(items),
+        "positive": sum(1 for i in items if i.get("action") == "positive"),
+        "negative": sum(1 for i in items if i.get("action") == "negative"),
+        "topic_weights": weights.get("topics") or {},
+        "tag_weights": weights.get("tags") or {},
+        "keyword_hints": suggest_topic_keywords(cfg),
+    }
+
+
+def merge_keyword_hints(existing: dict[str, list[str]],
+                        hints: dict[str, list[str]],
+                        max_per_topic: int = 2) -> dict[str, list[str]]:
+    """合并关键词建议（去重；每个主题每次最多加 max_per_topic 个）。"""
+    out: dict[str, list[str]] = {k: list(v) for k, v in (existing or {}).items()}
+    for topic, words in (hints or {}).items():
+        current = out.setdefault(topic, [])
+        seen = {str(w).lower() for w in current}
+        added = 0
+        for word in words:
+            word = str(word).strip()
+            if not word or len(word) < 4 or word.lower() in seen:
+                continue
+            current.append(word)
+            seen.add(word.lower())
+            added += 1
+            if added >= max_per_topic:
+                break
+    return {k: v for k, v in out.items() if v}
+
+
+def _write_keywords_auto(existing: dict[str, list[str]]) -> None:
+    lines = ["# 由反馈自动学习的补充关键词（自动维护；想手动改就删掉本文件）", ""]
+    for topic, words in existing.items():
+        lines.append("[[topics]]")
+        lines.append(f"name = {json.dumps(topic, ensure_ascii=False)}")
+        lines.append("keywords = [" + ", ".join(
+            json.dumps(str(w), ensure_ascii=False) for w in words) + "]")
+        lines.append("")
+    (ROOT / KEYWORDS_AUTO_FILE).write_text("\n".join(lines), encoding="utf-8")
+
+
+def apply_keyword_suggestions(cfg: dict, max_per_topic: int | None = None) -> list[str]:
+    """把反馈学到的关键词写进 keywords_auto.toml（不直接改 config.toml）。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("auto_profile", True):
+        return []
+    hints = suggest_topic_keywords(cfg)
+    if not hints:
+        return []
+    path = ROOT / KEYWORDS_AUTO_FILE
+    existing: dict[str, list[str]] = {}
+    if path.exists():
+        try:
+            with open(path, "rb") as f:
+                data = tomllib.load(f)
+            for item in data.get("topics") or []:
+                existing[str(item.get("name") or "")] = [
+                    str(w) for w in (item.get("keywords") or [])]
+        except (OSError, tomllib.TOMLDecodeError):
+            existing = {}
+    limit = int(max_per_topic if max_per_topic is not None
+                else conf.get("auto_keywords_max_per_topic", 2))
+    merged = merge_keyword_hints(existing, hints, limit)
+    _write_keywords_auto(merged)
+    added: list[str] = []
+    for topic, words in merged.items():
+        old = {w.lower() for w in existing.get(topic, [])}
+        added += [f"{topic}:{w}" for w in words if w.lower() not in old]
+    return added
+
+
 # ────────────────────────────── 每日记录 / 周报 ──────────────────────────────
 
 # ────────────────────────────── 阈值校准 ──────────────────────────────
@@ -1149,6 +1271,32 @@ def _write_min_pick_score(path: Path, value: float) -> bool:
     return True
 
 
+def feedback_threshold_bias(cfg: dict, local_today: str,
+                            max_bias: float | None = None) -> tuple[float, dict]:
+    """反馈 → 阈值偏置：最近好评多则略降门槛，差评多则略升门槛（最多 ±0.2）。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("enabled", True):
+        return 0.0, {"pos": 0, "neg": 0, "applied": False, "bias": 0.0}
+    items = load_feedback(cfg).get("items") or []
+    cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
+              - timedelta(days=int(conf.get("lookback_days", 30)))).strftime("%Y-%m-%d")
+    recent = [i for i in items
+              if str(i.get("date") or "") >= cutoff
+              and i.get("action") in ("positive", "negative")]
+    pos = sum(1 for i in recent if i.get("action") == "positive")
+    neg = len(recent) - pos
+    stats = {"pos": pos, "neg": neg, "applied": False, "bias": 0.0}
+    min_fb = int(conf.get("min_feedback_for_weights", 3))
+    if pos + neg < min_fb:
+        return 0.0, stats
+    limit = float(max_bias if max_bias is not None
+                  else (cfg.get("calibration") or {}).get("feedback_max_bias", 0.2))
+    ratio = (pos - neg) / (pos + neg)
+    bias = round(max(-limit, min(limit, -ratio * limit)), 2)
+    stats.update({"applied": True, "bias": bias})
+    return bias, stats
+
+
 def auto_calibrate(cfg: dict, local_today: str, config_path: Path,
                    force: bool = False) -> dict | None:
     """按最近窗口的分数分布自动微调 min_pick_score（写回 config.toml）。"""
@@ -1186,17 +1334,32 @@ def auto_calibrate(cfg: dict, local_today: str, config_path: Path,
     current = float(settings.get("min_pick_score", 7.5))
     current_mean = mean_pick_count(window, current)
     new = choose_new_threshold(current, current_mean, best, target, cfg)
-    if new is None:
+    fb_bias, fb_stats = feedback_threshold_bias(cfg, local_today)
+    min_th = float(conf.get("min_threshold", 6.5))
+    max_th = float(conf.get("max_threshold", 8.8))
+    if new is None and fb_stats.get("applied") and fb_bias:
+        candidate = round(max(min_th, min(max_th, current + fb_bias)), 1)
+        if abs(candidate - current) >= 0.05:
+            new = candidate
+            log(f"[校准] 分数分布无法更优，按反馈偏置调整：{current:.1f} → {new:.1f}"
+                f"（👍{fb_stats['pos']} / 👎{fb_stats['neg']}）")
+    elif new is not None and fb_stats.get("applied") and fb_bias:
+        new = round(max(min_th, min(max_th, new + fb_bias)), 1)
+        log(f"[校准] 在分数分布建议上叠加反馈偏置 {fb_bias:+.2f}"
+            f"（👍{fb_stats['pos']} / 👎{fb_stats['neg']}）")
+    if new is None or abs(new - current) < 0.05:
         return None
     if not _write_min_pick_score(config_path, new):
         log("  ! 无法写入 config.toml，跳过自动校准")
         return None
     state.update({"last_calibrated": local_today, "threshold": new,
                   "previous": current, "current_mean": current_mean,
-                  "recommended": (best or {}).get("threshold")})
+                  "recommended": (best or {}).get("threshold"),
+                  "feedback": fb_stats})
     _save_json(_state_dir(cfg) / "calibration.json", state)
     return {"old": current, "new": new, "mean": current_mean, "target": target,
-            "days": len(days), "recommended": (best or {}).get("threshold")}
+            "days": len(days), "recommended": (best or {}).get("threshold"),
+            "feedback": fb_stats}
 
 
 def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: dict,
@@ -1632,6 +1795,44 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
 </table></td></tr></table></body></html>"""
 
 
+def weekly_self_check(cfg: dict, records: list, picks: list[dict],
+                      pos: list, neg: list,
+                      threshold_changes: list) -> dict:
+    """周报自检：评分松紧、主题分布、反馈闭环是否在工作。"""
+    fallback_days = sum(1 for _, rec in records
+                        if (rec.get("stats") or {}).get("low_score"))
+    scores = [p.get("score") for p in picks if p.get("score")]
+    by_topic: dict[str, int] = {}
+    for paper in picks:
+        key = paper.get("topic") or "其他"
+        by_topic[key] = by_topic.get(key, 0) + 1
+    total = sum(by_topic.values())
+    dominant_topic, dominant_count = ("", 0)
+    if by_topic:
+        dominant_topic, dominant_count = max(by_topic.items(), key=lambda kv: kv[1])
+    feedback_total = len(pos) + len(neg)
+    flags: list[str] = []
+    if fallback_days >= 3:
+        flags.append(f"{fallback_days} 天无达标论文 → 阈值可能偏严")
+    if feedback_total == 0:
+        flags.append("本周 0 条反馈 → 反馈学习/权重未生效")
+    if total >= 5 and dominant_count / total >= 0.6:
+        flags.append(f"主题偏科：{dominant_topic} 占 {dominant_count}/{total}")
+    return {
+        "fallback_days": fallback_days,
+        "avg_score": round(sum(scores) / len(scores), 2) if scores else None,
+        "top_score": max(scores) if scores else None,
+        "picks": len(picks),
+        "days": len(records),
+        "feedback_total": feedback_total,
+        "dominant_topic": dominant_topic,
+        "dominant_share": round(dominant_count / total, 2) if total else 0,
+        "threshold": float((cfg.get("settings") or {}).get("min_pick_score") or 0),
+        "threshold_changes": [[d, v, pv] for d, v, pv in threshold_changes],
+        "flags": flags,
+    }
+
+
 def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     tz = timezone(timedelta(hours=int((cfg.get("settings") or {}).get("utc_offset_hours", 8))))
     today = datetime.now(timezone.utc).astimezone(tz).date()
@@ -1686,24 +1887,30 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         "feedback_by_topic": feedback_by_topic,
         "keyword_hints": suggest_topic_keywords(cfg),
     })
+    self_check = weekly_self_check(cfg, records, picks, pos, neg, threshold_changes)
+    summary["self_check"] = self_check
 
-    narrative: dict = {"trends": [], "highlights": [], "watch": []}
+    narrative: dict = {"trends": [], "highlights": [], "watch": [], "audit": []}
     if llm_ready(cfg):
-        prompt = ("你在写 AI infra 方向的 arXiv 周报。基于本周数据输出 JSON：\n"
+        prompt = ("你在写 AI infra 方向的 arXiv 周报，并做一次评分机制自检。基于本周数据输出 JSON：\n"
                   '{"trends":["本周值得关注的 2-3 个方向/趋势（每条 <=50 字，要具体）"],'
                   '"highlights":["本周最值得回看的 1-3 篇（标题 + 一句理由）"],'
-                  '"watch":["下周值得留意的 1-2 个点"]}\n\n'
+                  '"watch":["下周值得留意的 1-2 个点"],'
+                  '"audit":["评分机制自检 2-3 条：阈值偏严/偏松、主题是否失衡、反馈闭环是否有效，'
+                  '各给一句具体建议"]}\n\n'
                   f"数据：\n{json.dumps(summary, ensure_ascii=False)}")
         try:
-            content = llm_chat(cfg, [{"role": "user", "content": prompt}], max_tokens=900)
+            content = llm_chat(cfg, [{"role": "user", "content": prompt}], max_tokens=1100)
             match = re.search(r"\{.*\}", content, re.S)
             if match:
                 parsed = json.loads(match.group(0))
-                for key in ("trends", "highlights", "watch"):
+                for key in ("trends", "highlights", "watch", "audit"):
                     if isinstance(parsed.get(key), list):
                         narrative[key] = [str(x) for x in parsed[key]][:5]
         except Exception as e:  # noqa: BLE001
             log(f"  ! 周报 LLM 总结失败：{e}")
+    if not narrative["audit"]:
+        narrative["audit"] = list(self_check.get("flags") or [])[:3]
 
     subject = f"arXiv digest 周报 · {start} ~ {end}"
     lines = [f"# arXiv digest 周报 · {start} ~ {end}", "",
@@ -1750,6 +1957,15 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         for topic, words in hints.items():
             lines.append(f"- {topic}: {' / '.join(words[:6])}")
         lines.append("")
+    lines += ["## 🩺 自检与建议", ""]
+    lines.append(f"- 入选 {self_check['picks']} 篇 · 平均 {self_check['avg_score']} 分 · "
+                 f"最高 {self_check['top_score']} · 无达标 {self_check['fallback_days']} 天 · "
+                 f"当前阈值 {self_check['threshold']:.1f}")
+    if self_check.get("flags"):
+        lines += [f"- ⚠️ {flag}" for flag in self_check["flags"]]
+    if narrative["audit"]:
+        lines += [f"- {item}" for item in narrative["audit"]]
+    lines.append("")
     if must:
         lines += ["## 🎓 本周必读轮播", ""] + [f"- {m}" for m in must[:7]] + [""]
     if narrative["watch"]:
@@ -1765,6 +1981,8 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         last_day, last_value, last_prev = threshold_changes[-1]
         if last_prev is not None:
             tg.append(f"🎚 阈值 {last_prev:.1f} → {last_value:.1f}")
+    if self_check.get("flags"):
+        tg.append(f"🩺 {html_lib.escape(self_check['flags'][0])}")
     for trend in narrative["trends"][:3]:
         tg.append(f"• {html_lib.escape(trend)}")
     if narrative["highlights"]:
@@ -1772,7 +1990,130 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         for item in narrative["highlights"][:3]:
             tg.append(f"• {html_lib.escape(item)}")
     tg += ["", "完整周报见邮件 📧"]
+    try:
+        hist_path = _state_dir(cfg) / "self_check.json"
+        hist = _load_json(hist_path, {"version": 1, "weeks": []})
+        weeks = list(hist.get("weeks") or [])
+        weeks.append({"week_end": end, **self_check, "audit": narrative["audit"]})
+        hist["weeks"] = weeks[-26:]
+        _save_json(hist_path, hist)
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! 自检记录保存失败：{e}")
     return subject, md, [join_with_limit(tg)], render_weekly_html(subject, md, summary)
+
+
+# ────────────────────────────── 评分回归（金标准集，检测模型/提示词漂移）──────────────────────────────
+
+GOLDEN_FILE = "golden_set.json"
+
+
+def load_golden_set() -> dict:
+    return _load_json(ROOT / GOLDEN_FILE, {
+        "version": 1, "tolerance": 0.8, "mean_tolerance": 0.6,
+        "max_tolerance": 1.2, "items": []})
+
+
+def _prompt_hash(cfg: dict) -> str:
+    raw = (DEEP_READ_PROMPT + "\n" + load_interests(cfg) + "\n"
+           + (feedback_prompt_block(cfg) or ""))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
+
+
+def _golden_paper_score(cfg: dict, item: dict) -> float | None:
+    pid = str(item.get("id") or "").strip()
+    if not pid:
+        return None
+    fulltext = fetch_fulltext(pid, timeout=60)
+    if not fulltext:
+        return None
+    text, _source, _figures = fulltext
+    system = (DEEP_READ_PROMPT
+              .replace("__INTERESTS__", load_interests(cfg))
+              .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
+    user_msg = (f"标题：{item.get('title', '')}\n"
+                f"分类：{item.get('topic', '')}\n"
+                f"摘要：（回归集仅用全文评估）\n\n"
+                f"全文节选：\n{smart_excerpt(text, 16000)}\n\n请按系统提示输出 JSON。")
+    content = llm_chat(cfg, [{"role": "system", "content": system},
+                             {"role": "user", "content": user_msg}], max_tokens=900)
+    return parse_deep(content)["score"]
+
+
+def regression_drift(rows: list[dict], mean_tolerance: float = 0.6,
+                     max_tolerance: float = 1.2) -> tuple[bool, float, float]:
+    diffs = [abs(float(r["diff"])) for r in rows if r.get("diff") is not None]
+    if not diffs:
+        return False, 0.0, 0.0
+    mean_diff = sum(diffs) / len(diffs)
+    max_diff = max(diffs)
+    return (mean_diff > mean_tolerance or max_diff > max_tolerance,
+            round(mean_diff, 2), round(max_diff, 2))
+
+
+def run_regression(cfg: dict, update_baseline: bool = False) -> int:
+    """用固定金标准集重跑深读评分，检测提示词/模型是否发生漂移。"""
+    data = load_golden_set()
+    items = data.get("items") or []
+    if not items:
+        log("[回归] golden_set.json 为空，先运行 tools/build_golden_set.py")
+        return 1
+    p_hash = _prompt_hash(cfg)
+    rows: list[dict] = []
+    scored = 0
+    for idx, item in enumerate(items, 1):
+        score = None
+        try:
+            score = _golden_paper_score(cfg, item)
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! {item.get('id')} 评分失败：{e}")
+        baseline = item.get("baseline")
+        diff = (round(score - float(baseline), 2)
+                if (score is not None and baseline is not None) else None)
+        if score is not None:
+            scored += 1
+        rows.append({"id": item.get("id"), "title": item.get("title"),
+                     "baseline": baseline, "score": score, "diff": diff})
+        log(f"  回归 {idx}/{len(items)}  {item.get('id')}  "
+            f"baseline={baseline} now={score} diff={diff}")
+        if idx < len(items):
+            time.sleep(1.2)
+    drifted, mean_diff, max_diff = regression_drift(
+        rows, float(data.get("mean_tolerance", 0.6)),
+        float(data.get("max_tolerance", 1.2)))
+    result = {
+        "date": datetime.now(timezone.utc).date().isoformat(),
+        "prompt_hash": p_hash, "items": len(items), "scored": scored,
+        "mean_abs_diff": mean_diff, "max_abs_diff": max_diff,
+        "drifted": drifted, "rows": rows,
+    }
+    path = _state_dir(cfg) / "regression.json"
+    hist = _load_json(path, {"version": 1, "runs": []})
+    runs = list(hist.get("runs") or [])
+    runs.append(result)
+    hist["runs"] = runs[-24:]
+    _save_json(path, hist)
+
+    if update_baseline:
+        by_id = {str(it.get("id")): it for it in items}
+        for row in rows:
+            if row["score"] is not None and row["id"] in by_id:
+                by_id[str(row["id"])]["baseline"] = row["score"]
+        data["items"] = items
+        data["prompt_hash"] = p_hash
+        data["updated_at"] = result["date"]
+        _save_json(ROOT / GOLDEN_FILE, data)
+        log(f"[回归] 基线已更新（{scored}/{len(items)} 篇有效，prompt {p_hash}）")
+        return 0
+
+    log(f"[回归] 平均偏差 {mean_diff} · 最大偏差 {max_diff} · "
+        f"{scored}/{len(items)} 篇有效 · prompt {p_hash} · "
+        f"{'⚠ 检测到漂移' if drifted else '正常'}")
+    if drifted:
+        notify_telegram(
+            cfg, f"⚠️ 评分回归漂移：平均偏差 {mean_diff} / 最大 {max_diff}"
+                 f"（{scored}/{len(items)} 篇，prompt {p_hash}），建议检查 prompt/模型变化")
+        return 1
+    return 0
 
 
 # ────────────────────────────── 邮件内反馈（GitHub Issue）──────────────────────────────
@@ -3266,6 +3607,10 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="根据点赞反馈建议可补充的 topic 关键词（不回写配置）")
     parser.add_argument("--apply-calibration", action="store_true",
                         help="立即执行一次自动校准（忽略 min_days / 间隔限制）")
+    parser.add_argument("--regression", action="store_true",
+                        help="运行金标准回归（检测评分 prompt/模型漂移）")
+    parser.add_argument("--update-baseline", action="store_true",
+                        help="回归后把当前分数写回 golden_set.json 作为新基线")
     return parser.parse_args(argv)
 
 
@@ -3301,6 +3646,8 @@ def main(argv=None) -> int:
         override = [c.strip() for c in str(args.channels).split(",") if c.strip()]
         cfg.setdefault("delivery", {})["channels"] = override
         log(f"[渠道] 临时覆盖为：{override}")
+    if args.regression:
+        return run_regression(cfg, update_baseline=args.update_baseline)
     if args.refresh_must_read:
         conf = cfg.get("must_read") or {}
         count = max(1, int(conf.get("refresh_batch", 6)))
@@ -3315,8 +3662,11 @@ def main(argv=None) -> int:
         log(f"已写入 {conf.get('auto_file') or MUST_READ_AUTO_FILE}，共 {len(added)} 条")
         return 0
     if args.collect_feedback:
-        n = collect_feedback(cfg)
-        log(f"[反馈] 本次新增 {n} 条")
+        n = collect_feedback(cfg, Path(args.config))
+        if Path(ROOT / KEYWORDS_AUTO_FILE).exists():
+            log(f"[反馈] 本次新增 {n} 条；关键词自动补充已更新 {KEYWORDS_AUTO_FILE}")
+        else:
+            log(f"[反馈] 本次新增 {n} 条")
         return 0
     if args.refresh_interests:
         ok = update_interests_from_feedback(cfg, force=True)
@@ -3377,6 +3727,10 @@ def main(argv=None) -> int:
             log(f"[校准] 阈值自动调整 {applied['old']:.1f} → {applied['new']:.1f}"
                 f"（近 {applied['days']} 天平均 {applied['mean']:.1f} 篇/天，"
                 f"目标 {applied['target']:g}）")
+            fb = applied.get("feedback") or {}
+            if fb.get("applied"):
+                log(f"[校准] 反馈偏置 {fb.get('bias'):+.2f}"
+                    f"（👍{fb.get('pos')} / 👎{fb.get('neg')}）")
             if (cfg.get("calibration") or {}).get("notify", True):
                 notify_telegram(
                     cfg,

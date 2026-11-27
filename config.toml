@@ -105,6 +105,9 @@ weight_learning = true           # 按 topic/tag 统计点赞率，给显式分�
 min_feedback_for_weights = 3     # 至少几条反馈后才启用权重
 max_topic_weight = 0.5           # 单个主题最大加减分
 max_tag_weight = 0.3             # 单个标签最大加减分
+# 反馈学习：自动补充关键词（写入 keywords_auto.toml，不改 config.toml）
+auto_profile = true
+auto_keywords_max_per_topic = 2  # 每个主题每次最多补充几个新关键词
 
 # ------------------------------------------------------------
 # 多源信号：会议接收（comment 字段）+ Semantic Scholar 引用数
@@ -157,6 +160,7 @@ min_threshold = 7.0      # 阈值不自动低于 7.0
 max_threshold = 8.8
 min_interval_days = 3    # 两次调整至少间隔几天
 notify = true            # 调整后在 TG 发一条说明
+feedback_max_bias = 0.2  # 反馈学习的阈值偏置上限（好评多降门槛/差评多升门槛）
 
 # ------------------------------------------------------------
 # 推送渠道（可多选）

@@ -1031,8 +1031,10 @@ class WeeklyTest(unittest.TestCase):
         subject, md, tg, html = report
         self.assertIn("周报", subject)
         self.assertIn("P", md)
-        self.assertIn("DOCTYPE", html)
-        self.assertTrue(tg)
+        self.assertIn("WEEKLY DIGEST", html)
+        self.assertNotIn("width:640px", html)
+        self.assertIn("自检与建议", md)
+        self.assertIn("反馈", md)
 
     def test_weekly_html_is_mobile_first(self):
         md = ("# arXiv digest 周报\n\n> 本周运行 4 天 · 入选 4 篇\n\n"
@@ -1137,6 +1139,98 @@ class PaperLibraryTest(unittest.TestCase):
             self.assertEqual(archived, 1)
             self.assertTrue(has_svg)
             self.assertIn("figures/2611.00002.svg", page)
+
+
+class SelfIterationTest(unittest.TestCase):
+    def test_feedback_threshold_bias(self):
+        import tempfile
+        from unittest import mock
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            items = ([{"date": today, "action": "positive", "title": "a"}] * 4
+                     + [{"date": today, "action": "negative", "title": "b"}])
+            (tmp_path / "state" / "feedback.json").write_text(
+                json.dumps({"version": 1, "items": items}), encoding="utf-8")
+            cfg = {"settings": {"state_file": "state/seen.json"},
+                   "feedback": {"enabled": True, "min_feedback_for_weights": 3,
+                                "lookback_days": 30},
+                   "calibration": {"feedback_max_bias": 0.2}}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                bias, stats = daily.feedback_threshold_bias(cfg, today)
+            self.assertTrue(stats["applied"])
+            self.assertLess(bias, 0)          # 好评多 → 降门槛（负偏置）
+            self.assertAlmostEqual(bias, -0.12, places=2)
+
+    def test_feedback_bias_insufficient(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            (tmp_path / "state" / "feedback.json").write_text(
+                json.dumps({"version": 1, "items": []}), encoding="utf-8")
+            cfg = {"settings": {"state_file": "state/seen.json"},
+                   "feedback": {"enabled": True, "min_feedback_for_weights": 3}}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                bias, stats = daily.feedback_threshold_bias(
+                    cfg, datetime.now(timezone.utc).date().isoformat())
+            self.assertEqual(bias, 0.0)
+            self.assertFalse(stats["applied"])
+
+    def test_merge_keyword_hints(self):
+        merged = daily.merge_keyword_hints(
+            {"A": ["x"], "B": ["keep"]},
+            {"A": ["x", "new1", "new2"], "B": ["bnew"], "C": ["cnew"]},
+            max_per_topic=1)
+        self.assertEqual(merged["A"], ["x", "new1"])   # 每主题每次最多 1 个
+        self.assertEqual(merged["B"], ["keep", "bnew"])
+        self.assertEqual(merged["C"], ["cnew"])
+
+    def test_apply_keyword_suggestions_and_merge(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg = {"feedback": {"auto_profile": True},
+                   "topics": [{"name": "LLM Serving & Inference",
+                               "keywords": ["kv cache"]}]}
+            with mock.patch.object(daily, "ROOT", tmp_path), \
+                    mock.patch.object(daily, "suggest_topic_keywords",
+                                      return_value={"LLM Serving & Inference":
+                                                    ["prefill", "decode"]}):
+                added = daily.apply_keyword_suggestions(cfg)
+                daily._merge_extra_keywords(cfg)
+            self.assertTrue(any("prefill" in a for a in added))
+            self.assertIn("prefill", cfg["topics"][0]["keywords"])
+            self.assertTrue((tmp_path / "keywords_auto.toml").exists())
+
+    def test_regression_drift(self):
+        drifted, mean_diff, max_diff = daily.regression_drift(
+            [{"diff": 0.1}, {"diff": -0.2}, {"diff": 0.0}])
+        self.assertFalse(drifted)
+        self.assertAlmostEqual(mean_diff, 0.1, places=2)
+        drifted2, _, _ = daily.regression_drift(
+            [{"diff": 1.5}, {"diff": 0.2}], mean_tolerance=0.6, max_tolerance=1.2)
+        self.assertTrue(drifted2)
+
+    def test_weekly_self_check_flags(self):
+        cfg = {"settings": {"min_pick_score": 8.0}}
+        records = [("d1", {"stats": {"low_score": True}})] * 3 + \
+                  [("d2", {"stats": {"low_score": False}})]
+        picks = [{"score": 8.0, "topic": "LLM Serving"}] * 6 + \
+                [{"score": 8.5, "topic": "Training"}]
+        check = daily.weekly_self_check(cfg, records, picks, [], [], [])
+        self.assertEqual(check["fallback_days"], 3)
+        self.assertEqual(check["feedback_total"], 0)
+        flags = " ".join(check["flags"])
+        self.assertIn("阈值可能偏严", flags)
+        self.assertIn("反馈", flags)
+        self.assertIn("主题偏科", flags)
 
 
 if __name__ == "__main__":

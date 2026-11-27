@@ -113,6 +113,8 @@ python daily.py
 | `--refresh-must-read` | 立即用 LLM 生成一批新的「领域必读」条目并写回 `must_read_auto.toml` |
 | `--calibrate` | 按历史分数分布输出不同阈值的每日篇数 + 建议分数线 |
 | `--apply-calibration` | 立即执行一次自动校准（忽略 min_days / 间隔限制） |
+| `--regression` | 跑金标准回归集，检测评分 prompt/模型漂移（漂移时 TG 告警） |
+| `--update-baseline` | 回归后把当前分数写回 `golden_set.json` 作为新基线 |
 | `--weekly` | 立即生成并发送周报（`--dry-run` 只预览） |
 | `--channels telegram` | 临时只推某个渠道（本地测试用，可逗号分隔多个） |
 | `--suggest-keywords` | 根据点赞反馈建议可补充的 topic 关键词（只建议，不改配置） |
@@ -156,6 +158,8 @@ weight_learning = true           # 主题/标签权重学习
 min_feedback_for_weights = 3
 max_topic_weight = 0.5
 max_tag_weight = 0.3
+auto_profile = true              # 自动补充关键词到 keywords_auto.toml
+auto_keywords_max_per_topic = 2
 
 [signals]                  # 会议接收小幅加分（Semantic Scholar 对新论文意义不大，默认关）
 venue_boost = true
@@ -180,6 +184,7 @@ min_days = 7
 target_per_day = 3.0
 max_step = 0.3
 min_interval_days = 3
+feedback_max_bias = 0.2          # 反馈学习对阈值的最大偏置
 
 [delivery]
 channels = ["telegram", "smtp"]
@@ -310,6 +315,25 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 
 **周日周报**：`weekly.yml` 每周日 10:00 把最近 7 天的入选论文、反馈、必读轮播汇总，LLM 生成
 「本周方向 / 值得回看 / 下周留意」，TG + 邮件各一份。
+
+## 评分机制的自我迭代
+
+系统有 4 个自动闭环，不需要人工改 prompt 就能逐步校准：
+
+| 闭环 | 触发 | 做了什么 |
+|---|---|---|
+| **反馈 → 阈值** | 每次自动校准（需 ≥3 条反馈） | 点赞多则阈值略降、差评多则略升（偏置 ≤ `feedback_max_bias`），与分数分布建议叠加 |
+| **反馈 → 关键词** | `feedback.yml` 每次收集到新反馈 | 从点赞论文的标题/标签学候选词，写入 `keywords_auto.toml`（每主题每次 ≤2 个，自动合并进检索，不改 `config.toml`） |
+| **周报自检** | 每周日周报 | 统计无达标天数 / 主题占比 / 反馈量，LLM 给出"阈值偏严/偏松、主题失衡、反馈不足"的审计建议，存档 `state/self_check.json` |
+| **金标准回归** | 每月 1 号 / 手动 | 固定 20 篇重跑全文深读评分，与 `golden_set.json` 基线对比：平均偏差 >0.6 或单篇 >1.2 → TG 告警 + Actions 失败 |
+
+更新回归基线（确认 prompt/模型变动是有意的之后）：
+
+```bash
+python daily.py --regression --update-baseline
+```
+
+> 反馈类闭环需要实际使用反馈（👍/回复 `/good`）才有效；0 条反馈时只有阈值校准、周报自检、金标准回归在工作。
 
 ## 评分与个性化
 
@@ -508,7 +532,9 @@ arxiv-digest/
 ├── interests.md              # 兴趣画像（喂给 LLM）
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
-├── tests/test_core.py        # 83 个纯函数单元测试（不联网）
+├── keywords_auto.toml        # 反馈自动补充的关键词（自动维护）
+├── golden_set.json           # 评分回归金标准集（20 篇 + 基线）
+├── tests/test_core.py        # 91 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件效果图（桌面端）
 ├── docs/preview-email-mobile.png # 邮件效果图（手机端）
 ├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）
@@ -519,7 +545,7 @@ arxiv-digest/
 ├── papers/index.md          # 论文库索引（全量入选论文，自动维护）
 ├── papers/<arxiv-id>.md     # 单篇论文归档页（自动生成）
 ├── papers/figures/          # 论文架构图（有配图时保存）
-├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / ci.yml
+├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / regression.yml / ci.yml
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）
 ├── state/pushed.json         # 推送去重记录（30 天内不重复推同一篇）
@@ -527,6 +553,9 @@ arxiv-digest/
 ├── state/digests.json        # 每日入选记录（周报数据源）
 ├── state/score_history.json  # 每日深读分数分布（阈值校准数据源）
 ├── state/calibration.json    # 自动校准记录（上次调整日期/阈值）
+├── state/self_check.json     # 周报自检历史（每周评分机制体检）
+├── state/regression.json     # 金标准回归历史（分数漂移记录）
+├── state/profile_suggestions.json # 反馈学习画像建议（审计用）
 ├── state/s2_cache.json       # Semantic Scholar 信号缓存
 ├── state/tg_messages.json    # TG 消息 ↔ 论文映射（自动提交，用于回复定位）
 └── output/YYYY-MM-DD.md      # 每日日报归档（weekly-*.md 为周报）
