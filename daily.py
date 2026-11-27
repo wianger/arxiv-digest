@@ -3184,6 +3184,10 @@ def main(argv=None) -> int:
                     + "─" * 70)
             log("（dry-run：未推送、未写状态）")
             return 0
+        out_dir = ROOT / (settings.get("output_dir") or "output")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / f"{local_today}.md").write_text(md, encoding="utf-8")
+        log(f"[归档] {out_dir / (local_today + '.md')}")
         if delivery.get("send_when_empty", True) and must_read:
             if not deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html):
                 notify_telegram(cfg, "⚠️ arXiv digest：今日「领域必读」日报推送失败。")

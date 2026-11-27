@@ -17,8 +17,8 @@ weekend_lookback_hours = 96
 max_results_per_topic = 200
 # ── 选片策略：达到分数线的论文全部保留，另设安全上限 ──
 # 覆盖整个 AI Infra 后候选池约 400~600 篇/天（深读 12~18 篇）；
-# 阈值 7.8 + 上限 5 篇/天，先跑一周再让自动校准按 target_per_day 微调
-min_pick_score = 8.3
+# 分数分布是离散的（大量论文正好 8.2），8.0 阈值约 2~3 篇/天，是目标 3 篇/天附近的可达点
+min_pick_score = 8.0
 # 每天最多保留几篇（安全上限；避免某天突然推送过多）
 max_daily_picks = 5
 # 没有论文达标时，仍推送当天最高分的 1 篇，并在日报里说明
@@ -149,7 +149,7 @@ jpeg_quality = 82
 auto = true
 window_days = 14
 min_days = 7
-target_per_day = 2.0     # 期望每天约 2 篇（覆盖整个 AI Infra 后适当放宽）
+target_per_day = 3.0     # 期望每天约 3 篇（分数离散：8.0 阈值对应约 2~3 篇/天，目标可达）
 tolerance = 0.5          # 当前平均篇数与目标差 <= 该值时不调
 hysteresis = 0.3         # 调整收益（更接近目标的程度）必须大于该值
 max_step = 0.3           # 单次最多调整 0.3

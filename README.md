@@ -124,7 +124,7 @@ python daily.py
 ```toml
 [settings]
 lookback_hours = 96        # 抓取时间窗：容忍 arXiv API 索引延迟 1~3 天（seen 去重防重复）
-min_pick_score = 7.8       # 分数线：达到的全部保留（用 --calibrate 自动校准）
+min_pick_score = 8.0       # 分数线：达到的全部保留（用 --calibrate 自动校准）
 max_daily_picks = 5        # 安全上限（0 = 不限数量）
 fallback_to_best = true    # 没论文达标时仍推当天最高分的 1 篇，并在日报里说明
 push_dedup_days = 30       # 同一篇论文 N 天内绝不重复推送（--force 也生效）
@@ -177,7 +177,7 @@ jpeg_quality = 82
 auto = true
 window_days = 14
 min_days = 7
-target_per_day = 1.0
+target_per_day = 3.0
 max_step = 0.3
 min_interval_days = 3
 
@@ -315,7 +315,9 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 ### 阈值自动校准
 
 `[calibration]` 默认开启：每天运行前根据最近 `window_days=14` 天的深读分数分布，找平均篇数最接近
-`target_per_day=1` 的阈值，并自动写回 `config.toml`（工作流提交，TG 收到「⚙️ 阈值自动校准」通知）。
+`target_per_day` 的阈值，并自动写回 `config.toml`（工作流提交，TG 收到「⚙️ 阈值自动校准」通知）。
+注意分数是离散的（大量论文正好 8.2），若目标落在分数跳变区间（例如 8.2→2.7 篇、8.5→0.8 篇之间），
+校准会找不到更优阈值而保持不动——所以 `target_per_day` 应选在可达的档位附近（当前 8.0 ≈ 2~3 篇/天）。
 
 保护措施（避免每天抖动）：
 
