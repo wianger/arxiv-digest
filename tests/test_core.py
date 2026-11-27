@@ -1110,5 +1110,34 @@ class PaperLibraryTest(unittest.TestCase):
             self.assertIn("2611.00001.md", index)
 
 
+    def test_archive_falls_back_to_arxiv_svg(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            cfg = {"settings": {"state_file": "state/seen.json"}}
+            paper = {"id": "2611.00002", "title": "S", "score": 8.0,
+                     "pick_topic": "T",
+                     "url": "https://arxiv.org/abs/2611.00002",
+                     "pdf": "https://arxiv.org/pdf/2611.00002"}
+            figures = [{
+                "kind": "inline_svg", "url": "",
+                "svg_markup": "<svg xmlns='http://www.w3.org/2000/svg' "
+                              "width='400' height='200'></svg>",
+                "caption": "Overview of the architecture",
+                "width": 400, "height": 200, "alt": "",
+            }]
+            with mock.patch.object(daily, "ROOT", tmp_path), \
+                    mock.patch.object(daily, "fetch_arxiv_figures", return_value=figures):
+                archived = daily.archive_picks(cfg, [paper], "2026-11-28")
+                page = (tmp_path / "papers" / "2611.00002.md").read_text(encoding="utf-8")
+                has_svg = (tmp_path / "papers" / "figures" / "2611.00002.svg").exists()
+            self.assertEqual(archived, 1)
+            self.assertTrue(has_svg)
+            self.assertIn("figures/2611.00002.svg", page)
+
+
 if __name__ == "__main__":
     unittest.main()

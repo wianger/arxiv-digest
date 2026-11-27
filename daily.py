@@ -1318,8 +1318,89 @@ def papers_dir() -> Path:
     return ROOT / "papers"
 
 
+def fetch_arxiv_figures(paper_id: str) -> list[dict]:
+    """直接抓 arXiv HTML 抽取 figure（支持 img / object-SVG / 内联 SVG）。"""
+    for url in (f"https://arxiv.org/html/{paper_id}",
+                f"https://arxiv.org/html/{paper_id}v1"):
+        try:
+            raw = http_get(url, timeout=60, retries=2, ua="arxiv-daily-digest/1.0")
+        except Exception:  # noqa: BLE001
+            continue
+        figures = extract_figures(raw.decode("utf-8", "ignore"))
+        if figures:
+            return figures
+    return []
+
+
+def _figure_bytes_for(fig: dict, cfg: dict) -> tuple[bytes, str] | None:
+    """把候选 figure 转成可保存的 (bytes, ext)：支持内联/外链 SVG 与位图。"""
+    conf = cfg.get("email") or {}
+    if fig.get("kind") == "inline_svg" and fig.get("svg_markup"):
+        data = str(fig["svg_markup"]).encode("utf-8")
+        return (data, "svg") if 0 < len(data) <= 2_000_000 else None
+    url = str(fig.get("url") or "")
+    if not url:
+        return None
+    if url.lower().split("?")[0].endswith(".svg"):
+        try:
+            raw = http_get(url, timeout=60, retries=2, ua="arxiv-daily-digest/1.0")
+        except Exception:  # noqa: BLE001
+            return None
+        head = raw[:2000].lstrip().lower()
+        if not raw or len(raw) > 1_500_000:
+            return None
+        if b"<svg" not in head and not head.startswith(b"<?xml"):
+            return None
+        return raw, "svg"
+    image = fetch_image(url, int(conf.get("max_image_bytes", 2_600_000)),
+                        int(conf.get("min_figure_width", 260)),
+                        int(conf.get("min_figure_height", 90)))
+    if not image:
+        return None
+    data, ctype = shrink_image(image[0], image[1],
+                               int(conf.get("max_figure_width", 1100)),
+                               int(conf.get("jpeg_quality", 82)))
+    return data, ("png" if ctype.endswith("png") else "jpg")
+
+
+def save_paper_figure(cfg: dict, paper: dict) -> str | None:
+    """给论文库选一张配图：优先邮件已内嵌的图，否则从 arXiv HTML 补抓（含 SVG）。"""
+    pid = str(paper.get("id") or "").strip()
+    if not pid:
+        return None
+    fig_dir = papers_dir() / "figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    inline = paper.get("figure") or {}
+    data = inline.get("data")
+    if isinstance(data, (bytes, bytearray)) and data:
+        ext = "png" if str(inline.get("ctype") or "").endswith("png") else "jpg"
+        (fig_dir / f"{pid}.{ext}").write_bytes(bytes(data))
+        return f"figures/{pid}.{ext}"
+    figures = fetch_arxiv_figures(pid)
+    for cand in choose_figures({"figures": figures}, 4):
+        saved = _figure_bytes_for(cand, cfg)
+        if not saved:
+            continue
+        raw, ext = saved
+        (fig_dir / f"{pid}.{ext}").write_bytes(raw)
+        return f"figures/{pid}.{ext}"
+    relaxed = sorted(
+        [f for f in figures
+         if f.get("url") and not str(f["url"]).lower().split("?")[0].endswith(".svg")],
+        key=lambda f: -((f.get("width") or 0) * (f.get("height") or 0)))
+    for cand in relaxed[:4]:
+        image = fetch_image(str(cand["url"]), 5_000_000, 200, 60)
+        if not image:
+            continue
+        data, ctype = shrink_image(image[0], image[1], 1100, 82)
+        ext = "png" if ctype.endswith("png") else "jpg"
+        (fig_dir / f"{pid}.{ext}").write_bytes(data)
+        return f"figures/{pid}.{ext}"
+    return None
+
+
 def archive_picks(cfg: dict, picks: list[dict], local_today: str) -> int:
-    """把入选论文写成 papers/<id>.md（含机制/实验/局限），有配图时一并存到 papers/figures/。"""
+    """把入选论文写成 papers/<id>.md（含机制/实验/局限），并尽量保存一张配图。"""
     root = papers_dir()
     root.mkdir(parents=True, exist_ok=True)
     written = 0
@@ -1327,16 +1408,10 @@ def archive_picks(cfg: dict, picks: list[dict], local_today: str) -> int:
         pid = str(paper.get("id") or "").strip()
         if not pid:
             continue
-        figure_rel = None
-        fig = paper.get("figure") or {}
-        data = fig.get("data")
-        if isinstance(data, (bytes, bytearray)) and data:
-            ctype = str(fig.get("ctype") or "")
-            ext = "png" if ctype.endswith("png") else "jpg"
-            fig_dir = root / "figures"
-            fig_dir.mkdir(parents=True, exist_ok=True)
-            (fig_dir / f"{pid}.{ext}").write_bytes(bytes(data))
-            figure_rel = f"figures/{pid}.{ext}"
+        try:
+            figure_rel = save_paper_figure(cfg, paper)
+        except Exception:  # noqa: BLE001
+            figure_rel = None
         (root / f"{pid}.md").write_text(
             _paper_page_markdown(paper, local_today, figure_rel), encoding="utf-8")
         written += 1
