@@ -1257,6 +1257,200 @@ def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
     _save_json(path, data)
 
 
+def _paper_page_markdown(paper: dict, local_today: str,
+                         figure_rel: str | None = None) -> str:
+    """生成单篇论文的归档页（papers/<arxiv-id>.md）。"""
+    topic = str(paper.get("topic") or paper.get("pick_topic") or "").strip()
+    why = str(paper.get("why") or paper.get("pick_why") or "").strip()
+    tags = paper.get("tags") or paper.get("pick_tags") or []
+    deep = paper.get("deep") or {}
+    summary = str(deep.get("summary") or paper.get("summary") or "").strip()
+    highlights = deep.get("highlights") or paper.get("highlights") or []
+    evidence = str(deep.get("evidence") or paper.get("evidence") or "").strip()
+    limitations = str(deep.get("limitations") or paper.get("limitations") or "").strip()
+    authors = paper.get("authors") or []
+    cats = paper.get("categories") or []
+    pid = str(paper.get("id") or "").strip()
+    url = paper.get("url") or f"https://arxiv.org/abs/{pid}"
+    pdf = paper.get("pdf") or f"https://arxiv.org/pdf/{pid}"
+    github = paper.get("github") or ""
+    venue = str(paper.get("venue") or "").strip()
+    score = paper.get("score")
+    source = "全文深读" if (paper.get("score_source") == "deep" or deep) else "基于摘要"
+
+    meta = [f"**日期**：{local_today}", f"**分数**：{score}/10（{source}）"]
+    if topic:
+        meta.append(f"**主题**：{topic}")
+    if venue:
+        meta.append(f"**发表**：{venue}")
+    lines = [f"# {str(paper.get('title') or '').strip()}", "",
+             "> " + " · ".join(meta), ""]
+    if figure_rel:
+        lines += [f"![架构图]({figure_rel})", ""]
+    links = [f"[arXiv]({url})", f"[PDF]({pdf})"]
+    if github:
+        links.append(f"[代码]({github})")
+    lines += [" · ".join(links), ""]
+    if why:
+        lines += ["## 一句话结论", "", why, ""]
+    if summary:
+        lines += ["## 详细介绍", "", summary, ""]
+    if highlights:
+        lines += ["## 机制要点", ""] + [f"- {h}" for h in highlights] + [""]
+    if evidence:
+        lines += ["## 实验 / 数据", "", evidence, ""]
+    if limitations:
+        lines += ["## 局限", "", limitations, ""]
+    info: list[str] = []
+    if authors:
+        info.append(f"- **作者**：{', '.join(str(a) for a in authors)}")
+    if cats:
+        info.append(f"- **分类**：{' / '.join(str(c) for c in cats)}")
+    if tags:
+        info.append("- **标签**：" + " ".join(f"`{t}`" for t in tags))
+    if info:
+        lines += ["## 元信息", ""] + info + [""]
+    lines += ["---", "", "> 由 arxiv-digest 自动生成 · 返回 [论文库索引](index.md)"]
+    return "\n".join(lines) + "\n"
+
+
+def papers_dir() -> Path:
+    return ROOT / "papers"
+
+
+def archive_picks(cfg: dict, picks: list[dict], local_today: str) -> int:
+    """把入选论文写成 papers/<id>.md（含机制/实验/局限），有配图时一并存到 papers/figures/。"""
+    root = papers_dir()
+    root.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for paper in picks:
+        pid = str(paper.get("id") or "").strip()
+        if not pid:
+            continue
+        figure_rel = None
+        fig = paper.get("figure") or {}
+        data = fig.get("data")
+        if isinstance(data, (bytes, bytearray)) and data:
+            ctype = str(fig.get("ctype") or "")
+            ext = "png" if ctype.endswith("png") else "jpg"
+            fig_dir = root / "figures"
+            fig_dir.mkdir(parents=True, exist_ok=True)
+            (fig_dir / f"{pid}.{ext}").write_bytes(bytes(data))
+            figure_rel = f"figures/{pid}.{ext}"
+        (root / f"{pid}.md").write_text(
+            _paper_page_markdown(paper, local_today, figure_rel), encoding="utf-8")
+        written += 1
+    return written
+
+
+def rebuild_papers_index(cfg: dict) -> int:
+    """根据 state/digests.json 重建 papers/index.md（历史全量索引，按日期倒序）。"""
+    root = papers_dir()
+    root.mkdir(parents=True, exist_ok=True)
+    data = _load_json(_state_dir(cfg) / "digests.json", {"version": 1, "days": {}})
+    days = data.get("days") or {}
+    rows: list[str] = []
+    total = 0
+    for day in sorted(days, reverse=True):
+        for item in days[day].get("titles") or []:
+            pid = str(item.get("id") or "").strip()
+            title = str(item.get("title") or "").strip()
+            if not pid or not title:
+                continue
+            safe_title = title.replace("|", "\\|")
+            safe_why = str(item.get("why") or "").replace("|", "\\|")
+            if len(safe_why) > 70:
+                safe_why = safe_why[:69] + "…"
+            topic = str(item.get("topic") or "").replace("|", "\\|")
+            score = item.get("score")
+            venue = str(item.get("venue") or "").replace("|", "\\|")
+            topic_cell = f"{topic}" + (f" · {venue}" if venue else "")
+            rows.append(f"| {day} | {score} | {topic_cell} | "
+                        f"[{safe_title}](https://arxiv.org/abs/{pid}) · [详情]({pid}.md) | {safe_why} |")
+            total += 1
+    header = ["# 论文库 · AI Infra 精选", "",
+              f"> 由 arxiv-digest 自动维护 · 共 **{total}** 篇 · "
+              f"最近更新 {max(days) if days else '-'}", "",
+              "| 日期 | 分数 | 主题 | 论文 | 一句话 |", "|---|---|---|---|---|"]
+    (root / "index.md").write_text("\n".join(header + rows) + "\n", encoding="utf-8")
+    return total
+
+
+def _digest_md_paper_blocks(md: str) -> list[list[str]]:
+    """把每日日报 md 拆成每篇论文的原始行块（用于回填历史论文库）。"""
+    blocks: list[list[str]] = []
+    section = ""
+    current: list[str] | None = None
+    for raw in md.splitlines():
+        line = raw.rstrip()
+        if line.startswith("## "):
+            section = line[3:].strip()
+            current = None
+            if section.startswith("⭐"):
+                current = []
+                blocks.append(current)
+            continue
+        if line.startswith("### ") and section.startswith("📄"):
+            current = []
+            blocks.append(current)
+            continue
+        if current is not None:
+            current.append(line)
+    return blocks
+
+
+def parse_digest_md_papers(md: str) -> dict[str, dict]:
+    """从每日日报 md 中解析出每篇论文的详细字段，按 arXiv id 索引。"""
+    out: dict[str, dict] = {}
+    for lines in _digest_md_paper_blocks(md):
+        fields: dict[str, str] = {}
+        summary: list[str] = []
+        mechanism: list[str] = []
+        in_mechanism = False
+        for raw in lines:
+            s = raw.strip()
+            if not s:
+                continue
+            if s.startswith("> "):
+                summary.append(s[2:].strip())
+                continue
+            match = re.match(r"- \*\*(.+?)\*\*[：:]\s*(.*)$", s)
+            if match:
+                key, value = match.group(1).strip(), match.group(2).strip()
+                if key == "机制要点":
+                    in_mechanism = True
+                    continue
+                in_mechanism = False
+                fields[key] = value
+                continue
+            if in_mechanism and s.startswith(("·", "•")):
+                mechanism.append(s.lstrip("·• ").strip())
+        pid = ""
+        for key in ("链接", "PDF"):
+            found = re.search(r"abs/(\d{4}\.\d{4,5})|pdf/(\d{4}\.\d{4,5})",
+                              fields.get(key) or "")
+            if found:
+                pid = found.group(1) or found.group(2)
+                break
+        if not pid:
+            continue
+        out[pid] = {
+            "why": fields.get("一句话", ""),
+            "summary": " ".join(summary),
+            "highlights": mechanism,
+            "evidence": fields.get("实验/数据", ""),
+            "limitations": fields.get("局限", ""),
+            "authors": [a.strip() for a in fields.get("作者", "").split(",") if a.strip()],
+            "categories": [c.strip() for c in fields.get("分类", "").split("/") if c.strip()],
+            "tags": [t.strip("` ") for t in fields.get("标签", "").split("/") if t.strip()],
+            "url": fields.get("链接", ""),
+            "pdf": fields.get("PDF", ""),
+            "github": fields.get("代码", ""),
+            "venue": fields.get("发表", ""),
+        }
+    return out
+
+
 def _weekly_blocks(md: str) -> list[tuple[str, list[tuple[str, str]]]]:
     """把周报 Markdown 拆成 [(小标题, [(类型, 文本)...]), ...]。"""
     sections: list[tuple[str, list[tuple[str, str]]]] = []
@@ -3412,6 +3606,13 @@ def main(argv=None) -> int:
     save_state(cfg, seen, meta)
     save_digest_record(cfg, local_today, picks, stats, must_read)
     save_score_history(cfg, local_today, fresh, min_pick, picks)
+    if not args.dry_run:
+        try:
+            archived = archive_picks(cfg, picks, local_today)
+            indexed = rebuild_papers_index(cfg)
+            log(f"[论文库] 归档 {archived} 篇 · 索引共 {indexed} 篇（papers/）")
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! 论文库归档失败：{e}")
     log(f"[状态] 已记录 {len(seen)} 篇")
     return 1 if push_failed else 0
 

@@ -1035,5 +1035,67 @@ class WeeklyTest(unittest.TestCase):
         self.assertNotIn("width:640px", html)
 
 
+class PaperLibraryTest(unittest.TestCase):
+    def test_parse_digest_md_papers(self):
+        md = (
+            "# arXiv digest · 2026-10-21\n\n"
+            "## ⭐ 今日首选\n\n"
+            "> summary here\n\n"
+            "- **一句话**：值得读\n"
+            "- **机制要点**：\n"
+            "  · 机制1\n"
+            "  · 机制2\n"
+            "- **实验/数据**：数据\n"
+            "- **局限**：局限\n"
+            "- **作者**：A, B\n"
+            "- **链接**：https://arxiv.org/abs/2610.12345\n"
+            "- **PDF**：https://arxiv.org/pdf/2610.12345\n\n"
+            "## 📄 值得读（1 篇）\n\n"
+            "### 1. Second Paper（7.8 分）\n\n"
+            "> summary2\n\n"
+            "- **链接**：https://arxiv.org/abs/2610.54321\n"
+        )
+        parsed = daily.parse_digest_md_papers(md)
+        self.assertIn("2610.12345", parsed)
+        self.assertIn("2610.54321", parsed)
+        self.assertEqual(parsed["2610.12345"]["summary"], "summary here")
+        self.assertEqual(parsed["2610.12345"]["highlights"], ["机制1", "机制2"])
+        self.assertEqual(parsed["2610.12345"]["evidence"], "数据")
+
+    def test_archive_picks_and_index(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            cfg = {"settings": {"state_file": "state/seen.json", "output_dir": "output"}}
+            paper = {
+                "id": "2611.00001", "title": "P", "score": 8.0,
+                "score_source": "deep", "pick_topic": "LLM Serving & Inference",
+                "pick_why": "值得读", "pick_tags": ["kv"],
+                "deep": {"summary": "s", "highlights": ["h"],
+                         "evidence": "e", "limitations": "l"},
+                "url": "https://arxiv.org/abs/2611.00001",
+                "pdf": "https://arxiv.org/pdf/2611.00001",
+                "categories": ["cs.DC"], "authors": ["A"],
+                "figure": {"data": b"\x89PNG\r\n\x1a\nfake", "ctype": "image/png",
+                           "cid": "fig-1@x"},
+            }
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                archived = daily.archive_picks(cfg, [paper], "2026-11-28")
+                daily.save_digest_record(cfg, "2026-11-28", [paper], {"fresh": 1})
+                total = daily.rebuild_papers_index(cfg)
+                page = (tmp_path / "papers" / "2611.00001.md").read_text(encoding="utf-8")
+                index = (tmp_path / "papers" / "index.md").read_text(encoding="utf-8")
+                has_png = (tmp_path / "papers" / "figures" / "2611.00001.png").exists()
+            self.assertEqual(archived, 1)
+            self.assertEqual(total, 1)
+            self.assertTrue(has_png)
+            self.assertIn("# P", page)
+            self.assertIn("figures/2611.00001.png", page)
+            self.assertIn("2611.00001.md", index)
+
+
 if __name__ == "__main__":
     unittest.main()

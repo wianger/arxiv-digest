@@ -257,6 +257,23 @@ refresh_daily_count = 1      # daily 模式每天新增几条
 
 **归档**：`output/YYYY-MM-DD.md` 同步写入仓库，形成可检索的论文时间线。
 
+### 论文库（papers/）
+
+每篇入选论文还会单独归档成一个页面，方便回溯和检索：
+
+```
+papers/
+├── index.md              # 全量索引：日期 / 分数 / 主题 / 标题链接 / 一句话结论
+├── 2611.34615.md         # 单篇页面：详细信息 + 机制 / 实验 / 局限 + arXiv/PDF/代码链接
+├── 2611.32954.md
+└── figures/              # 新推送论文的架构图（有配图时自动保存，~100KB/张）
+    └── 2611.34615.jpg
+```
+
+- 每天推送成功后自动生成，随 workflow 提交；
+- 历史论文可用 `python tools/backfill_papers.py` 从 `output/*.md` 回填；
+- 不存 PDF 全文（只存链接），避免仓库膨胀与版权问题。
+
 ## 反馈闭环（TG → 兴趣画像）
 
 TG 上每篇论文是独立消息，你可以直接对它反馈：
@@ -491,12 +508,16 @@ arxiv-digest/
 ├── interests.md              # 兴趣画像（喂给 LLM）
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
-├── tests/test_core.py        # 67 个纯函数单元测试（不联网）
+├── tests/test_core.py        # 83 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件效果图（桌面端）
 ├── docs/preview-email-mobile.png # 邮件效果图（手机端）
 ├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）
 ├── tools/trigger-daily.ps1  # 手动触发：调 GitHub API 立即跑一次日报（可选）
 ├── tools/setup-cronjob.py   # 用 cron-job.org REST API 创建外部定时任务
+├── tools/backfill_papers.py # 从历史日报回填 papers/ 论文库
+├── papers/index.md          # 论文库索引（全量入选论文，自动维护）
+├── papers/<arxiv-id>.md     # 单篇论文归档页（自动生成）
+├── papers/figures/          # 论文架构图（有配图时保存）
 ├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / ci.yml
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）
