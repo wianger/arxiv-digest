@@ -1868,7 +1868,11 @@ def fetch_pdf_text(paper_id: str, max_chars: int = 60000) -> str | None:
 
 
 def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") -> list[dict]:
-    """从 arXiv HTML 里抽 figure 图片（跳过表格图、过小的图标）。"""
+    """从 arXiv HTML 里抽 figure 图片（跳过表格图、过小的图标）。
+
+    兼容两种 arXiv HTML 写法：老版用 <img src=...>，新版常用
+    <object type="image/svg+xml" data="...svg">（矢量图）。
+    """
     figures: list[dict] = []
     for block in re.findall(r"<figure[^>]*>.*?</figure>", raw_html, re.S):
         cap_match = re.search(r"<figcaption[^>]*>(.*?)</figcaption>", block, re.S)
@@ -1877,18 +1881,48 @@ def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") ->
             caption = clean(html_lib.unescape(re.sub(r"<[^>]+>", " ", cap_match.group(1))))
         if caption.lower().startswith(("table", "算法", "algorithm")):
             continue
+        tag = ""
+        src = ""
+        svg_markup = ""
         img_match = re.search(r"<img[^>]*>", block)
-        if not img_match:
-            continue
-        tag = img_match.group(0)
-        src_match = re.search(r'src="([^"]+)"', tag)
-        if not src_match:
+        if img_match:
+            tag = img_match.group(0)
+            src_match = re.search(r'src="([^"]+)"', tag)
+            if src_match:
+                src = src_match.group(1).strip()
+        if not src:
+            obj_match = re.search(r"<object[^>]*>", block)
+            if obj_match:
+                tag = obj_match.group(0)
+                data_match = re.search(r'data="([^"]+)"', tag)
+                if data_match:
+                    src = data_match.group(1).strip()
+        if not src:
+            # 部分论文的图是内联 <svg>（LaTeX 直接生成的矢量图），没有独立图片 URL
+            svg_match = re.search(r"<svg[^>]*>.*?</svg>", block, re.S)
+            if svg_match:
+                svg_markup = svg_match.group(0)
+                tag = re.search(r"<svg[^>]*>", svg_markup).group(0)
+                width = _num_attr(tag, "width")
+                height = _num_attr(tag, "height")
+                viewbox = re.search(r'viewBox="([^"]+)"', tag)
+                if viewbox and (not width or not height):
+                    parts = re.split(r"[ ,]+", viewbox.group(1).strip())
+                    if len(parts) == 4:
+                        width = width or int(float(parts[2]))
+                        height = height or int(float(parts[3]))
+                alt_match = re.search(r'alt="([^"]*)"', tag)
+                alt = clean(html_lib.unescape(alt_match.group(1))) if alt_match else ""
+                figures.append({"url": "", "caption": caption, "width": width,
+                                "height": height, "alt": alt, "kind": "inline_svg",
+                                "svg_markup": svg_markup})
+                continue
+        if not src:
             continue
         width = _int_attr(tag, "width")
         height = _int_attr(tag, "height")
         alt_match = re.search(r'alt="([^"]*)"', tag)
         alt = clean(html_lib.unescape(alt_match.group(1))) if alt_match else ""
-        src = src_match.group(1).strip()
         if src.startswith("//"):
             url = "https:" + src
         elif src.startswith("http"):
@@ -1897,9 +1931,15 @@ def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") ->
             url = "https://arxiv.org" + src
         else:
             url = base_url + src
+        kind = "svg" if url.lower().split("?")[0].endswith(".svg") else "raster"
         figures.append({"url": url, "caption": caption, "width": width,
-                        "height": height, "alt": alt})
+                        "height": height, "alt": alt, "kind": kind})
     return figures
+
+
+def _num_attr(tag: str, name: str) -> int:
+    match = re.search(rf'{name}="([0-9.]+)"', tag)
+    return int(float(match.group(1))) if match else 0
 
 
 def _int_attr(tag: str, name: str) -> int:
@@ -3493,6 +3533,10 @@ def main(argv=None) -> int:
             if attached >= max_figs:
                 break
             for fig in choose_figures(paper, 3):
+                if not str(fig.get("url") or ""):
+                    continue  # 内联 SVG（无独立 URL），邮件不内嵌
+                if str(fig.get("url") or "").lower().split("?")[0].endswith(".svg"):
+                    continue  # 邮件内嵌需要位图，SVG 跳过（论文库里会单独存）
                 image = fetch_image(fig["url"],
                                     int(fig_conf.get("max_image_bytes", 2_600_000)),
                                     min_w, min_h)

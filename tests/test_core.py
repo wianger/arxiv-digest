@@ -348,6 +348,19 @@ class FigureTest(unittest.TestCase):
         self.assertTrue(figures[0]["url"].startswith("https://arxiv.org/html/"))
         self.assertIn("Overview", figures[0]["caption"])
         self.assertEqual(figures[0]["width"], 548)
+        self.assertEqual(figures[0]["kind"], "raster")
+
+    def test_extract_figures_svg_object(self):
+        sample = """
+        <figure><object type="image/svg+xml" data="2611.1v1/fig1.svg"
+                        width="476" height="132"></object>
+          <figcaption>Figure 1: Overview of the serving architecture.</figcaption>
+        </figure>"""
+        figures = daily.extract_figures(sample)
+        self.assertEqual(len(figures), 1)
+        self.assertTrue(figures[0]["url"].endswith("fig1.svg"))
+        self.assertEqual(figures[0]["kind"], "svg")
+        self.assertEqual(figures[0]["width"], 476)
 
     def test_figure_score(self):
         good = {"width": 548, "height": 259,

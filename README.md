@@ -515,6 +515,7 @@ arxiv-digest/
 ├── tools/trigger-daily.ps1  # 手动触发：调 GitHub API 立即跑一次日报（可选）
 ├── tools/setup-cronjob.py   # 用 cron-job.org REST API 创建外部定时任务
 ├── tools/backfill_papers.py # 从历史日报回填 papers/ 论文库
+├── tools/backfill_figures.py # 为历史论文补抓 arXiv HTML 中的架构图
 ├── papers/index.md          # 论文库索引（全量入选论文，自动维护）
 ├── papers/<arxiv-id>.md     # 单篇论文归档页（自动生成）
 ├── papers/figures/          # 论文架构图（有配图时保存）
