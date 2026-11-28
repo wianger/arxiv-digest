@@ -1595,6 +1595,19 @@
         "min_pick": 8.3,
         "low_score": true
       }
+    },
+    "2026-11-28": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "The Design and Implementation of the FreeBSD Operating System — Jails & Virtualization 章节"
+      ],
+      "stats": {
+        "fresh": 0,
+        "deep_read_ok": 0,
+        "min_pick": 8.0,
+        "low_score": false
+      }
     }
   }
 }
