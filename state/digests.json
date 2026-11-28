@@ -1597,15 +1597,33 @@
       }
     },
     "2026-11-28": {
-      "picked": 0,
-      "titles": [],
-      "must_read": [
-        "The Design and Implementation of the FreeBSD Operating System — Jails & Virtualization 章节"
+      "picked": 1,
+      "titles": [
+        {
+          "id": "2611.34051",
+          "title": "Stable Gated DeltaNet-2: Understanding and Mitigating Recurrent State Instability",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "section": "ai",
+          "topic": "ML Models & Methods",
+          "tags": [
+            "linear-attention",
+            "architecture",
+            "training-stability"
+          ],
+          "why": "对线性注意力/循环状态稳定性有真机制洞察和理论保证，值得读；但属架构层修补，影响面有限。"
+        }
       ],
+      "must_read": [],
       "stats": {
-        "fresh": 0,
-        "deep_read_ok": 0,
+        "fresh": 235,
+        "fresh_ai": 235,
+        "deep_read_ok": 11,
         "min_pick": 8.0,
+        "ai_min_pick": 8.0,
+        "picked_infra": 0,
+        "picked_ai": 1,
         "low_score": false
       }
     }

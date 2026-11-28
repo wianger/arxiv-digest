@@ -1,32 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "133": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-13"
-    },
-    "134": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-13"
-    },
-    "135": {
-      "paper_id": "2611.14776",
-      "title": "SlipStream: Enabling HBF for GPU Systems by Mitigating the Latency and SRAM Overheads",
-      "topic": "GPU & Accelerator Systems",
-      "tags": [
-        "HBF",
-        "prefetch",
-        "memory-hierarchy",
-        "LLM-inference"
-      ],
-      "date": "2026-11-13"
-    },
     "136": {
       "paper_id": null,
       "title": "",
@@ -343,6 +317,24 @@
         "scheduling"
       ],
       "date": "2026-11-27"
+    },
+    "174": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-28"
+    },
+    "175": {
+      "paper_id": "2611.34051",
+      "title": "Stable Gated DeltaNet-2: Understanding and Mitigating Recurrent State Instability",
+      "topic": "ML Models & Methods",
+      "tags": [
+        "linear-attention",
+        "architecture",
+        "training-stability"
+      ],
+      "date": "2026-11-28"
     }
   },
   "offset": 417573248
