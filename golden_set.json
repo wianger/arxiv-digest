@@ -4,7 +4,7 @@
   "tolerance": 0.8,
   "mean_tolerance": 0.6,
   "max_tolerance": 1.2,
-  "note": "金标准集：用于检测评分 prompt/模型漂移；baseline 由当前 prompt 重跑校准",
+  "note": "金标准集：20 篇历史入选 + 6 篇 AI Infra 经典锚点（含 MLIR 基础设施类）+ 3 篇 AI 经典锚点；floor 为硬下限，低于即判漂移",
   "items": [
     {
       "id": "2611.06084",
@@ -59,7 +59,7 @@
       "id": "2611.06956",
       "title": "Octopus: One Brain, Many Branches for Latent-KV Multi-Agent Reinforcement Learning",
       "topic": "Agent Runtime & Sandbox",
-      "baseline": 8.7,
+      "baseline": 7.8,
       "source_date": "2026-11-07"
     },
     {
@@ -94,14 +94,14 @@
       "id": "2611.14776",
       "title": "SlipStream: Enabling HBF for GPU Systems by Mitigating the Latency and SRAM Overheads",
       "topic": "GPU & Accelerator Systems",
-      "baseline": 8.7,
+      "baseline": 8.6,
       "source_date": "2026-11-13"
     },
     {
       "id": "2610.32695",
       "title": "Tile-Based Decompression in Compiled GPU Engines",
       "topic": "AI Compiler",
-      "baseline": 6.8,
+      "baseline": 7.2,
       "source_date": "2026-10-27"
     },
     {
@@ -122,7 +122,7 @@
       "id": "2611.09722",
       "title": "FOSCAR: Accelerating Decode Attention over 2- and 4-Bit KV Caches through Affine Folding",
       "topic": "LLM Serving & Inference",
-      "baseline": 8.7,
+      "baseline": 8.2,
       "source_date": "2026-11-10"
     },
     {
@@ -136,17 +136,107 @@
       "id": "2610.38228",
       "title": "The Endgame of FSDP Communication: Layout-Aware Collectives on Copy Engines, RDMA, and NVSwitch",
       "topic": "Training & Distributed Systems",
-      "baseline": 8.7,
+      "baseline": 8.6,
       "source_date": "2026-10-30"
     },
     {
       "id": "2610.30868",
       "title": "uGDS: A User-Space Development Kit for High-Performance GPU Direct Storage",
       "topic": "Agent Runtime / Sandbox",
-      "baseline": 7.8,
+      "baseline": 8.2,
       "source_date": "2026-10-26"
+    },
+    {
+      "id": "2309.06180",
+      "title": "PagedAttention (SOSP'23)",
+      "topic": "LLM Serving & Inference",
+      "section": "infra",
+      "baseline": 9.2,
+      "floor": 8.5,
+      "source_date": "classic",
+      "note": "语义锚点：经典 AI Infra 论文不应被评低"
+    },
+    {
+      "id": "2205.14135",
+      "title": "FlashAttention (NeurIPS'22)",
+      "topic": "LLM Serving & Inference",
+      "section": "infra",
+      "baseline": 9.4,
+      "floor": 8.5,
+      "source_date": "classic",
+      "note": "语义锚点：经典 AI Infra 论文不应被评低"
+    },
+    {
+      "id": "1910.02054",
+      "title": "ZeRO (NeurIPS'20)",
+      "topic": "Training & Distributed Systems",
+      "section": "infra",
+      "baseline": 9.2,
+      "floor": 8.5,
+      "source_date": "classic",
+      "note": "语义锚点：经典 AI Infra 论文不应被评低"
+    },
+    {
+      "id": "1802.04799",
+      "title": "TVM (OSDI'18)",
+      "topic": "AI Compiler & Kernels",
+      "section": "infra",
+      "baseline": 9.2,
+      "floor": 8.0,
+      "source_date": "classic",
+      "note": "语义锚点：经典 AI Infra 论文不应被评低"
+    },
+    {
+      "id": "1909.08053",
+      "title": "Megatron-LM (2019)",
+      "topic": "Training & Distributed Systems",
+      "section": "infra",
+      "baseline": 8.7,
+      "floor": 8.0,
+      "source_date": "classic",
+      "note": "语义锚点：经典 AI Infra 论文不应被评低"
+    },
+    {
+      "id": "2002.11054",
+      "title": "MLIR (CGO'21) — 基础设施类锚点",
+      "topic": "AI Compiler & Kernels",
+      "section": "infra",
+      "baseline": 8.8,
+      "floor": 8.0,
+      "source_date": "classic",
+      "note": "语义锚点：经典 AI Infra 论文不应被评低"
+    },
+    {
+      "id": "1706.03762",
+      "title": "Attention Is All You Need (Transformer, 2017)",
+      "topic": "ML Models & Methods",
+      "section": "ai",
+      "baseline": 9.8,
+      "floor": 8.5,
+      "source_date": "classic",
+      "note": "AI 语义锚点：经典 AI 论文不应被评低"
+    },
+    {
+      "id": "2005.14165",
+      "title": "Language Models are Few-Shot Learners (GPT-3, 2020)",
+      "topic": "LLM, Agents & Reasoning",
+      "section": "ai",
+      "baseline": 9.6,
+      "floor": 8.5,
+      "source_date": "classic",
+      "note": "AI 语义锚点：经典 AI 论文不应被评低"
+    },
+    {
+      "id": "2203.02155",
+      "title": "Training language models to follow instructions (InstructGPT, 2022)",
+      "topic": "LLM, Agents & Reasoning",
+      "section": "ai",
+      "baseline": 9.6,
+      "floor": 8.0,
+      "source_date": "classic",
+      "note": "AI 语义锚点：经典 AI 论文不应被评低"
     }
   ],
-  "prompt_hash": "65682583546e",
-  "updated_at": "2026-11-27"
+  "prompt_hash": "be1ff852bb04",
+  "updated_at": "2026-11-28"
 }

@@ -23,12 +23,15 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 `arXiv digest` 的目标：**每天只读 2~5 篇真正值得读的论文，每篇都有读完正文才写得出的介绍**，剩下的交给规则和 LLM 过滤。
 它面向 AI 系统 / AI infra 方向的研究者与工程师，默认覆盖**整个 AI Infra**：LLM 推理/服务系统、分布式训练、
 编译器与 kernel、GPU/加速器、agent 运行时/沙箱、存储与网络。
+另外默认开启**「AI 前沿」独立板块**：通用 AI 研究（LLM/agent/推理、ML 方法与模型、多模态、RL、评估）与 AI Infra
+**分开评分、分开阈值、分开名额**，同一天两份推荐互不挤占。
 
 ## 特性
 
 | | |
 |---|---|
 | 🎯 **主题驱动抓取** | arXiv API 布尔检索 + **RSS 回退**（API 被限流时自动切），跨天自动去重 |
+| 🧠 **AI / AI Infra 双板块** | 通用 AI（模型/agent/推理/评估）与 AI Infra 独立评分、独立阈值、独立名额；日报/邮件/TG 分板块呈现 |
 | 🧪 **两阶段打分** | ①摘要批量初筛 → ②摘要分前 N 篇抓 **arXiv HTML 全文**深读再评分，专治标题党 |
 | 📖 **每篇都详细介绍** | 入选论文统一给出：详细摘要 / 机制要点 / 实验数据 / 局限 / 标签 / 链接 |
 | 🎓 **领域必读每日必达** | 每天必发 1 条经典论文、博客、工具或新闻源（即使 0 篇达标、甚至当天没有新论文也照常推送） |
@@ -188,9 +191,16 @@ feedback_max_bias = 0.2          # 反馈学习对阈值的最大偏置
 
 [delivery]
 channels = ["telegram", "smtp"]
+
+[ai]                       # AI 前沿独立板块（与 AI Infra 分开评分 / 阈值 / 名额）
+enabled = true
+min_pick_score = 8.0
+max_daily_picks = 3
+deep_read_top_n = 8
+interests_file = "interests_ai.md"
 ```
 
-主题（可多段，默认覆盖整个 AI Infra）：
+主题（可多段，默认覆盖整个 AI Infra；带 `section = "ai"` 的主题归入 AI 前沿板块）：
 
 ```toml
 [[topics]]
@@ -202,6 +212,13 @@ keywords = ["LLM serving", "KV cache", "PagedAttention", "speculative decoding",
 name = "Training & Distributed Systems"
 arxiv_categories = ["cs.DC", "cs.LG", "cs.AI", "cs.PF", "cs.NI"]
 keywords = ["distributed training", "tensor parallelism", "all-reduce", "RDMA", ...]
+
+# 通用 AI（进入「AI 前沿」板块，独立评分）
+[[topics]]
+name = "LLM, Agents & Reasoning"
+section = "ai"
+arxiv_categories = ["cs.CL", "cs.AI", "cs.LG", "cs.MA"]
+keywords = ["LLM agent", "tool use", "reasoning", "long context", "evaluation", ...]
 
 [[topics]]
 name = "AI Compiler & Kernels"
@@ -259,6 +276,8 @@ refresh_daily_count = 1      # daily 模式每天新增几条
 （点开看机制 / 实验 / 局限），底部固定 arXiv / PDF / 代码链接；有架构图的论文直接发**带图卡片**（图片 + 精简 caption）。
 
 **邮件**：每篇论文一张完整卡片（渐变页头 + 首选高亮 + **系统架构/概览图** + 详细介绍 + 绿色实验数据块 + 橙色局限 + 标签 + 按钮），最后附「领域必读」卡片与统计页脚。配图从 arXiv HTML 的 figure 里自动挑选，以 CID 内嵌（不依赖外链加载）。
+
+**双板块**：同时有 AI Infra 与 AI 前沿入选时，邮件/TG/归档会分两个板块（🧱 AI Infra / 🧠 AI 前沿），各板块有自己的标题、达标统计与「精选」分组；只有一边有论文时保持原来的单板块样式。
 
 **归档**：`output/YYYY-MM-DD.md` 同步写入仓库，形成可检索的论文时间线。
 
@@ -325,7 +344,7 @@ python daily.py --weekly               # 立即生成并发送周报（加 --dry
 | **反馈 → 阈值** | 每次自动校准（需 ≥3 条反馈） | 点赞多则阈值略降、差评多则略升（偏置 ≤ `feedback_max_bias`），与分数分布建议叠加 |
 | **反馈 → 关键词** | `feedback.yml` 每次收集到新反馈 | 从点赞论文的标题/标签学候选词，写入 `keywords_auto.toml`（每主题每次 ≤2 个，自动合并进检索，不改 `config.toml`） |
 | **周报自检** | 每周日周报 | 统计无达标天数 / 主题占比 / 反馈量，LLM 给出"阈值偏严/偏松、主题失衡、反馈不足"的审计建议，存档 `state/self_check.json` |
-| **金标准回归** | 每月 1 号 / 手动 | 固定 20 篇重跑全文深读评分，与 `golden_set.json` 基线对比：平均偏差 >0.6 或单篇 >1.2 → TG 告警 + Actions 失败 |
+| **金标准回归** | 每月 1 号 / 手动 | 固定 29 篇（20 篇历史入选 + 6 篇 AI Infra 经典锚点 + 3 篇 AI 经典锚点）重跑全文深读评分，与 `golden_set.json` 基线对比：平均偏差 >0.6 或单篇 >1.2 → TG 告警 + Actions 失败；锚点还带硬下限 `floor`，低于下限直接判漂移（防止 MLIR 这类基础设施经典被评低） |
 
 更新回归基线（确认 prompt/模型变动是有意的之后）：
 
@@ -337,7 +356,9 @@ python daily.py --regression --update-baseline
 
 ## 评分与个性化
 
-评分由 [`interests.md`](interests.md)（兴趣画像）+ 提示词定义的 4 个维度驱动：
+评分由兴趣画像 + 提示词定义的 4 个维度驱动，**两个板块各有一套画像和 rubric**：
+
+**🧱 AI Infra**（[`interests.md`](interests.md)）：
 
 1. **系统机制洞察 40%** — 是否提出了可迁移的底层机制
 2. **方向契合 25%** — 整个 AI Infra：LLM serving、分布式训练、编译/kernel、GPU/加速器、agent runtime/沙箱、存储/网络
@@ -345,6 +366,17 @@ python daily.py --regression --update-baseline
 4. **新意 15%** — 相对已有工作的实质增量
 
 明确降分的：上层编排框架、prompt 工程、纯 benchmark 排行、没有真实测量的 "novel framework"。
+基础设施类例外：IR/编译器/运行时抽象类工作若提出被广泛采用的机制，允许缺硬件测量也给 8+。
+
+**🧠 AI 前沿**（[`interests_ai.md`](interests_ai.md)）：
+
+1. **核心洞察 40%** — 新问题/新机制/新理解，可迁移的 insight
+2. **重要性 25%** — 对 AI 领域的影响；跟风改进降分
+3. **实验与证据 20%** — 强 baseline、消融、可复现；纯刷榜降分
+4. **新意 15%** — 相对已有工作的实质增量
+
+明确降分的：prompt 工程小技巧、角色扮演、纯应用 demo、无实质增量的多智能体拼接。
+两个板块的分数不可直接比较（rubric 不同），各自按自己的阈值选片。
 
 **调优方式**（按效果排序）：
 
@@ -447,9 +479,9 @@ CRONJOB_API_KEY=xxx python tools/setup-cronjob.py --delete <jobId>
 ## 常见问题
 
 **成本多少？**
-覆盖整个 AI Infra 后，每天约 **400~600 篇摘要初筛**（~10 万 token）+ 12~18 篇全文深读，DeepSeek 约 **¥0.4~0.8/天**。
-想省钱可以调小 `lookback_hours`（96→48）、`max_results_per_topic`（200→100）、`deep_read.top_n` 或
-`deep_read.max_chars`；只跟窄主题时成本会回到 ¥0.1~0.3/天。
+覆盖整个 AI Infra + AI 前沿后，每天约 **600~900 篇摘要初筛**（~15 万 token）+ 20 篇左右全文深读，DeepSeek 约 **¥0.6~1.0/天**。
+想省钱可以调小 `lookback_hours`（96→48）、`max_results_per_topic`（200→100）、`[ai] max_daily_picks` / `deep_read_top_n`、
+`deep_read.top_n` 或 `deep_read.max_chars`；只跟窄主题时成本会回到 ¥0.2~0.4/天。
 
 **会被 arXiv 限流吗？**
 脚本对 API 请求间隔 3.5s、HTML 抓取每篇间隔 1.2s，并对 429 按 `Retry-After` 退避重试；
@@ -529,12 +561,13 @@ arXiv HTML 里没有合适的架构/概览图（caption 关键词或尺寸不达
 arxiv-digest/
 ├── daily.py                  # 主流程：抓取 → 打分 → 深读 → 渲染 → 推送 → 状态
 ├── config.toml               # 主题 / LLM / 深读 / 必读 / 推送 / 选片
-├── interests.md              # 兴趣画像（喂给 LLM）
+├── interests.md              # AI Infra 兴趣画像（喂给 LLM）
+├── interests_ai.md           # AI 前沿兴趣画像（独立板块用）
 ├── must_read.toml            # 领域必读手写清单（每日轮播）
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
 ├── keywords_auto.toml        # 反馈自动补充的关键词（自动维护）
-├── golden_set.json           # 评分回归金标准集（20 篇 + 基线）
-├── tests/test_core.py        # 91 个纯函数单元测试（不联网）
+├── golden_set.json           # 评分回归金标准集（29 篇含经典锚点 + floor）
+├── tests/test_core.py        # 95 个纯函数单元测试（不联网）
 ├── docs/preview-email.png    # 邮件效果图（桌面端）
 ├── docs/preview-email-mobile.png # 邮件效果图（手机端）
 ├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）

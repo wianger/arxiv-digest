@@ -1372,13 +1372,18 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
         "titles": [{"id": p["id"], "title": p["title"], "score": p["score"],
                     "score_source": p.get("score_source") or "abstract",
                     "venue": p.get("venue") or "",
+                    "section": p.get("section") or "infra",
                     "topic": p.get("pick_topic") or "",
                     "tags": p.get("pick_tags") or [],
                     "why": p.get("pick_why") or ""} for p in picks],
         "must_read": [m.get("title") for m in (must_read or [])],
         "stats": {"fresh": stats.get("fresh", 0),
+                  "fresh_ai": stats.get("fresh_ai", 0),
                   "deep_read_ok": stats.get("deep_read_ok", 0),
                   "min_pick": stats.get("min_pick"),
+                  "ai_min_pick": stats.get("ai_min_pick"),
+                  "picked_infra": stats.get("picked_infra", 0),
+                  "picked_ai": stats.get("picked_ai", 0),
                   "low_score": stats.get("low_score", False)},
     }
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
@@ -2027,9 +2032,7 @@ def _golden_paper_score(cfg: dict, item: dict) -> float | None:
     if not fulltext:
         return None
     text, _source, _figures = fulltext
-    system = (DEEP_READ_PROMPT
-              .replace("__INTERESTS__", load_interests(cfg))
-              .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
+    system = _deep_prompt(cfg, str(item.get("section") or "infra"))
     user_msg = (f"标题：{item.get('title', '')}\n"
                 f"分类：{item.get('topic', '')}\n"
                 f"摘要：（回归集仅用全文评估）\n\n"
@@ -2048,6 +2051,13 @@ def regression_drift(rows: list[dict], mean_tolerance: float = 0.6,
     max_diff = max(diffs)
     return (mean_diff > mean_tolerance or max_diff > max_tolerance,
             round(mean_diff, 2), round(max_diff, 2))
+
+
+def regression_violations(rows: list[dict]) -> list[dict]:
+    """语义锚点：分数低于硬下限（floor）的条目。"""
+    return [row for row in rows
+            if row.get("floor") is not None and row.get("score") is not None
+            and float(row["score"]) < float(row["floor"])]
 
 
 def run_regression(cfg: dict, update_baseline: bool = False) -> int:
@@ -2072,7 +2082,9 @@ def run_regression(cfg: dict, update_baseline: bool = False) -> int:
         if score is not None:
             scored += 1
         rows.append({"id": item.get("id"), "title": item.get("title"),
-                     "baseline": baseline, "score": score, "diff": diff})
+                     "baseline": baseline, "score": score, "diff": diff,
+                     "floor": item.get("floor"),
+                     "section": item.get("section") or "infra"})
         log(f"  回归 {idx}/{len(items)}  {item.get('id')}  "
             f"baseline={baseline} now={score} diff={diff}")
         if idx < len(items):
@@ -2080,11 +2092,16 @@ def run_regression(cfg: dict, update_baseline: bool = False) -> int:
     drifted, mean_diff, max_diff = regression_drift(
         rows, float(data.get("mean_tolerance", 0.6)),
         float(data.get("max_tolerance", 1.2)))
+    violations = regression_violations(rows)
+    if violations:
+        drifted = True
     result = {
         "date": datetime.now(timezone.utc).date().isoformat(),
         "prompt_hash": p_hash, "items": len(items), "scored": scored,
         "mean_abs_diff": mean_diff, "max_abs_diff": max_diff,
         "drifted": drifted, "rows": rows,
+        "violations": [{"id": v["id"], "floor": v["floor"], "score": v["score"]}
+                       for v in violations],
     }
     path = _state_dir(cfg) / "regression.json"
     hist = _load_json(path, {"version": 1, "runs": []})
@@ -2108,10 +2125,15 @@ def run_regression(cfg: dict, update_baseline: bool = False) -> int:
     log(f"[回归] 平均偏差 {mean_diff} · 最大偏差 {max_diff} · "
         f"{scored}/{len(items)} 篇有效 · prompt {p_hash} · "
         f"{'⚠ 检测到漂移' if drifted else '正常'}")
+    if violations:
+        log("[回归] 语义锚点失守：" + "；".join(
+            f"{v['id']} 分数 {v['score']} < 下限 {v['floor']}" for v in violations))
     if drifted:
         notify_telegram(
             cfg, f"⚠️ 评分回归漂移：平均偏差 {mean_diff} / 最大 {max_diff}"
-                 f"（{scored}/{len(items)} 篇，prompt {p_hash}），建议检查 prompt/模型变化")
+                 f"（{scored}/{len(items)} 篇，prompt {p_hash}）" +
+                 (f"；锚点失守 {len(violations)} 篇" if violations else "") +
+                 "，建议检查 prompt/模型变化")
         return 1
     return 0
 
@@ -2579,16 +2601,15 @@ def select_deep_read_pool(candidates: list[dict], top_n: int, min_pick: float,
     return chosen + extras
 
 
-def deep_read_candidates(cfg: dict, candidates: list[dict]) -> int:
+def deep_read_candidates(cfg: dict, candidates: list[dict],
+                         section: str = "infra") -> int:
     """对摘要分最高的前 N 篇读 arXiv HTML 全文，二次评分并补全内容。返回成功篇数。"""
     deep_cfg = cfg.get("deep_read") or {}
     if not candidates:
         return 0
     max_chars = int(deep_cfg.get("max_chars", 16000))
     timeout = int(deep_cfg.get("timeout_seconds", 60))
-    system = (DEEP_READ_PROMPT
-              .replace("__INTERESTS__", load_interests(cfg))
-              .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
+    system = _deep_prompt(cfg, section)
     ok = 0
     consecutive_failures = 0
     for idx, paper in enumerate(candidates, 1):
@@ -2658,6 +2679,7 @@ __FEEDBACK__
 加分：
 - 有开源代码、有真实硬件或真实 OS 栈实验、有可复现的测量方法
 - 给出了负面结果或失败分析（对系统研究很有价值）
+- 编译器/运行时基础设施类工作（IR、抽象层、工具链、runtime/内存管理抽象）若提出了被广泛采用的机制或抽象，即使缺少大规模硬件测量，也可给 8 分以上——不要唯实验规模论
 
 只输出 JSON，不要任何解释：
 {"picks":[{"id":"2610.01234","score":8.5,"topic":"LLM Serving & Inference","why":"一句话中文说明为什么值得读（<=60字，说清机制或结论，不要复述摘要）","tags":["kv-cache","serving"]}]}"""
@@ -2677,9 +2699,91 @@ __FEEDBACK__
 - 新意 15%：相对已有工作的实质增量
 
 读全文时重点看：机制设计是否具体、实验设置与关键数字、结论是否被数据支撑、有哪些局限。摘要里夸大的部分要扣分。
+注意：编译器/运行时基础设施类工作（IR、抽象层、工具链、runtime/内存管理抽象）如果提出了被广泛采用的机制或抽象，即使缺少大规模硬件测量，也可给 8 分以上；纯 benchmark 排名或工程组合仍然降分。
 
 只输出 JSON，不要任何解释：
 {"score": 8.4, "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "LLM Serving & Inference / Training & Distributed Systems / AI Compiler & Kernels / Agent Runtime & Sandbox / GPU & Accelerator Systems / Storage, Network & Data Infra"}"""
+
+
+SYSTEM_PROMPT_AI = """你是人工智能（AI）研究方向的资深研究员（LLM 与 agent、推理、机器学习方法与模型、多模态、强化学习、AI 评估），正在给一位 **AI 方向的 PhD** 挑选「今天所有值得读的 arXiv 论文」并排序。注意：这里只做通用 AI 研究推荐，与 AI Infra（系统/编译/硬件）分开评分、分开发布。
+
+读者画像：
+__INTERESTS__
+
+最近用户反馈（用于进一步校准，可能为空）：
+__FEEDBACK__
+
+评分维度（0-10 分，可给小数）：
+- 核心洞察 40%：是否提出/验证了重要的新问题、新机制、新理解，是否有清晰可迁移的 insight（而不是工程组合）
+- 重要性 25%：对 AI 领域的潜在影响（新能力、新范式、重要负面结果、开启新方向）；跟风式改进降分
+- 实验与证据 20%：强 baseline、消融充分、可复现、结论被数据支撑；纯 benchmark 排行榜刷分降分
+- 新意 15%：相对已有工作的实质增量
+
+明确降分（出现这些直接 ≤5 分）：
+- prompt 工程小技巧、角色扮演、纯排行榜刷分、纯应用 demo、无实质增量的多智能体对话拼接
+- 只讲"我们提出一个 novel framework"但摘要里没有具体机制
+- 纯数据集/工具介绍且无新 insight
+
+加分：
+- 开源代码、可复现实验、诚实的负面结果或失败分析、对已有结论的严格检验
+- 对 LLM 能力边界/推理/agent 行为/评估方法的深入分析
+
+只输出 JSON，不要任何解释：
+{"picks":[{"id":"2610.01234","score":8.5,"topic":"LLM, Agents & Reasoning","why":"一句话中文说明为什么值得读（<=60字，说清洞察或结论，不要复述摘要）","tags":["reasoning","agent"]}]}"""
+
+DEEP_READ_PROMPT_AI = """你是 AI 研究方向的资深审稿人（LLM 与 agent、推理、ML 方法、多模态、强化学习、评估），正在精读一篇 arXiv 论文的全文节选，为一位 AI 方向的 PhD 判断「值不值得读」。
+
+读者画像：
+__INTERESTS__
+
+最近用户反馈（用于进一步校准，可能为空）：
+__FEEDBACK__
+
+评分（0-10 分，可给小数；读完全文后允许比只看摘要时更低）：
+- 核心洞察 40%：核心贡献是什么、是否有真正新的理解/机制、能否迁移
+- 重要性 25%：对 AI 领域的影响；跟风改进直接降分
+- 实验与证据 20%：baseline、消融、可复现性；纯刷榜/讨巧设置降分
+- 新意 15%：相对已有工作的实质增量
+
+读全文时重点看：问题定义是否清楚、方法与 baseline 是否公平、关键数字是否支持结论、局限与失败案例。摘要里夸大的部分要扣分。
+
+只输出 JSON，不要任何解释：
+{"score": 8.4, "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制/洞察要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "LLM, Agents & Reasoning / ML Models & Methods / 其他 AI 方向"}"""
+
+
+def load_interests_ai(cfg: dict) -> str:
+    ai_conf = cfg.get("ai") or {}
+    path = ROOT / (ai_conf.get("interests_file") or "interests_ai.md")
+    if not path.exists():
+        return "（未提供 AI 兴趣画像）"
+    try:
+        return path.read_text(encoding="utf-8")[:6000]
+    except OSError:
+        return "（读取 AI 兴趣画像失败）"
+
+
+def _interests_for(cfg: dict, section: str) -> str:
+    return load_interests_ai(cfg) if section == "ai" else load_interests(cfg)
+
+
+def _fill_prompt(template: str, cfg: dict, section: str) -> str:
+    return (template
+            .replace("__INTERESTS__", _interests_for(cfg, section))
+            .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
+
+
+def _system_prompt(cfg: dict, section: str = "infra") -> str:
+    return _fill_prompt(SYSTEM_PROMPT_AI if section == "ai" else SYSTEM_PROMPT,
+                        cfg, section)
+
+
+def _deep_prompt(cfg: dict, section: str = "infra") -> str:
+    return _fill_prompt(DEEP_READ_PROMPT_AI if section == "ai" else DEEP_READ_PROMPT,
+                        cfg, section)
+
+
+def _paper_section(paper: dict) -> str:
+    return "ai" if str(paper.get("section") or "infra") == "ai" else "infra"
 
 
 def llm_ready(cfg: dict) -> bool:
@@ -2808,13 +2912,12 @@ def score_heuristic(candidates: list[dict], cfg: dict) -> dict[str, dict]:
     return out
 
 
-def score_with_llm(candidates: list[dict], cfg: dict) -> dict[str, dict]:
+def score_with_llm(candidates: list[dict], cfg: dict,
+                   section: str = "infra") -> dict[str, dict]:
     llm = cfg.get("llm") or {}
     batch_size = max(1, int(llm.get("batch_size", 40)))
     abstract_chars = int(llm.get("abstract_chars", 900))
-    system = (SYSTEM_PROMPT
-              .replace("__INTERESTS__", load_interests(cfg))
-              .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）"))
+    system = _system_prompt(cfg, section)
 
     results: dict[str, dict] = {}
     # 按 arXiv id 排序后再分批：同一批成员/顺序稳定，摘要分不会因抓取顺序波动
@@ -2874,27 +2977,65 @@ def authors_str(p: dict, limit: int = 3) -> str:
     return ", ".join(names[:limit]) + " 等"
 
 
+SECTION_INFO = {"infra": ("🧱", "AI Infra"), "ai": ("🧠", "AI 前沿")}
+
+
+def _section_groups(papers: list[dict]) -> list[tuple[str, list[dict]]]:
+    order = ["infra", "ai"]
+    groups: dict[str, list[dict]] = {}
+    for paper in papers:
+        groups.setdefault(_paper_section(paper), []).append(paper)
+    return [(sec, groups[sec]) for sec in order if groups.get(sec)]
+
+
+def _section_emoji(paper: dict) -> str:
+    return SECTION_INFO[_paper_section(paper)][0]
+
+
+def _section_name(paper: dict) -> str:
+    return SECTION_INFO[_paper_section(paper)][1]
+
+
 def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
                   local_today: str, low_score: bool = False,
                   min_pick: float = 7.0,
                   must_read: list[dict] | None = None) -> tuple[str, str]:
     must_read = must_read or []
-    picked = (1 if primary else 0) + len(rest)
+    papers = ([primary] if primary else []) + rest
+    picked = len(papers)
+    groups = _section_groups(papers)
+    both_sections = len(groups) > 1
     subject = f"arXiv digest · {local_today}"
-    if primary:
-        subject += f" · {picked} 篇 · {primary['title'][:48]}"
+    if picked:
+        section_tag = ""
+        if both_sections:
+            section_tag = "（" + " · ".join(
+                f"{SECTION_INFO[sec][0]} {len(items)}" for sec, items in groups) + "）"
+        subject += f" · {picked} 篇{section_tag} · {primary['title'][:48]}"
     lines = [f"# arXiv digest · {local_today}", ""]
     if low_score:
-        top = primary["score"] if primary else "-"
-        lines.append(f"> 今天没有论文达到 {min_pick} 分（今日最高 {top} 分）；"
-                     f"以下为最高分的一篇，仅供参考。")
+        low_sections = stats.get("low_sections") or []
+        if low_sections and len(groups) >= 1:
+            names = " / ".join(SECTION_INFO[s][1] for s in low_sections)
+            lines.append(f"> {names} 今日无达标论文（展示该方向最高分供参考）；"
+                         f"其余方向见下方。")
+        else:
+            top = primary["score"] if primary else "-"
+            lines.append(f"> 今天没有论文达到 {min_pick} 分（今日最高 {top} 分）；"
+                         f"以下为最高分的一篇，仅供参考。")
         lines.append("")
     elif stats.get("empty_day"):
         lines.append("> 今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读。")
         lines.append("")
     elif picked:
-        lines.append(f"> 今日扫描 {stats.get('fresh', 0)} 篇新论文，{picked} 篇达到 {min_pick} 分。"
-                     f"每篇都做了 arXiv HTML 全文深读。")
+        if both_sections:
+            counts = " · ".join(f"{SECTION_INFO[sec][0]} {SECTION_INFO[sec][1]} {len(items)} 篇"
+                                for sec, items in groups)
+            lines.append(f"> 今日扫描 {stats.get('fresh', 0)} 篇新论文：{counts}"
+                         f"（阈值 {min_pick} / {stats.get('ai_min_pick', min_pick)} 分）。")
+        else:
+            lines.append(f"> 今日扫描 {stats.get('fresh', 0)} 篇新论文，{picked} 篇达到 {min_pick} 分。"
+                         f"每篇都做了 arXiv HTML 全文深读。")
         lines.append("")
 
     def full_block(p: dict, heading: str | None = None) -> list[str]:
@@ -2944,11 +3085,24 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
         return block
 
     if primary:
-        lines += full_block(primary, "## ⭐ 今日首选")
+        head = "## ⭐ 今日首选"
+        if both_sections:
+            head += f" · {_section_emoji(primary)} {_section_name(primary)}"
+        lines += full_block(primary, head)
     if rest:
-        lines += [f"## 📄 值得读（{len(rest)} 篇）", ""]
-        for idx, paper in enumerate(rest, 1):
-            lines += full_block(paper, f"### {idx}. {paper['title']}（{paper['score']} 分）")
+        if both_sections:
+            idx = 0
+            for sec, items in _section_groups(rest):
+                emoji, name = SECTION_INFO[sec]
+                lines += [f"## {emoji} {name}精选（{len(items)} 篇）", ""]
+                for paper in items:
+                    idx += 1
+                    lines += full_block(
+                        paper, f"### {idx}. {paper['title']}（{paper['score']} 分 · {name}）")
+        else:
+            lines += [f"## 📄 值得读（{len(rest)} 篇）", ""]
+            for idx, paper in enumerate(rest, 1):
+                lines += full_block(paper, f"### {idx}. {paper['title']}（{paper['score']} 分）")
     if must_read:
         lines += ["## 🎓 领域必读", ""]
         kind_map = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}
@@ -2961,7 +3115,10 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
         lines.append("")
     lines.append("---")
     lines.append(f"> 抓取 {stats.get('fetched', 0)} 篇 · 去重 {stats.get('unique', 0)} 篇 · "
-                 f"新论文 {stats.get('fresh', 0)} 篇 · 达标 {picked} 篇（阈值 {min_pick} 分）")
+                 f"新论文 {stats.get('fresh', 0)} 篇 · 达标 {picked} 篇"
+                 f"（阈值 {min_pick} 分" +
+                 (f" / AI 前沿 {stats.get('ai_min_pick', min_pick)} 分" if both_sections else "") +
+                 "）")
     lines.append(f"> 打分：{stats.get('scorer', '?')} · 全文深读 {stats.get('deep_read_ok', 0)} 篇 · "
                  f"已读记录 {stats.get('seen_total', 0)} 篇")
     return subject, "\n".join(lines)
@@ -2999,12 +3156,28 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
     must_read = must_read or []
     esc = html_lib.escape
     papers = ([primary] if primary else []) + rest
+    groups = _section_groups(papers)
+    both_sections = len(groups) > 1
     header = [f"📚 <b>arXiv digest · {local_today}</b>"]
     if low_score:
-        header.append(f"<i>今日无论文达标 · 阈值 {min_pick} 分 · "
+        low_sections = stats.get("low_sections") or []
+        low_names = " / ".join(SECTION_INFO[s][1] for s in low_sections) if low_sections else ""
+        parts = [f"{low_names or '今日'}无论文达标（展示最高分参考）"]
+        if both_sections:
+            if stats.get("picked_infra"):
+                suffix = "（最高分参考）" if "infra" in low_sections else "（达标）"
+                parts.append(f"AI Infra {stats['picked_infra']} 篇{suffix}")
+            if stats.get("picked_ai"):
+                suffix = "（最高分参考）" if "ai" in low_sections else "（达标）"
+                parts.append(f"AI 前沿 {stats['picked_ai']} 篇{suffix}")
+        header.append(f"<i>{' · '.join(parts)} · 阈值 {min_pick} 分 · "
                       f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
     elif stats.get("empty_day"):
         header.append(f"<i>今日 arXiv 无新论文 · 阈值 {min_pick} 分</i>")
+    elif both_sections:
+        counts = " · ".join(f"{SECTION_INFO[sec][0]} {len(items)} 篇" for sec, items in groups)
+        header.append(f"<i>{counts} · 阈值 {min_pick}/{stats.get('ai_min_pick', min_pick)} 分 · "
+                      f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
     else:
         header.append(f"<i>{len(papers)} 篇达标 · 阈值 {min_pick} 分 · "
                       f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
@@ -3012,7 +3185,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         item = must_read[0]
         header.append(f'🎓 必读：<a href="{esc(item["url"], quote=True)}">'
                       f'{esc(_tg_cap(str(item.get("title") or ""), 60))}</a>')
-    if low_score and primary:
+    if low_score and not both_sections and primary:
         header.append(f"<i>今日没有论文达到 {min_pick} 分，以下是最高分的 1 篇"
                       f"（{primary['score']} 分），供参考</i>")
     elif not papers:
@@ -3026,6 +3199,8 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
                else f"📄 <b>{idx}/{len(papers)}</b>")
         if low_score and paper is primary:
             tag = "📌 <b>今日最高分</b>"
+        if both_sections:
+            tag = f"{_section_emoji(paper)} {_section_name(paper)} · {tag}"
         verdict = _tg_cap(paper.get("pick_why") or deep.get("verdict") or "", 120)
         highlights = [_tg_cap(h, 56) for h in (deep.get("highlights") or [])[:3]]
         evidence = _tg_cap(deep.get("evidence") or "", 90)
@@ -3130,6 +3305,8 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
     esc = html_lib.escape
     papers = ([primary] if primary else []) + rest
     picked = len(papers)
+    groups = _section_groups(papers)
+    both_sections = len(groups) > 1
     accent, ink, muted, line = "#3949ab", "#15202b", "#78909c", "#eef1f5"
 
     def chips(tags: list[str]) -> str:
@@ -3178,6 +3355,8 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         if paper.get("github"):
             buttons += button("代码", paper["github"])
         tag = "⭐ 今日首选" if big else f"📄 {idx}/{picked}"
+        if both_sections:
+            tag = f"{_section_emoji(paper)} {tag}"
         fig = paper.get("figure") or {}
         figure_html = ""
         if fig:
@@ -3213,7 +3392,22 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
               {feedback_links_html(cfg, paper)}
             </td></tr>"""
 
-    cards = "".join(paper_card(p, i, big=(p is primary)) for i, p in enumerate(papers, 1))
+    if both_sections:
+        card_parts: list[str] = []
+        idx = 0
+        for sec, items in groups:
+            emoji, name = SECTION_INFO[sec]
+            card_parts.append(
+                f'<tr><td class="email-pad" style="padding:8px 24px 14px 24px">'
+                f'<div style="font-size:13px;font-weight:700;letter-spacing:1px;color:{accent}">'
+                f'{emoji} {name}精选 · {len(items)} 篇</div></td></tr>')
+            for p in items:
+                idx += 1
+                card_parts.append(paper_card(p, idx, big=(p is primary)))
+        cards = "".join(card_parts)
+    else:
+        cards = "".join(paper_card(p, i, big=(p is primary))
+                        for i, p in enumerate(papers, 1))
 
     must_html = ""
     if must_read:
@@ -3239,7 +3433,12 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
               </div>
             </td></tr>"""
 
-    if low_score:
+    if low_score and both_sections:
+        low_names = " / ".join(SECTION_INFO[s][1] for s in (stats.get("low_sections") or []))
+        header_note = f"{low_names or '部分板块'} 无达标论文"
+        hero = (f"{low_names or '部分板块'} 无论文达标，展示最高分供参考　·　"
+                f"扫描 {stats.get('fresh', 0)} 篇")
+    elif low_score:
         header_note = f"今日最高 {primary['score'] if primary else '-'} 分（未达 {min_pick} 分线）"
         hero = (f"今日无达标论文 · 最高 {primary['score']} 分（未达 {min_pick} 线）　·　"
                 f"扫描 {stats.get('fresh', 0)} 篇")
@@ -3247,9 +3446,16 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         header_note = "今日 arXiv 没有新论文"
         hero = "今天 arXiv 还没有新论文（公告可能延迟）　·　先看领域必读"
     elif picked:
-        header_note = f"{picked} 篇达到 {min_pick} 分"
-        hero = (f"今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · "
-                f"全文深读 {stats.get('deep_read_ok', 0)} 篇")
+        if both_sections:
+            counts = " · ".join(f"{SECTION_INFO[sec][0]} {len(items)} 篇"
+                                for sec, items in groups)
+            header_note = f"{picked} 篇达标（{counts}）"
+            hero = (f"今日 {picked} 篇值得读　·　{counts}　·　扫描 {stats.get('fresh', 0)} 篇"
+                    f" · 全文深读 {stats.get('deep_read_ok', 0)} 篇")
+        else:
+            header_note = f"{picked} 篇达到 {min_pick} 分"
+            hero = (f"今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · "
+                    f"全文深读 {stats.get('deep_read_ok', 0)} 篇")
     else:
         header_note = "今日无达标论文"
         hero = f"今日无达标论文 · 先看领域必读　·　扫描 {stats.get('fresh', 0)} 篇"
@@ -3763,7 +3969,8 @@ def main(argv=None) -> int:
     if not topics:
         fatal("config.toml 里没有 [[topics]]，请先配置跟踪主题")
     stats = {"fetched": 0, "unique": 0, "fresh": 0, "scorer": "", "seen_total": 0,
-             "deep_read_total": 0, "deep_read_ok": 0}
+             "deep_read_total": 0, "deep_read_ok": 0,
+             "picked_infra": 0, "picked_ai": 0, "low_sections": []}
     candidates: dict[str, dict] = {}
     fetch_errors = 0
     for idx, topic in enumerate(topics):
@@ -3785,11 +3992,15 @@ def main(argv=None) -> int:
         else:
             log(f"[抓取] {name}：{len(papers)} 篇")
         stats["fetched"] += len(papers)
+        section = "ai" if str(topic.get("section") or "infra") == "ai" else "infra"
         for paper in papers:
             if paper["id"] in candidates:
                 candidates[paper["id"]]["topics"].append(name)
+                if section == "infra":
+                    candidates[paper["id"]]["section"] = "infra"
             else:
                 paper["topics"] = [name]
+                paper["section"] = section
                 candidates[paper["id"]] = paper
 
     if fetch_errors >= len(topics):
@@ -3817,7 +4028,12 @@ def main(argv=None) -> int:
     fresh = [p for p in candidates.values() if args.force or p["id"] not in seen]
     stats["fresh"] = len(fresh)
     stats["seen_total"] = len(seen)
-    log(f"[去重] 候选 {len(candidates)} 篇 → 新论文 {len(fresh)} 篇")
+    fresh_infra = [p for p in fresh if _paper_section(p) == "infra"]
+    fresh_ai = [p for p in fresh if _paper_section(p) == "ai"]
+    stats["fresh_infra"] = len(fresh_infra)
+    stats["fresh_ai"] = len(fresh_ai)
+    log(f"[去重] 候选 {len(candidates)} 篇 → 新论文 {len(fresh)} 篇"
+        f"（AI Infra {len(fresh_infra)} · AI 前沿 {len(fresh_ai)}）")
 
     if not fresh:
         if is_empty_day_recheck(meta, local_today):
@@ -3867,7 +4083,12 @@ def main(argv=None) -> int:
     use_llm = llm_ready(cfg)
     stats["scorer"] = f"LLM({(cfg.get('llm') or {}).get('model', '?')})" if use_llm else "关键词启发式（未配置 LLM key）"
     log(f"[打分] 方式：{stats['scorer']}")
-    scores = score_with_llm(fresh, cfg) if use_llm else {}
+    scores: dict[str, dict] = {}
+    if use_llm:
+        if fresh_infra:
+            scores.update(score_with_llm(fresh_infra, cfg, "infra"))
+        if fresh_ai:
+            scores.update(score_with_llm(fresh_ai, cfg, "ai"))
     heuristic = score_heuristic(fresh, cfg)
     for paper in fresh:
         pick = scores.get(paper["id"])
@@ -3880,21 +4101,43 @@ def main(argv=None) -> int:
         paper["pick_topic"] = pick.get("topic") or (paper.get("topics") or [""])[0]
         paper["pick_tags"] = pick.get("tags") or []
 
-    # 4.5) 全文深读：摘要分前 N 篇 + 阈值附近边界候选，抓 arXiv HTML 读全文二次评分
+    # 4.5) 全文深读：AI Infra / AI 前沿各自独立选池、独立阈值、独立深读
     min_pick = float(args.min_score if args.min_score is not None
                      else settings.get("min_pick_score", 7.0))
+    ai_conf = cfg.get("ai") or {}
+    ai_enabled = bool(ai_conf.get("enabled", True))
+    ai_min_pick = float(ai_conf.get("min_pick_score", min_pick))
+    if not ai_enabled:
+        fresh_ai = []
+    stats["min_pick"] = min_pick
+    stats["ai_min_pick"] = ai_min_pick
     deep_cfg = cfg.get("deep_read") or {}
     if use_llm and deep_cfg.get("enabled", True) and not args.no_deep_read:
         shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
         band = float(deep_cfg.get("boundary_band", 0.4))
         extra = max(0, int(deep_cfg.get("boundary_extra", 4)))
-        shortlist = select_deep_read_pool(fresh, shortlist_n, min_pick, band, extra)
-        stats["deep_read_total"] = len(shortlist)
-        if shortlist:
-            log(f"[深读] 读全文 {len(shortlist)} 篇"
-                f"（摘要前 {shortlist_n} 名 + 阈值 {min_pick}±{band} 边界复评）…")
-            stats["deep_read_ok"] = deep_read_candidates(cfg, shortlist)
-            log(f"[深读] 完成 {stats['deep_read_ok']}/{len(shortlist)} 篇，分数已按全文校准")
+        deep_total = deep_ok = 0
+        for section, group, threshold in (("infra", fresh_infra, min_pick),
+                                          ("ai", fresh_ai, ai_min_pick)):
+            if not group:
+                continue
+            if section == "ai":
+                n = max(1, int(ai_conf.get("deep_read_top_n", 8)))
+                b = float(ai_conf.get("boundary_band", band))
+                e = max(0, int(ai_conf.get("boundary_extra", 3)))
+            else:
+                n, b, e = shortlist_n, band, extra
+            shortlist = select_deep_read_pool(group, n, threshold, b, e)
+            deep_total += len(shortlist)
+            if shortlist:
+                label = "AI 前沿" if section == "ai" else "AI Infra"
+                log(f"[深读·{label}] 读全文 {len(shortlist)} 篇"
+                    f"（摘要前 {n} 名 + 阈值 {threshold}±{b} 边界复评）…")
+                ok = deep_read_candidates(cfg, shortlist, section)
+                deep_ok += ok
+                log(f"[深读·{label}] 完成 {ok}/{len(shortlist)} 篇，分数已按全文校准")
+        stats["deep_read_total"] = deep_total
+        stats["deep_read_ok"] = deep_ok
 
     # 4.6) 多源信号 + 反馈权重（可解释的小幅加分）
     sig_conf = cfg.get("signals") or {}
@@ -3920,33 +4163,56 @@ def main(argv=None) -> int:
     if adjusted:
         log(f"[信号] {adjusted} 篇按会议/引用/反馈权重做了小幅校准")
 
-    # 5) 排序 + 选片：达到分数线的一律保留，不设数量上限
+    # 5) 排序 + 选片：AI Infra / AI 前沿各自独立阈值、独立上限、独立 fallback
     topic_names = {t.get("name") or f"topic{i + 1}" for i, t in enumerate(topics)}
     for paper in fresh:
         if paper.get("pick_topic") not in topic_names:
             paper["pick_topic"] = (paper.get("topics") or [""])[0]
-    ranked = rank_candidates(fresh, cfg, meta)
-    max_daily = int(settings.get("max_daily_picks", 0) or 0)
-    # 每篇入选论文都必须有全文深读（保证"详细介绍"）；没有深读数据时退回摘要分
-    deep_pool = [p for p in ranked if p.get("deep")]
-    pooled = deep_pool or ranked
-    stats["deep_only"] = bool(deep_pool)
-    eligible = [p for p in pooled if not recently_pushed(cfg, p["id"], local_today)]
-    skipped = len(pooled) - len(eligible)
-    if skipped:
-        log(f"[去重] 跳过 {skipped} 篇最近推送过的论文（push_dedup_days 内不重复）")
-    picks = [p for p in eligible if p["score"] >= min_pick]
-    if max_daily > 0:
-        picks = picks[:max_daily]
-    low_score = False
-    if not picks and eligible and settings.get("fallback_to_best", True):
-        picks = eligible[:1]
-        low_score = True
+
+    def pick_section(section: str, threshold: float,
+                     max_n: int) -> tuple[list[dict], bool]:
+        group = [p for p in fresh if _paper_section(p) == section]
+        if not group:
+            return [], False
+        ranked_group = rank_candidates(group, cfg, meta)
+        deep_pool = [p for p in ranked_group if p.get("deep")]
+        pooled_group = deep_pool or ranked_group
+        eligible_group = [p for p in pooled_group
+                          if not recently_pushed(cfg, p["id"], local_today)]
+        skipped_group = len(pooled_group) - len(eligible_group)
+        if skipped_group:
+            label = "AI 前沿" if section == "ai" else "AI Infra"
+            log(f"[去重·{label}] 跳过 {skipped_group} 篇最近推送过的论文")
+        chosen = [p for p in eligible_group if p["score"] >= threshold]
+        if max_n > 0:
+            chosen = chosen[:max_n]
+        low_flag = False
+        if not chosen and eligible_group and settings.get("fallback_to_best", True):
+            chosen = eligible_group[:1]
+            low_flag = True
+        return chosen, low_flag
+
+    infra_picks, infra_low = pick_section(
+        "infra", min_pick, int(settings.get("max_daily_picks", 0) or 0))
+    ai_picks: list[dict] = []
+    ai_low = False
+    if ai_enabled:
+        ai_picks, ai_low = pick_section(
+            "ai", ai_min_pick, int(ai_conf.get("max_daily_picks", 3) or 0))
+    picks = infra_picks + ai_picks
     primary = picks[0] if picks else None
     rest = picks[1:]
+    low_sections = [s for s, flag in (("infra", infra_low), ("ai", ai_low)) if flag]
+    low_score = bool(low_sections)
     stats["picked"] = len(picks)
-    stats["min_pick"] = min_pick
+    stats["picked_infra"] = len(infra_picks)
+    stats["picked_ai"] = len(ai_picks)
+    stats["low_sections"] = low_sections
     stats["low_score"] = low_score
+    stats["deep_only"] = any(p.get("deep") for p in picks)
+    if picks:
+        log(f"[选片] AI Infra {len(infra_picks)} 篇（阈值 {min_pick}） · "
+            f"AI 前沿 {len(ai_picks)} 篇（阈值 {ai_min_pick}）")
     must_read = [] if recheck_run else pick_must_read(cfg, meta, local_today)
     if must_read:
         log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
@@ -3991,7 +4257,8 @@ def main(argv=None) -> int:
             "id": p["id"], "title": p["title"], "score": p["score"],
             "topic": p.get("pick_topic"), "why": p.get("pick_why"),
             "deep": p.get("deep"), "published": p.get("published"), "url": p["url"],
-        } for p in ranked], ensure_ascii=False, indent=2), encoding="utf-8")
+        } for p in sorted(fresh, key=lambda x: x["score"], reverse=True)],
+            ensure_ascii=False, indent=2), encoding="utf-8")
         log(f"[debug] 候选评分已写入 {dump_path}")
 
     # 6) 渲染 + 落地
@@ -4078,7 +4345,7 @@ def main(argv=None) -> int:
     meta["empty_day"] = False
     save_state(cfg, seen, meta)
     save_digest_record(cfg, local_today, picks, stats, must_read)
-    save_score_history(cfg, local_today, fresh, min_pick, picks)
+    save_score_history(cfg, local_today, fresh_infra, min_pick, infra_picks)
     if not args.dry_run:
         try:
             archived = archive_picks(cfg, picks, local_today)

@@ -1233,5 +1233,57 @@ class SelfIterationTest(unittest.TestCase):
         self.assertIn("主题偏科", flags)
 
 
+class SectionSplitTest(unittest.TestCase):
+    def _paper(self, pid: str, section: str, score: float = 8.5) -> dict:
+        return {
+            "id": pid, "title": f"Paper {pid}", "section": section, "score": score,
+            "url": f"https://arxiv.org/abs/{pid}",
+            "pdf": f"https://arxiv.org/pdf/{pid}",
+            "categories": ["cs.LG"], "authors": ["A", "B"],
+            "pick_topic": "T", "pick_why": "why", "pick_tags": ["t"],
+            "deep": {"summary": "s", "highlights": ["h1"], "evidence": "e",
+                     "limitations": "l"},
+        }
+
+    def test_paper_section_default(self):
+        self.assertEqual(daily._paper_section({}), "infra")
+        self.assertEqual(daily._paper_section({"section": "ai"}), "ai")
+        self.assertEqual(daily._paper_section({"section": "weird"}), "infra")
+
+    def test_prompts_differ_by_section(self):
+        cfg: dict = {}
+        self.assertIn("AI Infra", daily._system_prompt(cfg, "infra"))
+        ai_prompt = daily._system_prompt(cfg, "ai")
+        self.assertIn("通用 AI 研究推荐", ai_prompt)
+        self.assertNotEqual(daily._deep_prompt(cfg, "infra"),
+                            daily._deep_prompt(cfg, "ai"))
+
+    def test_render_two_sections(self):
+        infra = self._paper("2611.00001", "infra", 8.6)
+        ai = self._paper("2611.00002", "ai", 8.4)
+        stats = {"fetched": 2, "unique": 2, "fresh": 2, "scorer": "x",
+                 "deep_read_ok": 2, "seen_total": 10, "min_pick": 8.0,
+                 "ai_min_pick": 8.0, "picked_infra": 1, "picked_ai": 1,
+                 "low_sections": []}
+        _, md = daily.render_digest(infra, [ai], stats, {}, "2026-11-28", min_pick=8.0)
+        self.assertIn("🧱 AI Infra", md)
+        self.assertIn("🧠 AI 前沿", md)
+        tg = daily.render_telegram(infra, [ai], stats, "2026-11-28", 8.0)
+        self.assertIn("🧠", tg[0]["text"])
+        self.assertIn("🧱", tg[0]["text"])
+        html = daily.render_email_html(infra, [ai], stats, {}, "2026-11-28", 8.0)
+        self.assertIn("AI 前沿精选", html)
+        self.assertIn("AI Infra精选", html)
+
+    def test_regression_violations_floor(self):
+        rows = [
+            {"id": "a", "score": 9.0, "floor": 8.5},
+            {"id": "b", "score": 6.5, "floor": 8.0},
+            {"id": "c", "score": 8.0, "floor": None},
+        ]
+        violations = daily.regression_violations(rows)
+        self.assertEqual([v["id"] for v in violations], ["b"])
+
+
 if __name__ == "__main__":
     unittest.main()

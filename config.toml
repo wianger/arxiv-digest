@@ -41,6 +41,19 @@ output_dir = "output"
 interests_file = "interests.md"
 
 # ------------------------------------------------------------
+# AI 领域（通用 AI 研究：LLM/agent/推理、ML 方法与模型、多模态、RL、评估）
+# 与 AI Infra 分开评分、分开阈值、分开推荐（日报里是两个独立板块）
+# ------------------------------------------------------------
+[ai]
+enabled = true
+min_pick_score = 8.0        # AI 前沿独立分数线
+max_daily_picks = 3         # AI 前沿每天最多推荐几篇
+deep_read_top_n = 8         # AI 领域深读篇数（独立预算）
+boundary_band = 0.4
+boundary_extra = 3
+interests_file = "interests_ai.md"
+
+# ------------------------------------------------------------
 # 大模型打分（任何 OpenAI 兼容接口：DeepSeek / OpenAI / Kimi / 本地 Ollama）
 # 不想用 LLM 时把 provider 设为 "none"，走关键词启发式打分
 # ------------------------------------------------------------
@@ -406,3 +419,63 @@ keywords = [
   "file system",
 ]
 
+# ============================================================
+#  通用 AI 领域（与 AI Infra 分开推荐；日报里的「🧠 AI 前沿」板块）
+# ============================================================
+
+[[topics]]
+name = "LLM, Agents & Reasoning"
+section = "ai"
+arxiv_categories = ["cs.CL", "cs.AI", "cs.LG", "cs.MA"]
+keywords = [
+  "LLM agent",
+  "language model agent",
+  "agentic",
+  "tool use",
+  "tool calling",
+  "reasoning",
+  "planning",
+  "chain of thought",
+  "retrieval-augmented",
+  "RAG",
+  "long context",
+  "long-context",
+  "instruction following",
+  "evaluation",
+  "benchmark",
+  "alignment",
+  "hallucination",
+  "in-context learning",
+  "computer use",
+  "code agent",
+  "web agent",
+  "multi-agent",
+  "test-time compute",
+]
+
+[[topics]]
+name = "ML Models & Methods"
+section = "ai"
+arxiv_categories = ["cs.LG", "cs.CV", "cs.CL", "cs.AI", "cs.NE", "cs.RO"]
+keywords = [
+  "transformer",
+  "diffusion model",
+  "multimodal",
+  "reinforcement learning",
+  "pretraining",
+  "fine-tuning",
+  "scaling law",
+  "scaling laws",
+  "representation learning",
+  "self-supervised",
+  "generative model",
+  "world model",
+  "mixture of experts",
+  "model architecture",
+  "knowledge distillation",
+  "synthetic data",
+  "data curation",
+  "generalization",
+  "inference-time scaling",
+  "reward model",
+]
