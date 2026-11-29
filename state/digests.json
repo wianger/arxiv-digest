@@ -1626,6 +1626,23 @@
         "picked_ai": 1,
         "low_score": false
       }
+    },
+    "2026-11-29": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "The True Cost of Containing: A gVisor Case Study (HotCloud'19)"
+      ],
+      "stats": {
+        "fresh": 0,
+        "fresh_ai": 0,
+        "deep_read_ok": 0,
+        "min_pick": 8.0,
+        "ai_min_pick": null,
+        "picked_infra": 0,
+        "picked_ai": 0,
+        "low_score": false
+      }
     }
   }
 }

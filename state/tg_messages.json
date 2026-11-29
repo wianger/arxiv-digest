@@ -1,25 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "136": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-14"
-    },
-    "137": {
-      "paper_id": "2611.16248",
-      "title": "MegaOps: A Kernel Overlapping Framework with PyTorch-like Modularity and Megakernel Performance",
-      "topic": "AI Compiler & Kernels",
-      "tags": [
-        "megakernel",
-        "fusion",
-        "gpu",
-        "overlap"
-      ],
-      "date": "2026-11-14"
-    },
     "138": {
       "paper_id": null,
       "title": "",
@@ -335,6 +316,13 @@
         "training-stability"
       ],
       "date": "2026-11-28"
+    },
+    "176": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-29"
     }
   },
   "offset": 417573248

@@ -1,41 +1,49 @@
 # 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）
 
 [[items]]
-title = "gVisor: The Container Security Platform (Systrap & platform internals)"
-url = "https://gvisor.dev/docs/architecture_guide/"
-kind = "blog"
+title = "The True Cost of Containing: A gVisor Case Study (HotCloud'19)"
+url = "https://www.usenix.org/conference/hotcloud19/presentation/young"
+kind = "paper"
+topic = "Agent Runtime / Sandbox"
+reading = "~25 min"
+why = "用真实负载量化 gVisor 相对 runc 的 syscall/IO 开销，是评估沙箱隔离代价的必读实测。"
+
+[[items]]
+title = "My VM is Lighter (and Safer) than your Container (SOSP'17)"
+url = "https://dl.acm.org/doi/10.1145/3132747.3132763"
+kind = "paper"
 topic = "Agent Runtime / Sandbox"
 reading = "~40 min"
-why = "深入 syscall 拦截与 Systrap 平台机制，是理解用户态内核隔离的关键"
+why = "提出轻量 microVM 快照/恢复机制，是 agent 长时运行与冷启动优化的经典系统设计。"
 
 [[items]]
-title = "Trap-based Virtualization with Linux/KVM (KVM Forum) — The Definitive KVM API Guide"
-url = "https://www.kernel.org/doc/html/latest/virt/kvm/api.html"
-kind = "blog"
+title = "Catalyzer: Sub-millisecond Startup for Serverless Computing with Initialization-less Booting (ASPLOS'20)"
+url = "https://dl.acm.org/doi/10.1145/3373376.3378512"
+kind = "paper"
 topic = "Agent Runtime / Sandbox"
-reading = "持续追"
-why = "KVM 用户态 API 权威参考，microVM 沙箱实现与性能调优的底层依据"
+reading = "~35 min"
+why = "用快照与预初始化把函数冷启动压到亚毫秒，直接对应 agent 沙箱的启动与恢复问题。"
 
 [[items]]
-title = "Snapshotting and Restoring Firecracker microVMs at scale (Firecracker docs)"
-url = "https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md"
-kind = "blog"
+title = "Replayable Execution Optimized for Page Sharing in Virtualized Environments (EuroSys'19)"
+url = "https://dl.acm.org/doi/10.1145/3302424.3303976"
+kind = "paper"
 topic = "Agent Runtime / Sandbox"
-reading = "~20 min"
-why = "microVM 快照/恢复机制细节，长时 agent 会话持久化与冷启动优化的核心"
+reading = "~35 min"
+why = "讲清 VM 快照/回放中的页共享与确定性执行机制，对 agent 会话持久化与崩溃恢复有迁移价值。"
 
 [[items]]
-title = "Wasmtime: A Bytecode Alliance WebAssembly runtime (design & pooling allocator)"
-url = "https://docs.wasmtime.dev/"
+title = "seccomp(2) — Linux manual page"
+url = "https://man7.org/linux/man-pages/man2/seccomp.2.html"
 kind = "tool"
 topic = "Agent Runtime / Sandbox"
-reading = "持续追"
-why = "WASM 运行时官方文档，含实例池与快速启动机制，轻量沙箱的工程参考"
+reading = "~30 min"
+why = "系统调用过滤的权威语义与 BPF 规则细节，是 agent 工具沙箱做最小权限隔离的基础。"
 
 [[items]]
-title = "MLIR: Scaling Compiler Infrastructure for Domain Specific Computation (CGO'21)"
-url = "https://arxiv.org/abs/2002.11054"
-kind = "paper"
+title = "Polyhedral Compilation — Pluto/Polly scheduling and tiling foundations"
+url = "https://polly.llvm.org/"
+kind = "tool"
 topic = "AI Compiler"
-reading = "~40 min"
-why = "MLIR 设计论文，dialect/pass 基础设施的机制与取舍，编译栈必读"
+reading = "~30 min"
+why = "LLVM Polly 官方文档展示多面体模型做循环变换与 tiling，是理解自动调度与内存局部性优化的权威入口。"
