@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "weeks": [
+    {
+      "week_end": "2026-11-29",
+      "fallback_days": 2,
+      "avg_score": 8.52,
+      "top_score": 8.7,
+      "picks": 8,
+      "days": 7,
+      "feedback_total": 0,
+      "dominant_topic": "LLM Serving & Inference",
+      "dominant_share": 0.38,
+      "threshold": 8.0,
+      "threshold_changes": [
+        [
+          "2026-11-23",
+          8.3,
+          null
+        ],
+        [
+          "2026-11-28",
+          8.0,
+          8.3
+        ]
+      ],
+      "flags": [
+        "本周 0 条反馈 → 反馈学习/权重未生效"
+      ],
+      "audit": [
+        "阈值 11-28 从 8.3 降到 8.0，本周 8 篇均 ≥8.2，偏松导致入选偏多，建议回升至 8.3 并观察漏选",
+        "LLM Serving 占 38%、ML Models 仅 1 篇，主题略失衡，建议对模型/方法类设最低配额",
+        "本周 0 条反馈使反馈学习未生效，建议对高分条目主动推送并收集正负反馈以闭环"
+      ]
+    }
+  ]
+}
