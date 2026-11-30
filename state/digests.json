@@ -1643,6 +1643,23 @@
         "picked_ai": 0,
         "low_score": false
       }
+    },
+    "2026-11-30": {
+      "picked": 0,
+      "titles": [],
+      "must_read": [
+        "My VM is Lighter (and Safer) than your Container (SOSP'17)"
+      ],
+      "stats": {
+        "fresh": 0,
+        "fresh_ai": 0,
+        "deep_read_ok": 0,
+        "min_pick": 8.0,
+        "ai_min_pick": null,
+        "picked_infra": 0,
+        "picked_ai": 0,
+        "low_score": false
+      }
     }
   }
 }
