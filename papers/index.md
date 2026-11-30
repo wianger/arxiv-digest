@@ -1,9 +1,11 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **75** 篇 · 最近更新 2026-11-28
+> 由 arxiv-digest 自动维护 · 共 **77** 篇 · 最近更新 2026-11-30
 
 | 日期 | 分数 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|
+| 2026-11-30 | 7.6 | Training & Distributed Systems | [SpecZip: Efficient Speculative Drafter Training on Compressed Hidden-State Caches](https://arxiv.org/abs/2611.35534) · [详情](2611.35534.md) | 机制清晰、有真实硬件测量与端到端数字，投机解码训练基础设施方向值得一读。 |
+| 2026-11-30 | 7.7 | LLM, Agents & Reasoning · NeurIPS 2026 | [Collective Intelligence or Collective Error? Social-Epistemic Dynamics in Diverse Multi-Agent Societies](https://arxiv.org/abs/2611.35547) · [详情](2611.35547.md) | 把「多样性崇拜」拆成可测量的社会影响机制，问题定义清晰、结论有警示价值，值得一读。 |
 | 2026-11-28 | 8.6 | ML Models & Methods | [Stable Gated DeltaNet-2: Understanding and Mitigating Recurrent State Instability](https://arxiv.org/abs/2611.34051) · [详情](2611.34051.md) | 对线性注意力/循环状态稳定性有真机制洞察和理论保证，值得读；但属架构层修补，影响面有限。 |
 | 2026-11-27 | 8.2 | LLM Serving & Inference | [PipeAxes: Decoupling Compute and Communication Granularities for Pipeline-Parallel LLM Serving](https://arxiv.org/abs/2611.34615) · [详情](2611.34615.md) | 机制清晰、真实硬件测量充分，解耦计算与通信粒度的思路可迁移，值得精读。 |
 | 2026-11-26 | 8.7 | Training & Distributed Systems | [Generalized Tensor Parallelism: Powering Trillion-Parameter LLM Training at 10+ EFLOP/s](https://arxiv.org/abs/2611.32057) · [详情](2611.32057.md) | NVIDIA 出品、机制清晰、超大规模真实测量且已开源，训练系统方向强烈值得读。 |

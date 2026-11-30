@@ -1645,20 +1645,49 @@
       }
     },
     "2026-11-30": {
-      "picked": 0,
-      "titles": [],
-      "must_read": [
-        "My VM is Lighter (and Safer) than your Container (SOSP'17)"
+      "picked": 2,
+      "titles": [
+        {
+          "id": "2611.35534",
+          "title": "SpecZip: Efficient Speculative Drafter Training on Compressed Hidden-State Caches",
+          "score": 7.6,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "speculative-decoding",
+            "cache-compression",
+            "quantization"
+          ],
+          "why": "机制清晰、有真实硬件测量与端到端数字，投机解码训练基础设施方向值得一读。"
+        },
+        {
+          "id": "2611.35547",
+          "title": "Collective Intelligence or Collective Error? Social-Epistemic Dynamics in Diverse Multi-Agent Societies",
+          "score": 7.7,
+          "score_source": "deep",
+          "venue": "NeurIPS 2026",
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "tags": [
+            "multi-agent",
+            "evaluation",
+            "reasoning"
+          ],
+          "why": "把「多样性崇拜」拆成可测量的社会影响机制，问题定义清晰、结论有警示价值，值得一读。"
+        }
       ],
+      "must_read": [],
       "stats": {
-        "fresh": 0,
-        "fresh_ai": 0,
-        "deep_read_ok": 0,
+        "fresh": 40,
+        "fresh_ai": 29,
+        "deep_read_ok": 19,
         "min_pick": 8.0,
-        "ai_min_pick": null,
-        "picked_infra": 0,
-        "picked_ai": 0,
-        "low_score": false
+        "ai_min_pick": 8.0,
+        "picked_infra": 1,
+        "picked_ai": 1,
+        "low_score": true
       }
     }
   }

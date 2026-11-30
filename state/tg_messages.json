@@ -323,6 +323,35 @@
       "topic": "",
       "tags": [],
       "date": "2026-11-30"
+    },
+    "179": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-11-30"
+    },
+    "180": {
+      "paper_id": "2611.35534",
+      "title": "SpecZip: Efficient Speculative Drafter Training on Compressed Hidden-State Caches",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "speculative-decoding",
+        "cache-compression",
+        "quantization"
+      ],
+      "date": "2026-11-30"
+    },
+    "181": {
+      "paper_id": "2611.35547",
+      "title": "Collective Intelligence or Collective Error? Social-Epistemic Dynamics in Diverse Multi-Agent Societies",
+      "topic": "LLM, Agents & Reasoning",
+      "tags": [
+        "multi-agent",
+        "evaluation",
+        "reasoning"
+      ],
+      "date": "2026-11-30"
     }
   },
   "offset": 417573248
