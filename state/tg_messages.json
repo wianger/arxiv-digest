@@ -401,6 +401,94 @@
         "grounding"
       ],
       "date": "2026-12-01"
+    },
+    "189": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-12-01"
+    },
+    "190": {
+      "paper_id": "2611.41077",
+      "title": "Teal: Verifiable Kernel Compilation through Instruction-Centric Lifting",
+      "topic": "AI Compiler & Kernels",
+      "tags": [
+        "compiler",
+        "dialect",
+        "codegen",
+        "kernel"
+      ],
+      "date": "2026-12-01"
+    },
+    "191": {
+      "paper_id": "2611.40264",
+      "title": "PrefixChain: Compact Prefix Caching for Hybrid LLMs",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "prefix-cache",
+        "hybrid-llm",
+        "kv-cache",
+        "long-context"
+      ],
+      "date": "2026-12-01"
+    },
+    "192": {
+      "paper_id": "2611.41127",
+      "title": "IndexServe: Disaggregating the Indexer as a Service for Efficient Sparse-Attention LLM Serving",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "sparse-attention",
+        "kv-cache",
+        "disaggregation",
+        "serving"
+      ],
+      "date": "2026-12-01"
+    },
+    "193": {
+      "paper_id": "2611.39144",
+      "title": "ZenMargin: Margin-Refined Two-Limb FP4 Attention for Long-Context Language Models",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "fp4",
+        "attention",
+        "long-context",
+        "kv-cache"
+      ],
+      "date": "2026-12-01"
+    },
+    "194": {
+      "paper_id": "2611.41706",
+      "title": "Are AI Watermarks Valid?",
+      "topic": "ML Models & Methods",
+      "tags": [
+        "watermark",
+        "evaluation",
+        "safety"
+      ],
+      "date": "2026-12-01"
+    },
+    "195": {
+      "paper_id": "2611.41417",
+      "title": "No Reset: Evaluating and Training Persistent Agents on Task Sequences",
+      "topic": "LLM, Agents & Reasoning",
+      "tags": [
+        "agent",
+        "evaluation",
+        "rl"
+      ],
+      "date": "2026-12-01"
+    },
+    "196": {
+      "paper_id": "2611.41383",
+      "title": "PhoneBench: Phone Agents Ace Existing Benchmarks but Fail Everyday Tasks",
+      "topic": "LLM, Agents & Reasoning",
+      "tags": [
+        "agent",
+        "evaluation",
+        "benchmark"
+      ],
+      "date": "2026-12-01"
     }
   },
   "offset": 417573248

@@ -1799,6 +1799,133 @@
         "picked_ai": 2,
         "low_score": false
       }
+    },
+    "2026-12-02": {
+      "picked": 7,
+      "titles": [
+        {
+          "id": "2611.41077",
+          "title": "Teal: Verifiable Kernel Compilation through Instruction-Centric Lifting",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "AI Compiler & Kernels",
+          "tags": [
+            "compiler",
+            "dialect",
+            "codegen",
+            "kernel"
+          ],
+          "why": "机制抽象清晰、SMT 静态验证有真价值，是编译器/kernel 方向值得精读的一篇。"
+        },
+        {
+          "id": "2611.40264",
+          "title": "PrefixChain: Compact Prefix Caching for Hybrid LLMs",
+          "score": 8.3,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "prefix-cache",
+            "hybrid-llm",
+            "kv-cache",
+            "long-context"
+          ],
+          "why": "机制具体、真实 GPU 测量扎实，是混合 LLM 前缀缓存方向值得精读的系统工作。"
+        },
+        {
+          "id": "2611.41127",
+          "title": "IndexServe: Disaggregating the Indexer as a Service for Efficient Sparse-Attention LLM Serving",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "sparse-attention",
+            "kv-cache",
+            "disaggregation",
+            "serving"
+          ],
+          "why": "机制清晰、真实硬件测量扎实，是稀疏注意力 serving 中值得读的系统工作。"
+        },
+        {
+          "id": "2611.39144",
+          "title": "ZenMargin: Margin-Refined Two-Limb FP4 Attention for Long-Context Language Models",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "fp4",
+            "attention",
+            "long-context",
+            "kv-cache"
+          ],
+          "why": "机制清晰、真实硬件测量充分、有开源 kernel，是 4-bit 注意力系统设计值得精读的一篇。"
+        },
+        {
+          "id": "2611.41706",
+          "title": "Are AI Watermarks Valid?",
+          "score": 8.6,
+          "score_source": "deep",
+          "venue": "",
+          "section": "ai",
+          "topic": "ML Models & Methods",
+          "tags": [
+            "watermark",
+            "evaluation",
+            "safety"
+          ],
+          "why": "值得读：把水印的统计有效性从理论承诺拉回部署现实，问题定义清晰、证据扎实，对评估与安全方向有直接启发。"
+        },
+        {
+          "id": "2611.41417",
+          "title": "No Reset: Evaluating and Training Persistent Agents on Task Sequences",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "tags": [
+            "agent",
+            "evaluation",
+            "rl"
+          ],
+          "why": "问题定义清晰、配对实验干净、跨域迁移证据强，值得精读。"
+        },
+        {
+          "id": "2611.41383",
+          "title": "PhoneBench: Phone Agents Ace Existing Benchmarks but Fail Everyday Tasks",
+          "score": 8.2,
+          "score_source": "deep",
+          "venue": "",
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "tags": [
+            "agent",
+            "evaluation",
+            "benchmark"
+          ],
+          "why": "值得读：揭示现有手机 benchmark 饱和假象与 grader 缺陷，问题定义清晰、证据扎实，是 agent 评估方向的高价值工作。"
+        }
+      ],
+      "must_read": [
+        "Replayable Execution Optimized for Page Sharing in Virtualized Environments (EuroSys'19)"
+      ],
+      "stats": {
+        "fresh": 624,
+        "fresh_ai": 210,
+        "deep_read_ok": 29,
+        "min_pick": 8.0,
+        "ai_min_pick": 8.0,
+        "picked_infra": 4,
+        "picked_ai": 3,
+        "low_score": false
+      }
     }
   }
 }

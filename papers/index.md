@@ -1,9 +1,16 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **83** 篇 · 最近更新 2026-12-01
+> 由 arxiv-digest 自动维护 · 共 **90** 篇 · 最近更新 2026-12-02
 
 | 日期 | 分数 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|
+| 2026-12-02 | 8.2 | AI Compiler & Kernels | [Teal: Verifiable Kernel Compilation through Instruction-Centric Lifting](https://arxiv.org/abs/2611.41077) · [详情](2611.41077.md) | 机制抽象清晰、SMT 静态验证有真价值，是编译器/kernel 方向值得精读的一篇。 |
+| 2026-12-02 | 8.3 | LLM Serving & Inference | [PrefixChain: Compact Prefix Caching for Hybrid LLMs](https://arxiv.org/abs/2611.40264) · [详情](2611.40264.md) | 机制具体、真实 GPU 测量扎实，是混合 LLM 前缀缓存方向值得精读的系统工作。 |
+| 2026-12-02 | 8.2 | LLM Serving & Inference | [IndexServe: Disaggregating the Indexer as a Service for Efficient Sparse-Attention LLM Serving](https://arxiv.org/abs/2611.41127) · [详情](2611.41127.md) | 机制清晰、真实硬件测量扎实，是稀疏注意力 serving 中值得读的系统工作。 |
+| 2026-12-02 | 8.2 | LLM Serving & Inference | [ZenMargin: Margin-Refined Two-Limb FP4 Attention for Long-Context Language Models](https://arxiv.org/abs/2611.39144) · [详情](2611.39144.md) | 机制清晰、真实硬件测量充分、有开源 kernel，是 4-bit 注意力系统设计值得精读的一篇。 |
+| 2026-12-02 | 8.6 | ML Models & Methods | [Are AI Watermarks Valid?](https://arxiv.org/abs/2611.41706) · [详情](2611.41706.md) | 值得读：把水印的统计有效性从理论承诺拉回部署现实，问题定义清晰、证据扎实，对评估与安全方向有直接启发。 |
+| 2026-12-02 | 8.2 | LLM, Agents & Reasoning | [No Reset: Evaluating and Training Persistent Agents on Task Sequences](https://arxiv.org/abs/2611.41417) · [详情](2611.41417.md) | 问题定义清晰、配对实验干净、跨域迁移证据强，值得精读。 |
+| 2026-12-02 | 8.2 | LLM, Agents & Reasoning | [PhoneBench: Phone Agents Ace Existing Benchmarks but Fail Everyday Tasks](https://arxiv.org/abs/2611.41383) · [详情](2611.41383.md) | 值得读：揭示现有手机 benchmark 饱和假象与 grader 缺陷，问题定义清晰、证据扎实，是 agent 评估方向的高价值工作。 |
 | 2026-12-01 | 8.4 | LLM Serving & Inference | [DMTP: A Better First Token for Block Drafting via MTP](https://arxiv.org/abs/2611.37561) · [详情](2611.37561.md) | 机制简洁、可组合，且有真实多卡 serving 吞吐数据，投机解码方向值得一读。 |
 | 2026-12-01 | 8.7 | Training & Distributed Systems | [Different Parallelism, Same Bits: Bitwise-Consistent LLM Reinforcement Learning with Unimatch](https://arxiv.org/abs/2611.37869) · [详情](2611.37869.md) | 机制洞察清晰、真实 30B MoE 系统测量扎实，是 RL 训练基础设施值得精读的一篇。 |
 | 2026-12-01 | 8.2 | Training & Distributed Systems | [Pacemaker: Keeping Training Fed in Long-Horizon Agentic RL via Progress-Driven Training-Rollout Co-Orchestration](https://arxiv.org/abs/2611.37166) · [详情](2611.37166.md) | 机制闭环清晰、真实大集群测量扎实，是 agentic RL 训练系统值得精读的一篇。 |
