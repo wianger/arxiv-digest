@@ -66,6 +66,17 @@ jobs:
           MIN_SCORE: ${{ inputs.min_score }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          # 深夜防打扰：GitHub schedule 可能延迟数小时，若被延迟到北京时间 23:00-06:59
+          # 就跳过（否则跨过本地零点会被当成新一天，半夜补发日报）。
+          # cron-job.org 的 08:30 / 10:30 workflow_dispatch 不受影响。
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            sh_hour=$(TZ=Asia/Shanghai date +%-H)
+            sh_min=$(TZ=Asia/Shanghai date +%-M)
+            if [ "$sh_hour" -ge 23 ] || [ "$sh_hour" -lt 7 ]; then
+              echo "::notice::GitHub 定时任务延迟到北京时间 ${sh_hour}:${sh_min}，跳过（避免深夜推送）"
+              exit 0
+            fi
+          fi
           args=()
           if [ "$FORCE" = "true" ]; then
             args+=(--force)

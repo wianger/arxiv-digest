@@ -32,7 +32,15 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-        run: python daily.py --weekly
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            sh_hour=$(TZ=Asia/Shanghai date +%-H)
+            if [ "$sh_hour" -ge 23 ] || [ "$sh_hour" -lt 7 ]; then
+              echo "::notice::周报任务延迟到北京时间 $sh_hour 点，跳过（避免深夜推送）"
+              exit 0
+            fi
+          fi
+          python daily.py --weekly
 
       - name: Persist state and archive
         if: always()
