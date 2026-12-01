@@ -1,32 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "140": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-16"
-    },
-    "141": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-16"
-    },
-    "142": {
-      "paper_id": "2611.17526",
-      "title": "User-Schedulable Approximations for Quantized Tensor Programs",
-      "topic": "AI Compiler & Kernels",
-      "tags": [
-        "halide",
-        "quantization",
-        "codegen",
-        "kernel"
-      ],
-      "date": "2026-11-16"
-    },
     "143": {
       "paper_id": null,
       "title": "",
@@ -352,6 +326,81 @@
         "reasoning"
       ],
       "date": "2026-11-30"
+    },
+    "182": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-12-01"
+    },
+    "183": {
+      "paper_id": "2611.37561",
+      "title": "DMTP: A Better First Token for Block Drafting via MTP",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "speculative-decoding",
+        "mtp",
+        "block-drafting"
+      ],
+      "date": "2026-12-01"
+    },
+    "184": {
+      "paper_id": "2611.37869",
+      "title": "Different Parallelism, Same Bits: Bitwise-Consistent LLM Reinforcement Learning with Unimatch",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "rl-training",
+        "parallelism",
+        "reproducibility",
+        "reduction"
+      ],
+      "date": "2026-12-01"
+    },
+    "185": {
+      "paper_id": "2611.37166",
+      "title": "Pacemaker: Keeping Training Fed in Long-Horizon Agentic RL via Progress-Driven Training-Rollout Co-Orchestration",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "rl-training",
+        "scheduling",
+        "straggler"
+      ],
+      "date": "2026-12-01"
+    },
+    "186": {
+      "paper_id": "2611.36893",
+      "title": "WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "linear-attention",
+        "checkpoint",
+        "kernel"
+      ],
+      "date": "2026-12-01"
+    },
+    "187": {
+      "paper_id": "2611.37660",
+      "title": "Spontaneous reasoning reorders language models' gains from chain-of-thought",
+      "topic": "LLM, Agents & Reasoning",
+      "tags": [
+        "reasoning",
+        "chain-of-thought",
+        "evaluation"
+      ],
+      "date": "2026-12-01"
+    },
+    "188": {
+      "paper_id": "2611.37452",
+      "title": "When Does Temporal Grounding Help Video Reasoning?",
+      "topic": "LLM, Agents & Reasoning",
+      "tags": [
+        "video-reasoning",
+        "evaluation",
+        "grounding"
+      ],
+      "date": "2026-12-01"
     }
   },
   "offset": 417573248

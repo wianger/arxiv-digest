@@ -1,9 +1,15 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **77** 篇 · 最近更新 2026-11-30
+> 由 arxiv-digest 自动维护 · 共 **83** 篇 · 最近更新 2026-12-01
 
 | 日期 | 分数 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|
+| 2026-12-01 | 8.4 | LLM Serving & Inference | [DMTP: A Better First Token for Block Drafting via MTP](https://arxiv.org/abs/2611.37561) · [详情](2611.37561.md) | 机制简洁、可组合，且有真实多卡 serving 吞吐数据，投机解码方向值得一读。 |
+| 2026-12-01 | 8.7 | Training & Distributed Systems | [Different Parallelism, Same Bits: Bitwise-Consistent LLM Reinforcement Learning with Unimatch](https://arxiv.org/abs/2611.37869) · [详情](2611.37869.md) | 机制洞察清晰、真实 30B MoE 系统测量扎实，是 RL 训练基础设施值得精读的一篇。 |
+| 2026-12-01 | 8.2 | Training & Distributed Systems | [Pacemaker: Keeping Training Fed in Long-Horizon Agentic RL via Progress-Driven Training-Rollout Co-Orchestration](https://arxiv.org/abs/2611.37166) · [详情](2611.37166.md) | 机制闭环清晰、真实大集群测量扎实，是 agentic RL 训练系统值得精读的一篇。 |
+| 2026-12-01 | 8.2 | LLM Serving & Inference | [WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs](https://arxiv.org/abs/2611.36893) · [详情](2611.36893.md) | 机制清晰、有真实 serving 测量与端到端收益，线性注意力状态压缩方向值得精读。 |
+| 2026-12-01 | 8.2 | LLM, Agents & Reasoning | [Spontaneous reasoning reorders language models' gains from chain-of-thought](https://arxiv.org/abs/2611.37660) · [详情](2611.37660.md) | 对 CoT 增益测量方法的一次扎实审计，凡引用 CoT 收益结论者都值得读。 |
+| 2026-12-01 | 8.2 | LLM, Agents & Reasoning | [When Does Temporal Grounding Help Video Reasoning?](https://arxiv.org/abs/2611.37452) · [详情](2611.37452.md) | 提出一个被忽视的关键问题与可复用的诊断指标，实验扎实、结论有反直觉价值，值得精读。 |
 | 2026-11-30 | 7.6 | Training & Distributed Systems | [SpecZip: Efficient Speculative Drafter Training on Compressed Hidden-State Caches](https://arxiv.org/abs/2611.35534) · [详情](2611.35534.md) | 机制清晰、有真实硬件测量与端到端数字，投机解码训练基础设施方向值得一读。 |
 | 2026-11-30 | 7.7 | LLM, Agents & Reasoning · NeurIPS 2026 | [Collective Intelligence or Collective Error? Social-Epistemic Dynamics in Diverse Multi-Agent Societies](https://arxiv.org/abs/2611.35547) · [详情](2611.35547.md) | 把「多样性崇拜」拆成可测量的社会影响机制，问题定义清晰、结论有警示价值，值得一读。 |
 | 2026-11-28 | 8.6 | ML Models & Methods | [Stable Gated DeltaNet-2: Understanding and Mitigating Recurrent State Instability](https://arxiv.org/abs/2611.34051) · [详情](2611.34051.md) | 对线性注意力/循环状态稳定性有真机制洞察和理论保证，值得读；但属架构层修补，影响面有限。 |
