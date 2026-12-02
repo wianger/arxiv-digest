@@ -17,7 +17,7 @@ from .feedback import collect_feedback, compute_feedback_weights, feedback_weigh
 from .fetch import fetch_hf_daily, fetch_topic, fetch_topic_rss
 from .fulltext import choose_figures, deep_read_candidates, fetch_image, select_deep_read_pool, selection_pool, shrink_image
 from .interests import MUST_READ_AUTO_FILE, _write_auto_items, generate_must_read_items, load_must_read_items, pick_must_read
-from .llm import llm_ready, set_run_budget
+from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .prompts import _paper_section
 from .regression import run_regression
 from .render import render_digest, render_email_html, render_telegram
@@ -154,6 +154,7 @@ def main(argv=None) -> int:
     # 整次日报的时间预算：要明显小于 workflow 的 timeout-minutes（daily.yml 为 15），
     # 预算用完就跳过剩余 LLM 打分/深读，用已有结果照常出日报，而不是被 Actions 直接杀掉
     set_run_budget(float(settings.get("run_budget_minutes", 12)))
+    USAGE.reset()
     try:
         seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
         load_pushed(cfg)  # 提前校验 pushed.json，损坏时在推送前就失败
@@ -334,6 +335,7 @@ def main(argv=None) -> int:
         meta["last_run"] = now.isoformat()
         meta["empty_day"] = True
         save_state(cfg, seen, meta)
+        log(f"[LLM] {usage_summary(cfg)}")
         save_digest_record(cfg, local_today, [], stats, must_read)
         save_score_history(cfg, local_today, [], min_pick, [])
         return 0
@@ -616,6 +618,7 @@ def main(argv=None) -> int:
     meta["last_run_local"] = local_today
     meta["empty_day"] = False
     save_state(cfg, seen, meta)
+    log(f"[LLM] {usage_summary(cfg)}")
     save_digest_record(cfg, local_today, picks, stats, must_read)
     save_score_history(cfg, local_today, fresh_infra, min_pick, infra_picks)
     if not args.dry_run:

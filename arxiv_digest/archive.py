@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import core
 from .core import http_get
+from .llm import USAGE
 from .fulltext import choose_figures, extract_figures, fetch_image, shrink_image
 from .store import _atomic_write_text, load_doc, save_doc
 
@@ -32,7 +33,8 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
                   "ai_min_pick": stats.get("ai_min_pick"),
                   "picked_infra": stats.get("picked_infra", 0),
                   "picked_ai": stats.get("picked_ai", 0),
-                  "low_score": stats.get("low_score", False)},
+                  "low_score": stats.get("low_score", False),
+                  "llm": USAGE.snapshot(cfg)},
     }
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
               - timedelta(days=60)).strftime("%Y-%m-%d")

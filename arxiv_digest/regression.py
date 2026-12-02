@@ -10,7 +10,7 @@ from .delivery import notify_telegram
 from .feedback import feedback_prompt_block
 from .fulltext import fetch_fulltext, parse_deep, smart_excerpt
 from .interests import load_interests
-from .llm import llm_chat
+from .llm import llm_json
 from .prompts import DEEP_READ_PROMPT, _deep_prompt, wrap_paper_data
 from .store import _load_json, _save_json, load_doc, save_doc
 
@@ -44,9 +44,9 @@ def _golden_paper_score(cfg: dict, item: dict) -> float | None:
         f"分类：{item.get('topic', '')}\n"
         f"摘要：（回归集仅用全文评估）\n\n"
         f"全文节选：\n{smart_excerpt(text, 16000)}") + "\n\n请按系统提示输出 JSON。"
-    content = llm_chat(cfg, [{"role": "system", "content": system},
-                             {"role": "user", "content": user_msg}], max_tokens=900)
-    return parse_deep(content)["score"]
+    return llm_json(cfg, [{"role": "system", "content": system},
+                          {"role": "user", "content": user_msg}], parse_deep,
+                    max_tokens=900)["score"]
 
 
 def regression_drift(rows: list[dict], mean_tolerance: float = 0.6,

@@ -165,6 +165,23 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
 </table></td></tr></table></body></html>"""
 
 
+def weekly_llm_usage(records: list) -> dict:
+    """汇总一周每日记录里的 LLM 用量（stats.llm）。"""
+    keys = ("calls", "errors", "prompt_tokens", "cached_tokens", "completion_tokens")
+    total: dict = {k: 0 for k in keys}
+    cost, currency = None, ""
+    for _, rec in records:
+        usage = (rec.get("stats") or {}).get("llm") or {}
+        for k in keys:
+            total[k] += int(usage.get(k) or 0)
+        if usage.get("cost") is not None:
+            cost = (cost or 0.0) + float(usage["cost"])
+            currency = usage.get("currency") or currency
+    total["cost"] = round(cost, 4) if cost is not None else None
+    total["currency"] = currency
+    return total
+
+
 def weekly_self_check(cfg: dict, records: list, picks: list[dict],
                       pos: list, neg: list,
                       threshold_changes: list) -> dict:
@@ -335,6 +352,13 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     lines.append(f"- 入选 {self_check['picks']} 篇 · 平均 {self_check['avg_score']} 分 · "
                  f"最高 {self_check['top_score']} · 无达标 {self_check['fallback_days']} 天 · "
                  f"当前阈值 {self_check['threshold']:.1f}")
+    llm_week = weekly_llm_usage(records)
+    if llm_week["calls"]:
+        cost = (f" · 估算费用 {llm_week['cost']:.2f} {llm_week['currency']}".rstrip()
+                if llm_week.get("cost") is not None else "")
+        lines.append(f"- LLM：调用 {llm_week['calls']} 次 · 输入 {llm_week['prompt_tokens']:,} tokens"
+                     f"（缓存命中 {llm_week['cached_tokens']:,}）· 输出 {llm_week['completion_tokens']:,}"
+                     f"{cost}")
     if self_check.get("flags"):
         lines += [f"- ⚠️ {flag}" for flag in self_check["flags"]]
     if narrative["audit"]:

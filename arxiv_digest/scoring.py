@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import re
 
 from .core import clean, log
-from .llm import BudgetExceeded, llm_chat
+from .llm import BudgetExceeded, llm_json
 from .prompts import _system_prompt, wrap_paper_data
 
 
@@ -102,9 +102,8 @@ def score_with_llm(candidates: list[dict], cfg: dict,
         } for p in batch]
         user_msg = ("请对下面论文逐篇打分。必须覆盖所有 id，只输出 JSON：\n"
                     + wrap_paper_data(json.dumps(payload, ensure_ascii=False)))
-        content = llm_chat(cfg, [{"role": "system", "content": system},
-                                 {"role": "user", "content": user_msg}])
-        return parse_picks(content)
+        return llm_json(cfg, [{"role": "system", "content": system},
+                              {"role": "user", "content": user_msg}], parse_picks)
 
     # 每一波并行 workers 批；按批次顺序处理结果，熔断按顺序统计连续失败
     consecutive_failures = 0

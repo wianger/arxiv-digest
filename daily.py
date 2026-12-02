@@ -81,6 +81,13 @@ from arxiv_digest.fetch import (  # noqa: E402
     parse_rss_date,
 )
 from arxiv_digest.llm import (  # noqa: E402
+    LLMUsage,
+    USAGE,
+    _LLM_BUSY_HTTP,
+    _retry_wait,
+    estimate_cost,
+    llm_json,
+    usage_summary,
     BudgetExceeded,
     _LLM_FATAL_HTTP,
     _RUN_DEADLINE,
@@ -187,6 +194,7 @@ from arxiv_digest.archive import (  # noqa: E402
     save_digest_record,
 )
 from arxiv_digest.weekly import (  # noqa: E402
+    weekly_llm_usage,
     _WEEKLY_PICK_RE,
     _weekly_blocks,
     build_weekly_report,

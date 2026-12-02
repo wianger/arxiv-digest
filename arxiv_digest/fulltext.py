@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
 from .core import clean, http_get, log
-from .llm import BudgetExceeded, budget_left, llm_chat
+from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, wrap_paper_data
 
 
@@ -452,9 +452,9 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
         f"摘要：{paper['abstract'][:1200]}\n\n"
         f"全文节选：\n{smart_excerpt(text, int(deep_cfg.get('max_chars', 16000)))}"
     ) + "\n\n请按系统提示输出 JSON。"
-    content = llm_chat(cfg, [{"role": "system", "content": system},
-                             {"role": "user", "content": user_msg}], max_tokens=900)
-    return "ok", (parse_deep(content), source, figures)
+    deep = llm_json(cfg, [{"role": "system", "content": system},
+                          {"role": "user", "content": user_msg}], parse_deep, max_tokens=900)
+    return "ok", (deep, source, figures)
 
 
 def deep_read_candidates(cfg: dict, candidates: list[dict],

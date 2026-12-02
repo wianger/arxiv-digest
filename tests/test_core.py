@@ -1366,6 +1366,91 @@ class SectionSplitTest(unittest.TestCase):
         self.assertEqual([v["id"] for v in violations], ["b"])
 
 
+class LLMLayerTest(unittest.TestCase):
+    CFG = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
+                   "retry_backoff_seconds": 0, "timeout_seconds": 5}}
+
+    def setUp(self):
+        daily.set_run_budget(None)
+        daily.USAGE.reset()
+
+    @staticmethod
+    def _resp(content, usage=None, finish="stop"):
+        return json.dumps({"choices": [{"message": {"content": content}, "finish_reason": finish}],
+                           "usage": usage or {}}).encode()
+
+    def test_usage_counts_deepseek_and_openai_cache_fields(self):
+        replies = [self._resp("{}", {"prompt_tokens": 1000, "completion_tokens": 200,
+                                     "prompt_cache_hit_tokens": 600}),
+                   self._resp("{}", {"prompt_tokens": 500, "completion_tokens": 50,
+                                     "prompt_tokens_details": {"cached_tokens": 100}},
+                              finish="length")]
+        with patch_daily("http_post_json", side_effect=replies):
+            daily.llm_chat(self.CFG, [{"role": "user", "content": "a"}])
+            daily.llm_chat(self.CFG, [{"role": "user", "content": "b"}])
+        u = daily.USAGE.snapshot()
+        self.assertEqual((u["calls"], u["prompt_tokens"], u["cached_tokens"],
+                          u["completion_tokens"], u["truncated"]), (2, 1500, 700, 250, 1))
+        self.assertNotIn("cost", u)  # 没配单价就不估算
+
+    def test_cost_uses_configured_prices(self):
+        cfg = {"llm": {"pricing": {"input_per_mtok": 2.0, "cached_input_per_mtok": 0.5,
+                                   "output_per_mtok": 8.0, "currency": "CNY"}}}
+        usage = {"prompt_tokens": 1_000_000, "cached_tokens": 400_000,
+                 "completion_tokens": 100_000}
+        # 60 万未命中 * 2 + 40 万命中 * 0.5 + 10 万输出 * 8 = 1.2 + 0.2 + 0.8
+        self.assertAlmostEqual(daily.estimate_cost(cfg, usage), 2.2)
+
+    def test_errors_counted_on_retry(self):
+        replies = [TimeoutError("t"), self._resp("{}")]
+        with patch_daily("http_post_json", side_effect=replies):
+            daily.llm_chat(self.CFG, [{"role": "user", "content": "a"}])
+        u = daily.USAGE.snapshot()
+        self.assertEqual((u["calls"], u["errors"]), (1, 1))
+
+    def test_llm_json_asks_model_to_rewrite_invalid_output(self):
+        seen_messages = []
+
+        def fake_chat(cfg, messages, max_tokens=4096, json_mode=True):
+            seen_messages.append(messages)
+            return "not json" if len(seen_messages) == 1 else '{"score": 8}'
+
+        with patch_daily("llm_chat", side_effect=fake_chat):
+            result = daily.llm_json(self.CFG, [{"role": "user", "content": "q"}],
+                                    lambda c: json.loads(c)["score"])
+        self.assertEqual(result, 8)
+        self.assertEqual(len(seen_messages), 2)
+        self.assertEqual(seen_messages[1][1]["content"], "not json")  # 原输出回传给模型
+        self.assertEqual(daily.USAGE.snapshot()["json_repairs"], 1)
+
+    def test_llm_json_gives_up_after_repair_attempts(self):
+        with patch_daily("llm_chat", return_value="still not json") as chat:
+            with self.assertRaises(ValueError):
+                daily.llm_json(self.CFG, [{"role": "user", "content": "q"}], json.loads)
+        self.assertEqual(chat.call_count, 2)
+
+    def test_retry_wait_honors_retry_after_and_backs_off(self):
+        from email.message import Message
+        from urllib.error import HTTPError
+
+        headers = Message()
+        headers["Retry-After"] = "7"
+        err = HTTPError("u", 429, "busy", headers, None)
+        self.assertEqual(daily._retry_wait(0, 2, err), 7.0)
+        self.assertEqual(daily._retry_wait(3, 0, TimeoutError()), 0.0)
+        w0, w2 = daily._retry_wait(0, 2, TimeoutError()), daily._retry_wait(2, 2, TimeoutError())
+        self.assertTrue(1.5 <= w0 <= 2.5 and 6 <= w2 <= 10)
+
+    def test_weekly_llm_usage_sums_days(self):
+        records = [("d1", {"stats": {"llm": {"calls": 3, "prompt_tokens": 10, "cost": 0.5,
+                                             "currency": "CNY"}}}),
+                   ("d2", {"stats": {"llm": {"calls": 2, "prompt_tokens": 5, "cost": 0.25,
+                                             "currency": "CNY"}}}),
+                   ("d3", {"stats": {}})]
+        total = daily.weekly_llm_usage(records)
+        self.assertEqual((total["calls"], total["prompt_tokens"], total["cost"]), (5, 15, 0.75))
+
+
 class ConcurrencyTest(unittest.TestCase):
     def setUp(self):
         daily.set_run_budget(None)
