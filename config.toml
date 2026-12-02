@@ -65,7 +65,7 @@ interests_file = "interests_ai.md"
 [llm]
 provider = "deepseek"                       # deepseek | openai | ollama | none
 base_url = "https://api.deepseek.com/v1"
-model = "deepseek-chat"
+model = "deepseek-flash"      # 以 DeepSeek 价格页列出的模型名为准
 api_key = "${DEEPSEEK_API_KEY}"
 # 一次最多送多少篇给模型打分（太多会超 token）
 batch_size = 40
@@ -76,36 +76,18 @@ retries = 3                # 单次 LLM 调用失败重试次数（瞬时错误�
 retry_backoff_seconds = 2  # 退避基数：第 n 次重试等 2*n 秒
 max_consecutive_batch_failures = 2  # 摘要打分连续失败几批后，剩余论文直接用关键词兜底分
 concurrency = 4                      # 摘要打分同时发出的批数（并行时熔断按「波」生效，一波最多白跑这么多批）
+thinking = "disabled"                # DeepSeek 思考模式（模型默认开启）：disabled 更快更省、温度 0 生效；enabled 时可加 reasoning_effort = "high"
 json_repair_attempts = 1             # 输出不是合法 JSON 时，把原输出回传给模型要求重写的次数
 
 # 用量与费用统计：每次运行结束在日志里打印 token 用量与估算费用，写进每日记录，周报汇总。
-# 单价来自 DeepSeek 官方价格页（2026-12-02 查询，deepseek-flash，人民币 / 百万 tokens）：
-#   https://api-docs.deepseek.com/zh-cn/quick_start/pricing
-# 分时段计价：北京时间周一至周五 9:00-12:00、14:00-18:00 为高峰时段（法定节假日除外），
-# 其余时段（含周末、法定节假日全天）为空闲时段，价格是高峰的一半。
-# 每次调用按发起时刻归入时段分别计费。价格变动或换模型时改这里；删掉单价则只统计 token。
+# 单价不写死：每天运行时从 DeepSeek 官方价格页查询当前模型的分时段价格（缓存到 state/pricing.json），
+# 高峰时段（北京时间工作日若干时段，法定节假日除外）也从价格页脚注解析；
+# 法定节假日从 holiday-cn（整理自国务院放假通知）查询当年数据。
+# 查询失败沿用上次结果；从未成功则只统计 token。只对 provider = "deepseek" 生效。
 [llm.pricing]
-currency = "CNY"
-input_per_mtok = 2.0           # 输入（缓存未命中），高峰价
-cached_input_per_mtok = 0.04   # 输入（缓存命中），高峰价
-output_per_mtok = 8.0          # 输出，高峰价
-offpeak_ratio = 0.5            # 空闲时段 = 高峰价 × 0.5
-utc_offset_hours = 8           # 时段按北京时间判断
-peak_weekdays = [1, 2, 3, 4, 5]                # 周一到周五
-peak_hours = ["09:00-12:00", "14:00-18:00"]
-# 法定节假日全天为空闲时段（调休上班的周末不算高峰：官方按周一至周五划分）。
-# 来源：国务院办公厅关于 2026 年部分节假日安排的通知。每年需按新通知补充，缺当年日期时日志会提醒。
-holidays = [
-  "2026-01-01", "2026-01-02", "2026-01-03",
-  "2026-02-15", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19",
-  "2026-02-20", "2026-02-21", "2026-02-22", "2026-02-23",
-  "2026-04-04", "2026-04-05", "2026-04-06",
-  "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05",
-  "2026-06-19", "2026-06-20", "2026-06-21",
-  "2026-09-25", "2026-09-26", "2026-09-27",
-  "2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2026-10-05",
-  "2026-10-06", "2026-10-07",
-]
+enabled = true
+source = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+holidays_source = "https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/{year}.json"
 
 # ------------------------------------------------------------
 # 全文深读：摘要初筛后，把分数最高的前 N 篇抓 arXiv HTML 全文再评一次

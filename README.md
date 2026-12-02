@@ -136,7 +136,7 @@ push_dedup_days = 30       # 同一篇论文 N 天内绝不重复推送（--forc
 
 [llm]                      # 任何 OpenAI 兼容接口
 provider = "deepseek"
-model = "deepseek-chat"
+model = "deepseek-flash"
 retries = 3                # 单次调用失败重试次数
 retry_backoff_seconds = 2
 

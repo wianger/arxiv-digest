@@ -43,7 +43,8 @@ from .interests import (
     load_must_read_items,
     pick_must_read,
 )
-from .llm import USAGE, holiday_table_warning, llm_ready, set_run_budget, usage_summary
+from .llm import USAGE, llm_ready, set_run_budget, usage_summary
+from .pricing import refresh_pricing
 from .prompts import _paper_section
 from .regression import run_regression
 from .render import render_digest, render_email_html, render_telegram
@@ -188,9 +189,8 @@ def main(argv=None) -> int:
     # 预算用完就跳过剩余 LLM 打分/深读，用已有结果照常出日报，而不是被 Actions 直接杀掉
     set_run_budget(float(settings.get("run_budget_minutes", 12)))
     USAGE.reset()
-    warning = holiday_table_warning(cfg, now.astimezone(tz).date())
-    if warning:
-        log(f"  ! {warning}")
+    if llm_ready(cfg):
+        refresh_pricing(cfg, now.astimezone(tz).date())
     try:
         seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
         load_pushed(cfg)  # 提前校验 pushed.json，损坏时在推送前就失败

@@ -6,11 +6,11 @@ import random
 import threading
 import time
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta, timezone
 from typing import TypeVar
 from urllib.error import HTTPError
 
 from .core import http_post_json, log
+from .pricing import active_pricing, estimate_cost, pricing_period
 
 T = TypeVar("T")
 
@@ -24,47 +24,11 @@ def llm_ready(cfg: dict) -> bool:
 
 
 # ── 用量与费用 ───────────────────────────────────────────────────────────
-# DeepSeek 分时段计价：北京时间工作日 9:00-12:00、14:00-18:00 为高峰（法定节假日除外），
-# 其余时间为空闲时段，价格为高峰的一半。每次调用按发起时刻归入时段，分别累计 token，
-# 费用 = 各时段 token × 对应单价。单价、时段、节假日都在 config.toml 的 [llm.pricing] 里配置。
+# 每次调用按发起时刻归入计价时段（高峰 / 空闲，见 pricing.py），token 分时段累计，
+# 费用按运行时从官方价格页查到的分时段单价计算。
 
 PERIODS = ("peak", "offpeak")
 _TOKEN_KEYS = ("prompt_tokens", "cached_tokens", "completion_tokens")
-
-
-def pricing_period(cfg: dict, now: datetime | None = None) -> str:
-    """当前时刻属于高峰（peak）还是空闲（offpeak）时段。没配置 peak_hours 时一律算 peak。"""
-    pricing = (cfg.get("llm") or {}).get("pricing") or {}
-    windows = pricing.get("peak_hours") or []
-    if not windows:
-        return "peak"
-    tz = timezone(timedelta(hours=float(pricing.get("utc_offset_hours", 8))))
-    local = (now or datetime.now(UTC)).astimezone(tz)
-    weekdays = {int(d) for d in (pricing.get("peak_weekdays") or [1, 2, 3, 4, 5])}
-    if local.isoweekday() not in weekdays:
-        return "offpeak"
-    if local.date().isoformat() in {str(d) for d in (pricing.get("holidays") or [])}:
-        return "offpeak"
-    minute = local.hour * 60 + local.minute
-    for window in windows:
-        start, _, end = str(window).partition("-")
-        sh, sm = (int(x) for x in start.split(":"))
-        eh, em = (int(x) for x in end.split(":"))
-        if sh * 60 + sm <= minute < eh * 60 + em:
-            return "peak"
-    return "offpeak"
-
-
-def holiday_table_warning(cfg: dict, today: date) -> str | None:
-    """配置了分时段计价、但节假日表里没有今年的日期时，提醒去更新（否则节假日按高峰计费，估算偏高）。"""
-    pricing = (cfg.get("llm") or {}).get("pricing") or {}
-    if not pricing.get("peak_hours"):
-        return None
-    year = str(today.year)
-    if any(str(d).startswith(year) for d in (pricing.get("holidays") or [])):
-        return None
-    return (f"[llm.pricing] holidays 里没有 {year} 年的法定节假日，节假日会按高峰时段估算费用；"
-            f"请按国务院当年的放假通知补上")
 
 
 class LLMUsage:
@@ -108,38 +72,16 @@ class LLMUsage:
                    "by_period": {p: dict(v) for p, v in self.by_period.items()}}
         for key in _TOKEN_KEYS:
             out[key] = sum(v[key] for v in out["by_period"].values())
-        cost = estimate_cost(cfg or {}, out)
-        if cost is not None:
+        cost = estimate_cost(out)
+        active = active_pricing()
+        if cost is not None and active:
             out["cost"] = cost
-            out["currency"] = str(((cfg or {}).get("llm") or {}).get("pricing", {})
-                                  .get("currency") or "")
+            out["currency"] = active["currency"]
+            out["priced_model"] = active["model"]
         return out
 
 
 USAGE = LLMUsage()
-
-
-def estimate_cost(cfg: dict, usage: dict) -> float | None:
-    """按 [llm.pricing] 估算费用；没配置单价时返回 None。
-
-    单价是高峰时段的价格（每百万 token）；空闲时段 = 高峰单价 × offpeak_ratio。
-    usage 里有 by_period 时按时段分别计价，否则全部按高峰价。"""
-    pricing = (cfg.get("llm") or {}).get("pricing") or {}
-    if not pricing.get("input_per_mtok") and not pricing.get("output_per_mtok"):
-        return None
-    inp = float(pricing.get("input_per_mtok") or 0)
-    cached_price = float(pricing.get("cached_input_per_mtok", inp) or 0)
-    out = float(pricing.get("output_per_mtok") or 0)
-    ratios = {"peak": 1.0, "offpeak": float(pricing.get("offpeak_ratio", 1.0))}
-    periods = usage.get("by_period") or {"peak": usage}
-    total = 0.0
-    for period, u in periods.items():
-        cached = int(u.get("cached_tokens") or 0)
-        uncached = max(0, int(u.get("prompt_tokens") or 0) - cached)
-        total += ratios.get(period, 1.0) * (
-            uncached * inp + cached * cached_price
-            + int(u.get("completion_tokens") or 0) * out) / 1_000_000
-    return round(total, 4)
 
 
 def usage_summary(cfg: dict) -> str:
@@ -232,11 +174,18 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
     if provider != "ollama":
         headers["Authorization"] = f"Bearer {llm.get('api_key', '')}"
     base_body = {
-        "model": llm.get("model") or "deepseek-chat",
+        "model": llm.get("model") or "deepseek-flash",
         "messages": messages,
         "temperature": 0,
         "max_tokens": max_tokens,
     }
+    if provider == "deepseek":
+        # deepseek-flash / v4-pro 默认开思考模式（额外的思维链 token、忽略 temperature）；
+        # 打分和深读要稳定、便宜，默认关掉，需要时在 [llm] thinking = "enabled" 打开
+        thinking = str(llm.get("thinking") or "disabled")
+        base_body["thinking"] = {"type": thinking}
+        if thinking == "enabled" and llm.get("reasoning_effort"):
+            base_body["reasoning_effort"] = str(llm["reasoning_effort"])
     timeout = int(llm.get("timeout_seconds", 120))
     attempts = max(1, int(llm.get("retries", 3)))
     backoff = float(llm.get("retry_backoff_seconds", 2))
@@ -251,7 +200,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
             body["response_format"] = {"type": "json_object"}
         try:
             return _llm_once(base_url, headers, body, call_timeout,
-                                 pricing_period(cfg))
+                                 pricing_period())
         except HTTPError as e:
             USAGE.add("errors")
             if e.code in _LLM_FATAL_HTTP:
@@ -261,7 +210,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
                 log(f"  ! {e.code}，去掉 response_format 重试")
                 try:
                     return _llm_once(base_url, headers, body, call_timeout,
-                                     pricing_period(cfg))
+                                     pricing_period())
                 except Exception as inner:  # noqa: BLE001
                     USAGE.add("errors")
                     last_error = inner

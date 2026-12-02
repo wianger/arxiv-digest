@@ -1376,33 +1376,92 @@ class LLMLayerTest(unittest.TestCase):
                           u["completion_tokens"], u["truncated"]), (2, 1500, 700, 250, 1))
         self.assertNotIn("cost", u)  # 没配单价就不估算
 
-    PRICING = {"llm": {"pricing": {
-        "input_per_mtok": 2.0, "cached_input_per_mtok": 0.04, "output_per_mtok": 8.0,
-        "offpeak_ratio": 0.5, "utc_offset_hours": 8, "peak_weekdays": [1, 2, 3, 4, 5],
-        "peak_hours": ["09:00-12:00", "14:00-18:00"], "holidays": ["2026-10-01"]}}}
+    PAGE = """<table><tr><td colspan="3">模型</td><td>deepseek-flash<sup>(1)</sup></td><td>deepseek-v4-pro</td></tr>
+<tr><td rowspan="6">价格<sup>(2)</sup></td><td rowspan="2">百万tokens输入<br>（缓存命中）</td><td>空闲时段</td><td>0.02元</td><td>0.15元</td></tr>
+<tr><td>高峰时段</td><td>0.04元</td><td>0.30元</td></tr>
+<tr><td rowspan="2">百万tokens输入<br>（缓存未命中）</td><td>空闲时段</td><td>1元</td><td>4.5元</td></tr>
+<tr><td>高峰时段</td><td>2元</td><td>9.0元</td></tr>
+<tr><td rowspan="2">百万tokens输出</td><td>空闲时段</td><td>4元</td><td>13.5元</td></tr>
+<tr><td>高峰时段</td><td>8元</td><td>27.0元</td></tr></table>
+<p>(1) 模型名请使用 <code>deepseek-flash</code>。</p><p>(2) 空闲时段价格为高峰时段价格的一半。北京时间周一至周五（不含中国法定节假日）9:00 - 12:00、14:00 - 18:00 为高峰时段；其余时段，包括周末及中国法定节假日全天均为空闲时段。</p>"""
+
+    def _active(self):
+        table = daily.parse_deepseek_pricing(self.PAGE)
+        return {"model": "deepseek-flash", "currency": "CNY",
+                "prices": table["models"]["deepseek-flash"], "schedule": table["schedule"],
+                "holidays": ["2026-10-01"]}
+
+    def tearDown(self):
+        daily.set_active_pricing(None)
+
+    def test_parse_pricing_page(self):
+        table = daily.parse_deepseek_pricing(self.PAGE)
+        self.assertEqual(table["models"]["deepseek-flash"],
+                         {"peak": {"cached_input": 0.04, "input": 2.0, "output": 8.0},
+                          "offpeak": {"cached_input": 0.02, "input": 1.0, "output": 4.0}})
+        self.assertEqual(table["models"]["deepseek-v4-pro"]["peak"]["output"], 27.0)
+        self.assertEqual(table["schedule"]["windows"], [["09:00", "12:00"], ["14:00", "18:00"]])
+        self.assertEqual(table["schedule"]["weekdays"], [1, 2, 3, 4, 5])
+        self.assertTrue(table["schedule"]["exclude_holidays"])
+
+    def test_parse_pricing_page_rejects_unexpected_layout(self):
+        with self.assertRaises(ValueError):
+            daily.parse_deepseek_pricing("<html>价格改版了</html>")
+        with self.assertRaises(ValueError):  # 有表格但脚注里没有时段
+            daily.parse_deepseek_pricing(self.PAGE.split("<p>(2)")[0])
 
     def test_pricing_period_boundaries(self):
         def at(s):  # 北京时间
             return datetime.fromisoformat(s + "+08:00")
-        cfg = self.PRICING
-        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T09:00")), "peak")      # 周三
-        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T08:59")), "offpeak")
-        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T12:00")), "offpeak")   # 午休
-        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T17:59")), "peak")
-        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T18:00")), "offpeak")
-        self.assertEqual(daily.pricing_period(cfg, at("2026-12-05T10:00")), "offpeak")   # 周六
-        self.assertEqual(daily.pricing_period(cfg, at("2026-10-01T10:00")), "offpeak")   # 节假日
-        # UTC 01:30 = 北京 09:30
-        self.assertEqual(daily.pricing_period(cfg, datetime(2026, 12, 2, 1, 30, tzinfo=UTC)),
-                         "peak")
-        self.assertEqual(daily.pricing_period({}, at("2026-12-05T10:00")), "peak")  # 未配置时段
+        active = self._active()
+        period = lambda s: daily.pricing_period(at(s), active)  # noqa: E731
+        self.assertEqual(period("2026-12-02T09:00"), "peak")      # 周三
+        self.assertEqual(period("2026-12-02T08:59"), "offpeak")
+        self.assertEqual(period("2026-12-02T12:00"), "offpeak")   # 午休
+        self.assertEqual(period("2026-12-02T17:59"), "peak")
+        self.assertEqual(period("2026-12-02T18:00"), "offpeak")
+        self.assertEqual(period("2026-12-05T10:00"), "offpeak")   # 周六
+        self.assertEqual(period("2026-10-01T10:00"), "offpeak")   # 节假日
+        self.assertEqual(daily.pricing_period(datetime(2026, 12, 2, 1, 30, tzinfo=UTC), active),
+                         "peak")                                    # UTC 01:30 = 北京 09:30
 
     def test_cost_split_by_period(self):
         usage = {"by_period": {
             "peak": {"prompt_tokens": 1_000_000, "cached_tokens": 500_000, "completion_tokens": 100_000},
             "offpeak": {"prompt_tokens": 1_000_000, "cached_tokens": 500_000, "completion_tokens": 100_000}}}
-        # 高峰：50 万未命中×2 + 50 万命中×0.04 + 10 万输出×8 = 1 + 0.02 + 0.8 = 1.82；空闲减半 0.91
-        self.assertAlmostEqual(daily.estimate_cost(self.PRICING, usage), 2.73)
+        # 高峰：50 万未命中×2 + 50 万命中×0.04 + 10 万输出×8 = 1.82；空闲按空闲价 = 0.91
+        self.assertAlmostEqual(daily.estimate_cost(usage, self._active()), 2.73)
+        self.assertIsNone(daily.estimate_cost(usage, {}))  # 没有价格表不估算
+
+    def test_refresh_pricing_fetches_once_per_day_and_falls_back(self):
+        import tempfile
+        from datetime import date
+
+        holidays = json.dumps({"year": 2026, "days": [
+            {"date": "2026-10-01", "isOffDay": True}, {"date": "2026-10-10", "isOffDay": False}]})
+        calls = []
+
+        def fetch(url, timeout=30, retries=2):
+            calls.append(url)
+            return (self.PAGE if "pricing" in url else holidays).encode()
+
+        cfg = {"settings": {"state_file": "state/seen.json"},
+               "llm": {"provider": "deepseek", "model": "deepseek-flash",
+                       "pricing": {"source": "https://x/pricing", "holidays_source": "https://h/{year}.json"}}}
+        with tempfile.TemporaryDirectory() as tmp, patch_daily("ROOT", Path(tmp)):
+            active = daily.refresh_pricing(cfg, date(2026, 12, 2), fetch=fetch)
+            self.assertEqual(active["prices"]["peak"]["input"], 2.0)
+            self.assertEqual(active["holidays"], ["2026-10-01"])  # 调休上班日不算
+            self.assertEqual(len(calls), 2)
+            daily.refresh_pricing(cfg, date(2026, 12, 2), fetch=fetch)
+            self.assertEqual(len(calls), 2)  # 当天已查过，用缓存
+
+            def broken(url, timeout=30, retries=2):
+                raise OSError("down")
+            active = daily.refresh_pricing(cfg, date(2026, 12, 3), fetch=broken)
+            self.assertEqual(active["prices"]["peak"]["output"], 8.0)  # 沿用昨天的价格
+            cfg["llm"]["model"] = "deepseek-unknown"
+            self.assertIsNone(daily.refresh_pricing(cfg, date(2026, 12, 3), fetch=broken))
 
     def test_calls_recorded_in_their_period(self):
         reply = self._resp("{}", {"prompt_tokens": 100, "completion_tokens": 10})
@@ -1414,19 +1473,22 @@ class LLMLayerTest(unittest.TestCase):
         self.assertEqual(u["by_period"]["peak"]["prompt_tokens"], 0)
         self.assertEqual(u["prompt_tokens"], 100)
 
-    def test_holiday_table_warning(self):
-        from datetime import date
-        self.assertIsNone(daily.holiday_table_warning(self.PRICING, date(2026, 12, 2)))
-        self.assertIn("2027", daily.holiday_table_warning(self.PRICING, date(2027, 1, 5)))
-        self.assertIsNone(daily.holiday_table_warning({}, date(2027, 1, 5)))
+    def test_deepseek_thinking_disabled_by_default(self):
+        bodies = []
 
-    def test_cost_uses_configured_prices(self):
-        cfg = {"llm": {"pricing": {"input_per_mtok": 2.0, "cached_input_per_mtok": 0.5,
-                                   "output_per_mtok": 8.0, "currency": "CNY"}}}
-        usage = {"prompt_tokens": 1_000_000, "cached_tokens": 400_000,
-                 "completion_tokens": 100_000}
-        # 60 万未命中 * 2 + 40 万命中 * 0.5 + 10 万输出 * 8 = 1.2 + 0.2 + 0.8
-        self.assertAlmostEqual(daily.estimate_cost(cfg, usage), 2.2)
+        def post(url, body, **kwargs):
+            bodies.append(body)
+            return self._resp("{}")
+
+        with patch_daily("http_post_json", side_effect=post):
+            daily.llm_chat(self.CFG, [{"role": "user", "content": "a"}])
+            daily.llm_chat({"llm": {**self.CFG["llm"], "thinking": "enabled",
+                                    "reasoning_effort": "high"}},
+                           [{"role": "user", "content": "a"}])
+        self.assertEqual(bodies[0]["thinking"], {"type": "disabled"})
+        self.assertNotIn("reasoning_effort", bodies[0])
+        self.assertEqual(bodies[1]["thinking"], {"type": "enabled"})
+        self.assertEqual(bodies[1]["reasoning_effort"], "high")
 
     def test_errors_counted_on_retry(self):
         replies = [TimeoutError("t"), self._resp("{}")]
