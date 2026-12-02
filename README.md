@@ -611,6 +611,16 @@ arxiv-digest/
 └── output/YYYY-MM-DD.md      # 每日日报归档（weekly-*.md 为周报）
 ```
 
+## 开发
+
+```bash
+pip install ruff==0.17.6
+ruff check .                              # 代码检查（规则见 pyproject.toml）
+python -m unittest discover -s tests      # 测试，不联网；支持 Python 3.11+
+```
+
+CI（`.github/workflows/ci.yml`）在每次推送和 PR 时跑 ruff 和 Python 3.11 / 3.12 两个版本的测试。
+
 ## Contributing
 
 欢迎 Issue / PR，尤其是：

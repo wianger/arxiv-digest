@@ -5,25 +5,58 @@ import argparse
 import json
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import core
-from .archive import archive_picks, load_pushed, rebuild_papers_index, recently_pushed, record_pushed, save_digest_record
+from .archive import (
+    archive_picks,
+    load_pushed,
+    rebuild_papers_index,
+    recently_pushed,
+    record_pushed,
+    save_digest_record,
+)
 from .calibration import auto_calibrate, print_calibration, save_score_history
 from .core import KEYWORDS_AUTO_FILE, fatal, load_config, load_dotenv, log
 from .delivery import deliver, notify_telegram, print_chat_ids
-from .feedback import collect_feedback, compute_feedback_weights, feedback_weight_for, suggest_topic_keywords, update_interests_from_feedback
+from .feedback import (
+    collect_feedback,
+    compute_feedback_weights,
+    feedback_weight_for,
+    suggest_topic_keywords,
+    update_interests_from_feedback,
+)
 from .fetch import fetch_hf_daily, fetch_topic, fetch_topic_rss
-from .fulltext import choose_figures, deep_read_candidates, fetch_image, select_deep_read_pool, selection_pool, shrink_image
-from .interests import MUST_READ_AUTO_FILE, _write_auto_items, generate_must_read_items, load_must_read_items, pick_must_read
+from .fulltext import (
+    choose_figures,
+    deep_read_candidates,
+    fetch_image,
+    select_deep_read_pool,
+    selection_pool,
+    shrink_image,
+)
+from .interests import (
+    MUST_READ_AUTO_FILE,
+    _write_auto_items,
+    generate_must_read_items,
+    load_must_read_items,
+    pick_must_read,
+)
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .prompts import _paper_section
 from .regression import run_regression
 from .render import render_digest, render_email_html, render_telegram
 from .scoring import rank_candidates, score_heuristic, score_with_llm
 from .signals import fetch_s2_signals, signal_boost
-from .store import StateCorruptError, already_ran_today, is_empty_day_recheck, load_state, prune_seen, save_state
+from .store import (
+    StateCorruptError,
+    already_ran_today,
+    is_empty_day_recheck,
+    load_state,
+    prune_seen,
+    save_state,
+)
 from .weekly import build_weekly_report
 
 
@@ -136,7 +169,7 @@ def main(argv=None) -> int:
         return 0
     if args.apply_calibration:
         tz = timezone(timedelta(hours=int((cfg.get("settings") or {}).get("utc_offset_hours", 8))))
-        today_local = datetime.now(timezone.utc).astimezone(tz).date().isoformat()
+        today_local = datetime.now(UTC).astimezone(tz).date().isoformat()
         applied = auto_calibrate(cfg, today_local, Path(args.config), force=True)
         if applied:
             log(f"[校准] 已应用：{applied['old']:.1f} → {applied['new']:.1f}"
@@ -149,7 +182,7 @@ def main(argv=None) -> int:
     delivery = cfg.get("delivery") or {}
     tz = timezone(timedelta(hours=int(settings.get("utc_offset_hours", 8))))
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     local_today = now.astimezone(tz).date().isoformat()
     # 整次日报的时间预算：要明显小于 workflow 的 timeout-minutes（daily.yml 为 15），
     # 预算用完就跳过剩余 LLM 打分/深读，用已有结果照常出日报，而不是被 Actions 直接杀掉
@@ -177,7 +210,7 @@ def main(argv=None) -> int:
             log(f"[补跑] 今天（{local_today}）已经成功运行过，跳过")
             return 0
         if recheck_run:
-            log(f"[重查] 今天已发过必读日报（当时无新论文），重查 arXiv 是否已更新…")
+            log("[重查] 今天已发过必读日报（当时无新论文），重查 arXiv 是否已更新…")
         else:
             log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
 

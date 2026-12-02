@@ -6,7 +6,7 @@ import os
 import re
 import tomllib
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib import parse
 
@@ -15,11 +15,6 @@ from .core import KEYWORDS_AUTO_FILE, clean, http_get, http_json, http_post_json
 from .interests import _title_tokens, load_interests
 from .llm import llm_chat, llm_ready
 from .store import _atomic_write_text, load_doc, save_doc
-
-
-
-
-
 
 INTERESTS_AUTO_BEGIN = "<!-- AUTO-FEEDBACK:BEGIN -->"
 
@@ -387,8 +382,8 @@ def suggest_topic_keywords(cfg: dict) -> dict[str, list[str]]:
     if not conf.get("enabled", True):
         return {}
     stopwords = {"layer", "layers", "model", "models", "based", "approach", "method",
-                 "method", "paper", "novel", "efficient", "system", "systems", "towards",
-                 "toward", "using", "towards", "inference"}
+                 "paper", "novel", "efficient", "system", "systems", "towards",
+                 "toward", "using", "inference"}
     items = [i for i in (load_feedback(cfg).get("items") or [])
              if i.get("action") == "positive"]
     topics = cfg.get("topics") or []
@@ -421,7 +416,7 @@ def build_profile_suggestions(cfg: dict) -> dict:
     weights = compute_feedback_weights(cfg)
     items = load_feedback(cfg).get("items") or []
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "feedback_total": len(items),
         "positive": sum(1 for i in items if i.get("action") == "positive"),
         "negative": sum(1 for i in items if i.get("action") == "negative"),

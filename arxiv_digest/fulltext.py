@@ -13,7 +13,6 @@ from .core import clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, wrap_paper_data
 
-
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
 
 

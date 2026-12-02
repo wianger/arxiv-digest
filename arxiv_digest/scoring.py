@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import json
-from concurrent.futures import ThreadPoolExecutor
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 from .core import clean, log
 from .llm import BudgetExceeded, llm_json
@@ -116,7 +116,7 @@ def score_with_llm(candidates: list[dict], cfg: dict,
             wave = batches[wave_start:wave_start + workers]
             futures = [pool.submit(score_batch, batch) for batch in wave]
             stop = False
-            for batch, future in zip(wave, futures):
+            for batch, future in zip(wave, futures, strict=True):
                 log(f"  LLM 打分 {done + 1}-{done + len(batch)} / {total} …")
                 try:
                     results.update(future.result())
@@ -135,7 +135,6 @@ def score_with_llm(candidates: list[dict], cfg: dict,
 
 
 def rank_candidates(candidates: list[dict], cfg: dict, state_meta: dict) -> list[dict]:
-    delivery = cfg.get("delivery") or {}
     gap = float(cfg.get("settings", {}).get("topic_diversity_gap", 0.8))
     for p in candidates:
         # 统一的社区/代码加权（LLM 打分和兜底分都适用）

@@ -183,7 +183,7 @@ def auto_calibrate(cfg: dict, local_today: str, config_path: Path,
                 return None
         except ValueError:
             pass
-    all_days = [d for d in sorted((history.get("days") or {}))
+    all_days = [d for d in sorted(history.get("days") or {})
                 if history["days"][d].get("deep_scores")]
     window_days = int(conf.get("window_days", 14))
     days = all_days[-window_days:]

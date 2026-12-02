@@ -14,7 +14,6 @@ from .llm import llm_json
 from .prompts import DEEP_READ_PROMPT, _deep_prompt, wrap_paper_data
 from .store import _load_json, _save_json, load_doc, save_doc
 
-
 GOLDEN_FILE = "golden_set.json"
 
 

@@ -7,8 +7,8 @@ from pathlib import Path
 
 from . import core
 from .core import http_get
-from .llm import USAGE
 from .fulltext import choose_figures, extract_figures, fetch_image, shrink_image
+from .llm import USAGE
 from .store import _atomic_write_text, load_doc, save_doc
 
 

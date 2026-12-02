@@ -10,15 +10,15 @@ import sys
 import time
 import unittest
 from contextlib import ExitStack, contextmanager
-from unittest import mock
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import daily  # noqa: E402
 import arxiv_digest  # noqa: E402
+import daily  # noqa: E402
 
 _MODULES = [daily] + [importlib.import_module(f"arxiv_digest.{m.name}")
                       for m in pkgutil.iter_modules(arxiv_digest.__path__)]
@@ -75,8 +75,8 @@ class BuildQueryTest(unittest.TestCase):
     def test_query_has_categories_keywords_and_date_window(self):
         topic = {"arxiv_categories": ["cs.OS", "cs.AI"],
                  "keywords": ["sandbox", "agent runtime"]}
-        start = datetime(2026, 10, 19, 0, 0, tzinfo=timezone.utc)
-        end = datetime(2026, 10, 20, 0, 0, tzinfo=timezone.utc)
+        start = datetime(2026, 10, 19, 0, 0, tzinfo=UTC)
+        end = datetime(2026, 10, 20, 0, 0, tzinfo=UTC)
         query = daily.build_query(topic, start, end)
         self.assertIn("cat:cs.OS", query)
         self.assertIn('abs:"agent runtime"', query)
@@ -85,7 +85,7 @@ class BuildQueryTest(unittest.TestCase):
 
     def test_query_without_keywords(self):
         topic = {"arxiv_categories": ["cs.PL"], "keywords": []}
-        start = end = datetime(2026, 10, 19, tzinfo=timezone.utc)
+        start = end = datetime(2026, 10, 19, tzinfo=UTC)
         query = daily.build_query(topic, start, end)
         self.assertNotIn("abs:", query)
         self.assertIn("cat:cs.PL", query)
@@ -248,9 +248,8 @@ class RetryTest(unittest.TestCase):
 class FeedbackCollectTest(unittest.TestCase):
     def test_collect_feedback_with_message_and_reaction(self):
         import tempfile
-        from unittest import mock
 
-        today = datetime.now(timezone.utc).date().isoformat()
+        today = datetime.now(UTC).date().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
@@ -332,9 +331,8 @@ class FeedbackTest(unittest.TestCase):
 
     def test_feedback_prompt_block(self):
         import tempfile
-        from unittest import mock
 
-        today = datetime.now(timezone.utc).date().isoformat()
+        today = datetime.now(UTC).date().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
@@ -356,12 +354,11 @@ class FeedbackTest(unittest.TestCase):
 
     def test_save_and_load_tg_messages(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             cfg = {"settings": {"state_file": "state/seen.json"}}
-            today = datetime.now(timezone.utc).date().isoformat()
+            today = datetime.now(UTC).date().isoformat()
             with patch_daily("ROOT", tmp_path):
                 daily.save_tg_messages(cfg, [
                     {"message_id": 101, "date": today, "paper_id": "2610.1",
@@ -373,7 +370,6 @@ class FeedbackTest(unittest.TestCase):
 
     def test_load_feedback_defaults(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             cfg = {"settings": {"state_file": "state/seen.json"}}
@@ -495,7 +491,6 @@ class RssTest(unittest.TestCase):
         self.assertIsNone(daily.parse_rss_date("not a date"))
 
     def test_rss_fallback_skips_replace(self):
-        from unittest import mock
 
         xml = """<rss><channel>
           <item><title>New Kernel Work</title><link>https://arxiv.org/abs/2610.11111</link>
@@ -506,8 +501,8 @@ class RssTest(unittest.TestCase):
             <pubDate>Tue, 21 Oct 2026 00:00:00 +0000</pubDate></item>
         </channel></rss>"""
         topic = {"arxiv_categories": ["cs.OS"], "keywords": ["kernel"]}
-        start = datetime(2026, 10, 19, tzinfo=timezone.utc)
-        end = datetime(2026, 10, 22, tzinfo=timezone.utc)
+        start = datetime(2026, 10, 19, tzinfo=UTC)
+        end = datetime(2026, 10, 22, tzinfo=UTC)
         with patch_daily("http_get", return_value=xml.encode()):
             papers = daily.fetch_topic_rss(topic, start, end)
             with_replace = daily.fetch_topic_rss(topic, start, end, include_replace=True)
@@ -549,7 +544,6 @@ class MustReadTest(unittest.TestCase):
 
     def test_load_merges_and_dedupes_base_and_auto(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -573,7 +567,6 @@ class MustReadTest(unittest.TestCase):
     def test_write_auto_items_roundtrip(self):
         import tempfile
         import tomllib
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -591,7 +584,6 @@ class MustReadTest(unittest.TestCase):
 
     def test_exhausted_cycle_resets(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -698,7 +690,6 @@ class CalibrationTest(unittest.TestCase):
 
     def test_save_score_history(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -766,7 +757,6 @@ class DeepReadPoolTest(unittest.TestCase):
 class PushDedupTest(unittest.TestCase):
     def test_recently_pushed_and_record(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -783,7 +773,6 @@ class PushDedupTest(unittest.TestCase):
 
     def test_dedup_does_not_block_never_pushed(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -795,12 +784,11 @@ class PushDedupTest(unittest.TestCase):
 
 class LookbackTest(unittest.TestCase):
     def test_weekday_uses_configured(self):
-        now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)  # 周三
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)  # 周三
         self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), None, now), 36)
 
     def test_empty_day_digest_records_must_read(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -816,21 +804,21 @@ class LookbackTest(unittest.TestCase):
                              ["OSWorld: Benchmarking Multimodal Agents"])
 
     def test_monday_covers_weekend(self):
-        now = datetime(2026, 10, 26, 0, 30, tzinfo=timezone.utc)  # 周一
+        now = datetime(2026, 10, 26, 0, 30, tzinfo=UTC)  # 周一
         self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), None, now), 96)
 
     def test_missed_days_extend_window(self):
-        now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
         last = (now - timedelta(hours=60)).isoformat()
         self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), last, now), 72)
 
     def test_window_capped_at_120(self):
-        now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
         last = (now - timedelta(hours=500)).isoformat()
         self.assertEqual(daily.compute_lookback_hours(36, now.weekday(), last, now), 120)
 
     def test_invalid_last_run_falls_back(self):
-        now = datetime(2026, 10, 21, 0, 30, tzinfo=timezone.utc)
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
         self.assertEqual(
             daily.compute_lookback_hours(36, now.weekday(), "not-a-date", now), 36)
 
@@ -879,7 +867,6 @@ class EmptyDigestTest(unittest.TestCase):
 
 class LlmRetryTest(unittest.TestCase):
     def test_llm_chat_retries_then_succeeds(self):
-        from unittest import mock
 
         cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
                        "retry_backoff_seconds": 0, "timeout_seconds": 5}}
@@ -897,7 +884,6 @@ class LlmRetryTest(unittest.TestCase):
         self.assertEqual(calls["n"], 3)
 
     def test_llm_chat_raises_after_retries(self):
-        from unittest import mock
 
         cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 2,
                        "retry_backoff_seconds": 0}}
@@ -909,9 +895,8 @@ class LlmRetryTest(unittest.TestCase):
 class SuggestKeywordsTest(unittest.TestCase):
     def test_suggest_from_positive_feedback(self):
         import tempfile
-        from unittest import mock
 
-        today = datetime.now(timezone.utc).date().isoformat()
+        today = datetime.now(UTC).date().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
@@ -1018,9 +1003,8 @@ class SignalsTest(unittest.TestCase):
 class WeightsTest(unittest.TestCase):
     def test_compute_weights(self):
         import tempfile
-        from unittest import mock
 
-        today = datetime.now(timezone.utc).date().isoformat()
+        today = datetime.now(UTC).date().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
@@ -1049,7 +1033,6 @@ class WeightsTest(unittest.TestCase):
 class DigestRecordTest(unittest.TestCase):
     def test_save_digest_record(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -1070,7 +1053,6 @@ class DigestRecordTest(unittest.TestCase):
 class WeeklyTest(unittest.TestCase):
     def test_build_weekly_none_without_data(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             cfg = {"settings": {"state_file": "state/seen.json"},
@@ -1080,10 +1062,9 @@ class WeeklyTest(unittest.TestCase):
 
     def test_build_weekly_with_data(self):
         import tempfile
-        from unittest import mock
 
         tz = timezone(timedelta(hours=8))
-        today = datetime.now(timezone.utc).astimezone(tz).date().isoformat()
+        today = datetime.now(UTC).astimezone(tz).date().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
@@ -1157,7 +1138,6 @@ class PaperLibraryTest(unittest.TestCase):
 
     def test_archive_picks_and_index(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -1193,7 +1173,6 @@ class PaperLibraryTest(unittest.TestCase):
 
     def test_archive_inline_svg_has_no_figure(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -1225,9 +1204,8 @@ class PaperLibraryTest(unittest.TestCase):
 class SelfIterationTest(unittest.TestCase):
     def test_feedback_threshold_bias(self):
         import tempfile
-        from unittest import mock
 
-        today = datetime.now(timezone.utc).date().isoformat()
+        today = datetime.now(UTC).date().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
@@ -1247,7 +1225,6 @@ class SelfIterationTest(unittest.TestCase):
 
     def test_feedback_bias_insufficient(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -1258,7 +1235,7 @@ class SelfIterationTest(unittest.TestCase):
                    "feedback": {"enabled": True, "min_feedback_for_weights": 3}}
             with patch_daily("ROOT", tmp_path):
                 bias, stats = daily.feedback_threshold_bias(
-                    cfg, datetime.now(timezone.utc).date().isoformat())
+                    cfg, datetime.now(UTC).date().isoformat())
             self.assertEqual(bias, 0.0)
             self.assertFalse(stats["applied"])
 
@@ -1273,7 +1250,6 @@ class SelfIterationTest(unittest.TestCase):
 
     def test_apply_keyword_suggestions_and_merge(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -1683,7 +1659,6 @@ class AtomicStateTest(unittest.TestCase):
 
     def test_corrupt_seen_raises(self):
         import tempfile
-        from unittest import mock
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -1703,7 +1678,6 @@ class RunBudgetTest(unittest.TestCase):
         daily.set_run_budget(None)
 
     def test_llm_chat_stops_when_budget_exhausted(self):
-        from unittest import mock
 
         cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
                        "retry_backoff_seconds": 0}}
@@ -1714,7 +1688,6 @@ class RunBudgetTest(unittest.TestCase):
         post.assert_not_called()
 
     def test_llm_chat_does_not_retry_auth_errors(self):
-        from unittest import mock
         from urllib.error import HTTPError
 
         cfg = {"llm": {"provider": "deepseek", "api_key": "bad", "retries": 3,
@@ -1726,7 +1699,6 @@ class RunBudgetTest(unittest.TestCase):
         self.assertEqual(post.call_count, 1)
 
     def test_score_with_llm_circuit_breaker(self):
-        from unittest import mock
 
         cfg = {"llm": {"batch_size": 2, "max_consecutive_batch_failures": 2,
                        "concurrency": 1}}
@@ -1747,7 +1719,6 @@ class RunBudgetTest(unittest.TestCase):
         self.assertEqual(chat.call_count, 3)  # 10 批里只发了第一波 3 批
 
     def test_score_with_llm_stops_on_budget(self):
-        from unittest import mock
 
         cfg = {"llm": {"batch_size": 2, "concurrency": 1}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
@@ -1758,7 +1729,6 @@ class RunBudgetTest(unittest.TestCase):
         self.assertEqual(chat.call_count, 1)
 
     def test_deep_read_skips_when_budget_low(self):
-        from unittest import mock
 
         daily.set_run_budget(0.5)  # 30 秒 < 默认 min_budget_seconds 90
         papers = [make_paper(id="2610.11111"), make_paper(id="2610.22222")]
@@ -1775,11 +1745,11 @@ class DeepFailureTest(unittest.TestCase):
         daily.set_run_budget(None)
 
     def test_failed_deep_read_not_eligible(self):
-        from unittest import mock
 
         good = make_paper(id="2610.11111", score=8.0)
         no_html = make_paper(id="2610.22222", score=9.2)
-        good.pop("deep"); no_html.pop("deep")
+        good.pop("deep")
+        no_html.pop("deep")
         deep_json = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",
                                 "limitations": "", "topic": "t", "tags": []})
 
@@ -1801,7 +1771,6 @@ class DeepFailureTest(unittest.TestCase):
         self.assertEqual(daily.selection_pool(papers), [])
 
     def test_budget_skip_marks_rest_failed(self):
-        from unittest import mock
 
         daily.set_run_budget(0.5)
         papers = [make_paper(id="2610.11111", deep=None), make_paper(id="2610.22222", deep=None)]
@@ -1824,8 +1793,8 @@ class FetchPagingTest(unittest.TestCase):
             calls.append(url)
             return str(len(calls) - 1).encode()
 
-        start = datetime(2026, 12, 1, tzinfo=timezone.utc)
-        end = datetime(2026, 12, 5, tzinfo=timezone.utc)
+        start = datetime(2026, 12, 1, tzinfo=UTC)
+        end = datetime(2026, 12, 5, tzinfo=UTC)
         with patch_daily("http_get", side_effect=fake_get), \
                 patch_daily("parse_feed",
                                   side_effect=lambda raw: pages[int(raw.decode())]), \
@@ -1863,7 +1832,7 @@ class SameDayRerunTest(unittest.TestCase):
         from unittest import mock
 
         tz = timezone(timedelta(hours=8))
-        today = datetime.now(timezone.utc).astimezone(tz).date().isoformat()
+        today = datetime.now(UTC).astimezone(tz).date().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
@@ -1904,9 +1873,8 @@ class ReactionTest(unittest.TestCase):
 
     def test_collect_feedback_retracts_and_ignores_neutral(self):
         import tempfile
-        from unittest import mock
 
-        today = datetime.now(timezone.utc).date().isoformat()
+        today = datetime.now(UTC).date().isoformat()
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
@@ -1969,7 +1937,6 @@ class InjectionHardeningTest(unittest.TestCase):
         self.assertEqual(wrapped.lower().count("<paper>"), 1)
 
     def test_system_prompts_carry_guard(self):
-        from unittest import mock
 
         with patch_daily("_interests_for", return_value="i"), \
                 patch_daily("feedback_prompt_block", return_value=""):
@@ -1992,7 +1959,7 @@ class InjectionHardeningTest(unittest.TestCase):
 class LocalDateTest(unittest.TestCase):
     def test_beijing_morning_is_today_not_yesterday(self):
         # 北京时间 2026-12-02 07:30 = UTC 2026-12-01 23:30
-        now = datetime(2026, 12, 1, 23, 30, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 1, 23, 30, tzinfo=UTC)
         self.assertEqual(daily.local_date({}, now).isoformat(), "2026-12-02")
         self.assertEqual(daily.local_date({"settings": {"utc_offset_hours": 0}}, now).isoformat(),
                          "2026-12-01")
@@ -2001,7 +1968,6 @@ class LocalDateTest(unittest.TestCase):
 class RepoGrowthTest(unittest.TestCase):
     def test_index_built_from_pages_not_digests(self):
         import tempfile
-        from unittest import mock
 
         page = ("# Old Paper\n\n> **日期**：2025-01-02 · **分数**：8.4/10（全文深读） · "
                 "**主题**：LLM Serving · **发表**：OSDI 2025\n\n## 一句话结论\n\n值得读。\n")
@@ -2017,7 +1983,6 @@ class RepoGrowthTest(unittest.TestCase):
         self.assertIn("值得读。", index)
 
     def test_figure_url_prefers_arxiv_url_and_skips_inline_svg(self):
-        from unittest import mock
 
         figs = [{"kind": "inline_svg", "url": "", "caption": "Overview architecture",
                  "width": 800, "height": 400},

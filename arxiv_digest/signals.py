@@ -8,7 +8,6 @@ import time
 from .core import clean, http_get, log
 from .store import load_doc, save_doc
 
-
 VENUE_ALIASES = {
     "OSDI": ("osdi",), "SOSP": ("sosp",), "ASPLOS": ("asplos",),
     "MLSys": ("mlsys",), "NSDI": ("nsdi",), "EuroSys": ("eurosys",),

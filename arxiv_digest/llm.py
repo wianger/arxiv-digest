@@ -5,7 +5,8 @@ import json
 import random
 import threading
 import time
-from typing import Callable, TypeVar
+from collections.abc import Callable
+from typing import TypeVar
 from urllib.error import HTTPError
 
 from .core import http_post_json, log

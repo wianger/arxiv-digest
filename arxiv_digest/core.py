@@ -7,13 +7,10 @@ import re
 import sys
 import time
 import tomllib
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib import request
 from urllib.error import HTTPError, URLError
-
-
-
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -78,7 +75,7 @@ def local_date(cfg: dict | None = None, now: datetime | None = None) -> date:
     if cfg is not None:
         hours = int((cfg.get("settings") or {}).get("utc_offset_hours", hours))
     tz = timezone(timedelta(hours=hours))
-    return (now or datetime.now(timezone.utc)).astimezone(tz).date()
+    return (now or datetime.now(UTC)).astimezone(tz).date()
 
 
 def load_config(path: Path) -> dict:

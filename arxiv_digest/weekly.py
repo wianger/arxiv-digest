@@ -4,12 +4,20 @@ from __future__ import annotations
 import html as html_lib
 import json
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from .core import log
 from .feedback import load_feedback, suggest_topic_keywords
 from .llm import llm_chat, llm_ready
-from .render import EMAIL_THEME, _EMAIL_DARK_CSS, _EMAIL_FONT, _EMAIL_MONO, _inline_html, _tg_cap, join_with_limit
+from .render import (
+    _EMAIL_DARK_CSS,
+    _EMAIL_FONT,
+    _EMAIL_MONO,
+    EMAIL_THEME,
+    _inline_html,
+    _tg_cap,
+    join_with_limit,
+)
 from .store import load_doc, save_doc
 
 
@@ -53,6 +61,8 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
 
     def pick_row(m: re.Match, first: bool) -> str:
         title, score, topic = m.group(1), m.group(2), m.group(3) or ""
+        link_style = f'<a class="dm-ink" style="color:{t["ink"]}" '
+        title_html = _inline_html(title).replace("<a ", link_style)
         sep = "" if first else f"border-top:1px solid {t['line']};"
         return (f'<tr><td valign="top" class="dm-border" style="width:48px;padding:9px 0;{sep}">'
                 f'<span class="dm-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;'
@@ -60,7 +70,7 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
                 f'font-size:12px;font-weight:600;line-height:1.4">{esc(score)}</span></td>'
                 f'<td class="dm-border" style="padding:9px 0 9px 6px;{sep}">'
                 f'<div class="dm-ink" style="font-size:14px;line-height:1.55;font-weight:600;'
-                f'color:{t["ink"]}">{_inline_html(title).replace("<a ", f'<a class="dm-ink" style="color:{t["ink"]}" ')}</div>'
+                f'color:{t["ink"]}">{title_html}</div>'
                 + (f'<div class="dm-muted" style="font-size:12px;color:{t["muted"]};margin-top:2px">'
                    f'{esc(topic)}</div>' if topic else "")
                 + '</td></tr>')
@@ -222,7 +232,7 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict],
 
 def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     tz = timezone(timedelta(hours=int((cfg.get("settings") or {}).get("utc_offset_hours", 8))))
-    today = datetime.now(timezone.utc).astimezone(tz).date()
+    today = datetime.now(UTC).astimezone(tz).date()
     days_back = max(1, int((cfg.get("weekly") or {}).get("lookback_days", 7))) - 1
     start = (today - timedelta(days=days_back)).isoformat()
     end = today.isoformat()

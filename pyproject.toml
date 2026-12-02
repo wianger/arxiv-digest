@@ -1,0 +1,35 @@
+[project]
+name = "arxiv-digest"
+version = "0.2.0"
+description = "arXiv 每日精选：抓取 → LLM 打分 → 全文深读 → 推送（Telegram / 邮件等）"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"   # tomllib
+dependencies = []             # 主流程只用标准库
+
+[project.optional-dependencies]
+# 可选：HTML 全文缺失时用 PDF 回退；配图缩放。缺少时对应功能自动降级
+full = ["pypdf==5.1.0", "pillow==11.0.0"]
+dev = ["ruff==0.17.6"]
+
+[tool.setuptools]
+packages = ["arxiv_digest"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["output", "papers", "state"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = [
+    "E501",  # 中文注释/提示词较长，行宽交给人判断
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["arxiv_digest", "daily"]
+
+[tool.ruff.lint.per-file-ignores]
+"daily.py" = ["E402", "F401"]        # 兼容层：重新导出包内全部名字
+"tests/*.py" = ["E402"]              # 先改 sys.path 再导入
+"tools/*.py" = ["E402"]
