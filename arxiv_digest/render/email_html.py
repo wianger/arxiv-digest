@@ -45,6 +45,8 @@ _EMAIL_DARK_CSS = """  @media (prefers-color-scheme: dark) {
     .dm-btn-solid { background:#fafafa !important; color:#09090b !important; border-color:#fafafa !important; }
     .dm-dash { border-color:#3f3f46 !important; }
     .dm-rule { background:#2e2e33 !important; }
+    .dm-bar { background:#818cf8 !important; }
+    .dm-flag { color:#f87171 !important; }
   }"""
 
 
@@ -114,13 +116,13 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                 f'<tr><td class="dm-body" style="width:64px;padding:4px 0;font-size:12.5px;'
                 f'color:{t["body"]};white-space:nowrap">{esc(r["label"])}</td>'
                 f'<td style="padding:4px 10px 4px 0"><div class="dm-rule" style="height:6px;'
-                f'border-radius:3px;background:{t["line"]}"><div style="width:{pct}%;height:6px;'
+                f'border-radius:3px;background:{t["line"]}"><div class="dm-bar" style="width:{pct}%;height:6px;'
                 f'border-radius:3px;background:{t["accent"]}"></div></div></td>'
                 f'<td class="dm-ink" align="right" style="width:34px;padding:4px 0;'
                 f'font-family:{_EMAIL_MONO};font-size:12.5px;font-weight:600;color:{t["ink"]}">'
                 f'{r["score"]:g}</td></tr>{reason}')
         flag_html = "".join(
-            f'<div style="margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#b91c1c">'
+            f'<div class="dm-flag" style="margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#b91c1c">'
             f'🚩 {esc(f)}（总分封顶 5 分）</div>' for f in flags)
         weights = " / ".join(f"{r['short']} {int(r['weight'] * 100)}%" for r in rows)
         title = f"评分细则 · 加权 {total}" if total is not None else "评分细则"
@@ -287,15 +289,15 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         preheader = headline
 
     def stat(value, name: str) -> str:
-        return (f'<td class="dm-soft dm-border" width="33%" style="padding:12px 14px;border-radius:12px;'
+        return (f'<td class="dm-soft dm-border email-stat" width="32%" style="padding:12px 14px;border-radius:12px;'
                 f'background:{t["soft"]};border:1px solid {t["line"]}">'
-                f'<div class="dm-ink" style="font-family:{_EMAIL_MONO};font-size:20px;font-weight:600;'
+                f'<div class="dm-ink email-stat-num" style="font-family:{_EMAIL_MONO};font-size:20px;font-weight:600;'
                 f'line-height:1.2;color:{t["ink"]}">{esc(str(value))}</div>'
                 f'<div class="dm-muted" style="font-size:11.5px;color:{t["muted"]};margin-top:2px">{name}</div></td>')
 
     gap = '<td width="8" style="width:8px;font-size:0">&nbsp;</td>'
     stats_row = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-                 f'style="margin:20px 0 0"><tr>{stat(fresh, "新论文扫描")}{gap}'
+                 f'style="margin:20px 0 0;table-layout:fixed"><tr>{stat(fresh, "新论文扫描")}{gap}'
                  f'{stat(stats.get("deep_read_ok", 0), "全文深读")}{gap}{stat(picked, "入选")}</tr></table>')
 
     # ── 今日速览目录
@@ -361,6 +363,8 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
     .email-headline {{ font-size:26px !important; }}
     .email-title {{ font-size:18px !important; }}
     .email-body {{ font-size:15px !important; }}
+    .email-stat {{ padding:10px 10px !important; }}
+    .email-stat-num {{ font-size:18px !important; }}
   }}
 {_EMAIL_DARK_CSS}
 </style></head>
