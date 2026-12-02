@@ -15,11 +15,12 @@ from .render import (
     _EMAIL_FONT,
     _EMAIL_MONO,
     EMAIL_THEME,
+    SECTION_INFO,
     _inline_html,
     _tg_cap,
     join_with_limit,
 )
-from .rubric import red_flag_labels
+from .rubric import red_flag_labels, rubric_for
 from .store import load_doc, save_doc
 
 
@@ -194,6 +195,47 @@ def weekly_llm_usage(records: list) -> dict:
     return total
 
 
+def week_over_week(picks: list[dict], prev_picks: list[dict]) -> dict:
+    """本周与上周对比：入选数、平均分、各主题篇数（按本周篇数排序，含上周有、本周没有的主题）。"""
+    def avg(items: list[dict]) -> float | None:
+        scores = [float(p["score"]) for p in items if p.get("score") is not None]
+        return round(sum(scores) / len(scores), 2) if scores else None
+
+    def by_topic(items: list[dict]) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for p in items:
+            key = p.get("topic") or "其他"
+            out[key] = out.get(key, 0) + 1
+        return out
+
+    now, before = by_topic(picks), by_topic(prev_picks)
+    topics = sorted(set(now) | set(before), key=lambda k: (-now.get(k, 0), -before.get(k, 0), k))
+    return {"picked": len(picks), "prev_picked": len(prev_picks),
+            "avg": avg(picks), "prev_avg": avg(prev_picks),
+            "topics": [{"topic": k, "now": now.get(k, 0), "prev": before.get(k, 0)} for k in topics]}
+
+
+def rubric_averages(picks: list[dict]) -> dict[str, dict]:
+    """本周入选论文的分项均分，按分区：{section: {"n": 篇数, "items": [(短名, 均分)]}}。"""
+    out: dict[str, dict] = {}
+    for section in ("infra", "ai"):
+        group = [p for p in picks if (p.get("section") or "infra") == section and p.get("rubric")]
+        if not group:
+            continue
+        items = []
+        for item in rubric_for(section)["items"]:
+            vals = [float(p["rubric"][item["key"]]) for p in group
+                    if p["rubric"].get(item["key"]) is not None]
+            if vals:
+                items.append((item["short"], round(sum(vals) / len(vals), 1)))
+        out[section] = {"n": len(group), "items": items}
+    return out
+
+
+def _signed(value: float, digits: int = 0) -> str:
+    return f"{value:+.{digits}f}" if digits else f"{value:+d}"
+
+
 def weekly_red_flags(cfg: dict, start: str, end: str) -> list[dict]:
     """本周命中红旗的论文（按日期）。"""
     items = load_doc(cfg, "red_flags").get("items") or []
@@ -289,6 +331,12 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         return None
     records = [(d, data["days"][d]) for d in days]
     picks = [t for _, rec in records for t in (rec.get("titles") or [])]
+    prev_start = (today - timedelta(days=days_back * 2 + 1)).isoformat()
+    prev_end = (today - timedelta(days=days_back + 1)).isoformat()
+    prev_picks = [t for d, rec in sorted((data.get("days") or {}).items())
+                  if prev_start <= d <= prev_end for t in (rec.get("titles") or [])]
+    wow = week_over_week(picks, prev_picks)
+    rubric_avg = rubric_averages(picks)
     feedback = [i for i in (load_feedback(cfg).get("items") or [])
                 if start <= str(i.get("date") or "") <= end]
     pos = [i for i in feedback if i.get("action") == "positive"]
@@ -330,13 +378,17 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         "threshold_changes": [[day, value, prev] for day, value, prev in threshold_changes],
         "feedback_by_topic": feedback_by_topic,
         "keyword_hints": suggest_topic_keywords(cfg),
+        "week_over_week": wow,
+        "rubric_averages": {s: dict(v["items"]) for s, v in rubric_avg.items()},
     })
     self_check = weekly_self_check(cfg, records, picks, pos, neg, threshold_changes)
     summary["self_check"] = self_check
 
     narrative: dict = {"trends": [], "highlights": [], "watch": [], "audit": []}
     if llm_ready(cfg):
-        prompt = ("你在写 AI infra 方向的 arXiv 周报，并做一次评分机制自检。基于本周数据输出 JSON：\n"
+        prompt = ("你在写 AI infra 方向的 arXiv 周报，并做一次评分机制自检。基于本周数据输出 JSON。"
+                  "数据里 week_over_week 是和上周的对比（各主题篇数变化），rubric_averages 是入选论文的分项均分，"
+                  "写趋势时请结合这两项（哪些方向在升温 / 降温、本周论文强在哪弱在哪）：\n"
                   '{"trends":["本周值得关注的 2-3 个方向/趋势（每条 <=50 字，要具体）"],'
                   '"highlights":["本周最值得回看的 1-3 篇（标题 + 一句理由）"],'
                   '"watch":["下周值得留意的 1-2 个点"],'
@@ -364,6 +416,25 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         lines += ["## 🔭 本周方向", ""] + [f"- {t}" for t in narrative["trends"]] + [""]
     if narrative["highlights"]:
         lines += ["## 📌 值得回看", ""] + [f"- {h}" for h in narrative["highlights"]] + [""]
+    if wow["prev_picked"] or wow["picked"]:
+        lines += ["## 📈 和上周对比", ""]
+        line = f"- 入选 {wow['picked']} 篇（上周 {wow['prev_picked']} 篇，{_signed(wow['picked'] - wow['prev_picked'])}）"
+        if wow["avg"] is not None and wow["prev_avg"] is not None:
+            line += (f" · 平均 {wow['avg']} 分（上周 {wow['prev_avg']}，"
+                     f"{_signed(wow['avg'] - wow['prev_avg'], 2)}）")
+        lines.append(line)
+        for row in wow["topics"][:8]:
+            diff = row["now"] - row["prev"]
+            trend = "↑" if diff > 0 else ("↓" if diff < 0 else "·")
+            lines.append(f"- {trend} {row['topic']}：{row['now']} 篇（上周 {row['prev']}，{_signed(diff)}）")
+        lines.append("")
+    if rubric_avg:
+        lines += ["## 🧮 本周入选的分项均分", ""]
+        for section, info in rubric_avg.items():
+            emoji, name = SECTION_INFO[section]
+            parts = " · ".join(f"{short} {val:g}" for short, val in info["items"])
+            lines.append(f"- {emoji} {name}（{info['n']} 篇）：{parts}")
+        lines.append("")
     if top_pick:
         top_title = (f"[{top_pick['title']}](https://arxiv.org/abs/{top_pick['id']})"
                      if top_pick.get("id") else top_pick["title"])
@@ -454,6 +525,12 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     esc = html_lib.escape
     tg = [f"<b>arXiv digest 周报</b> · {start} ~ {end}",
           f"本周 <b>{len(picks)}</b> 篇入选 · 运行 {len(records)} 天 · 👍{len(pos)} / 👎{len(neg)}"]
+    if wow["prev_picked"]:
+        rising = [r for r in wow["topics"] if r["now"] > r["prev"]][:2]
+        compare = f"较上周 {_signed(wow['picked'] - wow['prev_picked'])} 篇"
+        if rising:
+            compare += " · 升温：" + "、".join(esc(r["topic"]) for r in rising)
+        tg.append(compare)
     if narrative["trends"]:
         tg += ["", "🔭 <b>本周方向</b>"] + [f"• {esc(t)}" for t in narrative["trends"][:3]]
     if picks:

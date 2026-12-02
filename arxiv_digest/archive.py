@@ -26,6 +26,8 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
                     "section": p.get("section") or "infra",
                     "topic": p.get("pick_topic") or "",
                     "tags": p.get("pick_tags") or [],
+                    "rubric": {k: v.get("score") for k, v in
+                               ((p.get("deep") or {}).get("rubric") or {}).items()},
                     "why": p.get("pick_why") or ""} for p in picks],
         "must_read": [m.get("title") for m in (must_read or [])],
         "stats": {"fresh": stats.get("fresh", 0),
