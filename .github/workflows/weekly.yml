@@ -20,6 +20,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 排队等待的任务要检出“开始运行时”的分支最新提交，而不是触发时的旧 SHA，
+          # 否则会读到过期的 state/seen.json，重复推送
+          ref: ${{ github.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -52,5 +56,12 @@ jobs:
             echo "no state change"
           else
             git commit -m "chore: weekly report $(date -u +%F)"
-            git push
+            # 其他任务可能已推送新提交：rebase 后重试，冲突时以本次运行的状态为准
+            pushed=false
+            for i in 1 2 3; do
+              if git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push; then pushed=true; break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 5))
+            done
+            if [ "$pushed" != true ]; then echo "::error::state 推送失败（重试 3 次）"; exit 1; fi
           fi
