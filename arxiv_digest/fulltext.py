@@ -6,12 +6,11 @@ import html as html_lib
 import json
 import re
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
 
-from .core import clean, http_get, log
+from .core import RateLimiter, clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, wrap_paper_data
 from .rubric import parse_rubric, uncapped_score, weighted_score
@@ -511,23 +510,6 @@ def _mark_deep_failed(paper: dict) -> None:
 def selection_pool(ranked: list[dict]) -> list[dict]:
     """选片候选池：只有全文深读成功的论文（必须读完全文才能评分入选，没有例外）。"""
     return [p for p in ranked if p.get("deep")]
-
-
-class RateLimiter:
-    """多线程共享的最小间隔限速：保证相邻两次请求至少相隔 interval 秒。"""
-
-    def __init__(self, interval: float) -> None:
-        self.interval = max(0.0, float(interval))
-        self._lock = threading.Lock()
-        self._next = 0.0
-
-    def wait(self) -> None:
-        with self._lock:
-            now = time.monotonic()
-            if self._next > now:
-                time.sleep(self._next - now)
-                now = time.monotonic()
-            self._next = now + self.interval
 
 
 def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,

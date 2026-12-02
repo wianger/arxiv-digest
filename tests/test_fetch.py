@@ -157,3 +157,39 @@ class LookbackTest(unittest.TestCase):
         now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
         self.assertEqual(
             compute_lookback_hours(36, now.weekday(), "not-a-date", now), 36)
+
+
+class ArxivRateLimitTest(unittest.TestCase):
+    def test_pages_share_limiter_and_timeout(self):
+        from arxiv_digest import fetch
+        page = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/abs/2612.00001v1</id>'
+                b"<title>T</title><summary>S</summary><published>2026-12-02T00:00:00Z</published>"
+                b"</entry></feed>")
+        calls = []
+        with patch_all("http_get", side_effect=lambda url, **kw: calls.append(kw) or page), \
+                mock.patch.object(fetch.ARXIV_API_LIMITER, "wait") as wait:
+            start = datetime(2026, 12, 1, tzinfo=UTC)
+            fetch.fetch_topic({"name": "t", "keywords": ["x"]}, start, start + timedelta(days=2),
+                              {"max_results_per_topic": 1, "max_pages_per_topic": 3,
+                               "arxiv_timeout_seconds": 12})
+        self.assertEqual(wait.call_count, 3)               # 每页请求前都经过共享限速器
+        self.assertEqual({c["timeout"] for c in calls}, {12})
+
+    def test_limiter_spaces_request_starts(self):
+        from arxiv_digest.core import RateLimiter
+        clock = [100.0]
+        slept = []
+
+        def fake_sleep(s):
+            slept.append(round(s, 2))
+            clock[0] += s
+
+        with mock.patch.object(time, "monotonic", lambda: clock[0]), \
+                mock.patch.object(time, "sleep", fake_sleep):
+            limiter = RateLimiter(3.0)
+            limiter.wait()          # 第一次不等
+            clock[0] += 2.5         # 请求本身花了 2.5 秒
+            limiter.wait()          # 只需再等 0.5 秒
+            clock[0] += 4.0         # 请求花了 4 秒，已超过间隔
+            limiter.wait()          # 不用等
+        self.assertEqual(slept, [0.5])

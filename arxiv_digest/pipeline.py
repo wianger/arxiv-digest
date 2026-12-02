@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
@@ -235,9 +234,7 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
         fatal("config.toml 里没有 [[topics]]，请先配置跟踪主题")
     candidates: dict[str, dict] = {}
     fetch_errors = 0
-    for idx, topic in enumerate(topics):
-        if idx:
-            time.sleep(3.5)  # arXiv 礼貌间隔
+    for idx, topic in enumerate(topics):  # 请求间隔由 fetch.ARXIV_API_LIMITER 统一控制
         name = topic.get("name") or f"topic{idx + 1}"
         try:
             papers = fetch_topic(topic, ctx.start, ctx.now, settings)

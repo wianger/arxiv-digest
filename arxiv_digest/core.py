@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import tomllib
 from datetime import UTC, date, datetime, timedelta, timezone
@@ -28,6 +29,23 @@ ARXIV_API = "https://export.arxiv.org/api/query"
 
 
 HF_DAILY_API = "https://huggingface.co/api/daily_papers"
+
+
+class RateLimiter:
+    """多线程共享的最小间隔限速：保证相邻两次请求至少相隔 interval 秒。"""
+
+    def __init__(self, interval: float) -> None:
+        self.interval = max(0.0, float(interval))
+        self._lock = threading.Lock()
+        self._next = 0.0
+
+    def wait(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            if self._next > now:
+                time.sleep(self._next - now)
+                now = time.monotonic()
+            self._next = now + self.interval
 
 
 def log(msg: str = "") -> None:

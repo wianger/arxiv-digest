@@ -18,6 +18,7 @@ SCHEMA: dict = {
         "rss_include_replace": bool, "push_dedup_days": int, "hf_boost": bool,
         "topic_diversity_gap": NUM, "contact_email": str, "state_file": str,
         "output_dir": str, "interests_file": str, "calibration_target_per_day": NUM,
+        "arxiv_timeout_seconds": NUM,
     },
     "ai": {
         "enabled": bool, "min_pick_score": NUM, "max_daily_picks": int,

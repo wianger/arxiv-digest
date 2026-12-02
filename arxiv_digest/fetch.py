@@ -10,7 +10,11 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from urllib import parse
 
-from .core import ARXIV, ARXIV_API, ATOM, HF_DAILY_API, clean, http_get, log
+from .core import ARXIV, ARXIV_API, ATOM, HF_DAILY_API, RateLimiter, clean, http_get, log
+
+# arXiv API 要求「每 3 秒不超过 1 次请求」：按请求开始时间计间隔，所有主题、所有页共用。
+# 请求本身通常要 2-5 秒，所以大多数时候不需要额外等待（以前每页固定 sleep 3 秒、主题之间 3.5 秒）。
+ARXIV_API_LIMITER = RateLimiter(3.0)
 
 
 def build_query(topic: dict, start: datetime, end: datetime) -> str:
@@ -156,9 +160,9 @@ def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> 
     max_pages = max(1, int(settings.get("max_pages_per_topic", 5)))
     ua = f"arxiv-daily-digest/1.0 (contact: {settings.get('contact_email', 'you@example.com')})"
     window: dict[str, dict] = {}
+    timeout = int(settings.get("arxiv_timeout_seconds", 30))
     for page in range(max_pages):
-        if page:
-            time.sleep(3)  # arXiv API 礼貌间隔：每 3 秒不超过 1 次请求
+        ARXIV_API_LIMITER.wait()
         params = parse.urlencode({
             "search_query": query,
             "start": page * page_size,
@@ -166,7 +170,7 @@ def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> 
             "sortBy": "submittedDate",
             "sortOrder": "descending",
         })
-        raw = http_get(f"{ARXIV_API}?{params}", ua=ua, retries=2)
+        raw = http_get(f"{ARXIV_API}?{params}", ua=ua, retries=2, timeout=timeout)
         papers = parse_feed(raw)
         for p in papers:
             dt = parse_dt(p["published"])
