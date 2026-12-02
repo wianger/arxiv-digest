@@ -21,8 +21,8 @@ sys.path.insert(0, str(ROOT))
 import arxiv_digest  # noqa: E402
 import daily  # noqa: E402
 
-_MODULES = [daily] + [importlib.import_module(f"arxiv_digest.{m.name}")
-                      for m in pkgutil.iter_modules(arxiv_digest.__path__)]
+_MODULES = [daily] + [importlib.import_module(m.name)
+                      for m in pkgutil.walk_packages(arxiv_digest.__path__, "arxiv_digest.")]
 _DEFAULT = object()
 
 
