@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from .core import clean
 
 RED_FLAG_CAP = 5.0
@@ -141,11 +143,15 @@ def parse_rubric(obj: dict, section: str) -> tuple[dict, list[str]] | None:
 
 
 def weighted_score(rubric: dict, red_flags: list[str], section: str) -> float:
-    total = sum(item["weight"] * float(rubric[item["key"]]["score"])
-                for item in rubric_for(section)["items"])
+    """分项加权总分，保留两位小数（四舍五入）。
+
+    用 Decimal 计算：浮点 sum() 在 Python 3.12 起改为补偿求和，同样的分项在不同 Python
+    版本上可能差 0.01（例如 8.575 → 8.58 / 8.57），阈值附近会影响是否入选。"""
+    total = sum((Decimal(str(item["weight"])) * Decimal(str(rubric[item["key"]]["score"]))
+                 for item in rubric_for(section)["items"]), Decimal(0))
     if red_flags:
-        total = min(total, RED_FLAG_CAP)
-    return round(total, 2)
+        total = min(total, Decimal(str(RED_FLAG_CAP)))
+    return float(total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
 def rubric_rows(deep: dict | None, section: str) -> list[dict]:

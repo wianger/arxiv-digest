@@ -10,6 +10,7 @@ from arxiv_digest.fulltext import parse_deep, select_deep_read_pool
 from arxiv_digest.prompts import _deep_prompt, _paper_section, _system_prompt, wrap_paper_data
 from arxiv_digest.regression import regression_violations
 from arxiv_digest.render import _inline_html, render_digest, render_email_html, render_telegram
+from arxiv_digest.rubric import weighted_score
 from arxiv_digest.scoring import parse_picks
 from helpers import make_paper, patch_all, rubric_deep
 
@@ -48,6 +49,15 @@ class RubricTest(unittest.TestCase):
         self.assertEqual(deep["model_score"], 7.9)
         self.assertEqual(deep["rubric"]["mechanism"], {"score": 9.0, "reason": "mechanism 依据"})
         self.assertEqual((deep["problem"], deep["takeaway"]), ("p", "t"))
+
+    def test_weighted_score_rounds_half_up_on_every_python(self):
+        # 9*.4 + 8*.25 + 8.5*.2 + 8.5*.15 = 8.575：浮点求和在不同版本上会落在 8.57 或 8.58
+        rubric = {k: {"score": v} for k, v in
+                  zip(["mechanism", "fit", "experiments", "novelty"], [9, 8, 8.5, 8.5], strict=True)}
+        self.assertEqual(weighted_score(rubric, [], "infra"), 8.58)
+        rubric = {k: {"score": v} for k, v in
+                  zip(["mechanism", "fit", "experiments", "novelty"], [9, 8, 8.5, 8], strict=True)}
+        self.assertEqual(weighted_score(rubric, [], "infra"), 8.5)
 
     def test_red_flag_caps_total_and_unknown_flags_ignored(self):
         deep = parse_deep(rubric_deep(scores=(9, 9, 9, 9), flags=["no_mechanism", "bogus"]))

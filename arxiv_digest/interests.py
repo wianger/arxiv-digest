@@ -230,15 +230,15 @@ def pick_must_read(cfg: dict, meta: dict, local_today: str = "") -> list[dict]:
     items = load_must_read_items(cfg)
     if not items:
         return []
-    seen: set[str] = set(meta.get("must_read_seen") or [])
-    fresh = [i for i in items if i["url"] not in seen]
+    seen: list[str] = list(meta.get("must_read_seen") or [])  # 保持轮播顺序（不用 set，避免顺序随机）
+    fresh = [i for i in items if i["url"] not in set(seen)]
     if len(fresh) < per:
-        seen = set()
+        seen = []
         fresh = items
         meta["must_read_cycle"] = int(meta.get("must_read_cycle") or 0) + 1
         log("  · 必读清单已轮完一遍，从头开始")
     chosen = fresh[:per]
-    meta["must_read_seen"] = list(dict.fromkeys(list(seen) + [i["url"] for i in chosen]))
+    meta["must_read_seen"] = list(dict.fromkeys(seen + [i["url"] for i in chosen]))
     return chosen
 
 
