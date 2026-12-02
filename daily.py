@@ -621,6 +621,41 @@ INTERESTS_AUTO_BEGIN = "<!-- AUTO-FEEDBACK:BEGIN -->"
 INTERESTS_AUTO_END = "<!-- AUTO-FEEDBACK:END -->"
 FB_POSITIVE = {"👍", "❤", "❤️", "🔥", "💯", "🎉", "😍", "👏"}
 FB_NEGATIVE = {"👎", "💩", "🤮", "😴", "😡"}
+
+
+def _emoji_polarity(emoji: str) -> str | None:
+    """只有明确的正/负表情才算反馈；🤔 👀 🙏 这类中性表情一律忽略。"""
+    e = str(emoji or "")
+    if e in FB_POSITIVE:
+        return "positive"
+    if e in FB_NEGATIVE:
+        return "negative"
+    return None
+
+
+def reaction_changes(reaction: dict) -> tuple[list[tuple[str, str]], list[str]]:
+    """比较 old_reaction / new_reaction，返回 (新增的 [(极性, 表情)], 被撤销的 [极性])。"""
+    def emojis(key: str) -> list[str]:
+        return [str(r.get("emoji")) for r in (reaction.get(key) or [])
+                if isinstance(r, dict) and r.get("type") == "emoji" and r.get("emoji")]
+
+    old, new = emojis("old_reaction"), emojis("new_reaction")
+    added = [(pol, e) for e in new if e not in old and (pol := _emoji_polarity(e))]
+    removed = [pol for e in old if e not in new and (pol := _emoji_polarity(e))]
+    return added, removed
+
+
+def _retract_reaction(new_items: list[dict], items: list[dict], paper_id: str | None,
+                      polarity: str) -> bool:
+    """删除这篇论文最近一条同极性的表情反馈（先找本次新增的，再找历史的）。"""
+    for bucket in (new_items, items):
+        for i in range(len(bucket) - 1, -1, -1):
+            it = bucket[i]
+            if (it.get("source") == "reaction" and it.get("action") == polarity
+                    and it.get("paper_id") == paper_id):
+                del bucket[i]
+                return True
+    return False
 FB_COMMANDS = (("/good", "positive"), ("/more", "positive"),
                ("/bad", "negative"), ("/less", "negative"),
                ("/read", "read"))
@@ -871,6 +906,7 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
 
     allowed_chat = str(tg.get("chat_id") or "").strip()
     skipped = 0
+    retracted = 0
     for upd in data.get("result") or []:
         offset = max(offset, int(upd.get("update_id") or 0) + 1)
         # 只接受来自配置的 chat 的更新：bot 用户名是公开的，任何人私聊 bot 的消息
@@ -895,11 +931,13 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
         if reaction:
             paper = mapping.get(str(reaction.get("message_id")))
             if paper:
-                emojis = [r.get("emoji") for r in (reaction.get("new_reaction") or [])
-                          if isinstance(r, dict) and r.get("type") == "emoji"]
-                if emojis:
-                    action = "positive" if any(e in FB_POSITIVE for e in emojis) else "negative"
-                    record(paper, action, " ".join(str(e) for e in emojis), "reaction")
+                added, removed = reaction_changes(reaction)
+                # 撤销 / 改换表情：先回滚这篇论文最近一条同极性的表情反馈
+                for polarity in removed:
+                    if _retract_reaction(new_items, items, paper.get("paper_id"), polarity):
+                        retracted += 1
+                for polarity, emoji in added:
+                    record(paper, polarity, emoji, "reaction")
 
     if skipped:
         log(f"  ! 忽略 {skipped} 条来自其他 chat 的 Telegram 更新（只接受 TELEGRAM_CHAT_ID）")
@@ -907,7 +945,9 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
     if issue_count:
         log(f"  · 从 GitHub Issue 收到 {issue_count} 条反馈")
 
-    if new_items:
+    if retracted:
+        log(f"  · 撤销了 {retracted} 条表情反馈")
+    if new_items or retracted:
         feedback["items"] = (items + new_items)[-500:]
         _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
     state["offset"] = offset

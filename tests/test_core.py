@@ -1590,5 +1590,59 @@ class SameDayRerunTest(unittest.TestCase):
             self.assertFalse((tmp_path / "output").exists())
 
 
+class ReactionTest(unittest.TestCase):
+    @staticmethod
+    def _r(*emojis):
+        return [{"type": "emoji", "emoji": e} for e in emojis]
+
+    def test_neutral_emojis_ignored(self):
+        added, removed = daily.reaction_changes({"new_reaction": self._r("🤔", "👀", "🙏")})
+        self.assertEqual((added, removed), ([], []))
+
+    def test_switch_positive_to_negative(self):
+        added, removed = daily.reaction_changes(
+            {"old_reaction": self._r("👍"), "new_reaction": self._r("👎")})
+        self.assertEqual(added, [("negative", "👎")])
+        self.assertEqual(removed, ["positive"])
+
+    def test_collect_feedback_retracts_and_ignores_neutral(self):
+        import tempfile
+        from unittest import mock
+
+        today = datetime.now(timezone.utc).date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            mapping = {"101": {"paper_id": "2610.11111", "title": "P1", "topic": "T",
+                               "date": today}}
+            (tmp_path / "state" / "tg_messages.json").write_text(
+                json.dumps({"version": 1, "messages": mapping, "offset": 0}), encoding="utf-8")
+            (tmp_path / "state" / "feedback.json").write_text(json.dumps({"items": [
+                {"date": today, "action": "positive", "paper_id": "2610.11111",
+                 "source": "reaction", "note": "👍"}]}), encoding="utf-8")
+            chat = {"id": "c"}
+            updates = {"ok": True, "result": [
+                # 👍 改成 👎：回滚旧的 positive，记一条 negative
+                {"update_id": 1, "message_reaction": {
+                    "message_id": 101, "chat": chat,
+                    "old_reaction": self._r("👍"), "new_reaction": self._r("👎")}},
+                # 中性表情：忽略
+                {"update_id": 2, "message_reaction": {
+                    "message_id": 101, "chat": chat,
+                    "old_reaction": self._r("👎"), "new_reaction": self._r("👎", "🤔")}},
+            ]}
+            cfg = {"settings": {"state_file": "state/seen.json"},
+                   "delivery": {"telegram": {"bot_token": "t", "chat_id": "c"}},
+                   "feedback": {"enabled": True, "ack": False, "update_interests": False}}
+            with mock.patch.object(daily, "ROOT", tmp_path), \
+                    mock.patch.object(daily, "http_get",
+                                      return_value=json.dumps(updates).encode()), \
+                    mock.patch.object(daily, "http_post_json", return_value=b"{}"):
+                daily.collect_feedback(cfg)
+            items = json.loads((tmp_path / "state" / "feedback.json").read_text(
+                encoding="utf-8"))["items"]
+            self.assertEqual([i["action"] for i in items], ["negative"])
+
+
 if __name__ == "__main__":
     unittest.main()
