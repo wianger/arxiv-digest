@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 import re
 
 from .core import clean, log
@@ -88,12 +89,10 @@ def score_with_llm(candidates: list[dict], cfg: dict,
     ordered = sorted(candidates, key=lambda p: str(p["id"]))
     total = len(ordered)
     max_fail = max(1, int(llm.get("max_consecutive_batch_failures", 2)))
-    consecutive_failures = 0
-    for i in range(0, total, batch_size):
-        if consecutive_failures >= max_fail:
-            log(f"  ! LLM 连续 {consecutive_failures} 批失败，剩余 {total - i} 篇直接用关键词兜底分")
-            break
-        batch = ordered[i:i + batch_size]
+    workers = max(1, int(llm.get("concurrency", 4)))
+    batches = [ordered[i:i + batch_size] for i in range(0, total, batch_size)]
+
+    def score_batch(batch: list[dict]) -> dict[str, dict]:
         payload = [{
             "id": p["id"],
             "title": p["title"],
@@ -103,18 +102,36 @@ def score_with_llm(candidates: list[dict], cfg: dict,
         } for p in batch]
         user_msg = ("请对下面论文逐篇打分。必须覆盖所有 id，只输出 JSON：\n"
                     + wrap_paper_data(json.dumps(payload, ensure_ascii=False)))
-        log(f"  LLM 打分 {i + 1}-{min(i + batch_size, total)} / {total} …")
-        try:
-            content = llm_chat(cfg, [{"role": "system", "content": system},
-                                     {"role": "user", "content": user_msg}])
-            results.update(parse_picks(content))
-            consecutive_failures = 0
-        except BudgetExceeded as e:
-            log(f"  ! {e}；剩余 {total - i} 篇用关键词兜底分")
-            break
-        except Exception as e:  # noqa: BLE001 本批失败降级为兜底分，不中断整条流水线
-            consecutive_failures += 1
-            log(f"  ! 本批 LLM 打分失败（降级为关键词兜底分）：{e}")
+        content = llm_chat(cfg, [{"role": "system", "content": system},
+                                 {"role": "user", "content": user_msg}])
+        return parse_picks(content)
+
+    # 每一波并行 workers 批；按批次顺序处理结果，熔断按顺序统计连续失败
+    consecutive_failures = 0
+    done = 0
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="score") as pool:
+        for wave_start in range(0, len(batches), workers):
+            if consecutive_failures >= max_fail:
+                log(f"  ! LLM 连续 {consecutive_failures} 批失败，剩余 {total - done} 篇直接用关键词兜底分")
+                break
+            wave = batches[wave_start:wave_start + workers]
+            futures = [pool.submit(score_batch, batch) for batch in wave]
+            stop = False
+            for batch, future in zip(wave, futures):
+                log(f"  LLM 打分 {done + 1}-{done + len(batch)} / {total} …")
+                try:
+                    results.update(future.result())
+                    consecutive_failures = 0
+                except BudgetExceeded as e:
+                    log(f"  ! {e}；剩余 {total - done} 篇用关键词兜底分")
+                    stop = True
+                    break
+                except Exception as e:  # noqa: BLE001 本批失败降级为兜底分，不中断整条流水线
+                    consecutive_failures += 1
+                    log(f"  ! 本批 LLM 打分失败（降级为关键词兜底分）：{e}")
+                done += len(batch)
+            if stop:
+                break
     return results
 
 

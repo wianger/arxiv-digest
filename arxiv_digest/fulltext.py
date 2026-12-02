@@ -4,7 +4,9 @@ from __future__ import annotations
 import html as html_lib
 import json
 import re
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
 from .core import clean, http_get, log
@@ -415,73 +417,131 @@ def selection_pool(ranked: list[dict]) -> list[dict]:
     return [p for p in ranked if p.get("deep")]
 
 
+class RateLimiter:
+    """多线程共享的最小间隔限速：保证相邻两次请求至少相隔 interval 秒。"""
+
+    def __init__(self, interval: float) -> None:
+        self.interval = max(0.0, float(interval))
+        self._lock = threading.Lock()
+        self._next = 0.0
+
+    def wait(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            if self._next > now:
+                time.sleep(self._next - now)
+                now = time.monotonic()
+            self._next = now + self.interval
+
+
+def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
+                   limiter: RateLimiter, stop: threading.Event) -> tuple[str, object]:
+    """单篇深读（在线程池里跑）：取全文 → LLM 深读。异常原样抛给主线程处理。"""
+    if stop.is_set():
+        return "skipped", None
+    if budget_left() < float(deep_cfg.get("min_budget_seconds", 90)):
+        return "budget", None
+    limiter.wait()  # 对 arXiv 友好：全文请求之间保持最小间隔
+    fulltext = fetch_fulltext(paper["id"], timeout=int(deep_cfg.get("timeout_seconds", 60)))
+    if not fulltext:
+        return "no_fulltext", None
+    text, source, figures = fulltext
+    user_msg = wrap_paper_data(
+        f"标题：{paper['title']}\n"
+        f"分类：{', '.join(paper['categories'][:6])}\n"
+        f"摘要：{paper['abstract'][:1200]}\n\n"
+        f"全文节选：\n{smart_excerpt(text, int(deep_cfg.get('max_chars', 16000)))}"
+    ) + "\n\n请按系统提示输出 JSON。"
+    content = llm_chat(cfg, [{"role": "system", "content": system},
+                             {"role": "user", "content": user_msg}], max_tokens=900)
+    return "ok", (parse_deep(content), source, figures)
+
+
 def deep_read_candidates(cfg: dict, candidates: list[dict],
                          section: str = "infra") -> int:
-    """对摘要分最高的前 N 篇读 arXiv HTML 全文，二次评分并补全内容。返回成功篇数。"""
+    """对摘要分最高的前 N 篇读 arXiv 全文，二次评分并补全内容。返回成功篇数。
+
+    deep_read.concurrency 路并行（默认 4）：全文请求经共享限速器保持间隔，
+    LLM 调用并行。结果按候选顺序处理，日志与熔断判断与串行时一致。
+    """
     deep_cfg = cfg.get("deep_read") or {}
     if not candidates:
         return 0
-    max_chars = int(deep_cfg.get("max_chars", 16000))
-    timeout = int(deep_cfg.get("timeout_seconds", 60))
     system = _deep_prompt(cfg, section)
+    workers = max(1, int(deep_cfg.get("concurrency", 4)))
+    limiter = RateLimiter(float(deep_cfg.get("fetch_interval_seconds", 1.2)))
+    stop = threading.Event()
     ok = 0
     consecutive_failures = 0
-    min_left = float(deep_cfg.get("min_budget_seconds", 90))
-    for idx, paper in enumerate(candidates, 1):
-        if budget_left() < min_left:
-            log(f"  ! 运行时间预算不足，跳过剩余 {len(candidates) - idx + 1} 篇深读（保留摘要分）")
-            for rest in candidates[idx - 1:]:
-                _mark_deep_failed(rest)
-            break
-        log(f"  深读 {idx}/{len(candidates)} · {paper['id']} …")
-        try:
-            fulltext = fetch_fulltext(paper["id"], timeout=timeout)
-            if not fulltext:
+    total = len(candidates)
+
+    def give_up(rest: list[dict]) -> None:
+        stop.set()
+        for paper in rest:
+            _mark_deep_failed(paper)
+
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="deep") as pool:
+        # 滑动窗口：最多只领先当前处理位置 workers 篇提交，熔断/预算停止时
+        # 白跑的请求不超过 workers-1 篇（一次性全部提交的话，失败很快时会全部跑完）
+        futures: dict[int, object] = {}
+
+        def submit(i: int) -> None:
+            if i < total and not stop.is_set():
+                futures[i] = pool.submit(_deep_read_one, cfg, candidates[i], system,
+                                         deep_cfg, limiter, stop)
+
+        for i in range(workers):
+            submit(i)
+        for idx, paper in enumerate(candidates, 1):
+            future = futures.pop(idx - 1, None)
+            if stop.is_set() or future is None:
+                if future is not None:
+                    future.cancel()
+                continue
+            submit(idx - 1 + workers)
+            log(f"  深读 {idx}/{total} · {paper['id']} …")
+            try:
+                status, result = future.result()
+            except BudgetExceeded as e:
+                log(f"    ! {e}；停止剩余深读（保留摘要分）")
+                give_up(candidates[idx - 1:])
+                continue
+            except Exception as e:  # noqa: BLE001
+                log(f"    ! 深读失败：{e}")
+                _mark_deep_failed(paper)
+                consecutive_failures += 1
+                if consecutive_failures >= 3:
+                    log("  ! LLM 连续失败 3 次，停止剩余深读（保留摘要分）")
+                    give_up(candidates[idx:])
+                continue
+            if status == "budget":
+                log(f"  ! 运行时间预算不足，跳过剩余 {total - idx + 1} 篇深读（保留摘要分）")
+                give_up(candidates[idx - 1:])
+                continue
+            if status == "no_fulltext":
                 log("    ! 没有 HTML/PDF 全文，保留摘要分")
                 _mark_deep_failed(paper)
                 consecutive_failures = 0
                 continue
-            fulltext, source, figures = fulltext
+            if status != "ok":
+                _mark_deep_failed(paper)
+                continue
+            deep, source, figures = result
             paper["figures"] = figures
             if source == "pdf":
                 log("    · HTML 缺失，已用 PDF 抽取回退")
-            user_msg = wrap_paper_data(
-                f"标题：{paper['title']}\n"
-                f"分类：{', '.join(paper['categories'][:6])}\n"
-                f"摘要：{paper['abstract'][:1200]}\n\n"
-                f"全文节选：\n{smart_excerpt(fulltext, max_chars)}"
-            ) + "\n\n请按系统提示输出 JSON。"
-            content = llm_chat(cfg, [{"role": "system", "content": system},
-                                     {"role": "user", "content": user_msg}], max_tokens=900)
-            deep = parse_deep(content)
-        except BudgetExceeded as e:
-            log(f"    ! {e}；停止剩余深读（保留摘要分）")
-            for rest in candidates[idx - 1:]:
-                _mark_deep_failed(rest)
-            break
-        except Exception as e:  # noqa: BLE001
-            log(f"    ! 深读失败：{e}")
-            _mark_deep_failed(paper)
-            consecutive_failures += 1
-            if consecutive_failures >= 3:
-                log("  ! LLM 连续失败 3 次，停止剩余深读（保留摘要分）")
-                for rest in candidates[idx:]:
-                    _mark_deep_failed(rest)
-                break
-            continue
-        consecutive_failures = 0
-        jump = deep["score"] - float(paper.get("score") or 0)
-        if jump >= float(deep_cfg.get("jump_warn", 2.0)):
-            # 全文分以深读为准，不截断；但大幅上调值得留意（可能是标题党被纠正，也可能是正文里的提示注入）
-            log(f"    ! 深读分比摘要分高 {jump:.1f}（{paper.get('score')} → {deep['score']}），请留意")
-            paper["deep_jump"] = round(jump, 2)
-        paper["deep"] = deep
-        paper["score"] = deep["score"]
-        paper["score_source"] = "deep"
-        if deep["verdict"]:
-            paper["pick_why"] = deep["verdict"]
-        if deep["topic"]:
-            paper["pick_topic"] = deep["topic"]
-        ok += 1
-        time.sleep(1.2)  # 对 arXiv 友好一点
+            consecutive_failures = 0
+            jump = deep["score"] - float(paper.get("score") or 0)
+            if jump >= float(deep_cfg.get("jump_warn", 2.0)):
+                # 全文分以深读为准，不截断；但大幅上调值得留意（可能是标题党被纠正，也可能是正文里的提示注入）
+                log(f"    ! 深读分比摘要分高 {jump:.1f}（{paper.get('score')} → {deep['score']}），请留意")
+                paper["deep_jump"] = round(jump, 2)
+            paper["deep"] = deep
+            paper["score"] = deep["score"]
+            paper["score_source"] = "deep"
+            if deep["verdict"]:
+                paper["pick_why"] = deep["verdict"]
+            if deep["topic"]:
+                paper["pick_topic"] = deep["topic"]
+            ok += 1
     return ok

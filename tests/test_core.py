@@ -1366,6 +1366,88 @@ class SectionSplitTest(unittest.TestCase):
         self.assertEqual([v["id"] for v in violations], ["b"])
 
 
+class ConcurrencyTest(unittest.TestCase):
+    def setUp(self):
+        daily.set_run_budget(None)
+
+    def test_parallel_scoring_merges_all_batches_and_is_faster(self):
+        import threading
+
+        active, peak = [0], [0]
+        lock = threading.Lock()
+
+        def fake_chat(cfg, messages, **kwargs):
+            with lock:
+                active[0] += 1
+                peak[0] = max(peak[0], active[0])
+            time.sleep(0.15)
+            with lock:
+                active[0] -= 1
+            ids = re.findall(r'"id": "([^"]+)"', messages[1]["content"])
+            return json.dumps({"picks": [{"id": i, "score": 7.0} for i in ids]})
+
+        cfg = {"llm": {"batch_size": 2, "concurrency": 4}}
+        papers = [make_paper(id=f"2610.{10000 + i}") for i in range(16)]
+        start = time.monotonic()
+        with patch_daily("_system_prompt", return_value="sys"), \
+                patch_daily("llm_chat", side_effect=fake_chat), \
+                patch_daily("parse_picks", side_effect=lambda c: {
+                    p["id"]: p for p in json.loads(c)["picks"]}):
+            results = daily.score_with_llm(papers, cfg)
+        elapsed = time.monotonic() - start
+        self.assertEqual(len(results), 16)
+        self.assertGreater(peak[0], 1)
+        self.assertLess(elapsed, 8 * 0.15)  # 8 批串行至少 1.2 秒
+
+    def test_parallel_deep_read_applies_results_to_right_papers(self):
+        papers = [make_paper(id=f"2610.{20000 + i}", score=6.0) for i in range(6)]
+
+        def fake_fetch(pid, timeout=60):
+            return ("x" * 5000, "html", [])
+
+        def fake_chat(cfg, messages, **kwargs):
+            time.sleep(0.05)
+            pid = re.search(r"标题：(\S+)", messages[1]["content"]).group(1)
+            return pid
+
+        def fake_parse(content):
+            return {"score": 7.0 + int(content[-1]) / 10, "verdict": content,
+                    "topic": "", "summary": "s"}
+
+        for p in papers:
+            p["title"] = p["id"]
+        cfg = {"deep_read": {"concurrency": 3, "fetch_interval_seconds": 0}}
+        with patch_daily("_deep_prompt", return_value="sys"), \
+                patch_daily("fetch_fulltext", side_effect=fake_fetch), \
+                patch_daily("llm_chat", side_effect=fake_chat), \
+                patch_daily("parse_deep", side_effect=fake_parse):
+            ok = daily.deep_read_candidates(cfg, papers)
+        self.assertEqual(ok, 6)
+        for p in papers:
+            self.assertEqual(p["pick_why"], p["id"])
+            self.assertEqual(p["score"], 7.0 + int(p["id"][-1]) / 10)
+
+    def test_parallel_deep_read_circuit_breaker_marks_rest(self):
+        papers = [make_paper(id=f"2610.{30000 + i}") for i in range(10)]
+        for p in papers:
+            p.pop("deep", None)
+        cfg = {"deep_read": {"concurrency": 2, "fetch_interval_seconds": 0}}
+        with patch_daily("_deep_prompt", return_value="sys"), \
+                patch_daily("fetch_fulltext", return_value=("x" * 5000, "html", [])), \
+                patch_daily("llm_chat", side_effect=RuntimeError("502")) as chat:
+            ok = daily.deep_read_candidates(cfg, papers)
+        self.assertEqual(ok, 0)
+        self.assertTrue(all(p.get("deep_failed") for p in papers))
+        self.assertLessEqual(chat.call_count, 5)  # 连续 3 次失败后停止，最多多跑在途的几篇
+
+    def test_rate_limiter_spaces_calls(self):
+        limiter = daily.RateLimiter(0.05)
+        start = time.monotonic()
+        for _ in range(4):
+            limiter.wait()
+        self.assertGreaterEqual(time.monotonic() - start, 0.15)
+
+
 class StateStoreTest(unittest.TestCase):
     def _cfg(self, tmp):
         return {"settings": {"state_file": "state/seen.json"}}
@@ -1561,17 +1643,28 @@ class RunBudgetTest(unittest.TestCase):
     def test_score_with_llm_circuit_breaker(self):
         from unittest import mock
 
-        cfg = {"llm": {"batch_size": 2, "max_consecutive_batch_failures": 2}}
+        cfg = {"llm": {"batch_size": 2, "max_consecutive_batch_failures": 2,
+                       "concurrency": 1}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
         with patch_daily("_system_prompt", return_value="sys"), \
                 patch_daily("llm_chat", side_effect=RuntimeError("502")) as chat:
             self.assertEqual(daily.score_with_llm(papers, cfg), {})
         self.assertEqual(chat.call_count, 2)  # 5 批里只试了 2 批就熔断
 
+    def test_score_with_llm_circuit_breaker_parallel(self):
+        # 并行时一次发出一整波（concurrency 批），熔断在波与波之间生效
+        cfg = {"llm": {"batch_size": 2, "max_consecutive_batch_failures": 2,
+                       "concurrency": 3}}
+        papers = [make_paper(id=f"2610.{10000 + i}") for i in range(20)]
+        with patch_daily("_system_prompt", return_value="sys"), \
+                patch_daily("llm_chat", side_effect=RuntimeError("502")) as chat:
+            self.assertEqual(daily.score_with_llm(papers, cfg), {})
+        self.assertEqual(chat.call_count, 3)  # 10 批里只发了第一波 3 批
+
     def test_score_with_llm_stops_on_budget(self):
         from unittest import mock
 
-        cfg = {"llm": {"batch_size": 2}}
+        cfg = {"llm": {"batch_size": 2, "concurrency": 1}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
         with patch_daily("_system_prompt", return_value="sys"), \
                 patch_daily("llm_chat",

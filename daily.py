@@ -203,6 +203,8 @@ from arxiv_digest.regression import (  # noqa: E402
     run_regression,
 )
 from arxiv_digest.fulltext import (  # noqa: E402
+    RateLimiter,
+    _deep_read_one,
     _FIGURE_HINTS,
     _HTMLText,
     _HTML_BREAK,
