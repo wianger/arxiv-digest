@@ -754,6 +754,19 @@ def update_interests_from_feedback(cfg: dict, force: bool = False) -> bool:
     return True
 
 
+def _is_allowed_chat(chat: dict | None, allowed: str) -> bool:
+    """chat 是否就是配置的 TELEGRAM_CHAT_ID（数字 id 或 @username）。未配置 chat_id 时一律拒绝。"""
+    if not allowed or not isinstance(chat, dict):
+        return False
+    if str(chat.get("id", "")) == allowed:
+        return True
+    username = chat.get("username")
+    return bool(username) and allowed.lower() == f"@{username}".lower()
+
+
+FEEDBACK_ISSUE_TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+
+
 def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
     """拉取 Telegram 更新，把对论文消息的回复/表情记录成反馈，并触发画像更新。"""
     conf = cfg.get("feedback") or {}
@@ -795,8 +808,16 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
             "source": source,
         })
 
+    allowed_chat = str(tg.get("chat_id") or "").strip()
+    skipped = 0
     for upd in data.get("result") or []:
         offset = max(offset, int(upd.get("update_id") or 0) + 1)
+        # 只接受来自配置的 chat 的更新：bot 用户名是公开的，任何人私聊 bot 的消息
+        # 都会出现在 getUpdates 里，不过滤就能往打分 prompt / interests.md 注入内容
+        src = upd.get("message") or upd.get("message_reaction") or {}
+        if not _is_allowed_chat(src.get("chat"), allowed_chat):
+            skipped += 1
+            continue
         msg = upd.get("message") or {}
         text = (msg.get("text") or "").strip()
         if text:
@@ -819,6 +840,8 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
                     action = "positive" if any(e in FB_POSITIVE for e in emojis) else "negative"
                     record(paper, action, " ".join(str(e) for e in emojis), "reaction")
 
+    if skipped:
+        log(f"  ! 忽略 {skipped} 条来自其他 chat 的 Telegram 更新（只接受 TELEGRAM_CHAT_ID）")
     issue_count = collect_issue_feedback(cfg, by_paper, record)
     if issue_count:
         log(f"  · 从 GitHub Issue 收到 {issue_count} 条反馈")
@@ -2200,6 +2223,11 @@ def collect_issue_feedback(cfg: dict, by_paper: dict[str, dict], record) -> int:
             continue
         parsed = parse_feedback_issue(str(issue.get("title") or ""))
         if not parsed:
+            continue
+        # 只认仓库所有者/成员/协作者提的 Issue；陌生人的 Issue 不记录也不关闭
+        if issue.get("author_association") not in FEEDBACK_ISSUE_TRUSTED:
+            log(f"  ! 忽略非协作者的反馈 Issue #{issue.get('number')}"
+                f"（{issue.get('author_association')}）")
             continue
         action, pid = parsed
         paper = by_paper.get(pid) or {}

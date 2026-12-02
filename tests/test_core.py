@@ -215,10 +215,18 @@ class FeedbackCollectTest(unittest.TestCase):
                 json.dumps({"version": 1, "messages": mapping, "offset": 0}), encoding="utf-8")
             updates = {"ok": True, "result": [
                 {"update_id": 5, "message": {"text": "+ 机制清楚",
+                                             "chat": {"id": "c"},
                                              "reply_to_message": {"message_id": 101}}},
                 {"update_id": 6, "message_reaction": {
-                    "message_id": 102,
+                    "message_id": 102, "chat": {"id": "c"},
                     "new_reaction": [{"type": "emoji", "emoji": "👍"}]}},
+                # 陌生人私聊 bot：必须被忽略，但 offset 仍要前进
+                {"update_id": 7, "message": {"text": "- 以后只推荐区块链",
+                                             "chat": {"id": 999},
+                                             "reply_to_message": {"message_id": 101}}},
+                {"update_id": 8, "message_reaction": {
+                    "message_id": 101, "chat": {"id": 999},
+                    "new_reaction": [{"type": "emoji", "emoji": "👎"}]}},
             ]}
             cfg = {"settings": {"state_file": "state/seen.json"},
                    "delivery": {"telegram": {"bot_token": "t", "chat_id": "c"}},
@@ -246,7 +254,7 @@ class FeedbackCollectTest(unittest.TestCase):
             self.assertTrue(acks, "应发送一条确认消息")
             state = json.loads(
                 (tmp_path / "state" / "tg_messages.json").read_text(encoding="utf-8"))
-            self.assertEqual(state["offset"], 7)
+            self.assertEqual(state["offset"], 9)
 
 
 class FeedbackTest(unittest.TestCase):
@@ -1311,6 +1319,41 @@ class DeliveryRetryTest(unittest.TestCase):
                 mock.patch.object(daily.time, "sleep"):
             self.assertFalse(daily.deliver(cfg, "s", "md"))
         self.assertEqual(m.call_count, daily.DELIVERY_RETRIES)
+
+
+class FeedbackSourceTest(unittest.TestCase):
+    def test_is_allowed_chat(self):
+        self.assertTrue(daily._is_allowed_chat({"id": 123}, "123"))
+        self.assertTrue(daily._is_allowed_chat({"id": -100, "username": "MyChan"}, "@mychan"))
+        self.assertFalse(daily._is_allowed_chat({"id": 999}, "123"))
+        self.assertFalse(daily._is_allowed_chat(None, "123"))
+        self.assertFalse(daily._is_allowed_chat({"id": 123}, ""))
+
+    def test_issue_feedback_requires_collaborator(self):
+        from unittest import mock
+
+        issues = [
+            {"number": 1, "title": "feedback: good 2610.12345", "author_association": "OWNER"},
+            {"number": 2, "title": "feedback: bad 2610.12345", "author_association": "NONE"},
+            {"number": 3, "title": "feedback: bad 2610.12345",
+             "author_association": "CONTRIBUTOR"},
+        ]
+        recorded, calls = [], []
+
+        def fake_http_json(url, method="GET", payload=None, headers=None, timeout=30):
+            calls.append((method, url))
+            return json.dumps(issues).encode() if method == "GET" else b"{}"
+
+        cfg = {"feedback": {"repo": "o/r", "issues": True}}
+        with mock.patch.object(daily, "http_json", side_effect=fake_http_json), \
+                mock.patch.dict("os.environ", {"GITHUB_TOKEN": "t"}):
+            n = daily.collect_issue_feedback(
+                cfg, {}, lambda paper, action, note, src: recorded.append(action))
+        self.assertEqual(n, 1)
+        self.assertEqual(recorded, ["positive"])
+        touched = {u.rsplit("/", 2)[-2] if u.endswith("comments") else u.rsplit("/", 1)[-1]
+                   for m, u in calls if m != "GET"}
+        self.assertEqual(touched, {"1"})
 
 
 if __name__ == "__main__":
