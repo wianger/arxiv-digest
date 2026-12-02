@@ -23,6 +23,9 @@ min_pick_score = 8.0
 max_daily_picks = 5
 # 没有论文达标时，仍推送当天最高分的 1 篇，并在日报里说明
 fallback_to_best = true
+# 整次日报的时间预算（分钟），需小于 daily.yml 的 timeout-minutes（15）：
+# 用完后跳过剩余 LLM 打分/深读，用已有结果照常出日报，而不是被 Actions 超时杀掉
+run_budget_minutes = 12
 # 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
 seen_retention_days = 365
 # RSS 回退时是否包含 replace（旧论文修订版）；默认 false，避免旧论文当成今日新论文
@@ -69,6 +72,7 @@ abstract_chars = 900
 timeout_seconds = 120
 retries = 3                # 单次 LLM 调用失败重试次数（瞬时错误不拖垮整天任务）
 retry_backoff_seconds = 2  # 退避基数：第 n 次重试等 2*n 秒
+max_consecutive_batch_failures = 2  # 摘要打分连续失败几批后，剩余论文直接用关键词兜底分
 
 # ------------------------------------------------------------
 # 全文深读：摘要初筛后，把分数最高的前 N 篇抓 arXiv HTML 全文再评一次

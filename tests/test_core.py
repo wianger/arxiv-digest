@@ -1412,5 +1412,64 @@ class AtomicStateTest(unittest.TestCase):
                     daily.recently_pushed(cfg, "2610.12345", "2026-12-02")
 
 
+class RunBudgetTest(unittest.TestCase):
+    def tearDown(self):
+        daily.set_run_budget(None)
+
+    def test_llm_chat_stops_when_budget_exhausted(self):
+        from unittest import mock
+
+        cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
+                       "retry_backoff_seconds": 0}}
+        daily.set_run_budget(0.001)  # 约 0.06 秒，立刻耗尽
+        with mock.patch.object(daily, "http_post_json") as post:
+            with self.assertRaises(daily.BudgetExceeded):
+                daily.llm_chat(cfg, [{"role": "user", "content": "hi"}])
+        post.assert_not_called()
+
+    def test_llm_chat_does_not_retry_auth_errors(self):
+        from unittest import mock
+        from urllib.error import HTTPError
+
+        cfg = {"llm": {"provider": "deepseek", "api_key": "bad", "retries": 3,
+                       "retry_backoff_seconds": 0}}
+        err = HTTPError("https://x", 401, "Unauthorized", {}, None)
+        with mock.patch.object(daily, "http_post_json", side_effect=err) as post:
+            with self.assertRaises(RuntimeError):
+                daily.llm_chat(cfg, [{"role": "user", "content": "hi"}])
+        self.assertEqual(post.call_count, 1)
+
+    def test_score_with_llm_circuit_breaker(self):
+        from unittest import mock
+
+        cfg = {"llm": {"batch_size": 2, "max_consecutive_batch_failures": 2}}
+        papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
+        with mock.patch.object(daily, "_system_prompt", return_value="sys"), \
+                mock.patch.object(daily, "llm_chat", side_effect=RuntimeError("502")) as chat:
+            self.assertEqual(daily.score_with_llm(papers, cfg), {})
+        self.assertEqual(chat.call_count, 2)  # 5 批里只试了 2 批就熔断
+
+    def test_score_with_llm_stops_on_budget(self):
+        from unittest import mock
+
+        cfg = {"llm": {"batch_size": 2}}
+        papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
+        with mock.patch.object(daily, "_system_prompt", return_value="sys"), \
+                mock.patch.object(daily, "llm_chat",
+                                  side_effect=daily.BudgetExceeded("over")) as chat:
+            self.assertEqual(daily.score_with_llm(papers, cfg), {})
+        self.assertEqual(chat.call_count, 1)
+
+    def test_deep_read_skips_when_budget_low(self):
+        from unittest import mock
+
+        daily.set_run_budget(0.5)  # 30 秒 < 默认 min_budget_seconds 90
+        papers = [make_paper(id="2610.11111"), make_paper(id="2610.22222")]
+        with mock.patch.object(daily, "_deep_prompt", return_value="sys"), \
+                mock.patch.object(daily, "fetch_fulltext") as fetch:
+            self.assertEqual(daily.deep_read_candidates({}, papers), 0)
+        fetch.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

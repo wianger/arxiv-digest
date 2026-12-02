@@ -2688,7 +2688,11 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     system = _deep_prompt(cfg, section)
     ok = 0
     consecutive_failures = 0
+    min_left = float(deep_cfg.get("min_budget_seconds", 90))
     for idx, paper in enumerate(candidates, 1):
+        if budget_left() < min_left:
+            log(f"  ! 运行时间预算不足，跳过剩余 {len(candidates) - idx + 1} 篇深读（保留摘要分）")
+            break
         log(f"  深读 {idx}/{len(candidates)} · {paper['id']} …")
         try:
             fulltext = fetch_fulltext(paper["id"], timeout=timeout)
@@ -2710,6 +2714,10 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             content = llm_chat(cfg, [{"role": "system", "content": system},
                                      {"role": "user", "content": user_msg}], max_tokens=900)
             deep = parse_deep(content)
+        except BudgetExceeded as e:
+            log(f"    ! {e}；停止剩余深读（保留摘要分）")
+            paper["deep"] = None
+            break
         except Exception as e:  # noqa: BLE001
             log(f"    ! 深读失败：{e}")
             paper["deep"] = None
@@ -2877,6 +2885,25 @@ def _llm_once(base_url: str, headers: dict, body: dict, timeout: int) -> str:
     return data["choices"][0]["message"]["content"]
 
 
+class BudgetExceeded(RuntimeError):
+    """整次运行的时间预算已用完：后续 LLM 调用直接放弃，用已有结果出日报。"""
+
+
+_RUN_DEADLINE: float | None = None
+# 不值得重试的 HTTP 错误（key 错、无权限、地址错）：重试只会白白耗时间
+_LLM_FATAL_HTTP = {401, 403, 404}
+
+
+def set_run_budget(minutes: float | None) -> None:
+    """设置整次运行的时间预算（分钟）；None 或 <=0 表示不限制。"""
+    global _RUN_DEADLINE
+    _RUN_DEADLINE = (time.monotonic() + float(minutes) * 60) if minutes and minutes > 0 else None
+
+
+def budget_left() -> float:
+    return float("inf") if _RUN_DEADLINE is None else _RUN_DEADLINE - time.monotonic()
+
+
 def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
              json_mode: bool = True) -> str:
     llm = cfg.get("llm") or {}
@@ -2897,17 +2924,23 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
     backoff = float(llm.get("retry_backoff_seconds", 2))
     last_error: Exception | None = None
     for attempt in range(attempts):
+        left = budget_left()
+        if left < 20:
+            raise BudgetExceeded(f"运行时间预算已用完，放弃 LLM 调用（上次错误：{last_error}）")
+        call_timeout = int(min(timeout, left - 10))
         body = dict(base_body)
         if json_mode and provider in ("deepseek", "openai"):
             body["response_format"] = {"type": "json_object"}
         try:
-            return _llm_once(base_url, headers, body, timeout)
+            return _llm_once(base_url, headers, body, call_timeout)
         except HTTPError as e:
+            if e.code in _LLM_FATAL_HTTP:
+                raise RuntimeError(f"LLM 调用失败（HTTP {e.code}，不重试）：{e}") from e
             if e.code == 400 and "response_format" in body:
                 body.pop("response_format", None)
                 log(f"  ! {e.code}，去掉 response_format 重试")
                 try:
-                    return _llm_once(base_url, headers, body, timeout)
+                    return _llm_once(base_url, headers, body, call_timeout)
                 except Exception as inner:  # noqa: BLE001
                     last_error = inner
             else:
@@ -2915,7 +2948,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
         except Exception as e:  # noqa: BLE001
             last_error = e
         if attempt < attempts - 1:
-            wait = backoff * (attempt + 1)
+            wait = min(backoff * (attempt + 1), max(0.0, budget_left() - 20))
             log(f"  ! LLM 调用失败（{attempt + 1}/{attempts}），{wait:.0f}s 后重试：{last_error}")
             time.sleep(wait)
     raise RuntimeError(f"LLM 调用失败（已重试 {attempts} 次）：{last_error}")
@@ -2999,7 +3032,12 @@ def score_with_llm(candidates: list[dict], cfg: dict,
     # 按 arXiv id 排序后再分批：同一批成员/顺序稳定，摘要分不会因抓取顺序波动
     ordered = sorted(candidates, key=lambda p: str(p["id"]))
     total = len(ordered)
+    max_fail = max(1, int(llm.get("max_consecutive_batch_failures", 2)))
+    consecutive_failures = 0
     for i in range(0, total, batch_size):
+        if consecutive_failures >= max_fail:
+            log(f"  ! LLM 连续 {consecutive_failures} 批失败，剩余 {total - i} 篇直接用关键词兜底分")
+            break
         batch = ordered[i:i + batch_size]
         payload = [{
             "id": p["id"],
@@ -3015,7 +3053,12 @@ def score_with_llm(candidates: list[dict], cfg: dict,
             content = llm_chat(cfg, [{"role": "system", "content": system},
                                      {"role": "user", "content": user_msg}])
             results.update(parse_picks(content))
+            consecutive_failures = 0
+        except BudgetExceeded as e:
+            log(f"  ! {e}；剩余 {total - i} 篇用关键词兜底分")
+            break
         except Exception as e:  # noqa: BLE001 本批失败降级为兜底分，不中断整条流水线
+            consecutive_failures += 1
             log(f"  ! 本批 LLM 打分失败（降级为关键词兜底分）：{e}")
     return results
 
@@ -3990,6 +4033,9 @@ def main(argv=None) -> int:
 
     now = datetime.now(timezone.utc)
     local_today = now.astimezone(tz).date().isoformat()
+    # 整次日报的时间预算：要明显小于 workflow 的 timeout-minutes（daily.yml 为 15），
+    # 预算用完就跳过剩余 LLM 打分/深读，用已有结果照常出日报，而不是被 Actions 直接杀掉
+    set_run_budget(float(settings.get("run_budget_minutes", 12)))
     try:
         seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
         load_pushed(cfg)  # 提前校验 pushed.json，损坏时在推送前就失败
