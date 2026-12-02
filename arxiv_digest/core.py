@@ -39,6 +39,33 @@ def fatal(msg: str) -> None:
     sys.exit(1)
 
 
+STAGE_LABELS = {"fetch": "抓取", "hf": "热度", "score": "打分", "deep": "精读",
+                "signals": "信号", "select": "选片配图", "render": "渲染",
+                "deliver": "推送", "archive": "记录归档"}
+
+
+class StageTimer:
+    """按阶段累计耗时：在每个阶段结束处调用 mark(阶段名)，记下距上一个 mark 的秒数。"""
+
+    def __init__(self, clock=time.monotonic) -> None:
+        self._clock = clock
+        self._start = self._last = clock()
+        self.stages: dict[str, float] = {}
+
+    def mark(self, name: str) -> None:
+        now = self._clock()
+        self.stages[name] = round(self.stages.get(name, 0.0) + now - self._last, 1)
+        self._last = now
+
+    def snapshot(self) -> dict:
+        return {"stages": dict(self.stages), "total": round(self._clock() - self._start, 1)}
+
+    def summary(self) -> str:
+        snap = self.snapshot()
+        parts = [f"{STAGE_LABELS.get(k, k)} {v:.0f}s" for k, v in snap["stages"].items()]
+        return " · ".join(parts + [f"总计 {snap['total']:.0f}s"])
+
+
 def clean(text: str | None) -> str:
     return re.sub(r"\s+", " ", (text or "")).strip()
 

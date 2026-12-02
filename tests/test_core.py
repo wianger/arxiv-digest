@@ -7,6 +7,7 @@ import pkgutil
 import re
 import smtplib
 import sys
+import tempfile
 import time
 import unittest
 from contextlib import ExitStack, contextmanager
@@ -1658,7 +1659,7 @@ class ConcurrencyTest(unittest.TestCase):
     def test_parallel_deep_read_applies_results_to_right_papers(self):
         papers = [make_paper(id=f"2610.{20000 + i}", score=6.0) for i in range(6)]
 
-        def fake_fetch(pid, timeout=60):
+        def fake_fetch(pid, timeout=60, reasons=None):
             return ("x" * 5000, "html", [])
 
         def fake_chat(cfg, messages, **kwargs):
@@ -1948,7 +1949,7 @@ class DeepFailureTest(unittest.TestCase):
         deep_json = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",
                                 "limitations": "", "topic": "t", "tags": []})
 
-        def fake_fetch(pid, timeout=60):
+        def fake_fetch(pid, timeout=60, reasons=None):
             return ("full text " * 50, "html", []) if pid == "2610.11111" else None
 
         with patch_daily("_deep_prompt", return_value="sys"), \
@@ -1972,6 +1973,166 @@ class DeepFailureTest(unittest.TestCase):
         with patch_daily("_deep_prompt", return_value="sys"):
             daily.deep_read_candidates({}, papers)
         self.assertTrue(all(p.get("deep_failed") for p in papers))
+
+
+class FulltextSourcesTest(unittest.TestCase):
+    ARTICLE = ("<html><body><article><h1>T</h1>" + "<p>" + "body text " * 600 + "</p>"
+               '<figure class="ltx_figure"><img src="/html/2002.11054/assets/x1.png" '
+               'width="600" height="300"><figcaption>Figure 1: Overview</figcaption></figure>'
+               "</article></body></html>")
+
+    def _http(self, ok_hosts):
+        from urllib.error import HTTPError
+        calls = []
+
+        def fake_get(url, timeout=60, retries=2, ua=""):
+            calls.append(url)
+            if any(url.startswith(h) for h in ok_hosts):
+                return self.ARTICLE.encode()
+            raise HTTPError(url, 404, "nf", None, None)
+        return fake_get, calls
+
+    def test_falls_back_to_ar5iv_with_ar5iv_figure_host(self):
+        fake_get, calls = self._http(["https://ar5iv.labs.arxiv.org"])
+        reasons = []
+        with patch_daily("http_get", side_effect=fake_get):
+            text, source, figures = daily.fetch_fulltext("2002.11054", reasons=reasons)
+        self.assertEqual(source, "ar5iv")
+        self.assertGreater(len(text), 4000)
+        self.assertEqual(figures[0]["url"],
+                         "https://ar5iv.labs.arxiv.org/html/2002.11054/assets/x1.png")
+        self.assertEqual(reasons, ["arXiv HTML：HTTP 404"])
+        self.assertEqual(len(calls), 3)  # 官方无版本号、v1、ar5iv
+
+    def test_official_html_first(self):
+        fake_get, calls = self._http(["https://arxiv.org/html/"])
+        with patch_daily("http_get", side_effect=fake_get):
+            _, source, figures = daily.fetch_fulltext("2610.00001")
+        self.assertEqual(source, "html")
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(figures[0]["url"].startswith("https://arxiv.org/html/"))
+
+    def test_all_sources_fail_reasons(self):
+        fake_get, _ = self._http([])
+        reasons = []
+        with patch_daily("http_get", side_effect=fake_get), \
+                mock.patch.dict(sys.modules, {"pypdf": None}):
+            self.assertIsNone(daily.fetch_fulltext("2610.00001", reasons=reasons))
+            self.assertFalse(daily.pypdf_available())
+        self.assertEqual(reasons, ["arXiv HTML：HTTP 404", "ar5iv：HTTP 404", "PDF：未安装 pypdf"])
+
+    def test_no_fulltext_reason_recorded(self):
+        paper = make_paper(id="2610.22222")
+        paper.pop("deep")
+        stats = {}
+
+        def fake_fetch(pid, timeout=60, reasons=None):
+            reasons += ["arXiv HTML：HTTP 404", "PDF：未安装 pypdf"]
+            return None
+
+        with patch_daily("_deep_prompt", return_value="sys"), \
+                patch_daily("fetch_fulltext", side_effect=fake_fetch):
+            ok = daily.deep_read_candidates({}, [paper], stats=stats)
+        self.assertEqual(ok, 0)
+        self.assertTrue(paper["deep_failed"])
+        self.assertIn("未安装 pypdf", paper["deep_fail_reason"])
+        self.assertEqual(stats["deep_fail_reasons"], {"no_fulltext": 1})
+
+
+class DeepCacheTest(unittest.TestCase):
+    DEEP = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",
+                       "limitations": "", "topic": "t", "tags": []})
+
+    def _run(self, cfg, paper, today="2026-12-02", save=True, system="sys"):
+        stats = {}
+        fig = {"url": "https://arxiv.org/html/x/a.png", "caption": "c", "width": 600,
+               "height": 300, "alt": "", "kind": "raster"}
+        with patch_daily("_deep_prompt", return_value=system), \
+                patch_daily("fetch_fulltext", return_value=("x" * 5000, "ar5iv", [fig])) as fetch, \
+                patch_daily("llm_chat", return_value=self.DEEP) as chat:
+            ok = daily.deep_read_candidates(cfg, [paper], today=today,
+                                            save_cache=save, stats=stats)
+        return ok, stats, fetch.call_count, chat.call_count
+
+    def _paper(self):
+        paper = make_paper(id="2610.33333", score=7.0)
+        paper.pop("deep")
+        return paper
+
+    def test_second_run_hits_cache(self):
+        cfg = {"settings": {"state_file": "state/seen.json"}}
+        with tempfile.TemporaryDirectory() as tmp, patch_daily("ROOT", Path(tmp)):
+            ok, stats, fetches, chats = self._run(cfg, self._paper())
+            self.assertEqual((ok, fetches, chats), (1, 1, 1))
+            self.assertEqual(stats["deep_sources"], {"ar5iv": 1})
+            cached = daily.load_doc(cfg, "deep_cache")["papers"]["2610.33333"]
+            self.assertEqual(cached["deep"]["score"], 8.5)
+
+            paper = self._paper()
+            ok, stats, fetches, chats = self._run(cfg, paper)
+            self.assertEqual((ok, fetches, chats), (1, 0, 0))  # 不取全文、不调模型
+            self.assertEqual(stats["deep_cached"], 1)
+            self.assertEqual(paper["score"], 8.5)
+            self.assertEqual(paper["score_source"], "deep")
+            self.assertEqual(paper["figures"][0]["url"], "https://arxiv.org/html/x/a.png")
+
+            # 提示词变了（兴趣画像更新等）：缓存失效，重新精读
+            _, _, fetches, chats = self._run(cfg, self._paper(), system="sys v2")
+            self.assertEqual((fetches, chats), (1, 1))
+
+    def test_dry_run_does_not_write_and_disabled_cache_skips(self):
+        cfg = {"settings": {"state_file": "state/seen.json"}}
+        with tempfile.TemporaryDirectory() as tmp, patch_daily("ROOT", Path(tmp)):
+            self._run(cfg, self._paper(), save=False)
+            self.assertFalse((Path(tmp) / "state" / "deep_cache.json").exists())
+            off = {**cfg, "deep_read": {"cache": False}}
+            self._run(off, self._paper())
+            self.assertFalse((Path(tmp) / "state" / "deep_cache.json").exists())
+
+    def test_prune(self):
+        papers = {"a": {"date": "2026-11-01"}, "b": {"date": "2026-11-25"}}
+        self.assertEqual(list(daily.prune_deep_cache(papers, "2026-12-02", 14)), ["b"])
+        self.assertEqual(daily.prune_deep_cache(papers, "2026-12-02", 0), {})
+
+    def test_cacheable_figures_drop_inline_svg(self):
+        figs = [{"url": "", "kind": "inline_svg", "svg_markup": "<svg/>"},
+                {"url": "u", "caption": "c", "kind": "svg", "svg_markup": "x", "extra": 1}]
+        self.assertEqual(daily._cacheable_figures(figs),
+                         [{"url": "u", "caption": "c", "width": None, "height": None,
+                           "alt": None, "kind": "svg"}])
+
+
+class RunHealthTest(unittest.TestCase):
+    def test_stage_timer(self):
+        ticks = iter([0.0, 2.0, 5.5, 6.0, 9.0])
+        timer = daily.StageTimer(clock=lambda: next(ticks))
+        timer.mark("fetch")   # 2.0
+        timer.mark("score")   # 3.5
+        timer.mark("fetch")   # +0.5
+        snap = timer.snapshot()
+        self.assertEqual(snap["stages"], {"fetch": 2.5, "score": 3.5})
+        self.assertEqual(snap["total"], 9.0)
+
+    def test_weekly_run_health_and_flags(self):
+        records = [
+            ("2026-12-01", {"stats": {"timings": {"total": 300, "stages": {"deep": 200, "fetch": 50}},
+                                      "deep_sources": {"html": 8, "ar5iv": 1},
+                                      "deep_fail_reasons": {"no_fulltext": 2}}}),
+            ("2026-12-02", {"stats": {"timings": {"total": 650, "stages": {"deep": 500, "fetch": 60}},
+                                      "deep_sources": {"html": 5}, "deep_cached": 2,
+                                      "deep_fail_reasons": {"no_fulltext": 2}}}),
+            ("2026-12-03", {"stats": {}}),  # 旧记录没有这些字段
+        ]
+        health = daily.weekly_run_health(records)
+        self.assertEqual(health["runs"], 2)
+        self.assertEqual(health["avg_seconds"], 475.0)
+        self.assertEqual(health["slowest"], ["deep", 350.0])
+        self.assertEqual(health["deep_sources"], {"html": 13, "ar5iv": 1})
+        self.assertEqual(health["deep_cached"], 2)
+        check = daily.weekly_self_check({"settings": {"run_budget_minutes": 12}},
+                                        records, [], [], [], [])
+        self.assertTrue(any("接近时间预算" in f for f in check["flags"]))
+        self.assertTrue(any("取不到全文" in f for f in check["flags"]))
 
 
 class FetchPagingTest(unittest.TestCase):

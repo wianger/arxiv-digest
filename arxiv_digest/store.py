@@ -106,6 +106,7 @@ STATE_DOCS: dict[str, StateDoc] = {
     "s2_cache": StateDoc("s2_cache.json", {"papers": {}}),
     "profile_suggestions": StateDoc("profile_suggestions.json", {}),
     "pricing": StateDoc("pricing.json", {"table": None, "fetched_on": "", "holidays": {}}),
+    "deep_cache": StateDoc("deep_cache.json", {"papers": {}}),
 }
 
 

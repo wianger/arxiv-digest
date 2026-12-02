@@ -1,17 +1,20 @@
 """全文深读：arXiv HTML / PDF 抽取、配图挑选、深读候选"""
 from __future__ import annotations
 
+import hashlib
 import html as html_lib
 import json
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from html.parser import HTMLParser
 
 from .core import clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, wrap_paper_data
+from .store import load_doc, save_doc
 
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
 
@@ -66,18 +69,31 @@ def html_to_text(raw_html: str) -> str:
     return "\n".join(line.strip() for line in text.splitlines() if line.strip())
 
 
-def fetch_pdf_text(paper_id: str, max_chars: int = 60000) -> str | None:
-    """HTML 不可用时的回退：用 pypdf 抽 PDF 文本（可选依赖，纯 Python）。"""
+def pypdf_available() -> bool:
+    try:
+        import pypdf  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def fetch_pdf_text(paper_id: str, max_chars: int = 60000,
+                   reasons: list[str] | None = None) -> str | None:
+    """HTML 不可用时的回退：用 pypdf 抽 PDF 文本（可选依赖，纯 Python）。
+    失败原因追加到 reasons（如果传入）。"""
+    note = reasons.append if reasons is not None else (lambda _msg: None)
     try:
         import io
 
         from pypdf import PdfReader
     except ImportError:
+        note("PDF：未安装 pypdf")
         return None
     try:
         raw = http_get(f"https://arxiv.org/pdf/{paper_id}", timeout=120, retries=2,
                        ua="arxiv-daily-digest/1.0")
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        note(f"PDF：下载失败（{_short_error(e)}）")
         return None
     try:
         reader = PdfReader(io.BytesIO(raw))
@@ -93,18 +109,21 @@ def fetch_pdf_text(paper_id: str, max_chars: int = 60000) -> str | None:
                 total += len(chunk)
                 if total >= max_chars:
                     break
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        note(f"PDF：解析失败（{_short_error(e)}）")
         return None
     text = "\n".join(parts)
     text = re.sub(r"[ \t\u00a0]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     text = re.split(r"\n\s*(?:References|REFERENCES)\s*\n", text, maxsplit=1)[0]
-    if len(text) < 4000:
+    if len(text) < MIN_FULLTEXT_CHARS:
+        note(f"PDF：正文太短（{len(text)} 字符，可能是扫描件）")
         return None
     return text
 
 
-def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") -> list[dict]:
+def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/",
+                    host: str = "https://arxiv.org") -> list[dict]:
     """从 arXiv HTML 里抽 figure 图片（跳过表格图、过小的图标）。
 
     兼容两种 arXiv HTML 写法：老版用 <img src=...>，新版常用
@@ -165,7 +184,7 @@ def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") ->
         elif src.startswith("http"):
             url = src
         elif src.startswith("/"):
-            url = "https://arxiv.org" + src
+            url = host + src
         else:
             url = base_url + src
         kind = "svg" if url.lower().split("?")[0].endswith(".svg") else "raster"
@@ -324,21 +343,50 @@ def choose_figures(paper: dict, limit: int = 3) -> list[dict]:
     return candidates[:limit]
 
 
-def fetch_fulltext(paper_id: str, timeout: int = 60) -> tuple[str, str, list[dict]] | None:
-    """优先取 arXiv 官方 HTML 全文；HTML 不可用时用 pypdf 回退解析 PDF。"""
-    for url in (f"https://arxiv.org/html/{paper_id}", f"https://arxiv.org/html/{paper_id}v1"):
+MIN_FULLTEXT_CHARS = 4000
+FULLTEXT_SOURCE_LABELS = {"html": "arXiv HTML", "ar5iv": "ar5iv", "pdf": "PDF"}
+DEEP_FAIL_LABELS = {"no_fulltext": "取不到全文", "llm": "模型调用失败", "budget": "时间预算不足"}
+AR5IV_HOST = "https://ar5iv.labs.arxiv.org"
+
+
+def _short_error(e: Exception) -> str:
+    code = getattr(e, "code", None)
+    if isinstance(code, int):
+        return f"HTTP {code}"
+    return type(e).__name__
+
+
+def _html_fulltext(raw: bytes, host: str) -> tuple[str, list[dict]]:
+    html = raw.decode("utf-8", errors="ignore")
+    figures = extract_figures(html, host=host)
+    text = html_to_text(html)
+    text = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text, maxsplit=1,
+                    flags=re.I)[0]
+    return text, figures
+
+
+def fetch_fulltext(paper_id: str, timeout: int = 60,
+                   reasons: list[str] | None = None) -> tuple[str, str, list[dict]] | None:
+    """依次尝试：arXiv 官方 HTML → ar5iv（arXiv Labs 的 HTML 转换，官方 HTML 缺失的
+    新旧论文常能取到）→ pypdf 解析 PDF。返回 (正文, 来源, 配图)，来源为 html / ar5iv / pdf。
+    都失败时返回 None，各来源的失败原因追加到 reasons（如果传入）。"""
+    note = reasons.append if reasons is not None else (lambda _msg: None)
+    sources = [("html", f"https://arxiv.org/html/{paper_id}", "https://arxiv.org"),
+               ("html", f"https://arxiv.org/html/{paper_id}v1", "https://arxiv.org"),
+               ("ar5iv", f"{AR5IV_HOST}/html/{paper_id}", AR5IV_HOST)]
+    for source, url, host in sources:
         try:
             raw = http_get(url, timeout=timeout, retries=2, ua="arxiv-daily-digest/1.0")
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            if not url.endswith("v1"):  # v1 只是同一来源的补充地址，原因不重复记
+                note(f"{'arXiv HTML' if source == 'html' else 'ar5iv'}：{_short_error(e)}")
             continue
-        html = raw.decode("utf-8", errors="ignore")
-        figures = extract_figures(html)
-        text = html_to_text(html)
-        text = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text, maxsplit=1,
-                        flags=re.I)[0]
-        if len(text) >= 4000:
-            return text, "html", figures
-    pdf_text = fetch_pdf_text(paper_id)
+        text, figures = _html_fulltext(raw, host)
+        if len(text) >= MIN_FULLTEXT_CHARS:
+            return text, source, figures
+        if not url.endswith("v1"):
+            note(f"{'arXiv HTML' if source == 'html' else 'ar5iv'}：正文太短（{len(text)} 字符）")
+    pdf_text = fetch_pdf_text(paper_id, reasons=reasons)
     return (pdf_text, "pdf", []) if pdf_text else None
 
 
@@ -434,16 +482,24 @@ class RateLimiter:
 
 
 def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
-                   limiter: RateLimiter, stop: threading.Event) -> tuple[str, object]:
-    """单篇深读（在线程池里跑）：取全文 → LLM 深读。异常原样抛给主线程处理。"""
+                   limiter: RateLimiter, stop: threading.Event,
+                   cache: dict | None = None, cache_key: str = "") -> tuple[str, object]:
+    """单篇深读（在线程池里跑）：命中缓存直接返回 → 否则取全文 → LLM 深读。
+    返回 (状态, 结果)：ok / cached → (deep, 来源, 配图)；no_fulltext → 失败原因列表。
+    异常原样抛给主线程处理。cache 在这里只读，写入由主线程统一做。"""
     if stop.is_set():
         return "skipped", None
+    hit = (cache or {}).get(paper["id"])
+    if hit and hit.get("key") == cache_key and hit.get("deep"):
+        return "cached", (hit["deep"], hit.get("source") or "html", hit.get("figures") or [])
     if budget_left() < float(deep_cfg.get("min_budget_seconds", 90)):
         return "budget", None
     limiter.wait()  # 对 arXiv 友好：全文请求之间保持最小间隔
-    fulltext = fetch_fulltext(paper["id"], timeout=int(deep_cfg.get("timeout_seconds", 60)))
+    reasons: list[str] = []
+    fulltext = fetch_fulltext(paper["id"], timeout=int(deep_cfg.get("timeout_seconds", 60)),
+                              reasons=reasons)
     if not fulltext:
-        return "no_fulltext", None
+        return "no_fulltext", reasons
     text, source, figures = fulltext
     user_msg = wrap_paper_data(
         f"标题：{paper['title']}\n"
@@ -455,6 +511,33 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
                           {"role": "user", "content": user_msg}], parse_deep,
                     **deep_llm_options(cfg))
     return "ok", (deep, source, figures)
+
+
+# ── 精读缓存 ─────────────────────────────────────────────────────────────
+# 同一篇论文在同样的提示词 / 模型 / 思考模式 / 节选长度下只精读一次：重跑（推送失败后补跑、
+# --force、超时重跑）时直接复用，省钱也让结果一致。缓存的都是读完全文后得到的结果。
+
+def deep_cache_key(cfg: dict, paper: dict, system: str) -> str:
+    deep_cfg = cfg.get("deep_read") or {}
+    opts = deep_llm_options(cfg)
+    parts = [system, str((cfg.get("llm") or {}).get("model") or ""), opts["thinking"],
+             str(opts.get("reasoning_effort") or ""), str(deep_cfg.get("max_chars", 16000)),
+             str(paper.get("updated") or ""), paper.get("title") or "",
+             (paper.get("abstract") or "")[:1200]]
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def _cacheable_figures(figures: list[dict], limit: int = 6) -> list[dict]:
+    """缓存里只留挑图要用的字段，内联 SVG 的整段标记不存（太大）。"""
+    keep = ("url", "caption", "width", "height", "alt", "kind")
+    return [{k: f.get(k) for k in keep} for f in (figures or []) if f.get("url")][:limit]
+
+
+def prune_deep_cache(papers: dict, today: str, days: int) -> dict:
+    if days <= 0:
+        return {}
+    cutoff = (datetime.strptime(today, "%Y-%m-%d") - timedelta(days=days)).strftime("%Y-%m-%d")
+    return {pid: v for pid, v in papers.items() if str(v.get("date") or "") >= cutoff}
 
 
 DEEP_MAX_TOKENS = 900            # 非思考模式：精读 JSON 本身的输出上限
@@ -475,16 +558,30 @@ def deep_llm_options(cfg: dict, thinking: str | None = None) -> dict:
 
 
 def deep_read_candidates(cfg: dict, candidates: list[dict],
-                         section: str = "infra") -> int:
-    """对摘要分最高的前 N 篇读 arXiv 全文，二次评分并补全内容。返回成功篇数。
+                         section: str = "infra", today: str = "",
+                         save_cache: bool = True, stats: dict | None = None) -> int:
+    """对摘要分最高的前 N 篇读 arXiv 全文，二次评分并补全内容。返回成功篇数（含缓存命中）。
 
     deep_read.concurrency 路并行（默认 4）：全文请求经共享限速器保持间隔，
     LLM 调用并行。结果按候选顺序处理，日志与熔断判断与串行时一致。
+    today 非空且 deep_read.cache 开启时使用精读缓存；save_cache=False（dry-run）只读不写。
+    stats 传入时累计 deep_sources（全文来源计数）、deep_cached、deep_fail_reasons。
     """
     deep_cfg = cfg.get("deep_read") or {}
     if not candidates:
         return 0
     system = _deep_prompt(cfg, section)
+    use_cache = bool(today) and bool(deep_cfg.get("cache", True))
+    cache_doc = load_doc(cfg, "deep_cache") if use_cache else {"papers": {}}
+    cache: dict = dict(cache_doc.get("papers") or {})
+    keys = {p["id"]: deep_cache_key(cfg, p, system) for p in candidates} if use_cache else {}
+    cache_dirty = False
+    stats = stats if stats is not None else {}
+    sources = stats.setdefault("deep_sources", {})
+    fail_reasons = stats.setdefault("deep_fail_reasons", {})
+
+    def count_fail(kind: str, n: int = 1) -> None:
+        fail_reasons[kind] = fail_reasons.get(kind, 0) + n
     workers = max(1, int(deep_cfg.get("concurrency", 4)))
     limiter = RateLimiter(float(deep_cfg.get("fetch_interval_seconds", 1.2)))
     stop = threading.Event()
@@ -505,7 +602,8 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
         def submit(i: int) -> None:
             if i < total and not stop.is_set():
                 futures[i] = pool.submit(_deep_read_one, cfg, candidates[i], system,
-                                         deep_cfg, limiter, stop)
+                                         deep_cfg, limiter, stop, cache,
+                                         keys.get(candidates[i]["id"], ""))
 
         for i in range(workers):
             submit(i)
@@ -521,10 +619,12 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 status, result = future.result()
             except BudgetExceeded as e:
                 log(f"    ! {e}；停止剩余深读（保留摘要分）")
+                count_fail("budget", total - idx + 1)
                 give_up(candidates[idx - 1:])
                 continue
             except Exception as e:  # noqa: BLE001
                 log(f"    ! 深读失败：{e}")
+                count_fail("llm")
                 _mark_deep_failed(paper)
                 consecutive_failures += 1
                 if consecutive_failures >= 3:
@@ -533,19 +633,36 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 continue
             if status == "budget":
                 log(f"  ! 运行时间预算不足，跳过剩余 {total - idx + 1} 篇深读（保留摘要分）")
+                count_fail("budget", total - idx + 1)
                 give_up(candidates[idx - 1:])
                 continue
             if status == "no_fulltext":
-                log("    ! 没有 HTML/PDF 全文，保留摘要分")
+                why = "；".join(result or []) or "原因未知"
+                log(f"    ! 取不到全文（{why}），保留摘要分，下次运行重试")
+                paper["deep_fail_reason"] = why
+                count_fail("no_fulltext")
                 _mark_deep_failed(paper)
                 consecutive_failures = 0
                 continue
-            if status != "ok":
+            if status not in ("ok", "cached"):
                 _mark_deep_failed(paper)
                 continue
             deep, source, figures = result
             paper["figures"] = figures
-            if source == "pdf":
+            sources[source] = sources.get(source, 0) + 1
+            if status == "cached":
+                log(f"    · 命中精读缓存（{deep['score']} 分），不重复调用模型")
+                stats["deep_cached"] = stats.get("deep_cached", 0) + 1
+            elif use_cache:
+                cache[paper["id"]] = {"key": keys[paper["id"]], "date": today,
+                                      "deep": deep, "source": source,
+                                      "figures": _cacheable_figures(figures)}
+                cache_dirty = True
+            if status == "cached":
+                pass
+            elif source == "ar5iv":
+                log("    · arXiv 官方 HTML 缺失，已用 ar5iv 全文")
+            elif source == "pdf":
                 log("    · HTML 缺失，已用 PDF 抽取回退")
             consecutive_failures = 0
             jump = deep["score"] - float(paper.get("score") or 0)
@@ -561,4 +678,8 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             if deep["topic"]:
                 paper["pick_topic"] = deep["topic"]
             ok += 1
+    if use_cache and save_cache and cache_dirty:
+        cache_doc["papers"] = prune_deep_cache(cache, today,
+                                               int(deep_cfg.get("cache_days", 14)))
+        save_doc(cfg, "deep_cache", cache_doc)
     return ok

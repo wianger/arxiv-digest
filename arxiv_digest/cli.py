@@ -18,7 +18,7 @@ from .archive import (
     save_digest_record,
 )
 from .calibration import auto_calibrate, print_calibration, save_score_history
-from .core import KEYWORDS_AUTO_FILE, fatal, load_config, load_dotenv, log
+from .core import KEYWORDS_AUTO_FILE, StageTimer, fatal, load_config, load_dotenv, log
 from .delivery import deliver, notify_telegram, print_chat_ids
 from .feedback import (
     collect_feedback,
@@ -29,9 +29,11 @@ from .feedback import (
 )
 from .fetch import fetch_hf_daily, fetch_topic, fetch_topic_rss
 from .fulltext import (
+    DEEP_FAIL_LABELS,
     choose_figures,
     deep_read_candidates,
     fetch_image,
+    pypdf_available,
     select_deep_read_pool,
     selection_pool,
     shrink_image,
@@ -253,6 +255,7 @@ def main(argv=None) -> int:
         return 0
 
     log(f"══ arXiv digest · {local_today} ══")
+    timer = StageTimer()
     log(f"抓取窗口：{start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z"
         f"（{lookback_hours}h），已读记录 {len(seen)} 篇")
 
@@ -295,6 +298,7 @@ def main(argv=None) -> int:
                 paper["section"] = section
                 candidates[paper["id"]] = paper
 
+    timer.mark("fetch")
     if fetch_errors >= len(topics):
         log("[告警] 所有主题均抓取失败（可能是 arXiv 限流/网络故障），今天不生成日报")
         notify_telegram(cfg, "⚠️ arXiv digest：今天所有主题抓取失败（可能是 arXiv 限流/网络故障），没有生成日报。")
@@ -314,6 +318,7 @@ def main(argv=None) -> int:
             if info:
                 paper["hf_upvotes"] = info["upvotes"]
                 paper["github"] = paper.get("github") or info["github"]
+        timer.mark("hf")
     stats["unique"] = len(candidates)
 
     # 3) 去重
@@ -352,11 +357,14 @@ def main(argv=None) -> int:
                                       must_read=must_read)
         email_html = render_email_html(None, [], stats, cfg, local_today,
                                        min_pick, must_read=must_read)
+        timer.mark("render")
         if args.dry_run:
             log("\n" + "─" * 70 + "\n" + md + "\n" + "─" * 70)
             for i, msg in enumerate(tg_messages, 1):
                 log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】\n{msg['text']}\n"
                     + "─" * 70)
+            log(f"[LLM] {usage_summary(cfg)}")
+            log(f"[耗时] {timer.summary()}")
             log("（dry-run：未推送、未写状态）")
             return 0
         out_dir = core.ROOT / (settings.get("output_dir") or "output")
@@ -367,11 +375,15 @@ def main(argv=None) -> int:
             if not deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html):
                 notify_telegram(cfg, "⚠️ arXiv digest：今日「领域必读」日报推送失败。")
                 return 1
+        timer.mark("deliver")
         meta["last_run_local"] = local_today
         meta["last_run"] = now.isoformat()
         meta["empty_day"] = True
         save_state(cfg, seen, meta)
         log(f"[LLM] {usage_summary(cfg)}")
+        timer.mark("archive")
+        stats["timings"] = timer.snapshot()
+        log(f"[耗时] {timer.summary()}")
         save_digest_record(cfg, local_today, [], stats, must_read)
         save_score_history(cfg, local_today, [], min_pick, [])
         return 0
@@ -387,6 +399,7 @@ def main(argv=None) -> int:
         if fresh_ai:
             scores.update(score_with_llm(fresh_ai, cfg, "ai"))
     heuristic = score_heuristic(fresh, cfg)
+    timer.mark("score")
     for paper in fresh:
         pick = scores.get(paper["id"])
         if pick is None:
@@ -416,6 +429,9 @@ def main(argv=None) -> int:
         log("[深读] 未启用（无 LLM key / deep_read.enabled=false / --no-deep-read）："
             "必须读完全文才能入选，今天不会有论文入选，只推送「领域必读」")
     if deep_enabled:
+        if not pypdf_available():
+            log("[深读] 未安装 pypdf：官方 HTML 和 ar5iv 都取不到时无法用 PDF 回退"
+                "（pip install pypdf）")
         shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
         band = float(deep_cfg.get("boundary_band", 0.4))
         extra = max(0, int(deep_cfg.get("boundary_extra", 4)))
@@ -436,11 +452,19 @@ def main(argv=None) -> int:
                 label = "AI 前沿" if section == "ai" else "AI Infra"
                 log(f"[深读·{label}] 读全文 {len(shortlist)} 篇"
                     f"（摘要前 {n} 名 + 阈值 {threshold}±{b} 边界复评）…")
-                ok = deep_read_candidates(cfg, shortlist, section)
+                ok = deep_read_candidates(cfg, shortlist, section, today=local_today,
+                                          save_cache=not args.dry_run, stats=stats)
                 deep_ok += ok
                 log(f"[深读·{label}] 完成 {ok}/{len(shortlist)} 篇，分数已按全文校准")
         stats["deep_read_total"] = deep_total
         stats["deep_read_ok"] = deep_ok
+        if stats.get("deep_fail_reasons"):
+            reasons = " · ".join(f"{DEEP_FAIL_LABELS.get(k, k)} {v}"
+                                 for k, v in stats["deep_fail_reasons"].items())
+            log(f"[深读] 未完成：{reasons}")
+        if stats.get("deep_cached"):
+            log(f"[深读] 命中缓存 {stats['deep_cached']} 篇")
+    timer.mark("deep")
 
     # 4.6) 多源信号 + 反馈权重（可解释的小幅加分）
     sig_conf = cfg.get("signals") or {}
@@ -465,6 +489,7 @@ def main(argv=None) -> int:
             adjusted += 1
     if adjusted:
         log(f"[信号] {adjusted} 篇按会议/引用/反馈权重做了小幅校准")
+    timer.mark("signals")
 
     # 5) 排序 + 选片：AI Infra / AI 前沿各自独立阈值、独立上限、独立 fallback
     topic_names = {t.get("name") or f"topic{i + 1}" for i, t in enumerate(topics)}
@@ -552,6 +577,7 @@ def main(argv=None) -> int:
                            if p.get("figure")) // 1024
             log(f"[配图] 为 {attached} 篇论文选了架构/概览图（共 {total_kb}KB）")
 
+    timer.mark("select")
     if args.dump:
         dump_path = Path(args.dump)
         dump_path.parent.mkdir(parents=True, exist_ok=True)
@@ -622,8 +648,12 @@ def main(argv=None) -> int:
             photo = msg.get("photo") if isinstance(msg, dict) else None
             flag = "（带图卡片）" if photo else ""
             log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】{flag}\n{body}\n" + "─" * 70)
+        timer.mark("render")
+        log(f"[LLM] {usage_summary(cfg)}")
+        log(f"[耗时] {timer.summary()}")
         log("（dry-run：未推送、未写状态）")
         return 0
+    timer.mark("render")
     if not picks:
         log("今日没有达标论文，推送「领域必读」日报。")
     delivered = deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
@@ -635,6 +665,7 @@ def main(argv=None) -> int:
         notify_telegram(
             cfg, "⚠️ arXiv digest：日报已生成，但所有推送渠道都失败了，请检查 Actions 日志。")
         return 1
+    timer.mark("deliver")
     if picks:
         record_pushed(cfg, picks, local_today)
 
@@ -655,8 +686,6 @@ def main(argv=None) -> int:
     meta["empty_day"] = False
     save_state(cfg, seen, meta)
     log(f"[LLM] {usage_summary(cfg)}")
-    save_digest_record(cfg, local_today, picks, stats, must_read)
-    save_score_history(cfg, local_today, fresh_infra, min_pick, infra_picks)
     if not args.dry_run:
         try:
             archived = archive_picks(cfg, picks, local_today)
@@ -664,5 +693,10 @@ def main(argv=None) -> int:
             log(f"[论文库] 归档 {archived} 篇 · 索引共 {indexed} 篇（papers/）")
         except Exception as e:  # noqa: BLE001
             log(f"  ! 论文库归档失败：{e}")
+    timer.mark("archive")
+    stats["timings"] = timer.snapshot()
+    log(f"[耗时] {timer.summary()}")
+    save_digest_record(cfg, local_today, picks, stats, must_read)
+    save_score_history(cfg, local_today, fresh_infra, min_pick, infra_picks)
     log(f"[状态] 已记录 {len(seen)} 篇")
     return 0

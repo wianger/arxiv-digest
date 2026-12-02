@@ -34,6 +34,10 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
                   "picked_infra": stats.get("picked_infra", 0),
                   "picked_ai": stats.get("picked_ai", 0),
                   "low_score": stats.get("low_score", False),
+                  "deep_sources": stats.get("deep_sources") or {},
+                  "deep_cached": stats.get("deep_cached", 0),
+                  "deep_fail_reasons": stats.get("deep_fail_reasons") or {},
+                  "timings": stats.get("timings") or {},
                   "llm": USAGE.snapshot(cfg)},
     }
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")

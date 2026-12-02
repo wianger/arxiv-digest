@@ -104,6 +104,10 @@ max_chars = 16000    # 每篇送进模型的全文节选（前 72% 覆盖 intro/
 timeout_seconds = 60
 concurrency = 4          # 深读并行篇数（LLM 调用并行）
 fetch_interval_seconds = 1.2  # 各线程共用的 arXiv 全文请求最小间隔
+# 精读缓存：同一篇论文在提示词 / 模型 / 思考模式 / 节选长度都不变时只精读一次，
+# 重跑（推送失败后补跑、--force、超时重跑）直接复用。缓存的都是读完全文的结果。
+cache = true
+cache_days = 14          # 缓存保留天数（state/deep_cache.json）
 # 精读（含回归集）单独的思考模式开关；不写则沿用 [llm] thinking。
 # 开启后思维链按输出价计费、temperature 不生效；先用 python tools/compare_thinking.py 对比再决定
 thinking = "disabled"

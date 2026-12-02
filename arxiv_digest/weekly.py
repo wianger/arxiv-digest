@@ -6,8 +6,9 @@ import json
 import re
 from datetime import UTC, datetime, timedelta, timezone
 
-from .core import log
+from .core import STAGE_LABELS, log
 from .feedback import load_feedback, suggest_topic_keywords
+from .fulltext import DEEP_FAIL_LABELS, FULLTEXT_SOURCE_LABELS
 from .llm import llm_chat, llm_ready
 from .render import (
     _EMAIL_DARK_CSS,
@@ -192,6 +193,34 @@ def weekly_llm_usage(records: list) -> dict:
     return total
 
 
+def weekly_run_health(records: list) -> dict:
+    """汇总一周的运行耗时（stats.timings）和精读情况（全文来源、缓存命中、未完成原因）。"""
+    totals, stage_sum, stage_days = [], {}, {}
+    sources: dict[str, int] = {}
+    fails: dict[str, int] = {}
+    cached = 0
+    for _, rec in records:
+        st = rec.get("stats") or {}
+        timings = st.get("timings") or {}
+        if timings.get("total"):
+            totals.append(float(timings["total"]))
+            for k, v in (timings.get("stages") or {}).items():
+                stage_sum[k] = stage_sum.get(k, 0.0) + float(v)
+                stage_days[k] = stage_days.get(k, 0) + 1
+        for k, v in (st.get("deep_sources") or {}).items():
+            sources[k] = sources.get(k, 0) + int(v)
+        for k, v in (st.get("deep_fail_reasons") or {}).items():
+            fails[k] = fails.get(k, 0) + int(v)
+        cached += int(st.get("deep_cached") or 0)
+    stage_avg = {k: round(stage_sum[k] / stage_days[k], 1) for k in stage_sum}
+    slowest = max(stage_avg.items(), key=lambda kv: kv[1]) if stage_avg else None
+    return {"runs": len(totals),
+            "avg_seconds": round(sum(totals) / len(totals), 1) if totals else None,
+            "max_seconds": max(totals) if totals else None,
+            "stage_avg": stage_avg, "slowest": list(slowest) if slowest else None,
+            "deep_sources": sources, "deep_cached": cached, "deep_fail_reasons": fails}
+
+
 def weekly_self_check(cfg: dict, records: list, picks: list[dict],
                       pos: list, neg: list,
                       threshold_changes: list) -> dict:
@@ -215,6 +244,15 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict],
         flags.append("本周 0 条反馈 → 反馈学习/权重未生效")
     if total >= 5 and dominant_count / total >= 0.6:
         flags.append(f"主题偏科：{dominant_topic} 占 {dominant_count}/{total}")
+    health = weekly_run_health(records)
+    budget = float((cfg.get("settings") or {}).get("run_budget_minutes", 12)) * 60
+    if health["max_seconds"] and budget > 0 and health["max_seconds"] >= 0.8 * budget:
+        flags.append(f"最长一次运行 {health['max_seconds']:.0f}s，接近时间预算 {budget:.0f}s"
+                     " → 考虑减少精读篇数或提高并发")
+    no_text = health["deep_fail_reasons"].get("no_fulltext", 0)
+    read = sum(health["deep_sources"].values())
+    if no_text >= 3 and no_text >= 0.15 * (read + no_text):
+        flags.append(f"{no_text} 篇取不到全文（共尝试 {read + no_text} 篇）→ 检查网络或安装 pypdf")
     return {
         "fallback_days": fallback_days,
         "avg_score": round(sum(scores) / len(scores), 2) if scores else None,
@@ -226,6 +264,7 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict],
         "dominant_share": round(dominant_count / total, 2) if total else 0,
         "threshold": float((cfg.get("settings") or {}).get("min_pick_score") or 0),
         "threshold_changes": [[d, v, pv] for d, v, pv in threshold_changes],
+        "run": health,
         "flags": flags,
     }
 
@@ -369,6 +408,21 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         lines.append(f"- LLM：调用 {llm_week['calls']} 次 · 输入 {llm_week['prompt_tokens']:,} tokens"
                      f"（缓存命中 {llm_week['cached_tokens']:,}）· 输出 {llm_week['completion_tokens']:,}"
                      f"{cost}")
+    run = self_check.get("run") or {}
+    if run.get("runs"):
+        slow = run.get("slowest")
+        slow_txt = (f"（最慢：{STAGE_LABELS.get(slow[0], slow[0])} 平均 {slow[1]:.0f}s）"
+                    if slow else "")
+        lines.append(f"- 运行：平均耗时 {run['avg_seconds']:.0f}s · 最长 {run['max_seconds']:.0f}s"
+                     f"{slow_txt}")
+    if run.get("deep_sources") or run.get("deep_fail_reasons"):
+        src = " / ".join(f"{FULLTEXT_SOURCE_LABELS.get(k, k)} {v}"
+                         for k, v in run["deep_sources"].items())
+        extra = f" · 缓存命中 {run['deep_cached']}" if run.get("deep_cached") else ""
+        fails = " / ".join(f"{DEEP_FAIL_LABELS.get(k, k)} {v}"
+                           for k, v in run["deep_fail_reasons"].items())
+        lines.append(f"- 精读：全文来源 {src or '无'}{extra}"
+                     + (f" · 未完成 {fails}" if fails else ""))
     if self_check.get("flags"):
         lines += [f"- ⚠️ {flag}" for flag in self_check["flags"]]
     if narrative["audit"]:
