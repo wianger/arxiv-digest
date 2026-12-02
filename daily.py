@@ -256,7 +256,15 @@ def notify_telegram(cfg: dict, text: str) -> None:
         http_post_json(f"https://api.telegram.org/bot{token}/sendMessage",
                        {"chat_id": chat_id, "text": text}, timeout=20)
     except Exception:  # noqa: BLE001
-        pass
+        return
+    # 告诉 workflow 的兜底告警步骤：脚本已经发过具体告警，不必再发一条笼统的
+    env_file = os.environ.get("GITHUB_ENV")
+    if env_file:
+        try:
+            with open(env_file, "a", encoding="utf-8") as f:
+                f.write("ALERT_SENT=1\n")
+        except OSError:
+            pass
 
 
 def _keyword_match(text: str, keywords: list[str]) -> bool:

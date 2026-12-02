@@ -59,3 +59,19 @@ jobs:
             done
             if [ "$pushed" != true ]; then echo "::error::state 推送失败（重试 3 次）"; exit 1; fi
           fi
+
+      - name: Alert on failure
+        if: failure() || cancelled()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # 兜底告警：未捕获的异常、push 失败、超时被取消等。脚本已发过具体告警时不重复发
+          if [ -n "${ALERT_SENT:-}" ]; then echo "脚本已发送告警"; exit 0; fi
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then exit 0; fi
+          text="⚠️ arXiv digest：工作流「${GITHUB_WORKFLOW}」运行失败（${{ job.status }}），请查看日志：${RUN_URL}"
+          curl -sS --max-time 20 -o /dev/null \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${text}" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" || true

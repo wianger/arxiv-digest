@@ -1644,5 +1644,25 @@ class ReactionTest(unittest.TestCase):
             self.assertEqual([i["action"] for i in items], ["negative"])
 
 
+class AlertMarkerTest(unittest.TestCase):
+    def test_notify_marks_github_env(self):
+        import tempfile
+        from unittest import mock
+
+        cfg = {"delivery": {"telegram": {"bot_token": "t", "chat_id": "c"}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / "env"
+            env_file.write_text("", encoding="utf-8")
+            with mock.patch.object(daily, "http_post_json", return_value=b"{}"), \
+                    mock.patch.dict("os.environ", {"GITHUB_ENV": str(env_file)}):
+                daily.notify_telegram(cfg, "x")
+            self.assertIn("ALERT_SENT=1", env_file.read_text(encoding="utf-8"))
+            env_file.write_text("", encoding="utf-8")
+            with mock.patch.object(daily, "http_post_json", side_effect=OSError("down")), \
+                    mock.patch.dict("os.environ", {"GITHUB_ENV": str(env_file)}):
+                daily.notify_telegram(cfg, "x")
+            self.assertEqual(env_file.read_text(encoding="utf-8"), "")
+
+
 if __name__ == "__main__":
     unittest.main()
