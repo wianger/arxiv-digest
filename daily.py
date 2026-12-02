@@ -4216,6 +4216,11 @@ def main(argv=None) -> int:
         f"（AI Infra {len(fresh_infra)} · AI 前沿 {len(fresh_ai)}）")
 
     if not fresh:
+        if already_ran_today(meta, local_today) and not meta.get("empty_day"):
+            # 今天已经推过完整日报，再跑一次（本地 / 手动 dispatch 未加 --force）时所有候选都在 seen 里。
+            # 不能进入空日分支：那会覆盖今天的日报记录并误发「今天没有新论文」
+            log(f"今天（{local_today}）已推送过日报，没有新的论文，本次不推送、不改写记录")
+            return 0
         if is_empty_day_recheck(meta, local_today):
             log("[重查] 今天已发过「无新论文」必读日报，arXiv 仍无新论文，本次不重复推送")
             meta["last_run"] = now.isoformat()

@@ -1560,5 +1560,35 @@ class FetchPagingTest(unittest.TestCase):
         self.assertEqual(len(got), 6)
 
 
+class SameDayRerunTest(unittest.TestCase):
+    def test_rerun_after_full_digest_does_not_send_empty_digest(self):
+        import tempfile
+        from unittest import mock
+
+        tz = timezone(timedelta(hours=8))
+        today = datetime.now(timezone.utc).astimezone(tz).date().isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            seen_file = tmp_path / "state" / "seen.json"
+            seen_file.write_text(json.dumps({
+                "version": 1, "papers": {"2610.11111": today},
+                "meta": {"last_run_local": today, "empty_day": False}}), encoding="utf-8")
+            before = seen_file.read_text(encoding="utf-8")
+            paper = make_paper(id="2610.11111")
+            with mock.patch.object(daily, "ROOT", tmp_path), \
+                    mock.patch.object(daily, "fetch_topic", return_value=[paper]), \
+                    mock.patch.object(daily, "fetch_hf_daily", return_value={}), \
+                    mock.patch.object(daily, "auto_calibrate", return_value=None), \
+                    mock.patch.object(daily, "deliver") as deliver, \
+                    mock.patch.object(daily, "notify_telegram"), \
+                    mock.patch.object(daily.time, "sleep"):
+                rc = daily.main(["--config", str(ROOT / "config.toml")])
+            self.assertEqual(rc, 0)
+            deliver.assert_not_called()
+            self.assertEqual(seen_file.read_text(encoding="utf-8"), before)
+            self.assertFalse((tmp_path / "output").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
