@@ -51,11 +51,14 @@ jobs:
         run: |
           git config user.name "arxiv-digest-bot"
           git config user.email "arxiv-digest-bot@users.noreply.github.com"
-          git add state output config.toml 2>/dev/null || true
+          # 只 add 存在的路径；git add 本身出错（权限、损坏等）要让步骤失败，而不是静默吞掉
+          for p in state output config.toml; do
+            if [ -e "$p" ]; then git add -- "$p"; fi
+          done
           if git diff --cached --quiet; then
             echo "no state change"
           else
-            git commit -m "chore: weekly report $(date -u +%F)"
+            git commit -m "chore: weekly report $(TZ=Asia/Shanghai date +%F)"
             # 其他任务可能已推送新提交：rebase 后重试，冲突时以本次运行的状态为准
             pushed=false
             for i in 1 2 3; do

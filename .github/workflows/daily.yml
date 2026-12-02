@@ -48,10 +48,10 @@ jobs:
           python-version: "3.12"
 
       - name: Optional PDF parser (pypdf)
-        run: pip install --quiet pypdf || echo "pypdf 安装失败，PDF 回退不可用"
+        run: pip install --quiet "pypdf==5.1.0" || echo "pypdf 安装失败，PDF 回退不可用"
 
       - name: Optional image shrinker (Pillow)
-        run: pip install --quiet pillow || echo "Pillow 安装失败，配图保持原图"
+        run: pip install --quiet "pillow==11.0.0" || echo "Pillow 安装失败，配图保持原图"
 
       - name: Run digest
         working-directory: .
@@ -96,12 +96,14 @@ jobs:
         run: |
           git config user.name "arxiv-digest-bot"
           git config user.email "arxiv-digest-bot@users.noreply.github.com"
-          git add state output papers config.toml must_read_auto.toml 2>/dev/null || true
-          git add keywords_auto.toml 2>/dev/null || true
+          # 只 add 存在的路径；git add 本身出错（权限、损坏等）要让步骤失败，而不是静默吞掉
+          for p in state output papers config.toml must_read_auto.toml keywords_auto.toml; do
+            if [ -e "$p" ]; then git add -- "$p"; fi
+          done
           if git diff --cached --quiet; then
             echo "no state change"
           else
-            git commit -m "chore: arXiv digest $(date -u +%F)"
+            git commit -m "chore: arXiv digest $(TZ=Asia/Shanghai date +%F)"
             # 其他任务可能已推送新提交：rebase 后重试，冲突时以本次运行的状态为准
             pushed=false
             for i in 1 2 3; do
