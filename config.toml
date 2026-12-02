@@ -153,6 +153,7 @@ lookback_days = 7
 # （CID 内嵌，不依赖外链；手机上图片宽度自适应）
 # ------------------------------------------------------------
 [email]
+archive_figure_max_kb = 400   # 论文库配图单张上限（会提交进 git），超过就不归档
 figures = true
 max_figures = 2            # 每封邮件最多几篇论文配图
 max_image_bytes = 2600000  # 单张图片大小上限（arXiv 大图常见 1~1.5MB）

@@ -1696,20 +1696,32 @@ def save_paper_figure(cfg: dict, paper: dict) -> str | None:
         return None
     fig_dir = papers_dir() / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
+    # 配图都会提交进 git：单张设上限，超限就不归档（页面里仍有 arXiv 链接），防止仓库无限膨胀
+    cap = int(float((cfg.get("email") or {}).get("archive_figure_max_kb", 400)) * 1024)
+
+    def keep(raw: bytes, ext: str) -> str | None:
+        if len(raw) > cap:
+            log(f"    · {pid} 配图 {len(raw) // 1024}KB 超过归档上限 {cap // 1024}KB，跳过")
+            return None
+        (fig_dir / f"{pid}.{ext}").write_bytes(bytes(raw))
+        return f"figures/{pid}.{ext}"
+
     inline = paper.get("figure") or {}
     data = inline.get("data")
     if isinstance(data, (bytes, bytearray)) and data:
         ext = "png" if str(inline.get("ctype") or "").endswith("png") else "jpg"
-        (fig_dir / f"{pid}.{ext}").write_bytes(bytes(data))
-        return f"figures/{pid}.{ext}"
+        rel = keep(bytes(data), ext)
+        if rel:
+            return rel
     figures = fetch_arxiv_figures(pid)
     for cand in choose_figures({"figures": figures}, 4):
         saved = _figure_bytes_for(cand, cfg)
         if not saved:
             continue
         raw, ext = saved
-        (fig_dir / f"{pid}.{ext}").write_bytes(raw)
-        return f"figures/{pid}.{ext}"
+        rel = keep(raw, ext)
+        if rel:
+            return rel
     relaxed = sorted(
         [f for f in figures
          if f.get("url") and not str(f["url"]).lower().split("?")[0].endswith(".svg")],
@@ -1720,8 +1732,9 @@ def save_paper_figure(cfg: dict, paper: dict) -> str | None:
             continue
         data, ctype = shrink_image(image[0], image[1], 1100, 82)
         ext = "png" if ctype.endswith("png") else "jpg"
-        (fig_dir / f"{pid}.{ext}").write_bytes(data)
-        return f"figures/{pid}.{ext}"
+        rel = keep(data, ext)
+        if rel:
+            return rel
     return None
 
 
@@ -1744,37 +1757,78 @@ def archive_picks(cfg: dict, picks: list[dict], local_today: str) -> int:
     return written
 
 
+def parse_paper_page(text: str) -> dict:
+    """从归档页 papers/<id>.md 读回索引需要的字段（标题、日期、分数、主题、发表、一句话）。"""
+    info: dict = {}
+    lines = text.splitlines()
+    for idx, line in enumerate(lines):
+        if not info.get("title") and line.startswith("# "):
+            info["title"] = line[2:].strip()
+        elif line.startswith("> ") and "**日期**" in line and "date" not in info:
+            for part in line[2:].split(" · "):
+                m = re.match(r"\*\*(.+?)\*\*：(.*)", part.strip())
+                if not m:
+                    continue
+                key, val = m.group(1), m.group(2).strip()
+                if key == "日期":
+                    info["date"] = val
+                elif key == "分数":
+                    sm = re.match(r"([\d.]+)", val)
+                    info["score"] = sm.group(1) if sm else val
+                elif key == "主题":
+                    info["topic"] = val
+                elif key == "发表":
+                    info["venue"] = val
+        elif line.strip() == "## 一句话结论":
+            for nxt in lines[idx + 1:]:
+                if nxt.strip():
+                    if not nxt.startswith("#"):
+                        info["why"] = nxt.strip()
+                    break
+    return info
+
+
 def rebuild_papers_index(cfg: dict) -> int:
-    """根据 state/digests.json 重建 papers/index.md（历史全量索引，按日期倒序）。"""
+    """扫描 papers/*.md 归档页重建 papers/index.md（真正的历史全量索引，按日期倒序）。
+
+    此前从只保留 60 天的 state/digests.json 重建，60 天以前的论文会从索引里消失。"""
     root = papers_dir()
     root.mkdir(parents=True, exist_ok=True)
-    data = _load_json(_state_dir(cfg) / "digests.json", {"version": 1, "days": {}})
-    days = data.get("days") or {}
+    entries: list[tuple[str, str, dict]] = []
+    for page in root.glob("*.md"):
+        if page.name == "index.md":
+            continue
+        try:
+            info = parse_paper_page(page.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        if not info.get("title"):
+            continue
+        entries.append((str(info.get("date") or ""), page.stem, info))
+    def _score(info: dict) -> float:
+        try:
+            return float(info.get("score") or 0)
+        except ValueError:
+            return 0.0
+
+    entries.sort(key=lambda e: (e[0], _score(e[2]), e[1]), reverse=True)
     rows: list[str] = []
-    total = 0
-    for day in sorted(days, reverse=True):
-        for item in days[day].get("titles") or []:
-            pid = str(item.get("id") or "").strip()
-            title = str(item.get("title") or "").strip()
-            if not pid or not title:
-                continue
-            safe_title = title.replace("|", "\\|")
-            safe_why = str(item.get("why") or "").replace("|", "\\|")
-            if len(safe_why) > 70:
-                safe_why = safe_why[:69] + "…"
-            topic = str(item.get("topic") or "").replace("|", "\\|")
-            score = item.get("score")
-            venue = str(item.get("venue") or "").replace("|", "\\|")
-            topic_cell = f"{topic}" + (f" · {venue}" if venue else "")
-            rows.append(f"| {day} | {score} | {topic_cell} | "
-                        f"[{safe_title}](https://arxiv.org/abs/{pid}) · [详情]({pid}.md) | {safe_why} |")
-            total += 1
+    for day, pid, info in entries:
+        safe_title = str(info["title"]).replace("|", "\\|")
+        safe_why = str(info.get("why") or "").replace("|", "\\|")
+        if len(safe_why) > 70:
+            safe_why = safe_why[:69] + "…"
+        topic = str(info.get("topic") or "").replace("|", "\\|")
+        venue = str(info.get("venue") or "").replace("|", "\\|")
+        topic_cell = f"{topic}" + (f" · {venue}" if venue else "")
+        rows.append(f"| {day or '-'} | {info.get('score', '')} | {topic_cell} | "
+                    f"[{safe_title}](https://arxiv.org/abs/{pid}) · [详情]({pid}.md) | {safe_why} |")
+    latest = entries[0][0] if entries else "-"
     header = ["# 论文库 · AI Infra 精选", "",
-              f"> 由 arxiv-digest 自动维护 · 共 **{total}** 篇 · "
-              f"最近更新 {max(days) if days else '-'}", "",
+              f"> 由 arxiv-digest 自动维护 · 共 **{len(rows)}** 篇 · 最近更新 {latest}", "",
               "| 日期 | 分数 | 主题 | 论文 | 一句话 |", "|---|---|---|---|---|"]
-    (root / "index.md").write_text("\n".join(header + rows) + "\n", encoding="utf-8")
-    return total
+    _atomic_write_text(root / "index.md", "\n".join(header + rows) + "\n")
+    return len(rows)
 
 
 def _digest_md_paper_blocks(md: str) -> list[list[str]]:
@@ -4329,8 +4383,7 @@ def main(argv=None) -> int:
             return 0
         if is_empty_day_recheck(meta, local_today):
             log("[重查] 今天已发过「无新论文」必读日报，arXiv 仍无新论文，本次不重复推送")
-            meta["last_run"] = now.isoformat()
-            save_state(cfg, seen, meta)
+            # 不写状态：只更新 last_run 时间戳会产生一个无意义的提交（每天可能好几个）
             return 0
         log("今天没有新论文，发送「领域必读」日报。")
         min_pick = float(args.min_score if args.min_score is not None

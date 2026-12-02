@@ -1701,5 +1701,40 @@ class LocalDateTest(unittest.TestCase):
                          "2026-12-01")
 
 
+class RepoGrowthTest(unittest.TestCase):
+    def test_index_built_from_pages_not_digests(self):
+        import tempfile
+        from unittest import mock
+
+        page = ("# Old Paper\n\n> **日期**：2025-01-02 · **分数**：8.4/10（全文深读） · "
+                "**主题**：LLM Serving · **发表**：OSDI 2025\n\n## 一句话结论\n\n值得读。\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "papers").mkdir()
+            (tmp_path / "papers" / "2501.00001.md").write_text(page, encoding="utf-8")
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                total = daily.rebuild_papers_index({})  # digests.json 不存在也能重建
+                index = (tmp_path / "papers" / "index.md").read_text(encoding="utf-8")
+        self.assertEqual(total, 1)
+        self.assertIn("| 2025-01-02 | 8.4 | LLM Serving · OSDI 2025 | [Old Paper]", index)
+        self.assertIn("值得读。", index)
+
+    def test_oversized_figure_not_archived(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            paper = {"id": "2611.00002",
+                     "figure": {"data": b"x" * 5000, "ctype": "image/png"}}
+            cfg = {"email": {"archive_figure_max_kb": 1}}
+            with mock.patch.object(daily, "ROOT", tmp_path), \
+                    mock.patch.object(daily, "fetch_arxiv_figures", return_value=[]):
+                self.assertIsNone(daily.save_paper_figure(cfg, paper))
+                self.assertEqual(list((tmp_path / "papers" / "figures").iterdir()), [])
+                cfg["email"]["archive_figure_max_kb"] = 10
+                self.assertEqual(daily.save_paper_figure(cfg, paper), "figures/2611.00002.png")
+
+
 if __name__ == "__main__":
     unittest.main()
