@@ -247,8 +247,10 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
     if low_score and not both_sections and primary:
         header += ["", f"<i>今日没有论文达到 {min_pick} 分，以上是最高分的 1 篇"
                        f"（{primary['score']} 分），供参考</i>"]
-    elif not papers:
+    elif not papers and stats.get("empty_day"):
         header += ["", "<i>今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读</i>"]
+    elif not papers:
+        header += ["", f"<i>今日没有读完全文且达到 {min_pick} 分的论文，先看今日领域必读</i>"]
     if must_read:
         item = must_read[0]
         header += ["", f'🎓 <b>今日必读</b> · <a href="{esc(item["url"], quote=True)}">'

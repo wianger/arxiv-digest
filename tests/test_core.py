@@ -853,6 +853,13 @@ class EmptyDigestTest(unittest.TestCase):
         self.assertIn("必读", messages[0]["text"])
         self.assertIn("arXiv 还没有新论文", messages[0]["text"])
 
+    def test_no_picks_on_normal_day_is_not_called_empty_day(self):
+        messages = daily.render_telegram(None, [], {"fresh": 450, "deep_read_ok": 0},
+                                         "2026-12-02", 8.0,
+                                         must_read=[{"title": "K", "url": "https://arxiv.org/abs/1"}])
+        self.assertNotIn("还没有新论文", messages[0]["text"])
+        self.assertIn("读完全文", messages[0]["text"])
+
     def test_low_score_wording_explains_fallback(self):
         paper = make_paper(score=7.6)
         messages = daily.render_telegram(paper, [], {"fresh": 3, "deep_read_ok": 3},
