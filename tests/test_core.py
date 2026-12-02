@@ -1,9 +1,16 @@
 """纯函数单元测试：不联网、不依赖第三方库。"""
 from __future__ import annotations
 
+import importlib
 import json
+import pkgutil
+import re
+import smtplib
 import sys
+import time
 import unittest
+from contextlib import ExitStack, contextmanager
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -11,6 +18,27 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import daily  # noqa: E402
+import arxiv_digest  # noqa: E402
+
+_MODULES = [daily] + [importlib.import_module(f"arxiv_digest.{m.name}")
+                      for m in pkgutil.iter_modules(arxiv_digest.__path__)]
+_DEFAULT = object()
+
+
+@contextmanager
+def patch_daily(name, new=_DEFAULT, **kwargs):
+    """在所有引用了 name 的模块里同时替换它。
+
+    代码拆成 arxiv_digest 包后，同一个函数被多个模块各自导入，只改 daily.name
+    影响不到包内的调用方。用法同 mock.patch.object(daily, name, ...)。
+    """
+    original = getattr(daily, name)
+    replacement = mock.MagicMock(**kwargs) if new is _DEFAULT else new
+    with ExitStack() as stack:
+        for module in _MODULES:
+            if getattr(module, name, None) is original:
+                stack.enter_context(mock.patch.object(module, name, replacement))
+        yield replacement
 
 
 def make_paper(**overrides):
@@ -47,8 +75,8 @@ class BuildQueryTest(unittest.TestCase):
     def test_query_has_categories_keywords_and_date_window(self):
         topic = {"arxiv_categories": ["cs.OS", "cs.AI"],
                  "keywords": ["sandbox", "agent runtime"]}
-        start = daily.datetime(2026, 10, 19, 0, 0, tzinfo=daily.timezone.utc)
-        end = daily.datetime(2026, 10, 20, 0, 0, tzinfo=daily.timezone.utc)
+        start = datetime(2026, 10, 19, 0, 0, tzinfo=timezone.utc)
+        end = datetime(2026, 10, 20, 0, 0, tzinfo=timezone.utc)
         query = daily.build_query(topic, start, end)
         self.assertIn("cat:cs.OS", query)
         self.assertIn('abs:"agent runtime"', query)
@@ -57,7 +85,7 @@ class BuildQueryTest(unittest.TestCase):
 
     def test_query_without_keywords(self):
         topic = {"arxiv_categories": ["cs.PL"], "keywords": []}
-        start = end = daily.datetime(2026, 10, 19, tzinfo=daily.timezone.utc)
+        start = end = datetime(2026, 10, 19, tzinfo=timezone.utc)
         query = daily.build_query(topic, start, end)
         self.assertNotIn("abs:", query)
         self.assertIn("cat:cs.PL", query)
@@ -105,8 +133,8 @@ class HtmlTextTest(unittest.TestCase):
 
     def test_fetch_fulltext_truncation_points(self):
         text = daily.html_to_text(self.SAMPLE)
-        cut = daily.re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text,
-                             maxsplit=1, flags=daily.re.I)[0]
+        cut = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text,
+                             maxsplit=1, flags=re.I)[0]
         self.assertNotIn("ref", cut)
 
 
@@ -259,10 +287,10 @@ class FeedbackCollectTest(unittest.TestCase):
                 acks.append(args)
                 return b'{"ok":true}'
 
-            with mock.patch.object(daily, "ROOT", tmp_path), \
-                    mock.patch.object(daily, "http_get",
+            with patch_daily("ROOT", tmp_path), \
+                    patch_daily("http_get",
                                       return_value=json.dumps(updates).encode()), \
-                    mock.patch.object(daily, "http_post_json", side_effect=fake_post):
+                    patch_daily("http_post_json", side_effect=fake_post):
                 count = daily.collect_feedback(cfg)
 
             self.assertEqual(count, 2)
@@ -320,7 +348,7 @@ class FeedbackTest(unittest.TestCase):
                 json.dumps(feedback, ensure_ascii=False), encoding="utf-8")
             cfg = {"feedback": {"enabled": True, "lookback_days": 30},
                    "settings": {"state_file": "state/seen.json"}}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 block = daily.feedback_prompt_block(cfg)
             self.assertIn("Good Paper", block)
             self.assertIn("Bad Paper", block)
@@ -334,7 +362,7 @@ class FeedbackTest(unittest.TestCase):
             tmp_path = Path(tmp)
             cfg = {"settings": {"state_file": "state/seen.json"}}
             today = datetime.now(timezone.utc).date().isoformat()
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 daily.save_tg_messages(cfg, [
                     {"message_id": 101, "date": today, "paper_id": "2610.1",
                      "title": "P1", "topic": "AI Compiler"},
@@ -349,7 +377,7 @@ class FeedbackTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             cfg = {"settings": {"state_file": "state/seen.json"}}
-            with mock.patch.object(daily, "ROOT", Path(tmp)):
+            with patch_daily("ROOT", Path(tmp)):
                 feedback = daily.load_feedback(cfg)
             self.assertEqual(feedback["items"], [])
 
@@ -449,7 +477,7 @@ class FigureTest(unittest.TestCase):
                 "to": ["a@qq.com"]}
         images = [{"cid": "fig-1@arxiv-digest", "ctype": "image/png",
                    "data": b"\x89PNG\r\n\x1a\nfake"}]
-        with mock.patch.object(daily.smtplib, "SMTP_SSL", FakeSMTP):
+        with mock.patch.object(smtplib, "SMTP_SSL", FakeSMTP):
             ok, _ = daily.send_smtp(conf, "sub", "plain text",
                                     html_body="<p>hi</p>", inline_images=images)
         self.assertTrue(ok)
@@ -480,7 +508,7 @@ class RssTest(unittest.TestCase):
         topic = {"arxiv_categories": ["cs.OS"], "keywords": ["kernel"]}
         start = datetime(2026, 10, 19, tzinfo=timezone.utc)
         end = datetime(2026, 10, 22, tzinfo=timezone.utc)
-        with mock.patch.object(daily, "http_get", return_value=xml.encode()):
+        with patch_daily("http_get", return_value=xml.encode()):
             papers = daily.fetch_topic_rss(topic, start, end)
             with_replace = daily.fetch_topic_rss(topic, start, end, include_replace=True)
         self.assertEqual([p["id"] for p in papers], ["2610.11111"])
@@ -535,7 +563,7 @@ class MustReadTest(unittest.TestCase):
                 encoding="utf-8")
             cfg = {"must_read": {"enabled": True, "per_digest": 1,
                                  "file": "must_read.toml", "auto_file": "must_read_auto.toml"}}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 items = daily.load_must_read_items(cfg)
             self.assertEqual([i["url"] for i in items],
                              ["https://example.com/a", "https://example.com/b",
@@ -554,7 +582,7 @@ class MustReadTest(unittest.TestCase):
             items = [{"title": "TVM", "url": "https://arxiv.org/abs/1802.04799",
                       "kind": "paper", "topic": "AI Compiler",
                       "reading": "~50 min", "why": "编译器起点"}]
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 daily._write_auto_items(cfg, items)
                 with open(tmp_path / "must_read_auto.toml", "rb") as f:
                     data = tomllib.load(f)
@@ -575,7 +603,7 @@ class MustReadTest(unittest.TestCase):
                                  "auto_file": "must_read_auto.toml",
                                  "refresh_mode": "off"}}
             meta: dict = {}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 first = daily.pick_must_read(cfg, meta, "2026-10-20")
                 second = daily.pick_must_read(cfg, meta, "2026-10-20")
             self.assertEqual(first[0]["url"], second[0]["url"])
@@ -678,7 +706,7 @@ class CalibrationTest(unittest.TestCase):
             fresh = [{"id": "1", "score": 8.4, "deep": {"score": 8.4}},
                      {"id": "2", "score": 6.5},
                      {"id": "3", "score": 7.9, "deep": {"score": 7.9}}]
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 daily.save_score_history(cfg, "2026-10-20", fresh, 8.0, [])
                 data = json.loads(
                     (tmp_path / "state" / "score_history.json").read_text(encoding="utf-8"))
@@ -745,7 +773,7 @@ class PushDedupTest(unittest.TestCase):
             (tmp_path / "state").mkdir()
             cfg = {"settings": {"state_file": "state/seen.json", "push_dedup_days": 30}}
             paper = {"id": "2610.26501", "title": "Connection Escrow"}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 self.assertFalse(daily.recently_pushed(cfg, paper["id"], "2026-10-21"))
                 daily.record_pushed(cfg, [paper], "2026-10-20")
                 self.assertTrue(daily.recently_pushed(cfg, paper["id"], "2026-10-21"))
@@ -761,7 +789,7 @@ class PushDedupTest(unittest.TestCase):
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
             cfg = {"settings": {"state_file": "state/seen.json", "push_dedup_days": 30}}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 self.assertFalse(daily.recently_pushed(cfg, "2610.11111", "2026-10-21"))
 
 
@@ -780,7 +808,7 @@ class LookbackTest(unittest.TestCase):
             cfg = {"settings": {"state_file": "state/seen.json"}}
             must = [{"title": "OSWorld: Benchmarking Multimodal Agents",
                      "url": "https://arxiv.org/abs/2404.07972"}]
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 daily.save_digest_record(cfg, "2026-10-25", [], {"fresh": 0}, must)
                 data = json.loads(
                     (tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
@@ -863,7 +891,7 @@ class LlmRetryTest(unittest.TestCase):
                 raise TimeoutError("timeout")
             return json.dumps({"choices": [{"message": {"content": '{"ok": 1}'}}]}).encode()
 
-        with mock.patch.object(daily, "http_post_json", side_effect=fake_post):
+        with patch_daily("http_post_json", side_effect=fake_post):
             content = daily.llm_chat(cfg, [{"role": "user", "content": "hi"}])
         self.assertEqual(content, '{"ok": 1}')
         self.assertEqual(calls["n"], 3)
@@ -873,7 +901,7 @@ class LlmRetryTest(unittest.TestCase):
 
         cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 2,
                        "retry_backoff_seconds": 0}}
-        with mock.patch.object(daily, "http_post_json", side_effect=TimeoutError("x")):
+        with patch_daily("http_post_json", side_effect=TimeoutError("x")):
             with self.assertRaises(RuntimeError):
                 daily.llm_chat(cfg, [{"role": "user", "content": "hi"}])
 
@@ -898,7 +926,7 @@ class SuggestKeywordsTest(unittest.TestCase):
                    "feedback": {"enabled": True},
                    "topics": [{"name": "AI Compiler",
                                "keywords": ["triton", "kernel generation"]}]}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 hints = daily.suggest_topic_keywords(cfg)
         self.assertIn("AI Compiler", hints)
         self.assertIn("autotuning", hints["AI Compiler"])
@@ -1009,7 +1037,7 @@ class WeightsTest(unittest.TestCase):
                    "feedback": {"weight_learning": True, "min_feedback_for_weights": 3,
                                 "lookback_days": 90, "max_topic_weight": 0.5,
                                 "max_tag_weight": 0.3}}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 weights = daily.compute_feedback_weights(cfg)
         self.assertGreater(weights["topics"]["AI Compiler"], 0)
         self.assertLess(weights["topics"]["Agent Runtime / Sandbox"], 0)
@@ -1028,7 +1056,7 @@ class DigestRecordTest(unittest.TestCase):
             cfg = {"settings": {"state_file": "state/seen.json"}}
             picks = [{"id": "2610.1", "title": "P", "score": 8.2,
                       "pick_topic": "AI Compiler", "pick_tags": ["x"], "pick_why": "w"}]
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 daily.save_digest_record(
                     cfg, "2026-10-20", picks,
                     {"fresh": 5, "deep_read_ok": 2, "min_pick": 8.0},
@@ -1047,7 +1075,7 @@ class WeeklyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             cfg = {"settings": {"state_file": "state/seen.json"},
                    "weekly": {"lookback_days": 7}}
-            with mock.patch.object(daily, "ROOT", Path(tmp)):
+            with patch_daily("ROOT", Path(tmp)):
                 self.assertIsNone(daily.build_weekly_report(cfg))
 
     def test_build_weekly_with_data(self):
@@ -1071,7 +1099,7 @@ class WeeklyTest(unittest.TestCase):
                 encoding="utf-8")
             cfg = {"settings": {"state_file": "state/seen.json", "utc_offset_hours": 8},
                    "weekly": {"lookback_days": 7}, "feedback": {}}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 report = daily.build_weekly_report(cfg)
         self.assertIsNotNone(report)
         subject, md, tg, html = report
@@ -1148,7 +1176,7 @@ class PaperLibraryTest(unittest.TestCase):
                            "cid": "fig-1@x",
                            "url": "https://arxiv.org/html/2611.00001v1/x2.png"},
             }
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 archived = daily.archive_picks(cfg, [paper], "2026-11-28")
                 daily.save_digest_record(cfg, "2026-11-28", [paper], {"fresh": 1})
                 total = daily.rebuild_papers_index(cfg)
@@ -1182,8 +1210,8 @@ class PaperLibraryTest(unittest.TestCase):
                 "caption": "Overview of the architecture",
                 "width": 400, "height": 200, "alt": "",
             }]
-            with mock.patch.object(daily, "ROOT", tmp_path), \
-                    mock.patch.object(daily, "fetch_arxiv_figures", return_value=figures):
+            with patch_daily("ROOT", tmp_path), \
+                    patch_daily("fetch_arxiv_figures", return_value=figures):
                 archived = daily.archive_picks(cfg, [paper], "2026-11-28")
                 page = (tmp_path / "papers" / "2611.00002.md").read_text(encoding="utf-8")
                 has_fig_dir = (tmp_path / "papers" / "figures").exists()
@@ -1211,7 +1239,7 @@ class SelfIterationTest(unittest.TestCase):
                    "feedback": {"enabled": True, "min_feedback_for_weights": 3,
                                 "lookback_days": 30},
                    "calibration": {"feedback_max_bias": 0.2}}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 bias, stats = daily.feedback_threshold_bias(cfg, today)
             self.assertTrue(stats["applied"])
             self.assertLess(bias, 0)          # 好评多 → 降门槛（负偏置）
@@ -1228,7 +1256,7 @@ class SelfIterationTest(unittest.TestCase):
                 json.dumps({"version": 1, "items": []}), encoding="utf-8")
             cfg = {"settings": {"state_file": "state/seen.json"},
                    "feedback": {"enabled": True, "min_feedback_for_weights": 3}}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 bias, stats = daily.feedback_threshold_bias(
                     cfg, datetime.now(timezone.utc).date().isoformat())
             self.assertEqual(bias, 0.0)
@@ -1252,8 +1280,8 @@ class SelfIterationTest(unittest.TestCase):
             cfg = {"feedback": {"auto_profile": True},
                    "topics": [{"name": "LLM Serving & Inference",
                                "keywords": ["kv cache"]}]}
-            with mock.patch.object(daily, "ROOT", tmp_path), \
-                    mock.patch.object(daily, "suggest_topic_keywords",
+            with patch_daily("ROOT", tmp_path), \
+                    patch_daily("suggest_topic_keywords",
                                       return_value={"LLM Serving & Inference":
                                                     ["prefill", "decode"]}):
                 added = daily.apply_keyword_suggestions(cfg)
@@ -1351,8 +1379,8 @@ class DeliveryRetryTest(unittest.TestCase):
             return True, "ok"
 
         cfg = {"delivery": {"channels": ["smtp"], "smtp": {}}}
-        with mock.patch.object(daily, "send_smtp", side_effect=flaky_smtp), \
-                mock.patch.object(daily.time, "sleep"):
+        with patch_daily("send_smtp", side_effect=flaky_smtp), \
+                mock.patch.object(time, "sleep"):
             self.assertTrue(daily.deliver(cfg, "s", "md"))
         self.assertEqual(len(calls), 3)
 
@@ -1360,8 +1388,8 @@ class DeliveryRetryTest(unittest.TestCase):
         from unittest import mock
 
         cfg = {"delivery": {"channels": ["smtp"], "smtp": {}}}
-        with mock.patch.object(daily, "send_smtp", side_effect=OSError("down")) as m, \
-                mock.patch.object(daily.time, "sleep"):
+        with patch_daily("send_smtp", side_effect=OSError("down")) as m, \
+                mock.patch.object(time, "sleep"):
             self.assertFalse(daily.deliver(cfg, "s", "md"))
         self.assertEqual(m.call_count, daily.DELIVERY_RETRIES)
 
@@ -1390,7 +1418,7 @@ class FeedbackSourceTest(unittest.TestCase):
             return json.dumps(issues).encode() if method == "GET" else b"{}"
 
         cfg = {"feedback": {"repo": "o/r", "issues": True}}
-        with mock.patch.object(daily, "http_json", side_effect=fake_http_json), \
+        with patch_daily("http_json", side_effect=fake_http_json), \
                 mock.patch.dict("os.environ", {"GITHUB_TOKEN": "t"}):
             n = daily.collect_issue_feedback(
                 cfg, {}, lambda paper, action, note, src: recorded.append(action))
@@ -1432,7 +1460,7 @@ class AtomicStateTest(unittest.TestCase):
             (tmp_path / "state").mkdir()
             (tmp_path / "state" / "seen.json").write_text("<<<<<<< HEAD\n", encoding="utf-8")
             cfg = {"settings": {"state_file": "state/seen.json"}}
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 with self.assertRaises(daily.StateCorruptError):
                     daily.load_state(cfg)
                 (tmp_path / "state" / "pushed.json").write_text("{", encoding="utf-8")
@@ -1450,7 +1478,7 @@ class RunBudgetTest(unittest.TestCase):
         cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
                        "retry_backoff_seconds": 0}}
         daily.set_run_budget(0.001)  # 约 0.06 秒，立刻耗尽
-        with mock.patch.object(daily, "http_post_json") as post:
+        with patch_daily("http_post_json") as post:
             with self.assertRaises(daily.BudgetExceeded):
                 daily.llm_chat(cfg, [{"role": "user", "content": "hi"}])
         post.assert_not_called()
@@ -1462,7 +1490,7 @@ class RunBudgetTest(unittest.TestCase):
         cfg = {"llm": {"provider": "deepseek", "api_key": "bad", "retries": 3,
                        "retry_backoff_seconds": 0}}
         err = HTTPError("https://x", 401, "Unauthorized", {}, None)
-        with mock.patch.object(daily, "http_post_json", side_effect=err) as post:
+        with patch_daily("http_post_json", side_effect=err) as post:
             with self.assertRaises(RuntimeError):
                 daily.llm_chat(cfg, [{"role": "user", "content": "hi"}])
         self.assertEqual(post.call_count, 1)
@@ -1472,8 +1500,8 @@ class RunBudgetTest(unittest.TestCase):
 
         cfg = {"llm": {"batch_size": 2, "max_consecutive_batch_failures": 2}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
-        with mock.patch.object(daily, "_system_prompt", return_value="sys"), \
-                mock.patch.object(daily, "llm_chat", side_effect=RuntimeError("502")) as chat:
+        with patch_daily("_system_prompt", return_value="sys"), \
+                patch_daily("llm_chat", side_effect=RuntimeError("502")) as chat:
             self.assertEqual(daily.score_with_llm(papers, cfg), {})
         self.assertEqual(chat.call_count, 2)  # 5 批里只试了 2 批就熔断
 
@@ -1482,8 +1510,8 @@ class RunBudgetTest(unittest.TestCase):
 
         cfg = {"llm": {"batch_size": 2}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
-        with mock.patch.object(daily, "_system_prompt", return_value="sys"), \
-                mock.patch.object(daily, "llm_chat",
+        with patch_daily("_system_prompt", return_value="sys"), \
+                patch_daily("llm_chat",
                                   side_effect=daily.BudgetExceeded("over")) as chat:
             self.assertEqual(daily.score_with_llm(papers, cfg), {})
         self.assertEqual(chat.call_count, 1)
@@ -1493,8 +1521,8 @@ class RunBudgetTest(unittest.TestCase):
 
         daily.set_run_budget(0.5)  # 30 秒 < 默认 min_budget_seconds 90
         papers = [make_paper(id="2610.11111"), make_paper(id="2610.22222")]
-        with mock.patch.object(daily, "_deep_prompt", return_value="sys"), \
-                mock.patch.object(daily, "fetch_fulltext") as fetch:
+        with patch_daily("_deep_prompt", return_value="sys"), \
+                patch_daily("fetch_fulltext") as fetch:
             self.assertEqual(daily.deep_read_candidates({}, papers), 0)
         fetch.assert_not_called()
 
@@ -1517,9 +1545,9 @@ class DeepFailureTest(unittest.TestCase):
         def fake_fetch(pid, timeout=60):
             return ("full text " * 50, "html", []) if pid == "2610.11111" else None
 
-        with mock.patch.object(daily, "_deep_prompt", return_value="sys"), \
-                mock.patch.object(daily, "fetch_fulltext", side_effect=fake_fetch), \
-                mock.patch.object(daily, "llm_chat", return_value=deep_json):
+        with patch_daily("_deep_prompt", return_value="sys"), \
+                patch_daily("fetch_fulltext", side_effect=fake_fetch), \
+                patch_daily("llm_chat", return_value=deep_json):
             ok = daily.deep_read_candidates({}, [good, no_html])
         self.assertEqual(ok, 1)
         self.assertTrue(no_html["deep_failed"])
@@ -1536,7 +1564,7 @@ class DeepFailureTest(unittest.TestCase):
 
         daily.set_run_budget(0.5)
         papers = [make_paper(id="2610.11111", deep=None), make_paper(id="2610.22222", deep=None)]
-        with mock.patch.object(daily, "_deep_prompt", return_value="sys"):
+        with patch_daily("_deep_prompt", return_value="sys"):
             daily.deep_read_candidates({}, papers)
         self.assertTrue(all(p.get("deep_failed") for p in papers))
 
@@ -1557,11 +1585,11 @@ class FetchPagingTest(unittest.TestCase):
 
         start = datetime(2026, 12, 1, tzinfo=timezone.utc)
         end = datetime(2026, 12, 5, tzinfo=timezone.utc)
-        with mock.patch.object(daily, "http_get", side_effect=fake_get), \
-                mock.patch.object(daily, "parse_feed",
+        with patch_daily("http_get", side_effect=fake_get), \
+                patch_daily("parse_feed",
                                   side_effect=lambda raw: pages[int(raw.decode())]), \
-                mock.patch.object(daily, "build_query", return_value="q"), \
-                mock.patch.object(daily.time, "sleep"):
+                patch_daily("build_query", return_value="q"), \
+                mock.patch.object(time, "sleep"):
             got = daily.fetch_topic({"name": "T"}, start, end, settings)
         return got, calls
 
@@ -1604,13 +1632,13 @@ class SameDayRerunTest(unittest.TestCase):
                 "meta": {"last_run_local": today, "empty_day": False}}), encoding="utf-8")
             before = seen_file.read_text(encoding="utf-8")
             paper = make_paper(id="2610.11111")
-            with mock.patch.object(daily, "ROOT", tmp_path), \
-                    mock.patch.object(daily, "fetch_topic", return_value=[paper]), \
-                    mock.patch.object(daily, "fetch_hf_daily", return_value={}), \
-                    mock.patch.object(daily, "auto_calibrate", return_value=None), \
-                    mock.patch.object(daily, "deliver") as deliver, \
-                    mock.patch.object(daily, "notify_telegram"), \
-                    mock.patch.object(daily.time, "sleep"):
+            with patch_daily("ROOT", tmp_path), \
+                    patch_daily("fetch_topic", return_value=[paper]), \
+                    patch_daily("fetch_hf_daily", return_value={}), \
+                    patch_daily("auto_calibrate", return_value=None), \
+                    patch_daily("deliver") as deliver, \
+                    patch_daily("notify_telegram"), \
+                    mock.patch.object(time, "sleep"):
                 rc = daily.main(["--config", str(ROOT / "config.toml")])
             self.assertEqual(rc, 0)
             deliver.assert_not_called()
@@ -1662,10 +1690,10 @@ class ReactionTest(unittest.TestCase):
             cfg = {"settings": {"state_file": "state/seen.json"},
                    "delivery": {"telegram": {"bot_token": "t", "chat_id": "c"}},
                    "feedback": {"enabled": True, "ack": False, "update_interests": False}}
-            with mock.patch.object(daily, "ROOT", tmp_path), \
-                    mock.patch.object(daily, "http_get",
+            with patch_daily("ROOT", tmp_path), \
+                    patch_daily("http_get",
                                       return_value=json.dumps(updates).encode()), \
-                    mock.patch.object(daily, "http_post_json", return_value=b"{}"):
+                    patch_daily("http_post_json", return_value=b"{}"):
                 daily.collect_feedback(cfg)
             items = json.loads((tmp_path / "state" / "feedback.json").read_text(
                 encoding="utf-8"))["items"]
@@ -1681,12 +1709,12 @@ class AlertMarkerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / "env"
             env_file.write_text("", encoding="utf-8")
-            with mock.patch.object(daily, "http_post_json", return_value=b"{}"), \
+            with patch_daily("http_post_json", return_value=b"{}"), \
                     mock.patch.dict("os.environ", {"GITHUB_ENV": str(env_file)}):
                 daily.notify_telegram(cfg, "x")
             self.assertIn("ALERT_SENT=1", env_file.read_text(encoding="utf-8"))
             env_file.write_text("", encoding="utf-8")
-            with mock.patch.object(daily, "http_post_json", side_effect=OSError("down")), \
+            with patch_daily("http_post_json", side_effect=OSError("down")), \
                     mock.patch.dict("os.environ", {"GITHUB_ENV": str(env_file)}):
                 daily.notify_telegram(cfg, "x")
             self.assertEqual(env_file.read_text(encoding="utf-8"), "")
@@ -1702,8 +1730,8 @@ class InjectionHardeningTest(unittest.TestCase):
     def test_system_prompts_carry_guard(self):
         from unittest import mock
 
-        with mock.patch.object(daily, "_interests_for", return_value="i"), \
-                mock.patch.object(daily, "feedback_prompt_block", return_value=""):
+        with patch_daily("_interests_for", return_value="i"), \
+                patch_daily("feedback_prompt_block", return_value=""):
             for section in ("infra", "ai"):
                 self.assertIn("<paper>", daily._system_prompt({}, section))
                 self.assertIn("<paper>", daily._deep_prompt({}, section))
@@ -1740,7 +1768,7 @@ class RepoGrowthTest(unittest.TestCase):
             tmp_path = Path(tmp)
             (tmp_path / "papers").mkdir()
             (tmp_path / "papers" / "2501.00001.md").write_text(page, encoding="utf-8")
-            with mock.patch.object(daily, "ROOT", tmp_path):
+            with patch_daily("ROOT", tmp_path):
                 total = daily.rebuild_papers_index({})  # digests.json 不存在也能重建
                 index = (tmp_path / "papers" / "index.md").read_text(encoding="utf-8")
         self.assertEqual(total, 1)
@@ -1754,10 +1782,10 @@ class RepoGrowthTest(unittest.TestCase):
                  "width": 800, "height": 400},
                 {"kind": "raster", "url": "https://arxiv.org/html/2611.00003v2/x1.png",
                  "caption": "Overview of the system architecture", "width": 800, "height": 400}]
-        with mock.patch.object(daily, "fetch_arxiv_figures", return_value=figs):
+        with patch_daily("fetch_arxiv_figures", return_value=figs):
             self.assertEqual(daily.paper_figure_url({}, {"id": "2611.00003"}),
                              "https://arxiv.org/html/2611.00003v2/x1.png")
-        with mock.patch.object(daily, "fetch_arxiv_figures", return_value=figs[:1]):
+        with patch_daily("fetch_arxiv_figures", return_value=figs[:1]):
             self.assertIsNone(daily.paper_figure_url({}, {"id": "2611.00003"}))
         # 非 arXiv 域名的图片地址不用
         self.assertIsNone(daily.paper_figure_url(

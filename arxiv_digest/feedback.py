@@ -1,0 +1,567 @@
+"""反馈闭环：Telegram 表情/命令、GitHub Issue、反馈权重、兴趣画像更新"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tomllib
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib import parse
+
+from . import core
+from .core import KEYWORDS_AUTO_FILE, clean, http_get, http_json, http_post_json, local_date, log
+from .interests import _title_tokens, load_interests
+from .llm import llm_chat, llm_ready
+from .store import _atomic_write_text, _load_json, _save_json, _state_dir
+
+
+TG_MESSAGES_FILE = "tg_messages.json"
+
+
+FEEDBACK_FILE = "feedback.json"
+
+
+INTERESTS_AUTO_BEGIN = "<!-- AUTO-FEEDBACK:BEGIN -->"
+
+
+INTERESTS_AUTO_END = "<!-- AUTO-FEEDBACK:END -->"
+
+
+FB_POSITIVE = {"👍", "❤", "❤️", "🔥", "💯", "🎉", "😍", "👏"}
+
+
+FB_NEGATIVE = {"👎", "💩", "🤮", "😴", "😡"}
+
+
+def _emoji_polarity(emoji: str) -> str | None:
+    """只有明确的正/负表情才算反馈；🤔 👀 🙏 这类中性表情一律忽略。"""
+    e = str(emoji or "")
+    if e in FB_POSITIVE:
+        return "positive"
+    if e in FB_NEGATIVE:
+        return "negative"
+    return None
+
+
+def reaction_changes(reaction: dict) -> tuple[list[tuple[str, str]], list[str]]:
+    """比较 old_reaction / new_reaction，返回 (新增的 [(极性, 表情)], 被撤销的 [极性])。"""
+    def emojis(key: str) -> list[str]:
+        return [str(r.get("emoji")) for r in (reaction.get(key) or [])
+                if isinstance(r, dict) and r.get("type") == "emoji" and r.get("emoji")]
+
+    old, new = emojis("old_reaction"), emojis("new_reaction")
+    added = [(pol, e) for e in new if e not in old and (pol := _emoji_polarity(e))]
+    removed = [pol for e in old if e not in new and (pol := _emoji_polarity(e))]
+    return added, removed
+
+
+def _retract_reaction(new_items: list[dict], items: list[dict], paper_id: str | None,
+                      polarity: str) -> bool:
+    """删除这篇论文最近一条同极性的表情反馈（先找本次新增的，再找历史的）。"""
+    for bucket in (new_items, items):
+        for i in range(len(bucket) - 1, -1, -1):
+            it = bucket[i]
+            if (it.get("source") == "reaction" and it.get("action") == polarity
+                    and it.get("paper_id") == paper_id):
+                del bucket[i]
+                return True
+    return False
+
+
+FB_COMMANDS = (("/good", "positive"), ("/more", "positive"),
+               ("/bad", "negative"), ("/less", "negative"),
+               ("/read", "read"))
+
+
+def load_feedback(cfg: dict) -> dict:
+    return _load_json(_state_dir(cfg) / FEEDBACK_FILE,
+                      {"version": 1, "items": [], "last_summary_count": 0})
+
+
+def save_tg_messages(cfg: dict, entries: list[dict]) -> None:
+    """记录 bot 发出的消息 id → 论文信息，供反馈回复时定位。"""
+    path = _state_dir(cfg) / TG_MESSAGES_FILE
+    data = _load_json(path, {"version": 1, "messages": {}, "offset": 0})
+    messages = data.get("messages") or {}
+    for entry in entries:
+        mid = entry.get("message_id")
+        if mid is None:
+            continue
+        messages[str(mid)] = {"paper_id": entry.get("paper_id"),
+                              "title": entry.get("title") or "",
+                              "topic": entry.get("topic") or "",
+                              "tags": entry.get("tags") or [],
+                              "date": entry.get("date") or ""}
+    cutoff = (local_date(cfg) - timedelta(days=14)).isoformat()
+    data["messages"] = {k: v for k, v in messages.items()
+                        if str(v.get("date") or "") >= cutoff}
+    _save_json(path, data)
+
+
+def parse_feedback_message(text: str) -> tuple[str | None, str]:
+    """解析反馈文字：命令、+/- 前缀、纯表情、普通备注。"""
+    t = text.strip()
+    low = t.lower()
+    for word, action in FB_COMMANDS:
+        if low.startswith(word):
+            return action, clean(t[len(word):])
+    if t in FB_POSITIVE:
+        return "positive", ""
+    if t in FB_NEGATIVE:
+        return "negative", ""
+    if len(t) > 1 and t[0] in "+＋":
+        return "positive", clean(t[1:])
+    if len(t) > 1 and t[0] in "-－":
+        return "negative", clean(t[1:])
+    if low.startswith("/feedback"):
+        return "note", clean(t[len("/feedback"):])
+    return "note", clean(t)
+
+
+def feedback_prompt_block(cfg: dict) -> str:
+    """把最近反馈整理成提示词片段，直接参与论文评分。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("enabled", True):
+        return ""
+    items = load_feedback(cfg).get("items") or []
+    cutoff = (local_date(cfg)
+              - timedelta(days=int(conf.get("lookback_days", 30)))).isoformat()
+    recent = [i for i in items if str(i.get("date") or "") >= cutoff]
+    if not recent:
+        return ""
+    pos = [i for i in recent if i.get("action") == "positive"][-10:]
+    neg = [i for i in recent if i.get("action") == "negative"][-10:]
+    lines: list[str] = []
+    if pos:
+        lines.append("用户点赞过（希望多推类似方向/写法）：")
+        for item in pos:
+            lines.append(f"- {item.get('title') or ''}｜{item.get('topic') or ''}"
+                         + (f"｜备注：{item['note']}" if item.get("note") else ""))
+    if neg:
+        lines.append("用户明确不感兴趣（请降权）：")
+        for item in neg:
+            lines.append(f"- {item.get('title') or ''}｜{item.get('topic') or ''}"
+                         + (f"｜备注：{item['note']}" if item.get("note") else ""))
+    return "\n".join(lines)
+
+
+def _replace_auto_block(text: str, block: str) -> str:
+    pattern = re.compile(re.escape(INTERESTS_AUTO_BEGIN) + r".*?" + re.escape(INTERESTS_AUTO_END),
+                         re.S)
+    if pattern.search(text):
+        return pattern.sub(block, text)
+    return text.rstrip() + "\n\n" + block + "\n"
+
+
+def update_interests_from_feedback(cfg: dict, force: bool = False) -> bool:
+    """把最近反馈交给 LLM 总结，写回 interests.md 里带标记的「自动反馈」区块。"""
+    if not llm_ready(cfg):
+        return False
+    feedback = load_feedback(cfg)
+    items = feedback.get("items") or []
+    last = int(feedback.get("last_summary_count") or 0)
+    if not items or (not force and len(items) <= last):
+        return False
+    recent = items[-40:]
+    diary = "\n".join(
+        f"- {item.get('action')}：{item.get('title') or ''}｜{item.get('topic') or ''}"
+        + (f"｜备注：{item['note']}" if item.get("note") else "")
+        for item in recent)
+    prompt = (
+        "你在维护一份论文推荐的「兴趣画像」。根据用户最近对推荐论文的反馈（positive=点赞、"
+        "negative=差评、read=已读、note=备注），总结 3~6 条**具体可执行**的新偏好要点，"
+        "用于调整后续论文筛选。\n"
+        "要求：每条一行，不要编号/星号/解释；要具体（例如「偏好 OS 层隔离机制与真实系统测量，"
+        "不喜欢纯 prompt 编排与 benchmark 刷榜」）；不要重复现有画像里已有的内容。\n\n"
+        f"现有画像：\n{load_interests(cfg)[:3000]}\n\n最近反馈：\n{diary}"
+    )
+    try:
+        content = llm_chat(cfg, [{"role": "user", "content": prompt}], max_tokens=700,
+                           json_mode=False)
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! 更新兴趣画像失败：{e}")
+        return False
+    bullets = [line.strip(" -•\t") for line in content.splitlines() if line.strip()]
+    bullets = [b for b in bullets if len(b) > 4][:6]
+    if not bullets:
+        return False
+    today = local_date(cfg).isoformat()
+    block = (INTERESTS_AUTO_BEGIN + "\n"
+             "## 自动反馈（由 TG 点赞/差评自动汇总，可手动改写）\n"
+             + "\n".join(f"- {b}" for b in bullets)
+             + f"\n\n> 更新于 {today}，累计反馈 {len(items)} 条\n"
+             + INTERESTS_AUTO_END)
+    path = core.ROOT / ((cfg.get("settings") or {}).get("interests_file") or "interests.md")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    _atomic_write_text(path, _replace_auto_block(text, block))
+    feedback["last_summary_count"] = len(items)
+    _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
+    log(f"  ✓ 兴趣画像已更新（{len(bullets)} 条自动反馈要点）")
+    return True
+
+
+def _is_allowed_chat(chat: dict | None, allowed: str) -> bool:
+    """chat 是否就是配置的 TELEGRAM_CHAT_ID（数字 id 或 @username）。未配置 chat_id 时一律拒绝。"""
+    if not allowed or not isinstance(chat, dict):
+        return False
+    if str(chat.get("id", "")) == allowed:
+        return True
+    username = chat.get("username")
+    return bool(username) and allowed.lower() == f"@{username}".lower()
+
+
+FEEDBACK_ISSUE_TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+
+
+def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
+    """拉取 Telegram 更新，把对论文消息的回复/表情记录成反馈，并触发画像更新。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("enabled", True):
+        return 0
+    tg = (cfg.get("delivery") or {}).get("telegram") or {}
+    token = tg.get("bot_token")
+    if not token:
+        log("  ! 未配置 Telegram，跳过反馈收集")
+        return 0
+    state_path = _state_dir(cfg) / TG_MESSAGES_FILE
+    state = _load_json(state_path, {"version": 1, "messages": {}, "offset": 0})
+    offset = int(state.get("offset") or 0)
+    url = (f"https://api.telegram.org/bot{token}/getUpdates"
+           f"?offset={offset}&timeout=0"
+           "&allowed_updates=%5B%22message%22%2C%22message_reaction%22%5D")
+    try:
+        data = json.loads(http_get(url, retries=2).decode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! getUpdates 失败：{e}")
+        return 0
+    if not data.get("ok"):
+        log(f"  ! Telegram 返回错误：{data}")
+        return 0
+    mapping = state.get("messages") or {}
+    by_paper = {v.get("paper_id"): v for v in mapping.values() if v.get("paper_id")}
+    feedback = load_feedback(cfg)
+    items = feedback.get("items") or []
+    new_items: list[dict] = []
+    today = local_date(cfg).isoformat()
+
+    def record(paper: dict | None, action: str, note: str, source: str) -> None:
+        new_items.append({
+            "date": today, "action": action, "note": note,
+            "paper_id": (paper or {}).get("paper_id") or "",
+            "title": (paper or {}).get("title") or "",
+            "topic": (paper or {}).get("topic") or "",
+            "tags": (paper or {}).get("tags") or [],
+            "source": source,
+        })
+
+    allowed_chat = str(tg.get("chat_id") or "").strip()
+    skipped = 0
+    retracted = 0
+    for upd in data.get("result") or []:
+        offset = max(offset, int(upd.get("update_id") or 0) + 1)
+        # 只接受来自配置的 chat 的更新：bot 用户名是公开的，任何人私聊 bot 的消息
+        # 都会出现在 getUpdates 里，不过滤就能往打分 prompt / interests.md 注入内容
+        src = upd.get("message") or upd.get("message_reaction") or {}
+        if not _is_allowed_chat(src.get("chat"), allowed_chat):
+            skipped += 1
+            continue
+        msg = upd.get("message") or {}
+        text = (msg.get("text") or "").strip()
+        if text:
+            reply_mid = (msg.get("reply_to_message") or {}).get("message_id")
+            paper = mapping.get(str(reply_mid)) if reply_mid else None
+            if paper is None:
+                match = re.search(r"\b(\d{4}\.\d{4,5})\b", text)
+                if match:
+                    paper = by_paper.get(match.group(1))
+            action, note = parse_feedback_message(text)
+            if action and (paper or action != "note"):
+                record(paper, action, note[:200], "message")
+        reaction = upd.get("message_reaction") or {}
+        if reaction:
+            paper = mapping.get(str(reaction.get("message_id")))
+            if paper:
+                added, removed = reaction_changes(reaction)
+                # 撤销 / 改换表情：先回滚这篇论文最近一条同极性的表情反馈
+                for polarity in removed:
+                    if _retract_reaction(new_items, items, paper.get("paper_id"), polarity):
+                        retracted += 1
+                for polarity, emoji in added:
+                    record(paper, polarity, emoji, "reaction")
+
+    if skipped:
+        log(f"  ! 忽略 {skipped} 条来自其他 chat 的 Telegram 更新（只接受 TELEGRAM_CHAT_ID）")
+    issue_count = collect_issue_feedback(cfg, by_paper, record)
+    if issue_count:
+        log(f"  · 从 GitHub Issue 收到 {issue_count} 条反馈")
+
+    if retracted:
+        log(f"  · 撤销了 {retracted} 条表情反馈")
+    if new_items or retracted:
+        feedback["items"] = (items + new_items)[-500:]
+        _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
+    state["offset"] = offset
+    state["messages"] = mapping
+    _save_json(state_path, state)
+
+    if new_items and conf.get("ack", True) and tg.get("chat_id"):
+        pos = sum(1 for i in new_items if i["action"] == "positive")
+        neg = sum(1 for i in new_items if i["action"] == "negative")
+        text = f"✅ 已记录 {len(new_items)} 条反馈（👍{pos} / 👎{neg}），会用于调整之后的推荐。"
+        try:
+            http_post_json(f"https://api.telegram.org/bot{token}/sendMessage",
+                           {"chat_id": tg["chat_id"], "text": text}, timeout=20)
+        except Exception:  # noqa: BLE001
+            pass
+    if new_items and conf.get("update_interests", True):
+        total = len(feedback.get("items") or [])
+        threshold = int(conf.get("min_feedback_for_summary", 3))
+        if total - int(feedback.get("last_summary_count") or 0) >= threshold:
+            update_interests_from_feedback(cfg)
+
+    # 反馈学习：更新画像建议 + 自动补充关键词（达到权重启用门槛后）
+    if new_items:
+        try:
+            suggestions = build_profile_suggestions(cfg)
+            _save_json(_state_dir(cfg) / "profile_suggestions.json", suggestions)
+            total = len(feedback.get("items") or [])
+            if total >= int(conf.get("min_feedback_for_weights", 3)):
+                added = apply_keyword_suggestions(cfg)
+                if added:
+                    log(f"  · 自动补充关键词 {len(added)} 个：{', '.join(added[:6])}")
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! 画像/关键词自动更新失败：{e}")
+    return len(new_items)
+
+
+def compute_feedback_weights(cfg: dict) -> dict:
+    """按 topic/tag 统计点赞与差评，得到可解释的分数微调（需要足够反馈才启用）。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("weight_learning", True):
+        return {"topics": {}, "tags": {}}
+    items = load_feedback(cfg).get("items") or []
+    if len(items) < int(conf.get("min_feedback_for_weights", 3)):
+        return {"topics": {}, "tags": {}}
+    cutoff = (local_date(cfg)
+              - timedelta(days=int(conf.get("lookback_days", 90)))).isoformat()
+    recent = [i for i in items if str(i.get("date") or "") >= cutoff
+              and i.get("action") in ("positive", "negative")]
+    topic_stats: dict[str, list[int]] = {}
+    tag_stats: dict[str, list[int]] = {}
+
+    def add(store: dict, key: str, positive: bool) -> None:
+        key = (key or "").strip()
+        if not key:
+            return
+        entry = store.setdefault(key, [0, 0])
+        entry[0 if positive else 1] += 1
+
+    for item in recent:
+        positive = item.get("action") == "positive"
+        add(topic_stats, str(item.get("topic") or ""), positive)
+        for tag in item.get("tags") or []:
+            add(tag_stats, str(tag), positive)
+
+    def to_weights(store: dict, cap: float) -> dict:
+        weights = {}
+        for key, (pos, neg) in store.items():
+            weight = (pos - neg) / (pos + neg + 1) * cap
+            if abs(weight) >= 0.05:
+                weights[key] = round(max(-cap, min(cap, weight)), 2)
+        return weights
+
+    return {"topics": to_weights(topic_stats, float(conf.get("max_topic_weight", 0.5))),
+            "tags": to_weights(tag_stats, float(conf.get("max_tag_weight", 0.3)))}
+
+
+def feedback_weight_for(paper: dict, weights: dict) -> float:
+    total = float((weights.get("topics") or {}).get(paper.get("pick_topic") or "", 0.0))
+    for tag in (paper.get("pick_tags") or [])[:5]:
+        total += float((weights.get("tags") or {}).get(str(tag), 0.0))
+    return round(max(-0.6, min(0.6, total)), 2)
+
+
+def suggest_topic_keywords(cfg: dict) -> dict[str, list[str]]:
+    """从「被点赞」的反馈里学习候选关键词（只建议，不自动改配置）。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("enabled", True):
+        return {}
+    stopwords = {"layer", "layers", "model", "models", "based", "approach", "method",
+                 "method", "paper", "novel", "efficient", "system", "systems", "towards",
+                 "toward", "using", "towards", "inference"}
+    items = [i for i in (load_feedback(cfg).get("items") or [])
+             if i.get("action") == "positive"]
+    topics = cfg.get("topics") or []
+    names = {t.get("name") or f"topic{i + 1}": t for i, t in enumerate(topics)}
+    known = {name: {str(k).lower() for k in (t.get("keywords") or [])}
+             for name, t in names.items()}
+    stats: dict[str, Counter] = {name: Counter() for name in names}
+    for item in items:
+        topic = str(item.get("topic") or "")
+        if topic not in stats:
+            continue
+        words = _title_tokens(str(item.get("title") or ""))
+        words |= {str(t).lower() for t in (item.get("tags") or [])}
+        for word in words:
+            if len(word) < 4 or word in stopwords or word in known[topic]:
+                continue
+            if len(word) < 5 and not re.search(r"[aeiou]", word):
+                continue  # 过滤 gksm 这类无元音的缩写
+            stats[topic][word] += 1
+    out: dict[str, list[str]] = {}
+    for topic, counter in stats.items():
+        candidates = [word for word, count in counter.most_common(8) if count >= 1]
+        if candidates:
+            out[topic] = candidates
+    return out
+
+
+def build_profile_suggestions(cfg: dict) -> dict:
+    """汇总反馈学习结果（主题/标签权重 + 关键词候选），写入 state 供审计。"""
+    weights = compute_feedback_weights(cfg)
+    items = load_feedback(cfg).get("items") or []
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "feedback_total": len(items),
+        "positive": sum(1 for i in items if i.get("action") == "positive"),
+        "negative": sum(1 for i in items if i.get("action") == "negative"),
+        "topic_weights": weights.get("topics") or {},
+        "tag_weights": weights.get("tags") or {},
+        "keyword_hints": suggest_topic_keywords(cfg),
+    }
+
+
+def merge_keyword_hints(existing: dict[str, list[str]],
+                        hints: dict[str, list[str]],
+                        max_per_topic: int = 2) -> dict[str, list[str]]:
+    """合并关键词建议（去重；每个主题每次最多加 max_per_topic 个）。"""
+    out: dict[str, list[str]] = {k: list(v) for k, v in (existing or {}).items()}
+    for topic, words in (hints or {}).items():
+        current = out.setdefault(topic, [])
+        seen = {str(w).lower() for w in current}
+        added = 0
+        for word in words:
+            word = str(word).strip()
+            if not word or len(word) < 4 or word.lower() in seen:
+                continue
+            current.append(word)
+            seen.add(word.lower())
+            added += 1
+            if added >= max_per_topic:
+                break
+    return {k: v for k, v in out.items() if v}
+
+
+def _write_keywords_auto(existing: dict[str, list[str]]) -> None:
+    lines = ["# 由反馈自动学习的补充关键词（自动维护；想手动改就删掉本文件）", ""]
+    for topic, words in existing.items():
+        lines.append("[[topics]]")
+        lines.append(f"name = {json.dumps(topic, ensure_ascii=False)}")
+        lines.append("keywords = [" + ", ".join(
+            json.dumps(str(w), ensure_ascii=False) for w in words) + "]")
+        lines.append("")
+    _atomic_write_text(core.ROOT / KEYWORDS_AUTO_FILE, "\n".join(lines))
+
+
+def apply_keyword_suggestions(cfg: dict, max_per_topic: int | None = None) -> list[str]:
+    """把反馈学到的关键词写进 keywords_auto.toml（不直接改 config.toml）。"""
+    conf = cfg.get("feedback") or {}
+    if not conf.get("auto_profile", True):
+        return []
+    hints = suggest_topic_keywords(cfg)
+    if not hints:
+        return []
+    path = core.ROOT / KEYWORDS_AUTO_FILE
+    existing: dict[str, list[str]] = {}
+    if path.exists():
+        try:
+            with open(path, "rb") as f:
+                data = tomllib.load(f)
+            for item in data.get("topics") or []:
+                existing[str(item.get("name") or "")] = [
+                    str(w) for w in (item.get("keywords") or [])]
+        except (OSError, tomllib.TOMLDecodeError):
+            existing = {}
+    limit = int(max_per_topic if max_per_topic is not None
+                else conf.get("auto_keywords_max_per_topic", 2))
+    merged = merge_keyword_hints(existing, hints, limit)
+    _write_keywords_auto(merged)
+    added: list[str] = []
+    for topic, words in merged.items():
+        old = {w.lower() for w in existing.get(topic, [])}
+        added += [f"{topic}:{w}" for w in words if w.lower() not in old]
+    return added
+
+
+ISSUE_ACTIONS = {"good": "positive", "more": "positive",
+                 "bad": "negative", "less": "negative", "read": "read"}
+
+
+def parse_feedback_issue(title: str) -> tuple[str, str] | None:
+    """解析邮件「👍/👎」按钮创建的 Issue 标题：feedback: good 2610.25219。"""
+    match = re.match(r"\s*feedback\s*[:：]\s*(good|more|bad|less|read)\s+(\d{4}\.\d{4,5})\b",
+                     title or "", re.I)
+    if not match:
+        return None
+    return ISSUE_ACTIONS[match.group(1).lower()], match.group(2)
+
+
+def feedback_issue_url(cfg: dict, paper: dict, action: str) -> str:
+    repo = ((cfg.get("feedback") or {}).get("repo") or "").strip()
+    if not repo:
+        return ""
+    query = parse.urlencode({
+        "title": f"feedback: {action} {paper['id']}",
+        "body": f"来自 arXiv digest 邮件：{paper.get('title', '')}",
+    })
+    return f"https://github.com/{repo}/issues/new?{query}"
+
+
+def collect_issue_feedback(cfg: dict, by_paper: dict[str, dict], record) -> int:
+    """读取 GitHub 上标题为 feedback: good/bad <arxiv-id> 的 Issue，记录后评论并关闭。"""
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    repo = ((cfg.get("feedback") or {}).get("repo") or "").strip()
+    if not token or not repo:
+        return 0
+    base = f"https://api.github.com/repos/{repo}/issues"
+    headers = {"Authorization": f"Bearer {token}",
+               "Accept": "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28"}
+    try:
+        issues = json.loads(http_json(f"{base}?state=open&per_page=100",
+                                      headers=headers).decode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! 读取 GitHub Issue 反馈失败：{e}")
+        return 0
+    count = 0
+    for issue in issues if isinstance(issues, list) else []:
+        if issue.get("pull_request"):
+            continue
+        parsed = parse_feedback_issue(str(issue.get("title") or ""))
+        if not parsed:
+            continue
+        # 只认仓库所有者/成员/协作者提的 Issue；陌生人的 Issue 不记录也不关闭
+        if issue.get("author_association") not in FEEDBACK_ISSUE_TRUSTED:
+            log(f"  ! 忽略非协作者的反馈 Issue #{issue.get('number')}"
+                f"（{issue.get('author_association')}）")
+            continue
+        action, pid = parsed
+        paper = by_paper.get(pid) or {}
+        record(paper, action, str(issue.get("title") or "")[:120], "issue")
+        number = issue.get("number")
+        if number:
+            try:
+                http_json(f"{base}/{number}/comments", method="POST",
+                          payload={"body": f"✅ 已记录到 arXiv digest 反馈（{action}）。"},
+                          headers=headers)
+                http_json(f"{base}/{number}", method="PATCH",
+                          payload={"state": "closed"}, headers=headers)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ! 关闭 Issue #{number} 失败：{e}")
+        count += 1
+    return count

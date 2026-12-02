@@ -381,7 +381,7 @@ python daily.py --regression --update-baseline
 **调优方式**（按效果排序）：
 
 1. 改 [`interests.md`](interests.md) —— 把你现在做什么、讨厌什么都写进去，比改代码有效；
-2. 改 `SYSTEM_PROMPT` / `DEEP_READ_PROMPT`（`daily.py` 里的两段提示词）；
+2. 改 `SYSTEM_PROMPT` / `DEEP_READ_PROMPT`（`arxiv_digest/prompts.py` 里的提示词）；
 3. 校准分数线：`python daily.py --calibrate` 看建议，或让自动校准接管（见下）；
 4. `--min-score` 临时试跑，不用改配置。
 
@@ -559,7 +559,25 @@ arXiv HTML 里没有合适的架构/概览图（caption 关键词或尺寸不达
 
 ```
 arxiv-digest/
-├── daily.py                  # 主流程：抓取 → 打分 → 深读 → 渲染 → 推送 → 状态
+├── daily.py                  # 命令行入口（Actions 都调用它），并重新导出包内全部函数
+├── arxiv_digest/             # 实现代码
+│   ├── cli.py                #   参数解析 + 每日主流程：抓取 → 打分 → 深读 → 渲染 → 推送 → 状态
+│   ├── core.py               #   路径、日志、配置、HTTP、日期
+│   ├── store.py              #   状态文件读写（原子写入、损坏检测、已读记录）
+│   ├── fetch.py              #   arXiv API / RSS、Hugging Face Daily
+│   ├── llm.py                #   LLM 调用、重试、运行时间预算
+│   ├── prompts.py            #   打分 / 深读提示词
+│   ├── scoring.py            #   批量打分、关键词兜底、排序
+│   ├── fulltext.py           #   全文抽取（HTML / PDF）、配图、深读候选
+│   ├── signals.py            #   会议录用、Semantic Scholar 信号
+│   ├── interests.py          #   兴趣画像、领域必读清单
+│   ├── feedback.py           #   TG / Issue 反馈、反馈权重、画像更新
+│   ├── calibration.py        #   分数线自动校准
+│   ├── archive.py            #   推送记录、papers/ 论文库
+│   ├── render.py             #   Markdown / Telegram / 邮件渲染
+│   ├── delivery.py           #   各推送渠道
+│   ├── weekly.py             #   周报
+│   └── regression.py         #   金标准评分回归
 ├── config.toml               # 主题 / LLM / 深读 / 必读 / 推送 / 选片
 ├── interests.md              # AI Infra 兴趣画像（喂给 LLM）
 ├── interests_ai.md           # AI 前沿兴趣画像（独立板块用）
@@ -567,17 +585,16 @@ arxiv-digest/
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
 ├── keywords_auto.toml        # 反馈自动补充的关键词（自动维护）
 ├── golden_set.json           # 评分回归金标准集（29 篇含经典锚点 + floor）
-├── tests/test_core.py        # 95 个纯函数单元测试（不联网）
+├── tests/test_core.py        # 单元 / 集成测试（不联网）
 ├── docs/preview-email.png    # 邮件效果图（桌面端）
 ├── docs/preview-email-mobile.png # 邮件效果图（手机端）
 ├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）
 ├── tools/trigger-daily.ps1  # 手动触发：调 GitHub API 立即跑一次日报（可选）
 ├── tools/setup-cronjob.py   # 用 cron-job.org REST API 创建外部定时任务
 ├── tools/backfill_papers.py # 从历史日报回填 papers/ 论文库
-├── tools/backfill_figures.py # 为历史论文补抓 arXiv HTML 中的架构图
+├── tools/backfill_figures.py # 把归档页配图改为 arXiv 图片地址
 ├── papers/index.md          # 论文库索引（全量入选论文，自动维护）
 ├── papers/<arxiv-id>.md     # 单篇论文归档页（自动生成）
-├── papers/figures/          # 论文架构图（有配图时保存）
 ├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / regression.yml / ci.yml
 ├── .env.example              # 本地凭据模板（.env 不入库）
 ├── state/seen.json           # 已读记录（自动提交）
