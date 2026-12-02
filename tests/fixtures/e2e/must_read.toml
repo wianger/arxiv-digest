@@ -1,0 +1,25 @@
+# 端到端测试用的领域必读清单（固定内容，不随主清单变化）
+
+[[items]]
+title = "Firecracker: Lightweight Virtualization for Serverless Applications (NSDI'20)"
+url = "https://www.usenix.org/conference/nsdi20/presentation/agache"
+kind = "paper"
+topic = "Agent Runtime / Sandbox"
+reading = "~40 min"
+why = "microVM 隔离与启动延迟的经典工程答案（125ms 启动、5MiB 内存开销），agent 沙箱设计的必读基线。"
+
+[[items]]
+title = "gVisor Documentation — User-space kernel for containers"
+url = "https://gvisor.dev/docs/"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~30 min"
+why = "用户态内核 + syscall 拦截路线，理解容器隔离能力边界与性能代价的最佳入口。"
+
+[[items]]
+title = "CRIU — Checkpoint/Restore In Userspace"
+url = "https://criu.org/"
+kind = "tool"
+topic = "Agent Runtime / Sandbox"
+reading = "~20 min"
+why = "长时 agent 的会话快照、迁移与恢复，底层就是 checkpoint/restore；先看 CRIU 的限制再谈方案。"

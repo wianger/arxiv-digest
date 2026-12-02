@@ -26,13 +26,20 @@ jobs:
           ruff check --output-format github .
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"   # Windows 控制台默认不是 UTF-8，中文测试名会输出失败
     strategy:
       fail-fast: false
       matrix:
-        # 3.11 是最低支持版本（tomllib）；3.12 与日报 workflow 一致
-        python-version: ["3.11", "3.12"]
+        # 3.11 是最低支持版本（tomllib）；3.12 与日报 workflow 一致；3.13 和最新版（3.x）提前发现兼容问题
+        python-version: ["3.11", "3.12", "3.13", "3.x"]
+        os: [ubuntu-latest]
+        include:
+          # Windows：本地开发机上的路径 / 编码问题（端到端快照测试会覆盖）
+          - os: windows-latest
+            python-version: "3.x"
     steps:
       - uses: actions/checkout@v4
 

@@ -649,6 +649,9 @@ CI（`.github/workflows/ci.yml`）在每次推送和 PR 时跑 ruff 和 Python 3
 - `must_read.toml` 里补充你认为必读的资源。
 
 提交前请跑：`python -m unittest discover -s tests -v`。
+`tests/test_e2e.py` 是主流程的端到端快照测试：用假的 arXiv / LLM / 推送把十几种运行场景（dry-run、正式运行、同日重跑、
+推送失败、无新论文、全部抓取失败等）完整跑一遍，与 `tests/fixtures/e2e_snapshot.json` 逐项比较。改了主流程、渲染或状态格式后它会失败，
+确认变化符合预期后用 `ARXIV_DIGEST_UPDATE_SNAPSHOT=1 python -m unittest discover -s tests -p test_e2e.py` 重新生成快照，并一起提交。
 
 ## License
 
