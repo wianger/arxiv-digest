@@ -12,7 +12,7 @@ from .fulltext import fetch_fulltext, parse_deep, smart_excerpt
 from .interests import load_interests
 from .llm import llm_chat
 from .prompts import DEEP_READ_PROMPT, _deep_prompt, wrap_paper_data
-from .store import _load_json, _save_json, _state_dir
+from .store import _load_json, _save_json, load_doc, save_doc
 
 
 GOLDEN_FILE = "golden_set.json"
@@ -110,12 +110,11 @@ def run_regression(cfg: dict, update_baseline: bool = False) -> int:
         "violations": [{"id": v["id"], "floor": v["floor"], "score": v["score"]}
                        for v in violations],
     }
-    path = _state_dir(cfg) / "regression.json"
-    hist = _load_json(path, {"version": 1, "runs": []})
+    hist = load_doc(cfg, "regression")
     runs = list(hist.get("runs") or [])
     runs.append(result)
     hist["runs"] = runs[-24:]
-    _save_json(path, hist)
+    save_doc(cfg, "regression", hist)
 
     if update_baseline:
         by_id = {str(it.get("id")): it for it in items}

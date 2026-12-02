@@ -10,7 +10,7 @@ from .core import log
 from .feedback import load_feedback, suggest_topic_keywords
 from .llm import llm_chat, llm_ready
 from .render import EMAIL_THEME, _EMAIL_DARK_CSS, _EMAIL_FONT, _EMAIL_MONO, _inline_html, _tg_cap, join_with_limit
-from .store import _load_json, _save_json, _state_dir
+from .store import load_doc, save_doc
 
 
 def _weekly_blocks(md: str) -> list[tuple[str, list[tuple[str, str]]]]:
@@ -209,7 +209,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     days_back = max(1, int((cfg.get("weekly") or {}).get("lookback_days", 7))) - 1
     start = (today - timedelta(days=days_back)).isoformat()
     end = today.isoformat()
-    data = _load_json(_state_dir(cfg) / "digests.json", {"version": 1, "days": {}})
+    data = load_doc(cfg, "digests")
     days = sorted(k for k in (data.get("days") or {}) if start <= k <= end)
     if not days:
         return None
@@ -236,7 +236,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         summary["by_topic"][key] = summary["by_topic"].get(key, 0) + 1
 
     top_pick = max(picks, key=lambda p: p.get("score") or 0) if picks else None
-    history = _load_json(_state_dir(cfg) / "score_history.json", {"version": 1, "days": {}})
+    history = load_doc(cfg, "score_history")
     history_days = history.get("days") or {}
     thresholds = [(day, float(history_days[day]["min_pick"])) for day in days
                   if day in history_days and history_days[day].get("min_pick") is not None]
@@ -373,12 +373,11 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         tg.append("<blockquote expandable>" + "\n".join(folded) + "</blockquote>")
     tg += ["", "<i>完整周报见邮件</i>"]
     try:
-        hist_path = _state_dir(cfg) / "self_check.json"
-        hist = _load_json(hist_path, {"version": 1, "weeks": []})
+        hist = load_doc(cfg, "self_check")
         weeks = list(hist.get("weeks") or [])
         weeks.append({"week_end": end, **self_check, "audit": narrative["audit"]})
         hist["weeks"] = weeks[-26:]
-        _save_json(hist_path, hist)
+        save_doc(cfg, "self_check", hist)
     except Exception as e:  # noqa: BLE001
         log(f"  ! 自检记录保存失败：{e}")
     return subject, md, [join_with_limit(tg)], render_weekly_html(subject, md, summary)

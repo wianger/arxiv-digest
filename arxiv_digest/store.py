@@ -1,8 +1,11 @@
 """状态文件读写：原子写入、损坏检测、已读记录"""
 from __future__ import annotations
 
+import copy
 import json
 import os
+from dataclasses import dataclass, field
+from typing import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -69,18 +72,96 @@ def _save_json(path: Path, data: dict) -> None:
     _atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2))
 
 
-def load_state(cfg: dict) -> tuple[dict, dict]:
-    path = core.ROOT / (cfg.get("settings", {}).get("state_file") or "state/seen.json")
-    data = _read_json_file(path, critical=True)
+# ── 状态文档注册表 ──────────────────────────────────────────────────────
+# 所有 state/*.json 都在这里登记：文件名、默认内容、是否关键、当前格式版本、迁移函数。
+# 读写一律经 load_doc / save_doc：
+#   - 文件不存在 / 不是对象：返回默认内容
+#   - 旧版本：依次执行迁移函数升级到当前版本
+#   - 比代码更新的版本（例如回滚了代码）：报错停止，避免用旧格式覆盖新数据
+#   - 缺少的顶层键用默认值补齐；保存时写入当前版本号
+# 关键文件（seen / pushed）损坏时抛 StateCorruptError，让本次运行失败并告警，
+# 而不是当成空状态继续（那样会重复推送）。
+
+
+@dataclass(frozen=True)
+class StateDoc:
+    filename: str
+    default: dict
+    critical: bool = False
+    version: int = 1
+    # migrations[i] 把版本 i+1 的数据升级到 i+2
+    migrations: tuple[Callable[[dict], dict], ...] = field(default_factory=tuple)
+
+
+STATE_DOCS: dict[str, StateDoc] = {
+    "seen": StateDoc("seen.json", {"papers": {}, "meta": {}}, critical=True),
+    "pushed": StateDoc("pushed.json", {"papers": {}}, critical=True),
+    "feedback": StateDoc("feedback.json", {"items": [], "last_summary_count": 0}),
+    "tg_messages": StateDoc("tg_messages.json", {"messages": {}, "offset": 0}),
+    "digests": StateDoc("digests.json", {"days": {}}),
+    "score_history": StateDoc("score_history.json", {"days": {}}),
+    "calibration": StateDoc("calibration.json", {}),
+    "self_check": StateDoc("self_check.json", {"weeks": []}),
+    "regression": StateDoc("regression.json", {"runs": []}),
+    "s2_cache": StateDoc("s2_cache.json", {"papers": {}}),
+    "profile_suggestions": StateDoc("profile_suggestions.json", {}),
+}
+
+
+def state_path(cfg: dict, name: str) -> Path:
+    if name == "seen":  # 已读记录的位置可在 settings.state_file 里改
+        return core.ROOT / ((cfg.get("settings") or {}).get("state_file") or "state/seen.json")
+    return _state_dir(cfg) / STATE_DOCS[name].filename
+
+
+def _upgrade(doc: StateDoc, data: dict, path: Path) -> dict:
+    try:
+        version = int(data.get("version") or 1)
+    except (TypeError, ValueError):
+        version = 1
+    if version > doc.version:
+        raise StateCorruptError(
+            f"状态文件 {path.name} 是版本 {version}，当前代码只认识到版本 {doc.version}"
+            f"（可能回滚了代码）；为避免覆盖新数据，本次运行停止")
+    while version < doc.version:
+        data = doc.migrations[version - 1](data)
+        version += 1
+        log(f"  · 状态文件 {path.name} 已升级到版本 {version}")
+    for key, value in doc.default.items():
+        if key not in data:
+            data[key] = copy.deepcopy(value)
+    data["version"] = doc.version
+    return data
+
+
+def load_doc(cfg: dict, name: str) -> dict:
+    doc = STATE_DOCS[name]
+    path = state_path(cfg, name)
+    data = _read_json_file(path, doc.critical)
     if not isinstance(data, dict):
-        return {}, {}
+        if data is not None:
+            msg = f"状态文件 {path.name} 不是 JSON 对象"
+            if doc.critical:
+                raise StateCorruptError(msg)
+            log(f"  ! {msg}，按空状态处理")
+        data = {}
+    return _upgrade(doc, data, path)
+
+
+def save_doc(cfg: dict, name: str, data: dict) -> None:
+    doc = STATE_DOCS[name]
+    out = dict(data)
+    out["version"] = doc.version
+    _save_json(state_path(cfg, name), out)
+
+
+def load_state(cfg: dict) -> tuple[dict, dict]:
+    data = load_doc(cfg, "seen")
     return data.get("papers") or {}, data.get("meta") or {}
 
 
 def save_state(cfg: dict, papers: dict, meta: dict) -> None:
-    settings = cfg.get("settings") or {}
-    path = core.ROOT / (settings.get("state_file") or "state/seen.json")
-    _save_json(path, {"version": 1, "papers": papers, "meta": meta})
+    save_doc(cfg, "seen", {"papers": papers, "meta": meta})
 
 
 def prune_seen(seen: dict, retention_days: int, today: str) -> dict:

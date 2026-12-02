@@ -7,14 +7,13 @@ from pathlib import Path
 
 from .core import log
 from .feedback import load_feedback
-from .store import _atomic_write_text, _load_json, _save_json, _state_dir
+from .store import _atomic_write_text, load_doc, save_doc
 
 
 def save_score_history(cfg: dict, local_today: str, fresh: list[dict],
                        min_pick: float, picks: list[dict]) -> None:
     """记录每天深读后的分数分布，用于回溯不同阈值的每日篇数。"""
-    path = _state_dir(cfg) / "score_history.json"
-    data = _load_json(path, {"version": 1, "days": {}})
+    data = load_doc(cfg, "score_history")
     days = data.get("days") or {}
     deep_scores = sorted((round(float(p["score"]), 2) for p in fresh if p.get("deep")),
                          reverse=True)
@@ -23,7 +22,7 @@ def save_score_history(cfg: dict, local_today: str, fresh: list[dict],
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
               - timedelta(days=90)).strftime("%Y-%m-%d")
     data["days"] = {k: v for k, v in days.items() if k >= cutoff}
-    _save_json(path, data)
+    save_doc(cfg, "score_history", data)
 
 
 def compute_calibration(history: dict, thresholds: list[float]) -> list[dict]:
@@ -40,7 +39,7 @@ def compute_calibration(history: dict, thresholds: list[float]) -> list[dict]:
 
 
 def print_calibration(cfg: dict) -> None:
-    data = _load_json(_state_dir(cfg) / "score_history.json", {"version": 1, "days": {}})
+    data = load_doc(cfg, "score_history")
     days = sorted(data.get("days") or {})
     if not days:
         log("还没有分数历史：至少成功跑一天日报后才有数据")
@@ -172,8 +171,8 @@ def auto_calibrate(cfg: dict, local_today: str, config_path: Path,
     conf = cfg.get("calibration") or {}
     if not conf.get("auto", True) and not force:
         return None
-    history = _load_json(_state_dir(cfg) / "score_history.json", {"version": 1, "days": {}})
-    state = _load_json(_state_dir(cfg) / "calibration.json", {"version": 1})
+    history = load_doc(cfg, "score_history")
+    state = load_doc(cfg, "calibration")
     interval = int(conf.get("min_interval_days", 3))
     last = str(state.get("last_calibrated") or "")
     if not force and last:
@@ -225,7 +224,7 @@ def auto_calibrate(cfg: dict, local_today: str, config_path: Path,
                   "previous": current, "current_mean": current_mean,
                   "recommended": (best or {}).get("threshold"),
                   "feedback": fb_stats})
-    _save_json(_state_dir(cfg) / "calibration.json", state)
+    save_doc(cfg, "calibration", state)
     return {"old": current, "new": new, "mean": current_mean, "target": target,
             "days": len(days), "recommended": (best or {}).get("threshold"),
             "feedback": fb_stats}

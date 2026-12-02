@@ -1366,6 +1366,69 @@ class SectionSplitTest(unittest.TestCase):
         self.assertEqual([v["id"] for v in violations], ["b"])
 
 
+class StateStoreTest(unittest.TestCase):
+    def _cfg(self, tmp):
+        return {"settings": {"state_file": "state/seen.json"}}
+
+    def test_missing_file_returns_default_with_version(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp, patch_daily("ROOT", Path(tmp)):
+            data = daily.load_doc(self._cfg(tmp), "digests")
+        self.assertEqual(data, {"days": {}, "version": 1})
+
+    def test_missing_keys_filled_and_version_stamped(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp, patch_daily("ROOT", Path(tmp)):
+            path = Path(tmp) / "state" / "tg_messages.json"
+            path.parent.mkdir()
+            path.write_text(json.dumps({"messages": {"1": {}}}), encoding="utf-8")
+            data = daily.load_doc(self._cfg(tmp), "tg_messages")
+            self.assertEqual(data["offset"], 0)
+            self.assertEqual(data["messages"], {"1": {}})
+            daily.save_doc(self._cfg(tmp), "tg_messages", {"messages": {}, "offset": 5})
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["version"], 1)
+        self.assertEqual(saved["offset"], 5)
+
+    def test_migration_runs_in_order(self):
+        import tempfile
+        doc = daily.StateDoc("x.json", {"items": []}, version=3, migrations=(
+            lambda d: {**d, "items": d.pop("list", [])},
+            lambda d: {**d, "items": [i * 10 for i in d["items"]]},
+        ))
+        with tempfile.TemporaryDirectory() as tmp, patch_daily("ROOT", Path(tmp)), \
+                mock.patch.dict(daily.STATE_DOCS, {"x": doc}):
+            path = Path(tmp) / "state" / "x.json"
+            path.parent.mkdir()
+            path.write_text(json.dumps({"version": 1, "list": [1, 2]}), encoding="utf-8")
+            data = daily.load_doc(self._cfg(tmp), "x")
+        self.assertEqual(data["items"], [10, 20])
+        self.assertEqual(data["version"], 3)
+
+    def test_newer_version_refuses_to_load(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp, patch_daily("ROOT", Path(tmp)):
+            path = Path(tmp) / "state" / "digests.json"
+            path.parent.mkdir()
+            path.write_text(json.dumps({"version": 9, "days": {}}), encoding="utf-8")
+            with self.assertRaises(daily.StateCorruptError):
+                daily.load_doc(self._cfg(tmp), "digests")
+
+    def test_critical_non_object_raises(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp, patch_daily("ROOT", Path(tmp)):
+            path = Path(tmp) / "state" / "pushed.json"
+            path.parent.mkdir()
+            path.write_text("[1, 2]", encoding="utf-8")
+            with self.assertRaises(daily.StateCorruptError):
+                daily.load_doc(self._cfg(tmp), "pushed")
+
+    def test_every_state_file_is_registered(self):
+        known = {doc.filename for doc in daily.STATE_DOCS.values()}
+        for path in (ROOT / "state").glob("*.json"):
+            self.assertIn(path.name, known, f"{path.name} 未在 STATE_DOCS 登记")
+
+
 class DeliveryRetryTest(unittest.TestCase):
     def test_smtp_retried_until_success(self):
         from unittest import mock

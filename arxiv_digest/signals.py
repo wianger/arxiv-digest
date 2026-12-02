@@ -6,7 +6,7 @@ import re
 import time
 
 from .core import clean, http_get, log
-from .store import _load_json, _save_json, _state_dir
+from .store import load_doc, save_doc
 
 
 VENUE_ALIASES = {
@@ -65,7 +65,7 @@ def venue_signal(comment: str, cfg: dict) -> tuple[float, str]:
 
 
 def load_s2_cache(cfg: dict) -> dict:
-    return _load_json(_state_dir(cfg) / "s2_cache.json", {"version": 1, "papers": {}})
+    return load_doc(cfg, "s2_cache")
 
 
 def fetch_s2_signals(cfg: dict, papers: list[dict]) -> int:
@@ -106,7 +106,7 @@ def fetch_s2_signals(cfg: dict, papers: list[dict]) -> int:
                 break
     if updated:
         cache["papers"] = dict(list(items.items())[-800:])
-        _save_json(_state_dir(cfg) / "s2_cache.json", cache)
+        save_doc(cfg, "s2_cache", cache)
     return updated
 
 

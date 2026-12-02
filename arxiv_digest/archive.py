@@ -8,13 +8,12 @@ from pathlib import Path
 from . import core
 from .core import http_get
 from .fulltext import choose_figures, extract_figures, fetch_image, shrink_image
-from .store import _atomic_write_text, _load_json, _save_json, _state_dir
+from .store import _atomic_write_text, load_doc, save_doc
 
 
 def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: dict,
                        must_read: list[dict] | None = None) -> None:
-    path = _state_dir(cfg) / "digests.json"
-    data = _load_json(path, {"version": 1, "days": {}})
+    data = load_doc(cfg, "digests")
     days = data.get("days") or {}
     days[local_today] = {
         "picked": len(picks),
@@ -38,12 +37,11 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
               - timedelta(days=60)).strftime("%Y-%m-%d")
     data["days"] = {k: v for k, v in days.items() if k >= cutoff}
-    _save_json(path, data)
+    save_doc(cfg, "digests", data)
 
 
 def load_pushed(cfg: dict) -> dict:
-    path = _state_dir(cfg) / "pushed.json"
-    return _load_json(path, {"version": 1, "papers": {}}, critical=True)
+    return load_doc(cfg, "pushed")
 
 
 def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
@@ -62,8 +60,7 @@ def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
 
 def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
     """记录已推送的论文，避免 --force / 手动重跑造成重复推送。"""
-    path = _state_dir(cfg) / "pushed.json"
-    data = _load_json(path, {"version": 1, "papers": {}}, critical=True)
+    data = load_doc(cfg, "pushed")
     papers_map = data.get("papers") or {}
     for paper in papers:
         papers_map[str(paper["id"])] = local_today
@@ -71,7 +68,7 @@ def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
               - timedelta(days=400)).strftime("%Y-%m-%d")
     data["papers"] = {k: v for k, v in papers_map.items()
                       if str(v) >= cutoff}
-    _save_json(path, data)
+    save_doc(cfg, "pushed", data)
 
 
 def _paper_page_markdown(paper: dict, local_today: str,

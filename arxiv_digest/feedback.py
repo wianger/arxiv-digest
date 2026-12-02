@@ -14,13 +14,11 @@ from . import core
 from .core import KEYWORDS_AUTO_FILE, clean, http_get, http_json, http_post_json, local_date, log
 from .interests import _title_tokens, load_interests
 from .llm import llm_chat, llm_ready
-from .store import _atomic_write_text, _load_json, _save_json, _state_dir
+from .store import _atomic_write_text, load_doc, save_doc
 
 
-TG_MESSAGES_FILE = "tg_messages.json"
 
 
-FEEDBACK_FILE = "feedback.json"
 
 
 INTERESTS_AUTO_BEGIN = "<!-- AUTO-FEEDBACK:BEGIN -->"
@@ -76,14 +74,12 @@ FB_COMMANDS = (("/good", "positive"), ("/more", "positive"),
 
 
 def load_feedback(cfg: dict) -> dict:
-    return _load_json(_state_dir(cfg) / FEEDBACK_FILE,
-                      {"version": 1, "items": [], "last_summary_count": 0})
+    return load_doc(cfg, "feedback")
 
 
 def save_tg_messages(cfg: dict, entries: list[dict]) -> None:
     """记录 bot 发出的消息 id → 论文信息，供反馈回复时定位。"""
-    path = _state_dir(cfg) / TG_MESSAGES_FILE
-    data = _load_json(path, {"version": 1, "messages": {}, "offset": 0})
+    data = load_doc(cfg, "tg_messages")
     messages = data.get("messages") or {}
     for entry in entries:
         mid = entry.get("message_id")
@@ -97,7 +93,7 @@ def save_tg_messages(cfg: dict, entries: list[dict]) -> None:
     cutoff = (local_date(cfg) - timedelta(days=14)).isoformat()
     data["messages"] = {k: v for k, v in messages.items()
                         if str(v.get("date") or "") >= cutoff}
-    _save_json(path, data)
+    save_doc(cfg, "tg_messages", data)
 
 
 def parse_feedback_message(text: str) -> tuple[str | None, str]:
@@ -200,7 +196,7 @@ def update_interests_from_feedback(cfg: dict, force: bool = False) -> bool:
         return False
     _atomic_write_text(path, _replace_auto_block(text, block))
     feedback["last_summary_count"] = len(items)
-    _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
+    save_doc(cfg, "feedback", feedback)
     log(f"  ✓ 兴趣画像已更新（{len(bullets)} 条自动反馈要点）")
     return True
 
@@ -228,8 +224,7 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
     if not token:
         log("  ! 未配置 Telegram，跳过反馈收集")
         return 0
-    state_path = _state_dir(cfg) / TG_MESSAGES_FILE
-    state = _load_json(state_path, {"version": 1, "messages": {}, "offset": 0})
+    state = load_doc(cfg, "tg_messages")
     offset = int(state.get("offset") or 0)
     url = (f"https://api.telegram.org/bot{token}/getUpdates"
            f"?offset={offset}&timeout=0"
@@ -304,10 +299,10 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
         log(f"  · 撤销了 {retracted} 条表情反馈")
     if new_items or retracted:
         feedback["items"] = (items + new_items)[-500:]
-        _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
+        save_doc(cfg, "feedback", feedback)
     state["offset"] = offset
     state["messages"] = mapping
-    _save_json(state_path, state)
+    save_doc(cfg, "tg_messages", state)
 
     if new_items and conf.get("ack", True) and tg.get("chat_id"):
         pos = sum(1 for i in new_items if i["action"] == "positive")
@@ -328,7 +323,7 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
     if new_items:
         try:
             suggestions = build_profile_suggestions(cfg)
-            _save_json(_state_dir(cfg) / "profile_suggestions.json", suggestions)
+            save_doc(cfg, "profile_suggestions", suggestions)
             total = len(feedback.get("items") or [])
             if total >= int(conf.get("min_feedback_for_weights", 3)):
                 added = apply_keyword_suggestions(cfg)
