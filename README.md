@@ -314,9 +314,11 @@ TG 上每篇论文是独立消息，你可以直接对它反馈：
 | 回复 `/read` | 记录已读 |
 | 回复 `/good 2610.26501` | 不引用消息，直接按 arXiv id 反馈 |
 | 对消息加 👍 / 👎 表情 | 同样记录（Telegram 表情更新） |
-| 回复其他文字 | 当作备注记录（`/feedback 文字` 也行） |
+| 回复其他文字 | 由模型判断态度（喜欢 / 不喜欢 / 中性）并提取理由（如「太浅」），原文保留；中性的记为备注 |
 
-`feedback.yml` 每 6 小时收集一次（`python daily.py --collect-feedback`），原始记录存在 `state/feedback.json`。
+每次跑日报前都会先收集一次反馈（Telegram 只保留未拉取的消息 24 小时，GitHub 自带定时器不可靠，
+日报的触发最稳），`feedback.yml` 另外每 6 小时收集一次（`python daily.py --collect-feedback`）。
+原始记录存在 `state/feedback.json`。收集后 bot 会逐条回复「记为 👍 / 👎 / 备注」，记错了回复 `/good` 或 `/bad` 更正。
 反馈有两种生效方式：
 
 1. **实时参与打分**：最近 30 天的点赞/差评会以 `__FEEDBACK__` 注入摘要评分和全文深读的提示词；

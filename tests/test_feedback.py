@@ -295,3 +295,49 @@ class ReactionTest(unittest.TestCase):
             items = json.loads((tmp_path / "state" / "feedback.json").read_text(
                 encoding="utf-8"))["items"]
             self.assertEqual([i["action"] for i in items], ["negative"])
+
+
+class NoteClassifyTest(unittest.TestCase):
+    CFG = {"llm": {"provider": "deepseek", "api_key": "k"}}
+
+    def _items(self):
+        return [{"action": "note", "note": "太浅了，没什么新东西", "title": "P1"},
+                {"action": "note", "note": "正是我在做的方向", "title": "P2"},
+                {"action": "note", "note": "这个代码开源了吗？", "title": "P3"},
+                {"action": "positive", "note": "", "title": "P4"}]
+
+    def test_free_text_replies_become_votes(self):
+        from arxiv_digest.feedback import classify_notes
+        items = self._items()
+        reply = {"items": [{"i": 0, "polarity": "negative", "reasons": ["太浅"]},
+                           {"i": 1, "polarity": "positive", "reasons": ["方向契合"]},
+                           {"i": 2, "polarity": "neutral", "reasons": []}]}
+        with patch_all("llm_chat", return_value=json.dumps(reply, ensure_ascii=False)) as chat:
+            self.assertEqual(classify_notes(self.CFG, items), 2)
+        self.assertEqual([i["action"] for i in items], ["negative", "positive", "note", "positive"])
+        self.assertEqual(items[0]["reasons"], ["太浅"])
+        self.assertEqual(items[0]["note"], "太浅了，没什么新东西")      # 原文保留
+        self.assertEqual(items[0]["classified_from"], "note")
+        sent = chat.call_args[0][1][1]["content"]
+        self.assertNotIn("P4", sent)                                   # 已有极性的不再送去归类
+
+    def test_failure_or_disabled_keeps_notes(self):
+        from arxiv_digest.feedback import classify_notes
+        items = self._items()
+        with patch_all("llm_chat", side_effect=RuntimeError("502")):
+            self.assertEqual(classify_notes(self.CFG, items), 0)
+        self.assertEqual(items[0]["action"], "note")
+        with patch_all("llm_chat") as chat:
+            classify_notes({**self.CFG, "feedback": {"classify_notes": False}}, items)
+            classify_notes({}, items)                                  # 没有 LLM
+        chat.assert_not_called()
+
+    def test_ack_lists_each_item(self):
+        from arxiv_digest.feedback import feedback_ack_text
+        text = feedback_ack_text([
+            {"action": "negative", "title": "PrefixChain", "reasons": ["太浅"]},
+            {"action": "note", "title": "IndexServe"}])
+        self.assertIn("👍0 / 👎1", text)
+        self.assertIn("· PrefixChain：记为 👎（太浅）", text)
+        self.assertIn("· IndexServe：记为 备注", text)
+        self.assertIn("/good 或 /bad", text)

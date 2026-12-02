@@ -202,7 +202,10 @@ def run_scenarios() -> dict:
                 ]:
                     stack.enter_context(patch_all(name, new))
                 stack.enter_context(mock.patch.object(time, "sleep", lambda s: None))
-                stack.enter_context(mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": "sk-test"}))
+                # 不连真实的 Telegram / 邮箱：即使开发机环境变量里有凭据也清空
+                stack.enter_context(mock.patch.dict(os.environ, {
+                    "DEEPSEEK_API_KEY": "sk-test", "TELEGRAM_BOT_TOKEN": "", "TELEGRAM_CHAT_ID": "",
+                    "SMTP_PASSWORD": ""}))
                 rc = main(["--config", str(tmp / "config.toml")] + argv)
             snap[scenario] = json.loads(_normalize(json.dumps({
                 "rc": rc, "logs": logs, "delivered": delivered, "notes": notes,

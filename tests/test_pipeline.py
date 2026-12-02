@@ -273,3 +273,28 @@ class RerunWithoutNewPicksTest(unittest.TestCase):
         self.assertFalse(rerun_without_new_picks(self._ctx({}), none))           # 今天还没推过
         self.assertFalse(rerun_without_new_picks(               # 今天推的是空日必读，有论文了照常推
             self._ctx({"last_run_local": "2026-12-03", "empty_day": True}), none))
+
+
+class CollectBeforeDailyTest(unittest.TestCase):
+    def _run(self, argv, token="t"):
+        from arxiv_digest.cli import parse_args
+        from arxiv_digest.pipeline import prepare_run
+        cfg = {"settings": {"state_file": "state/seen.json"},
+               "delivery": {"telegram": {"bot_token": token, "chat_id": "1"}}}
+        order = []
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)), \
+                patch_all("collect_feedback", side_effect=lambda *a: order.append("collect") or 2), \
+                patch_all("load_state", side_effect=lambda c: order.append("state") or ({}, {})), \
+                patch_all("auto_calibrate", return_value=None), \
+                patch_all("refresh_pricing"):
+            prepare_run(cfg, parse_args(["--config", str(Path(tmp) / "c.toml")] + argv))
+        return order
+
+    def test_daily_collects_feedback_first(self):
+        self.assertEqual(self._run([]), ["collect", "state"])
+        self.assertEqual(self._run(["--only-if-missed"]), ["collect", "state"])
+
+    def test_skipped_for_dry_run_weekly_or_no_telegram(self):
+        self.assertNotIn("collect", self._run(["--dry-run"]))
+        self.assertNotIn("collect", self._run(["--weekly"]))
+        self.assertNotIn("collect", self._run([], token=""))

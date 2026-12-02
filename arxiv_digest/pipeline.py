@@ -24,7 +24,7 @@ from .archive import (
 from .calibration import auto_calibrate, save_score_history
 from .core import StageTimer, fatal, log
 from .delivery import deliver, notify_telegram
-from .feedback import compute_feedback_weights, feedback_weight_for
+from .feedback import collect_feedback, compute_feedback_weights, feedback_weight_for
 from .fetch import fetch_hf_daily, fetch_topic, fetch_topic_rss
 from .fulltext import (
     DEEP_FAIL_LABELS,
@@ -152,6 +152,15 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
     USAGE.reset()
     if llm_ready(cfg):
         refresh_pricing(cfg, now.astimezone(tz).date())
+    tg_token = ((cfg.get("delivery") or {}).get("telegram") or {}).get("bot_token")
+    if not args.dry_run and not args.weekly and tg_token:
+        # 先收集反馈：Telegram 只保留未拉取的消息 24 小时，日报的触发最可靠，每次都顺带拉一次
+        try:
+            got = collect_feedback(cfg, Path(args.config))
+            if got:
+                log(f"[反馈] 收到 {got} 条新反馈")
+        except Exception as e:  # noqa: BLE001
+            log(f"[反馈] 收集失败（不影响日报）：{e}")
     try:
         seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
         load_pushed(cfg)  # 提前校验 pushed.json，损坏时在推送前就失败
