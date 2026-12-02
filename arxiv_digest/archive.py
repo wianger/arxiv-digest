@@ -314,23 +314,40 @@ def parse_paper_page(text: str) -> dict:
     return info
 
 
-def rebuild_papers_index(cfg: dict) -> int:
-    """扫描 papers/*.md 归档页重建 papers/index.md（真正的历史全量索引，按日期倒序）。
+def _index_cell(text: str, limit: int = 0) -> str:
+    text = str(text or "").replace("|", "\\|").replace("\n", " ")
+    return text[:limit - 1] + "…" if limit and len(text) > limit else text
 
-    此前从只保留 60 天的 state/digests.json 重建，60 天以前的论文会从索引里消失。"""
+
+def _rubric_cell(card: dict | None) -> str:
+    """索引里的分项列：「机 8.5 · 契 9 · 实 8.5 · 新 8」；旧页面没有分项时为「—」。"""
+    rows = (card or {}).get("rubric") or []
+    if not rows:
+        return "—"
+    cell = " · ".join(f"{r['short'][0]} {float(r['score']):g}" for r in rows)
+    return cell + (" · 🚩" if (card or {}).get("red_flags") else "")
+
+
+def rebuild_papers_index(cfg: dict) -> int:
+    """扫描 papers/*.md 归档页重建 papers/index.md（真正的历史全量索引）。
+
+    结构：主题概览（每个主题的篇数、最高分论文）→ 按月归档（每月一张表，月内按日期、分数倒序，
+    带分项分数）。从归档页本身读取，不依赖只保留 60 天的 state/digests.json。"""
     root = papers_dir()
     root.mkdir(parents=True, exist_ok=True)
-    entries: list[tuple[str, str, dict]] = []
+    entries: list[tuple[str, str, dict, dict | None]] = []
     for page in root.glob("*.md"):
         if page.name == "index.md":
             continue
         try:
-            info = parse_paper_page(page.read_text(encoding="utf-8"))
+            text = page.read_text(encoding="utf-8")
         except OSError:
             continue
+        info = parse_paper_page(text)
         if not info.get("title"):
             continue
-        entries.append((str(info.get("date") or ""), page.stem, info))
+        entries.append((str(info.get("date") or ""), page.stem, info, read_paper_card(text)))
+
     def _score(info: dict) -> float:
         try:
             return float(info.get("score") or 0)
@@ -338,23 +355,39 @@ def rebuild_papers_index(cfg: dict) -> int:
             return 0.0
 
     entries.sort(key=lambda e: (e[0], _score(e[2]), e[1]), reverse=True)
-    rows: list[str] = []
-    for day, pid, info in entries:
-        safe_title = str(info["title"]).replace("|", "\\|")
-        safe_why = str(info.get("why") or "").replace("|", "\\|")
-        if len(safe_why) > 70:
-            safe_why = safe_why[:69] + "…"
-        topic = str(info.get("topic") or "").replace("|", "\\|")
-        venue = str(info.get("venue") or "").replace("|", "\\|")
-        topic_cell = f"{topic}" + (f" · {venue}" if venue else "")
-        rows.append(f"| {day or '-'} | {info.get('score', '')} | {topic_cell} | "
-                    f"[{safe_title}](https://arxiv.org/abs/{pid}) · [详情]({pid}.md) | {safe_why} |")
     latest = entries[0][0] if entries else "-"
-    header = ["# 论文库 · AI Infra 精选", "",
-              f"> 由 arxiv-digest 自动维护 · 共 **{len(rows)}** 篇 · 最近更新 {latest}", "",
-              "| 日期 | 分数 | 主题 | 论文 | 一句话 |", "|---|---|---|---|---|"]
-    _atomic_write_text(root / "index.md", "\n".join(header + rows) + "\n")
-    return len(rows)
+    lines = ["# 论文库 · AI Infra 精选", "",
+             f"> 由 arxiv-digest 自动维护 · 共 **{len(entries)}** 篇 · 最近更新 {latest}", ""]
+
+    by_topic: dict[str, list] = {}
+    for entry in entries:
+        by_topic.setdefault(str(entry[2].get("topic") or "其他"), []).append(entry)
+    if by_topic:
+        lines += ["## 主题概览", "", "| 主题 | 篇数 | 最近一篇 | 最高分 |", "|---|---|---|---|"]
+        for topic, items in sorted(by_topic.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            best = max(items, key=lambda e: _score(e[2]))
+            lines.append(f"| {_index_cell(topic)} | {len(items)} | {items[0][0] or '-'} | "
+                         f"{best[2].get('score', '')} · [{_index_cell(best[2]['title'], 48)}]({best[1]}.md) |")
+        lines.append("")
+
+    months: dict[str, list] = {}
+    for entry in entries:
+        months.setdefault(entry[0][:7] or "未知日期", []).append(entry)
+    for month, items in months.items():
+        label = f"{month[:4]} 年 {int(month[5:7])} 月" if len(month) == 7 and month[4] == "-" else month
+        lines += [f"## {label}（{len(items)} 篇）", "",
+                  "| 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |", "|---|---|---|---|---|---|"]
+        for day, pid, info, card in items:
+            topic = _index_cell(info.get("topic"))
+            venue = _index_cell(info.get("venue"))
+            lines.append(
+                f"| {day or '-'} | {info.get('score', '')} | {_rubric_cell(card)} | "
+                f"{topic}{f' · {venue}' if venue else ''} | "
+                f"[{_index_cell(info['title'])}](https://arxiv.org/abs/{pid}) · [详情]({pid}.md) | "
+                f"{_index_cell(info.get('why'), 70)} |")
+        lines.append("")
+    _atomic_write_text(root / "index.md", "\n".join(lines).rstrip() + "\n")
+    return len(entries)
 
 
 def _digest_md_paper_blocks(md: str) -> list[list[str]]:
