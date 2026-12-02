@@ -1692,5 +1692,14 @@ class InjectionHardeningTest(unittest.TestCase):
         self.assertNotIn("<a ", sneaky)
 
 
+class LocalDateTest(unittest.TestCase):
+    def test_beijing_morning_is_today_not_yesterday(self):
+        # 北京时间 2026-12-02 07:30 = UTC 2026-12-01 23:30
+        now = datetime(2026, 12, 1, 23, 30, tzinfo=timezone.utc)
+        self.assertEqual(daily.local_date({}, now).isoformat(), "2026-12-02")
+        self.assertEqual(daily.local_date({"settings": {"utc_offset_hours": 0}}, now).isoformat(),
+                         "2026-12-01")
+
+
 if __name__ == "__main__":
     unittest.main()

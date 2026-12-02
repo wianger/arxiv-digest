@@ -24,7 +24,7 @@ import time
 import tomllib
 import xml.etree.ElementTree as ET
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -78,13 +78,30 @@ def load_dotenv() -> None:
 KEYWORDS_AUTO_FILE = "keywords_auto.toml"
 
 
+_UTC_OFFSET_HOURS = 8  # 由 load_config 按 settings.utc_offset_hours 更新
+
+
+def local_date(cfg: dict | None = None, now: datetime | None = None) -> date:
+    """项目统一的“今天”：按 settings.utc_offset_hours（默认北京时间）计算。
+
+    反馈日期、消息日期、各类清理阈值都用它，避免 UTC 与北京时间混用导致
+    北京时间 00:00~08:00 的反馈被记到前一天。"""
+    hours = _UTC_OFFSET_HOURS
+    if cfg is not None:
+        hours = int((cfg.get("settings") or {}).get("utc_offset_hours", hours))
+    tz = timezone(timedelta(hours=hours))
+    return (now or datetime.now(timezone.utc)).astimezone(tz).date()
+
+
 def load_config(path: Path) -> dict:
+    global _UTC_OFFSET_HOURS
     if not path.exists():
         fatal(f"找不到配置文件 {path}")
     with open(path, "rb") as f:
         cfg = tomllib.load(f)
     cfg = _expand_env(cfg)
     _merge_extra_keywords(cfg)
+    _UTC_OFFSET_HOURS = int((cfg.get("settings") or {}).get("utc_offset_hours", 8))
     return cfg
 
 
@@ -578,7 +595,7 @@ def _refresh_must_read(cfg: dict, meta: dict, reason: str, count: int,
         log("  ! 没有拿到有效的新条目，保持原清单")
         return 0
     _write_auto_items(cfg, items)
-    meta["must_read_refreshed_on"] = local_today or datetime.now(timezone.utc).date().isoformat()
+    meta["must_read_refreshed_on"] = local_today or local_date(cfg).isoformat()
     meta["must_read_cycle"] = int(meta.get("must_read_cycle") or 0) + 1
     log(f"  ✓ 必读清单已更新：{len(items)} 条（写入 {conf.get('auto_file') or MUST_READ_AUTO_FILE}）")
     for item in items:
@@ -747,7 +764,7 @@ def save_tg_messages(cfg: dict, entries: list[dict]) -> None:
                               "topic": entry.get("topic") or "",
                               "tags": entry.get("tags") or [],
                               "date": entry.get("date") or ""}
-    cutoff = (datetime.now(timezone.utc).date() - timedelta(days=14)).isoformat()
+    cutoff = (local_date(cfg) - timedelta(days=14)).isoformat()
     data["messages"] = {k: v for k, v in messages.items()
                         if str(v.get("date") or "") >= cutoff}
     _save_json(path, data)
@@ -779,7 +796,7 @@ def feedback_prompt_block(cfg: dict) -> str:
     if not conf.get("enabled", True):
         return ""
     items = load_feedback(cfg).get("items") or []
-    cutoff = (datetime.now(timezone.utc).date()
+    cutoff = (local_date(cfg)
               - timedelta(days=int(conf.get("lookback_days", 30)))).isoformat()
     recent = [i for i in items if str(i.get("date") or "") >= cutoff]
     if not recent:
@@ -840,7 +857,7 @@ def update_interests_from_feedback(cfg: dict, force: bool = False) -> bool:
     bullets = [b for b in bullets if len(b) > 4][:6]
     if not bullets:
         return False
-    today = datetime.now(timezone.utc).astimezone().date().isoformat()
+    today = local_date(cfg).isoformat()
     block = (INTERESTS_AUTO_BEGIN + "\n"
              "## 自动反馈（由 TG 点赞/差评自动汇总，可手动改写）\n"
              + "\n".join(f"- {b}" for b in bullets)
@@ -900,7 +917,7 @@ def collect_feedback(cfg: dict, config_path: Path | None = None) -> int:
     feedback = load_feedback(cfg)
     items = feedback.get("items") or []
     new_items: list[dict] = []
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = local_date(cfg).isoformat()
 
     def record(paper: dict | None, action: str, note: str, source: str) -> None:
         new_items.append({
@@ -1125,7 +1142,7 @@ def compute_feedback_weights(cfg: dict) -> dict:
     items = load_feedback(cfg).get("items") or []
     if len(items) < int(conf.get("min_feedback_for_weights", 3)):
         return {"topics": {}, "tags": {}}
-    cutoff = (datetime.now(timezone.utc).date()
+    cutoff = (local_date(cfg)
               - timedelta(days=int(conf.get("lookback_days", 90)))).isoformat()
     recent = [i for i in items if str(i.get("date") or "") >= cutoff
               and i.get("action") in ("positive", "negative")]
@@ -2238,7 +2255,7 @@ def run_regression(cfg: dict, update_baseline: bool = False) -> int:
     if violations:
         drifted = True
     result = {
-        "date": datetime.now(timezone.utc).date().isoformat(),
+        "date": local_date(cfg).isoformat(),
         "prompt_hash": p_hash, "items": len(items), "scored": scored,
         "mean_abs_diff": mean_diff, "max_abs_diff": max_diff,
         "drifted": drifted, "rows": rows,
@@ -3808,7 +3825,7 @@ def send_telegram(conf: dict, subject: str, text: str | list,
     api = f"https://api.telegram.org/bot{conf['bot_token']}"
     messages = text if isinstance(text, list) else [text]
     paper_meta = paper_meta or []
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = local_date().isoformat()
     sent: list[dict] = []
     for idx, item in enumerate(messages):
         if isinstance(item, dict):
