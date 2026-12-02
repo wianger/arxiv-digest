@@ -1911,84 +1911,130 @@ def _weekly_blocks(md: str) -> list[tuple[str, list[tuple[str, str]]]]:
     return sections
 
 
+_WEEKLY_PICK_RE = re.compile(r"^\*\*(.+)\*\*（(\d+(?:\.\d+)?) 分(?: · (.+))?）$")
+
+
 def render_weekly_html(subject: str, md: str, data: dict) -> str:
-    """周报 HTML：移动优先响应式（手机单列、卡片化小节、大字号）。"""
+    """周报 HTML：与日报同一套视觉（中性灰阶 + 强调色卡片、暗色模式、手机单列）。"""
     esc = html_lib.escape
-    accent, ink, muted, line_color = "#3949ab", "#15202b", "#78909c", "#eef1f5"
-    pos = len((data or {}).get("feedback_positive") or [])
-    neg = len((data or {}).get("feedback_negative") or [])
+    t = EMAIL_THEME
+    data = data or {}
+    pos = len(data.get("feedback_positive") or [])
+    neg = len(data.get("feedback_negative") or [])
 
-    section_rows: list[str] = []
+    def label(text: str) -> str:
+        return (f'<div class="dm-muted" style="font-size:12px;font-weight:700;letter-spacing:.04em;'
+                f'color:{t["muted"]};margin:0 0 10px">{esc(text)}</div>')
+
+    def pick_row(m: re.Match, first: bool) -> str:
+        title, score, topic = m.group(1), m.group(2), m.group(3) or ""
+        sep = "" if first else f"border-top:1px solid {t['line']};"
+        return (f'<tr><td valign="top" class="dm-border" style="width:48px;padding:9px 0;{sep}">'
+                f'<span class="dm-pill" style="display:inline-block;padding:3px 9px;border-radius:999px;'
+                f'background:{t["accent_soft"]};color:{t["accent_ink"]};font-family:{_EMAIL_MONO};'
+                f'font-size:12px;font-weight:600;line-height:1.4">{esc(score)}</span></td>'
+                f'<td class="dm-border" style="padding:9px 0 9px 6px;{sep}">'
+                f'<div class="dm-ink" style="font-size:14px;line-height:1.55;font-weight:600;'
+                f'color:{t["ink"]}">{_inline_html(title).replace("<a ", f'<a class="dm-ink" style="color:{t["ink"]}" ')}</div>'
+                + (f'<div class="dm-muted" style="font-size:12px;color:{t["muted"]};margin-top:2px">'
+                   f'{esc(topic)}</div>' if topic else "")
+                + '</td></tr>')
+
+    cards: list[str] = []
     for title, blocks in _weekly_blocks(md):
+        if not title:  # 开头的「本周运行 N 天…」与数字卡片重复，不再单列
+            continue
         parts: list[str] = []
+        rows: list[str] = []
         for kind, text in blocks:
+            m = _WEEKLY_PICK_RE.match(text) if kind == "item" else None
+            if m:
+                rows.append(pick_row(m, not rows))
+                continue
+            if rows:
+                parts.append(f'<table role="presentation" width="100%" cellpadding="0" '
+                             f'cellspacing="0">{"".join(rows)}</table>')
+                rows = []
             content = _inline_html(text)
-            if kind == "quote":
+            if kind == "item":
                 parts.append(
-                    f'<div style="margin:8px 0;padding:12px 14px;background:#f3f5fd;'
-                    f'border-left:4px solid {accent};border-radius:6px;font-size:14px;'
-                    f'line-height:1.75;color:#263238">{content}</div>')
-            elif kind == "item":
+                    f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+                    f'<td valign="top" class="dm-accent-ink" style="width:16px;padding:4px 0;'
+                    f'color:{t["accent"]};font-size:14px;line-height:1.75">•</td>'
+                    f'<td class="dm-body w-body" style="padding:4px 0;font-size:14px;line-height:1.75;'
+                    f'color:{t["body"]}">{content}</td></tr></table>')
+            elif kind == "quote":
                 parts.append(
-                    f'<div class="w-body" style="margin:6px 0;padding-left:4px;'
-                    f'font-size:15px;line-height:1.75;color:#37474f">•&nbsp;{content}</div>')
+                    f'<div class="dm-soft-accent dm-ink" style="margin:6px 0;padding:12px 14px;'
+                    f'border-radius:12px;background:{t["accent_soft"]};font-size:14px;'
+                    f'line-height:1.7;color:{t["ink"]}">{content}</div>')
             else:
-                parts.append(
-                    f'<div class="w-body" style="margin:6px 0;font-size:15px;'
-                    f'line-height:1.75;color:#37474f">{content}</div>')
-        body_html = "".join(parts)
-        if title:
-            section_rows.append(f"""
-  <tr><td class="w-pad" style="padding:12px 24px 0 24px">
-    <div style="padding:14px 16px;background:#ffffff;border:1px solid {line_color};border-radius:10px">
-      <div class="w-h2" style="font-size:16px;font-weight:700;color:{ink};margin:0 0 8px">{esc(title)}</div>
-      {body_html}
-    </div>
+                parts.append(f'<div class="dm-body w-body" style="margin:6px 0;font-size:14px;'
+                             f'line-height:1.75;color:{t["body"]}">{content}</div>')
+        if rows:
+            parts.append(f'<table role="presentation" width="100%" cellpadding="0" '
+                         f'cellspacing="0">{"".join(rows)}</table>')
+        cards.append(f"""
+  <tr><td class="w-pad" style="padding:0 24px 14px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="dm-card dm-border"
+           style="background:{t['card']};border:1px solid {t['line']};border-radius:16px">
+    <tr><td class="w-card" style="padding:18px 22px">{label(title)}{''.join(parts)}</td></tr></table>
   </td></tr>""")
-        else:
-            section_rows.append(f"""
-  <tr><td class="w-pad" style="padding:16px 24px 0 24px">{body_html}</td></tr>""")
 
+    def stat(value, name: str) -> str:
+        return (f'<td class="dm-soft dm-border" width="33%" style="padding:12px 14px;border-radius:12px;'
+                f'background:{t["soft"]};border:1px solid {t["line"]}">'
+                f'<div class="dm-ink" style="font-family:{_EMAIL_MONO};font-size:20px;font-weight:600;'
+                f'line-height:1.2;color:{t["ink"]}">{esc(str(value))}</div>'
+                f'<div class="dm-muted" style="font-size:11.5px;color:{t["muted"]};margin-top:2px">{name}</div></td>')
+
+    gap = '<td width="8" style="width:8px;font-size:0">&nbsp;</td>'
+    stats_row = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+                 f'style="margin:20px 0 0"><tr>{stat(data.get("picked", 0), "入选论文")}{gap}'
+                 f'{stat(data.get("days", 0), "运行天数")}{gap}{stat(f"{pos}/{neg}", "👍 / 👎 反馈")}'
+                 f'</tr></table>')
+    picked = data.get("picked", 0)
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <title>{esc(subject)}</title>
 <style>
   body {{ margin:0; padding:0; }}
+  a {{ text-decoration:none; }}
   @media only screen and (max-width:600px) {{
-    .w-wrap {{ width:100% !important; border-radius:0 !important; }}
+    .w-wrap {{ width:100% !important; }}
     .w-outer {{ padding:0 !important; }}
-    .w-pad {{ padding-left:16px !important; padding-right:16px !important; }}
-    .w-header {{ padding:22px 16px !important; }}
-    .w-title {{ font-size:22px !important; }}
-    .w-h2 {{ font-size:16px !important; }}
+    .w-pad {{ padding-left:12px !important; padding-right:12px !important; }}
+    .w-card {{ padding:16px !important; }}
+    .w-title {{ font-size:26px !important; }}
     .w-body {{ font-size:15px !important; }}
-    .w-foot {{ padding:16px 16px 22px 16px !important; }}
   }}
+{_EMAIL_DARK_CSS}
 </style></head>
-<body style="margin:0;padding:0;background:#f2f4f8;-webkit-text-size-adjust:100%">
-<div style="display:none;max-height:0;overflow:hidden;color:#f2f4f8">
-{esc(subject)} · 运行 {data.get('days', 0)} 天 · 入选 {data.get('picked', 0)} 篇
+<body class="dm-bg" style="margin:0;padding:0;background:{t['bg']};-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">
+{esc(subject)} · 运行 {data.get('days', 0)} 天 · 入选 {picked} 篇
 </div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8">
-<tr><td align="center" class="w-outer" style="padding:20px 10px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="dm-bg" style="background:{t['bg']}">
+<tr><td align="center" class="w-outer" style="padding:24px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" class="w-wrap"
-       style="width:600px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;
-              font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',
-              'Microsoft YaHei',sans-serif;box-shadow:0 2px 14px rgba(20,30,60,.08)">
-  <tr><td class="w-header" style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
-                 padding:26px 24px 22px 24px;color:#ffffff">
-    <div style="font-size:11px;letter-spacing:2px;opacity:.75">WEEKLY DIGEST</div>
-    <div class="w-title" style="font-size:24px;font-weight:700;margin:8px 0 6px">arXiv digest 周报</div>
-    <div style="font-size:13px;opacity:.88">{esc(str(data.get('range') or ''))}</div>
-    <div style="font-size:13px;opacity:.88;margin-top:3px">
-      运行 {data.get('days', 0)} 天　·　入选 {data.get('picked', 0)} 篇　·　👍{pos} / 👎{neg}
-    </div>
+       style="width:600px;max-width:100%;font-family:{_EMAIL_FONT}">
+  <tr><td class="w-pad" style="padding:28px 24px 24px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td class="dm-ink" style="font-size:13px;font-weight:700;letter-spacing:-.01em;color:{t['ink']}">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:{t['accent']};margin-right:7px;vertical-align:1px"></span>arXiv digest
+        <span class="dm-muted" style="font-weight:500;color:{t['muted']};letter-spacing:.08em;font-size:11px;margin-left:4px">WEEKLY DIGEST</span></td>
+    </tr></table>
+    <div class="dm-ink w-title" style="margin:22px 0 0;font-size:30px;line-height:1.25;font-weight:700;
+         letter-spacing:-.02em;color:{t['ink']}">本周 {picked} 篇入选</div>
+    <div class="dm-muted" style="margin:8px 0 0;font-family:{_EMAIL_MONO};font-size:13px;color:{t['muted']}">{esc(str(data.get('range') or ''))}</div>
+    {stats_row}
   </td></tr>
-  {''.join(section_rows)}
-  <tr><td class="w-foot" style="padding:18px 24px 24px 24px;background:#fafbfd;border-top:1px solid {line_color};
-                 font-size:11px;line-height:1.8;color:#9aa7b4">
+  {''.join(cards)}
+  <tr><td class="w-pad dm-muted" style="padding:8px 24px 32px;font-size:11.5px;line-height:1.8;color:{t['faint']}">
     由 <b>arxiv-digest</b> 自动生成 · 每周日 10:00 投递 · 数据来自最近一周的入选论文与反馈
   </td></tr>
 </table></td></tr></table></body></html>"""
@@ -2120,8 +2166,10 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     if narrative["highlights"]:
         lines += ["## 📌 值得回看", ""] + [f"- {h}" for h in narrative["highlights"]] + [""]
     if top_pick:
+        top_title = (f"[{top_pick['title']}](https://arxiv.org/abs/{top_pick['id']})"
+                     if top_pick.get("id") else top_pick["title"])
         lines += ["## 🏆 本周最值得读", "",
-                  f"- **{top_pick['title']}**（{top_pick.get('score')} 分 · "
+                  f"- **{top_title}**（{top_pick.get('score')} 分 · "
                   f"{top_pick.get('topic') or ''}）", ""]
     if picks:
         lines += ["## 📄 本周入选论文", ""]
@@ -2130,7 +2178,9 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
             topic = paper.get("topic") or ""
             meta = f"（{score} 分" + (f" · {topic}" if topic else "") + "）" if score else (
                 f"（{topic}）" if topic else "")
-            lines.append(f"- **{paper['title']}**{meta}")
+            title = (f"[{paper['title']}](https://arxiv.org/abs/{paper['id']})"
+                     if paper.get("id") else paper["title"])
+            lines.append(f"- **{title}**{meta}")
         lines.append("")
     if pos or neg:
         lines += ["## 🔁 反馈", ""]
@@ -2171,24 +2221,32 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         lines += ["## 👀 下周留意", ""] + [f"- {w}" for w in narrative["watch"]] + [""]
     md = "\n".join(lines)
 
-    tg = [f"📚 <b>arXiv digest 周报 · {start} ~ {end}</b>",
-          f"本周 {len(records)} 天 · 入选 {len(picks)} 篇 · 👍{len(pos)} / 👎{len(neg)}"]
-    if top_pick:
-        tg.append(f"🏆 {html_lib.escape(str(top_pick['title'])[:64])} · "
-                  f"{top_pick.get('score')} 分")
+    esc = html_lib.escape
+    tg = [f"<b>arXiv digest 周报</b> · {start} ~ {end}",
+          f"本周 <b>{len(picks)}</b> 篇入选 · 运行 {len(records)} 天 · 👍{len(pos)} / 👎{len(neg)}"]
+    if narrative["trends"]:
+        tg += ["", "🔭 <b>本周方向</b>"] + [f"• {esc(t)}" for t in narrative["trends"][:3]]
+    if picks:
+        tg += ["", "🏆 <b>本周最高分</b>"]
+        for paper in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:5]:
+            title = esc(_tg_cap(str(paper.get("title") or ""), 64))
+            link = (f'<a href="https://arxiv.org/abs/{esc(str(paper["id"]), quote=True)}">{title}</a>'
+                    if paper.get("id") else title)
+            tg.append(f"<code>{paper.get('score')}</code> {link}")
+    folded: list[str] = []
+    if narrative["highlights"]:
+        folded += ["<b>值得回看</b>"] + [f"• {esc(h)}" for h in narrative["highlights"][:3]]
+    check: list[str] = []
     if threshold_changes:
         last_day, last_value, last_prev = threshold_changes[-1]
         if last_prev is not None:
-            tg.append(f"🎚 阈值 {last_prev:.1f} → {last_value:.1f}")
-    if self_check.get("flags"):
-        tg.append(f"🩺 {html_lib.escape(self_check['flags'][0])}")
-    for trend in narrative["trends"][:3]:
-        tg.append(f"• {html_lib.escape(trend)}")
-    if narrative["highlights"]:
-        tg += ["", "<b>值得回看</b>"]
-        for item in narrative["highlights"][:3]:
-            tg.append(f"• {html_lib.escape(item)}")
-    tg += ["", "完整周报见邮件 📧"]
+            check.append(f"🎚 阈值 {last_prev:.1f} → {last_value:.1f}")
+    check += [f"⚠️ {esc(flag)}" for flag in (self_check.get("flags") or [])[:2]]
+    if check:
+        folded += ([""] if folded else []) + ["<b>自检</b>"] + check
+    if folded:
+        tg.append("<blockquote expandable>" + "\n".join(folded) + "</blockquote>")
+    tg += ["", "<i>完整周报见邮件</i>"]
     try:
         hist_path = _state_dir(cfg) / "self_check.json"
         hist = _load_json(hist_path, {"version": 1, "weeks": []})
@@ -3624,6 +3682,22 @@ _EMAIL_FONT = ("-apple-system,BlinkMacSystemFont,'Segoe UI Variable','Segoe UI',
                "'Noto Sans CJK SC',sans-serif")
 _EMAIL_MONO = "ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace"
 _WEEKDAYS = "一二三四五六日"
+_EMAIL_DARK_CSS = """  @media (prefers-color-scheme: dark) {
+    .dm-bg { background:#09090b !important; }
+    .dm-card { background:#18181b !important; }
+    .dm-border { border-color:#2e2e33 !important; }
+    .dm-soft { background:#1f1f23 !important; }
+    .dm-soft-accent { background:#1e1b4b !important; }
+    .dm-ink { color:#fafafa !important; }
+    .dm-body { color:#d4d4d8 !important; }
+    .dm-muted { color:#a1a1aa !important; }
+    .dm-accent-ink { color:#c7d2fe !important; }
+    .dm-pill { background:#1e1b4b !important; color:#c7d2fe !important; }
+    .dm-btn { background:#18181b !important; color:#fafafa !important; border-color:#3f3f46 !important; }
+    .dm-btn-solid { background:#fafafa !important; color:#09090b !important; border-color:#fafafa !important; }
+    .dm-dash { border-color:#3f3f46 !important; }
+    .dm-rule { background:#2e2e33 !important; }
+  }"""
 
 
 def _date_label(local_today: str) -> str:
@@ -3914,22 +3988,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
     .email-title {{ font-size:18px !important; }}
     .email-body {{ font-size:15px !important; }}
   }}
-  @media (prefers-color-scheme: dark) {{
-    .dm-bg {{ background:#09090b !important; }}
-    .dm-card {{ background:#18181b !important; }}
-    .dm-border {{ border-color:#2e2e33 !important; }}
-    .dm-soft {{ background:#1f1f23 !important; }}
-    .dm-soft-accent {{ background:#1e1b4b !important; }}
-    .dm-ink {{ color:#fafafa !important; }}
-    .dm-body {{ color:#d4d4d8 !important; }}
-    .dm-muted {{ color:#a1a1aa !important; }}
-    .dm-accent-ink {{ color:#c7d2fe !important; }}
-    .dm-pill {{ background:#1e1b4b !important; color:#c7d2fe !important; }}
-    .dm-btn {{ background:#18181b !important; color:#fafafa !important; border-color:#3f3f46 !important; }}
-    .dm-btn-solid {{ background:#fafafa !important; color:#09090b !important; border-color:#fafafa !important; }}
-    .dm-dash {{ border-color:#3f3f46 !important; }}
-    .dm-rule {{ background:#2e2e33 !important; }}
-  }}
+{_EMAIL_DARK_CSS}
 </style></head>
 <body class="dm-bg" style="margin:0;padding:0;background:{t['bg']};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">

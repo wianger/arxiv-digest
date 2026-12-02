@@ -1081,6 +1081,10 @@ class WeeklyTest(unittest.TestCase):
         self.assertNotIn("width:640px", html)
         self.assertIn("自检与建议", md)
         self.assertIn("反馈", md)
+        self.assertIn("[P](https://arxiv.org/abs/2610.1)", md)  # 入选论文带链接
+        self.assertIn("<code>8.2</code>", tg[0])
+        self.assertIn('href="https://arxiv.org/abs/2610.1"', tg[0])
+        self.assertIn("prefers-color-scheme: dark", html)
 
     def test_weekly_html_is_mobile_first(self):
         md = ("# arXiv digest 周报\n\n> 本周运行 4 天 · 入选 4 篇\n\n"
