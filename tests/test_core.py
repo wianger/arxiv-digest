@@ -1120,7 +1120,8 @@ class PaperLibraryTest(unittest.TestCase):
                 "pdf": "https://arxiv.org/pdf/2611.00001",
                 "categories": ["cs.DC"], "authors": ["A"],
                 "figure": {"data": b"\x89PNG\r\n\x1a\nfake", "ctype": "image/png",
-                           "cid": "fig-1@x"},
+                           "cid": "fig-1@x",
+                           "url": "https://arxiv.org/html/2611.00001v1/x2.png"},
             }
             with mock.patch.object(daily, "ROOT", tmp_path):
                 archived = daily.archive_picks(cfg, [paper], "2026-11-28")
@@ -1128,16 +1129,16 @@ class PaperLibraryTest(unittest.TestCase):
                 total = daily.rebuild_papers_index(cfg)
                 page = (tmp_path / "papers" / "2611.00001.md").read_text(encoding="utf-8")
                 index = (tmp_path / "papers" / "index.md").read_text(encoding="utf-8")
-                has_png = (tmp_path / "papers" / "figures" / "2611.00001.png").exists()
+                has_fig_dir = (tmp_path / "papers" / "figures").exists()
             self.assertEqual(archived, 1)
             self.assertEqual(total, 1)
-            self.assertTrue(has_png)
+            self.assertFalse(has_fig_dir)  # 图片不再保存进仓库
             self.assertIn("# P", page)
-            self.assertIn("figures/2611.00001.png", page)
+            self.assertIn("![架构图](https://arxiv.org/html/2611.00001v1/x2.png)", page)
             self.assertIn("2611.00001.md", index)
 
 
-    def test_archive_falls_back_to_arxiv_svg(self):
+    def test_archive_inline_svg_has_no_figure(self):
         import tempfile
         from unittest import mock
 
@@ -1160,10 +1161,12 @@ class PaperLibraryTest(unittest.TestCase):
                     mock.patch.object(daily, "fetch_arxiv_figures", return_value=figures):
                 archived = daily.archive_picks(cfg, [paper], "2026-11-28")
                 page = (tmp_path / "papers" / "2611.00002.md").read_text(encoding="utf-8")
-                has_svg = (tmp_path / "papers" / "figures" / "2611.00002.svg").exists()
+                has_fig_dir = (tmp_path / "papers" / "figures").exists()
             self.assertEqual(archived, 1)
-            self.assertTrue(has_svg)
-            self.assertIn("figures/2611.00002.svg", page)
+            self.assertFalse(has_fig_dir)
+            # 内联 SVG 没有独立地址：不放配图，但保留 arXiv 链接
+            self.assertNotIn("![", page)
+            self.assertIn("[arXiv](https://arxiv.org/abs/2611.00002)", page)
 
 
 class SelfIterationTest(unittest.TestCase):
@@ -1719,21 +1722,35 @@ class RepoGrowthTest(unittest.TestCase):
         self.assertIn("| 2025-01-02 | 8.4 | LLM Serving · OSDI 2025 | [Old Paper]", index)
         self.assertIn("值得读。", index)
 
-    def test_oversized_figure_not_archived(self):
-        import tempfile
+    def test_figure_url_prefers_arxiv_url_and_skips_inline_svg(self):
         from unittest import mock
 
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            paper = {"id": "2611.00002",
-                     "figure": {"data": b"x" * 5000, "ctype": "image/png"}}
-            cfg = {"email": {"archive_figure_max_kb": 1}}
-            with mock.patch.object(daily, "ROOT", tmp_path), \
-                    mock.patch.object(daily, "fetch_arxiv_figures", return_value=[]):
-                self.assertIsNone(daily.save_paper_figure(cfg, paper))
-                self.assertEqual(list((tmp_path / "papers" / "figures").iterdir()), [])
-                cfg["email"]["archive_figure_max_kb"] = 10
-                self.assertEqual(daily.save_paper_figure(cfg, paper), "figures/2611.00002.png")
+        figs = [{"kind": "inline_svg", "url": "", "caption": "Overview architecture",
+                 "width": 800, "height": 400},
+                {"kind": "raster", "url": "https://arxiv.org/html/2611.00003v2/x1.png",
+                 "caption": "Overview of the system architecture", "width": 800, "height": 400}]
+        with mock.patch.object(daily, "fetch_arxiv_figures", return_value=figs):
+            self.assertEqual(daily.paper_figure_url({}, {"id": "2611.00003"}),
+                             "https://arxiv.org/html/2611.00003v2/x1.png")
+        with mock.patch.object(daily, "fetch_arxiv_figures", return_value=figs[:1]):
+            self.assertIsNone(daily.paper_figure_url({}, {"id": "2611.00003"}))
+        # 非 arXiv 域名的图片地址不用
+        self.assertIsNone(daily.paper_figure_url(
+            {}, {"figure": {"url": "https://evil.example/x.png"}, "id": ""}))
+
+    def test_backfill_set_figure_ref(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import backfill_figures as bf
+
+        page = "# T\n\n> meta\n\n![架构图](figures/1.png)\n\n[arXiv](u)\n"
+        url = "https://arxiv.org/html/1v1/x1.png"
+        self.assertIn(f"![架构图]({url})", bf.set_figure_ref(page, url))
+        removed = bf.set_figure_ref(page, None)
+        self.assertNotIn("![", removed)
+        self.assertIn("[arXiv](u)", removed)
+        self.assertIn(f"![架构图]({url})\n\n[arXiv](u)",
+                      bf.set_figure_ref("# T\n\n[arXiv](u)\n", url))
+        self.assertIsNone(bf.set_figure_ref(f"![架构图]({url})\n", url))
 
 
 if __name__ == "__main__":

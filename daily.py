@@ -1689,52 +1689,34 @@ def _figure_bytes_for(fig: dict, cfg: dict) -> tuple[bytes, str] | None:
     return data, ("png" if ctype.endswith("png") else "jpg")
 
 
-def save_paper_figure(cfg: dict, paper: dict) -> str | None:
-    """给论文库选一张配图：优先邮件已内嵌的图，否则从 arXiv HTML 补抓（含 SVG）。"""
+def paper_figure_url(cfg: dict, paper: dict) -> str | None:
+    """给论文库选一张配图，返回 arXiv 上的图片地址（不下载、不提交进 git）。
+
+    优先用邮件已内嵌那张图的原始地址；否则从 arXiv HTML 里按同样规则挑一张。
+    内联 SVG 没有独立地址，跳过（归档页仍保留 arXiv 链接）。"""
+    def usable(fig: dict) -> str | None:
+        url = str(fig.get("url") or "")
+        if fig.get("kind") == "inline_svg" or not re.match(r"^https://(www\.)?arxiv\.org/", url):
+            return None
+        return url
+
+    inline = paper.get("figure") or {}
+    url = usable(inline)
+    if url:
+        return url
     pid = str(paper.get("id") or "").strip()
     if not pid:
         return None
-    fig_dir = papers_dir() / "figures"
-    fig_dir.mkdir(parents=True, exist_ok=True)
-    # 配图都会提交进 git：单张设上限，超限就不归档（页面里仍有 arXiv 链接），防止仓库无限膨胀
-    cap = int(float((cfg.get("email") or {}).get("archive_figure_max_kb", 400)) * 1024)
-
-    def keep(raw: bytes, ext: str) -> str | None:
-        if len(raw) > cap:
-            log(f"    · {pid} 配图 {len(raw) // 1024}KB 超过归档上限 {cap // 1024}KB，跳过")
-            return None
-        (fig_dir / f"{pid}.{ext}").write_bytes(bytes(raw))
-        return f"figures/{pid}.{ext}"
-
-    inline = paper.get("figure") or {}
-    data = inline.get("data")
-    if isinstance(data, (bytes, bytearray)) and data:
-        ext = "png" if str(inline.get("ctype") or "").endswith("png") else "jpg"
-        rel = keep(bytes(data), ext)
-        if rel:
-            return rel
     figures = fetch_arxiv_figures(pid)
     for cand in choose_figures({"figures": figures}, 4):
-        saved = _figure_bytes_for(cand, cfg)
-        if not saved:
-            continue
-        raw, ext = saved
-        rel = keep(raw, ext)
-        if rel:
-            return rel
-    relaxed = sorted(
-        [f for f in figures
-         if f.get("url") and not str(f["url"]).lower().split("?")[0].endswith(".svg")],
-        key=lambda f: -((f.get("width") or 0) * (f.get("height") or 0)))
-    for cand in relaxed[:4]:
-        image = fetch_image(str(cand["url"]), 5_000_000, 200, 60)
-        if not image:
-            continue
-        data, ctype = shrink_image(image[0], image[1], 1100, 82)
-        ext = "png" if ctype.endswith("png") else "jpg"
-        rel = keep(data, ext)
-        if rel:
-            return rel
+        url = usable(cand)
+        if url:
+            return url
+    relaxed = sorted(figures, key=lambda f: -((f.get("width") or 0) * (f.get("height") or 0)))
+    for cand in relaxed:
+        url = usable(cand)
+        if url:
+            return url
     return None
 
 
@@ -1748,7 +1730,7 @@ def archive_picks(cfg: dict, picks: list[dict], local_today: str) -> int:
         if not pid:
             continue
         try:
-            figure_rel = save_paper_figure(cfg, paper)
+            figure_rel = paper_figure_url(cfg, paper)
         except Exception:  # noqa: BLE001
             figure_rel = None
         (root / f"{pid}.md").write_text(
