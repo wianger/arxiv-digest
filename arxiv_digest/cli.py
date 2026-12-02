@@ -8,8 +8,9 @@ from pathlib import Path
 
 from . import core
 from .calibration import auto_calibrate, print_calibration
+from .config_check import validate_config
 from .core import KEYWORDS_AUTO_FILE, load_config, load_dotenv, log
-from .delivery import print_chat_ids
+from .delivery import CHANNELS, print_chat_ids
 from .feedback import (
     collect_feedback,
     suggest_topic_keywords,
@@ -80,6 +81,14 @@ def main(argv=None) -> int:
         override = [c.strip() for c in str(args.channels).split(",") if c.strip()]
         cfg.setdefault("delivery", {})["channels"] = override
         log(f"[渠道] 临时覆盖为：{override}")
+    errors, warnings = validate_config(cfg, set(CHANNELS))
+    for warning in warnings:
+        log(f"[配置] ⚠️ {warning}")
+    if errors:
+        log(f"[配置] {args.config} 有 {len(errors)} 处错误，请修正后再运行：")
+        for error in errors:
+            log(f"  ✗ {error}")
+        return 2
     if args.regression:
         return run_regression(cfg, update_baseline=args.update_baseline)
     if args.refresh_must_read:

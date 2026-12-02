@@ -199,6 +199,52 @@ class RubricTest(unittest.TestCase):
         self.assertIsNone(daily.read_paper_card("# old page\n"))
 
 
+class ConfigCheckTest(unittest.TestCase):
+    def _check(self, cfg):
+        from arxiv_digest.config_check import validate_config
+        return validate_config(cfg, set(daily.CHANNELS))
+
+    def test_shipped_config_is_clean(self):
+        # 新增配置项时要同步加进 config_check.SCHEMA，否则这里会失败
+        cfg = daily.load_config(ROOT / "config.toml")
+        self.assertEqual(self._check(cfg), ([], []))
+
+    def test_typo_warns_with_suggestion(self):
+        errors, warnings = self._check({"settings": {"min_pick_scroe": 8.0}, "llm": {"modle": "x"}})
+        self.assertEqual(errors, [])
+        self.assertIn("min_pick_score", warnings[0])
+        self.assertIn("model", warnings[1])
+
+    def test_type_and_choice_errors(self):
+        errors, _ = self._check({
+            "settings": {"min_pick_score": "8", "lookback_hours": True, "run_budget_minutes": 12},
+            "llm": {"provider": "deepsek", "thinking": "on", "concurrency": 0,
+                    "pricing": {"enabled": "yes"}},
+            "deep_read": "oops",
+            "delivery": {"channels": ["telegarm", "smtp"], "smtp": {"port": 465, "to": "a@b"}},
+            "topics": [{"name": "A", "section": "systems", "keywords": ["x"]},
+                       {"name": "A", "arxiv_categories": ["cs.DC"]}, {"keywords": ["y"]}],
+        })
+        text = "\n".join(errors)
+        for needle in ("settings.min_pick_score 应该是数字", "settings.lookback_hours 应该是整数",
+                       "deepsek", "llm.thinking", "llm.concurrency 至少为 1",
+                       "llm.pricing.enabled 应该是true/false", "deep_read 应该是一个表",
+                       "「telegarm」不是支持的渠道", "是不是想写 telegram",
+                       "section 只能是 infra 或 ai", "name「A」重复", "第 3 个 缺少 name"):
+            self.assertIn(needle, text)
+        self.assertNotIn("run_budget_minutes", text)  # 整数可以填在数字字段
+        self.assertFalse([e for e in errors if e.startswith("delivery.smtp")])  # to 允许字符串
+
+    def test_main_refuses_invalid_config(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            path.write_text('[llm]\nprovider = "deepsek"\n', encoding="utf-8")
+            with patch_daily("fetch_topic") as fetch:
+                self.assertEqual(daily.main(["--config", str(path), "--dry-run"]), 2)
+            fetch.assert_not_called()
+
+
 class HtmlTextTest(unittest.TestCase):
     SAMPLE = (
         "<html><body><article><h2>1 Intro</h2>"
