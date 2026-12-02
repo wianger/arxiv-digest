@@ -2677,6 +2677,22 @@ def select_deep_read_pool(candidates: list[dict], top_n: int, min_pick: float,
     return chosen + extras
 
 
+def _mark_deep_failed(paper: dict) -> None:
+    """进了深读名单但没读成（无全文 / LLM 失败 / 预算不足）。
+
+    规则：必须读完全文才能评分入选，所以这类论文当天不入选；同时不写 seen，
+    下次运行（仍在 lookback 窗口内）会重新尝试深读，而不是被永久丢弃。"""
+    if paper.get("deep"):
+        return
+    paper["deep"] = None
+    paper["deep_failed"] = True
+
+
+def selection_pool(ranked: list[dict]) -> list[dict]:
+    """选片候选池：只有全文深读成功的论文（必须读完全文才能评分入选，没有例外）。"""
+    return [p for p in ranked if p.get("deep")]
+
+
 def deep_read_candidates(cfg: dict, candidates: list[dict],
                          section: str = "infra") -> int:
     """对摘要分最高的前 N 篇读 arXiv HTML 全文，二次评分并补全内容。返回成功篇数。"""
@@ -2692,13 +2708,15 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     for idx, paper in enumerate(candidates, 1):
         if budget_left() < min_left:
             log(f"  ! 运行时间预算不足，跳过剩余 {len(candidates) - idx + 1} 篇深读（保留摘要分）")
+            for rest in candidates[idx - 1:]:
+                _mark_deep_failed(rest)
             break
         log(f"  深读 {idx}/{len(candidates)} · {paper['id']} …")
         try:
             fulltext = fetch_fulltext(paper["id"], timeout=timeout)
             if not fulltext:
                 log("    ! 没有 HTML/PDF 全文，保留摘要分")
-                paper["deep"] = None
+                _mark_deep_failed(paper)
                 consecutive_failures = 0
                 continue
             fulltext, source, figures = fulltext
@@ -2716,14 +2734,17 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             deep = parse_deep(content)
         except BudgetExceeded as e:
             log(f"    ! {e}；停止剩余深读（保留摘要分）")
-            paper["deep"] = None
+            for rest in candidates[idx - 1:]:
+                _mark_deep_failed(rest)
             break
         except Exception as e:  # noqa: BLE001
             log(f"    ! 深读失败：{e}")
-            paper["deep"] = None
+            _mark_deep_failed(paper)
             consecutive_failures += 1
             if consecutive_failures >= 3:
                 log("  ! LLM 连续失败 3 次，停止剩余深读（保留摘要分）")
+                for rest in candidates[idx:]:
+                    _mark_deep_failed(rest)
                 break
             continue
         consecutive_failures = 0
@@ -4232,6 +4253,8 @@ def main(argv=None) -> int:
         if pick is None:
             pick = heuristic[paper["id"]]
             pick["why"] = f"（兜底分）{pick['why']}"
+            # LLM 可用但这篇没拿到 LLM 分（批次失败/熔断/预算）：不写 seen，下次运行重评
+            paper["score_fallback"] = use_llm
         paper["score"] = pick["score"]
         paper["score_source"] = "abstract"
         paper["pick_why"] = pick["why"]
@@ -4249,7 +4272,11 @@ def main(argv=None) -> int:
     stats["min_pick"] = min_pick
     stats["ai_min_pick"] = ai_min_pick
     deep_cfg = cfg.get("deep_read") or {}
-    if use_llm and deep_cfg.get("enabled", True) and not args.no_deep_read:
+    deep_enabled = bool(use_llm and deep_cfg.get("enabled", True) and not args.no_deep_read)
+    if not deep_enabled:
+        log("[深读] 未启用（无 LLM key / deep_read.enabled=false / --no-deep-read）："
+            "必须读完全文才能入选，今天不会有论文入选，只推送「领域必读」")
+    if deep_enabled:
         shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
         band = float(deep_cfg.get("boundary_band", 0.4))
         extra = max(0, int(deep_cfg.get("boundary_extra", 4)))
@@ -4312,8 +4339,7 @@ def main(argv=None) -> int:
         if not group:
             return [], False
         ranked_group = rank_candidates(group, cfg, meta)
-        deep_pool = [p for p in ranked_group if p.get("deep")]
-        pooled_group = deep_pool or ranked_group
+        pooled_group = selection_pool(ranked_group)
         eligible_group = [p for p in pooled_group
                           if not recently_pushed(cfg, p["id"], local_today)]
         skipped_group = len(pooled_group) - len(eligible_group)
@@ -4474,8 +4500,15 @@ def main(argv=None) -> int:
         record_pushed(cfg, picks, local_today)
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
+    retry_later = 0
     for paper in candidates.values():
+        if (paper.get("score_fallback") or paper.get("deep_failed")) and paper not in picks:
+            retry_later += 1
+            continue
         seen[paper["id"]] = local_today
+    if retry_later:
+        log(f"[状态] {retry_later} 篇本次没能完成评分（LLM 失败或全文深读失败），"
+            f"不标记已读，下次运行重试")
     seen = prune_seen(seen, int(settings.get("seen_retention_days", 120)), local_today)
     meta["last_primary_topic"] = primary.get("pick_topic") if primary else meta.get("last_primary_topic")
     meta["last_run"] = now.isoformat()

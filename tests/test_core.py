@@ -1471,5 +1471,47 @@ class RunBudgetTest(unittest.TestCase):
         fetch.assert_not_called()
 
 
+class DeepFailureTest(unittest.TestCase):
+    """规则：必须读完全文才能评分入选；深读失败的论文不入选，但也不丢弃（下次重试）。"""
+
+    def tearDown(self):
+        daily.set_run_budget(None)
+
+    def test_failed_deep_read_not_eligible(self):
+        from unittest import mock
+
+        good = make_paper(id="2610.11111", score=8.0)
+        no_html = make_paper(id="2610.22222", score=9.2)
+        good.pop("deep"); no_html.pop("deep")
+        deep_json = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",
+                                "limitations": "", "topic": "t", "tags": []})
+
+        def fake_fetch(pid, timeout=60):
+            return ("full text " * 50, "html", []) if pid == "2610.11111" else None
+
+        with mock.patch.object(daily, "_deep_prompt", return_value="sys"), \
+                mock.patch.object(daily, "fetch_fulltext", side_effect=fake_fetch), \
+                mock.patch.object(daily, "llm_chat", return_value=deep_json):
+            ok = daily.deep_read_candidates({}, [good, no_html])
+        self.assertEqual(ok, 1)
+        self.assertTrue(no_html["deep_failed"])
+        self.assertEqual(no_html["score"], 9.2)  # 分数不动，只是不入选
+        pool = daily.selection_pool([no_html, good])
+        self.assertEqual([p["id"] for p in pool], ["2610.11111"])
+
+    def test_no_successful_deep_read_means_empty_pool(self):
+        papers = [make_paper(id="a", deep=None, deep_failed=True), make_paper(id="b", deep=None)]
+        self.assertEqual(daily.selection_pool(papers), [])
+
+    def test_budget_skip_marks_rest_failed(self):
+        from unittest import mock
+
+        daily.set_run_budget(0.5)
+        papers = [make_paper(id="2610.11111", deep=None), make_paper(id="2610.22222", deep=None)]
+        with mock.patch.object(daily, "_deep_prompt", return_value="sys"):
+            daily.deep_read_candidates({}, papers)
+        self.assertTrue(all(p.get("deep_failed") for p in papers))
+
+
 if __name__ == "__main__":
     unittest.main()
