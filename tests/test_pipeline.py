@@ -251,3 +251,25 @@ class CronJobSetupTest(unittest.TestCase):
         self.assertEqual(headers["Authorization"], "Bearer github_pat_test")
         self.assertEqual(headers["Accept"], "application/vnd.github+json")
         self.assertTrue(job["notification"]["onFailure"])
+
+
+class RerunWithoutNewPicksTest(unittest.TestCase):
+    def _ctx(self, meta):
+        from arxiv_digest.pipeline import RunContext
+        return RunContext(cfg={}, args=None, settings={}, delivery={}, now=None,
+                          local_today="2026-12-03", seen={}, meta=meta, start=None,
+                          lookback_hours=36, recheck_run=False)
+
+    def test_rules(self):
+        from arxiv_digest.pipeline import Selection, rerun_without_new_picks
+        pushed = {"last_run_local": "2026-12-03", "empty_day": False}
+        infra = make_paper(id="1", section="infra")
+        none = Selection([], [], [], [])
+        low_only = Selection([infra], [infra], [], ["infra"])
+        qualified = Selection([infra], [infra], [], [])
+        self.assertTrue(rerun_without_new_picks(self._ctx(pushed), none))
+        self.assertTrue(rerun_without_new_picks(self._ctx(pushed), low_only))   # 只有补推的最高分
+        self.assertFalse(rerun_without_new_picks(self._ctx(pushed), qualified))  # 有新的达标论文照常推
+        self.assertFalse(rerun_without_new_picks(self._ctx({}), none))           # 今天还没推过
+        self.assertFalse(rerun_without_new_picks(               # 今天推的是空日必读，有论文了照常推
+            self._ctx({"last_run_local": "2026-12-03", "empty_day": True}), none))

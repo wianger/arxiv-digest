@@ -692,21 +692,44 @@ def deliver_digest(ctx: RunContext, sel: Selection, out: Rendered) -> bool:
     return True
 
 
-def record_run(ctx: RunContext, candidates: dict[str, dict], fresh_infra: list[dict],
-               sel: Selection, min_pick: float, must_read: list[dict]) -> None:
-    """记录状态：所有候选都记已读（没评完的除外，下次重试），并归档论文库、写每日记录。"""
-    cfg, settings, local_today, meta = ctx.cfg, ctx.settings, ctx.local_today, ctx.meta
-    seen = ctx.seen
+def _mark_seen(ctx: RunContext, candidates: dict[str, dict], picks: list[dict]) -> dict:
+    """所有候选记已读（没评完的除外，下次重试）。返回清理过期记录后的已读表。"""
+    seen, local_today = ctx.seen, ctx.local_today
     retry_later = 0
     for paper in candidates.values():
-        if (paper.get("score_fallback") or paper.get("deep_failed")) and paper not in sel.picks:
+        if (paper.get("score_fallback") or paper.get("deep_failed")) and paper not in picks:
             retry_later += 1
             continue
         seen[paper["id"]] = local_today
     if retry_later:
         log(f"[状态] {retry_later} 篇本次没能完成评分（LLM 失败或全文深读失败），"
             f"不标记已读，下次运行重试")
-    seen = prune_seen(seen, int(settings.get("seen_retention_days", 120)), local_today)
+    return prune_seen(seen, int(ctx.settings.get("seen_retention_days", 120)), local_today)
+
+
+def rerun_without_new_picks(ctx: RunContext, sel: Selection) -> bool:
+    """今天已经推送过完整日报，这次重跑又没有新的达标论文（只有补推的最高分也算没有）。"""
+    if not already_ran_today(ctx.meta, ctx.local_today) or ctx.meta.get("empty_day"):
+        return False
+    qualified = [p for p in sel.picks if _paper_section(p) not in sel.low_sections]
+    return not qualified
+
+
+def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict]) -> int:
+    """当天重跑且没有新的达标论文：不推送、不改写当天的日报记录和存档，只记已读。"""
+    log(f"今天（{ctx.local_today}）已推送过日报，这次重跑没有新的达标论文，不再推送")
+    seen = _mark_seen(ctx, candidates, [])
+    save_state(ctx.cfg, seen, ctx.meta)
+    log(f"[LLM] {usage_summary(ctx.cfg)}")
+    log(f"[状态] 已记录 {len(seen)} 篇")
+    return 0
+
+
+def record_run(ctx: RunContext, candidates: dict[str, dict], fresh_infra: list[dict],
+               sel: Selection, min_pick: float, must_read: list[dict]) -> None:
+    """记录状态：所有候选都记已读（没评完的除外，下次重试），并归档论文库、写每日记录。"""
+    cfg, local_today, meta = ctx.cfg, ctx.local_today, ctx.meta
+    seen = _mark_seen(ctx, candidates, sel.picks)
     primary = sel.primary
     meta["last_primary_topic"] = primary.get("pick_topic") if primary else meta.get("last_primary_topic")
     meta["last_run"] = ctx.now.isoformat()
@@ -768,6 +791,8 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     out = render_outputs(ctx, sel, th.min_pick, must_read)
     if args.dry_run:
         return preview_dry_run(ctx, sel, th.min_pick, must_read, out)
+    if rerun_without_new_picks(ctx, sel):
+        return record_rerun_without_push(ctx, candidates)
     write_outputs(ctx, sel, th.min_pick, must_read, out)
     if not deliver_digest(ctx, sel, out):
         return 1
