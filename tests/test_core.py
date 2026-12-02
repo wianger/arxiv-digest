@@ -118,6 +118,87 @@ class ParseTest(unittest.TestCase):
             daily.parse_deep("no json here")
 
 
+def rubric_deep(section="infra", scores=(9, 8, 7, 6), flags=()):
+    keys = [i["key"] for i in daily.rubric.RUBRICS[section]["items"]]
+    return json.dumps({
+        "rubric": {k: {"score": s, "reason": f"{k} 依据"} for k, s in zip(keys, scores, strict=True)},
+        "red_flags": list(flags), "overall": 7.9, "problem": "p", "summary": "s",
+        "verdict": "v", "highlights": ["h"], "evidence": "e", "limitations": "l",
+        "takeaway": "t", "topic": "x"})
+
+
+class RubricTest(unittest.TestCase):
+    def test_weighted_score_from_rubric(self):
+        deep = daily.parse_deep(rubric_deep())
+        # 9*.4 + 8*.25 + 7*.2 + 6*.15 = 3.6 + 2 + 1.4 + 0.9
+        self.assertEqual(deep["score"], 7.9)
+        self.assertEqual(deep["model_score"], 7.9)
+        self.assertEqual(deep["rubric"]["mechanism"], {"score": 9.0, "reason": "mechanism 依据"})
+        self.assertEqual((deep["problem"], deep["takeaway"]), ("p", "t"))
+
+    def test_red_flag_caps_total_and_unknown_flags_ignored(self):
+        deep = daily.parse_deep(rubric_deep(scores=(9, 9, 9, 9), flags=["no_mechanism", "bogus"]))
+        self.assertEqual(deep["red_flags"], ["no_mechanism"])
+        self.assertEqual(deep["score"], 5.0)
+
+    def test_ai_section_uses_ai_items(self):
+        deep = daily.parse_deep(rubric_deep("ai", scores=(10, 10, 10, 10)), "ai")
+        self.assertEqual(set(deep["rubric"]), {"insight", "importance", "experiments", "novelty"})
+        self.assertEqual(deep["score"], 10.0)
+        # 分区不对时分项缺失 → 退回整体印象分
+        self.assertEqual(daily.parse_deep(rubric_deep("ai"), "infra")["score"], 7.9)
+
+    def test_fallback_and_rejects_missing_scores(self):
+        legacy = daily.parse_deep(json.dumps({"score": 7.5, "summary": "s"}))
+        self.assertEqual((legacy["score"], legacy["rubric"]), (7.5, {}))
+        with self.assertRaises(ValueError):
+            daily.parse_deep(json.dumps({"summary": "no score"}))
+
+    def test_prompt_built_from_rubric(self):
+        for section in ("infra", "ai"):
+            prompt = daily._deep_prompt({}, section)
+            self.assertNotIn("__RUBRIC", prompt)
+            for item in daily.rubric.RUBRICS[section]["items"]:
+                self.assertIn(f"{item['key']}（{item['label']}，权重 {int(item['weight'] * 100)}%）", prompt)
+                self.assertIn(item["anchors"][0], prompt)
+            for flag in daily.rubric.RUBRICS[section]["red_flags"]:
+                self.assertIn(flag["key"], prompt)
+        weights = [sum(i["weight"] for i in r["items"]) for r in daily.rubric.RUBRICS.values()]
+        self.assertEqual([round(w, 6) for w in weights], [1.0, 1.0])
+
+    def test_bars_and_card(self):
+        deep = daily.parse_deep(rubric_deep(scores=(8.5, 7, 6, 8)))
+        self.assertEqual(daily.rubric.rubric_bar_lines(deep, "infra")[0], "机制 ████████░░ 8.5")
+        self.assertEqual(daily.rubric.rubric_inline(deep, "infra"), "机制 8.5 · 契合 7 · 实验 6 · 新意 8")
+        paper = make_paper(deep=deep, score=deep["score"])
+        card = daily.rubric.paper_card(paper)
+        self.assertEqual([r["key"] for r in card["rubric"]],
+                         ["mechanism", "fit", "experiments", "novelty"])
+        self.assertEqual(card["code"], "https://github.com/x/y")
+        self.assertEqual(daily.rubric.paper_card(make_paper())["rubric"], [])  # 旧数据没有分项
+
+    def test_renderers_show_rubric(self):
+        deep = daily.parse_deep(rubric_deep(scores=(8.5, 7, 6, 8), flags=["off_stack"]))
+        paper = make_paper(deep=deep, score=deep["score"])
+        stats = {"fresh": 5, "picked": 1, "deep_read_ok": 1}
+        tg = daily.render_telegram(paper, [], stats, "2026-10-20", 7.0)[1]["text"]
+        self.assertIn("<pre>机制 ████████░░ 8.5", tg)
+        self.assertIn("🚩", tg)
+        self.assertIn("评分依据", tg)
+        html = daily.render_email_html(paper, [], stats, {}, "2026-10-20", 7.0)
+        self.assertIn("评分细则 · 加权 5.0", html)
+        self.assertIn("width:85%", html)
+        self.assertIn("对你的启发", html)
+        _, md = daily.render_digest(paper, [], stats, {}, "2026-10-20", min_pick=7.0)
+        self.assertIn("机制 8.5 · 契合 7 · 实验 6 · 新意 8（加权 5.0）", md)
+        page = daily._paper_page_markdown(paper, "2026-10-20")
+        self.assertIn("| 系统机制 | 40% | 8.5 | mechanism 依据 |", page)
+        card = daily.read_paper_card(page)
+        self.assertEqual(card["date"], "2026-10-20")
+        self.assertEqual(card["rubric"][0]["score"], 8.5)
+        self.assertIsNone(daily.read_paper_card("# old page\n"))
+
+
 class HtmlTextTest(unittest.TestCase):
     SAMPLE = (
         "<html><body><article><h2>1 Intro</h2>"
@@ -1667,7 +1748,7 @@ class ConcurrencyTest(unittest.TestCase):
             pid = re.search(r"标题：(\S+)", messages[1]["content"]).group(1)
             return pid
 
-        def fake_parse(content):
+        def fake_parse(content, section="infra"):
             return {"score": 7.0 + int(content[-1]) / 10, "verdict": content,
                     "topic": "", "summary": "s"}
 

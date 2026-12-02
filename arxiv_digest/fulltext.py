@@ -14,6 +14,7 @@ from html.parser import HTMLParser
 from .core import clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, wrap_paper_data
+from .rubric import parse_rubric, weighted_score
 from .store import load_doc, save_doc
 
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
@@ -399,15 +400,31 @@ def smart_excerpt(text: str, max_chars: int = 16000) -> str:
     return text[:head] + "\n\n[…中间省略…]\n\n" + text[-tail:]
 
 
-def parse_deep(content: str) -> dict:
+def parse_deep(content: str, section: str = "infra") -> dict:
+    """解析精读输出。总分 = 分项按权重加权（命中红旗项封顶），见 rubric.py；
+    模型没给出完整分项时退回它给的整体分（score / overall），并标记 rubric 为空。"""
     match = re.search(r"\{.*\}", content, re.S)
     if not match:
         raise ValueError("模型输出里找不到 JSON")
     obj = json.loads(match.group(0))
-    try:
-        score = max(0.0, min(10.0, float(obj.get("score", 0))))
-    except (TypeError, ValueError):
-        score = 0.0
+
+    def num(value) -> float | None:
+        try:
+            return max(0.0, min(10.0, float(value)))
+        except (TypeError, ValueError):
+            return None
+
+    model_score = num(obj.get("overall"))
+    if model_score is None:
+        model_score = num(obj.get("score"))
+    parsed = parse_rubric(obj, section)
+    if parsed:
+        rubric, red_flags = parsed
+        score = weighted_score(rubric, red_flags, section)
+    elif model_score is not None:
+        rubric, red_flags, score = {}, [], model_score
+    else:
+        raise ValueError("缺少分项分（rubric）")
 
     def as_list(value, limit: int = 4) -> list[str]:
         if isinstance(value, str):
@@ -416,11 +433,16 @@ def parse_deep(content: str) -> dict:
 
     return {
         "score": round(score, 2),
+        "model_score": round(model_score, 2) if model_score is not None else None,
+        "rubric": rubric,
+        "red_flags": red_flags,
+        "problem": clean(str(obj.get("problem") or "")),
         "summary": clean(str(obj.get("summary") or "")),
         "verdict": clean(str(obj.get("verdict") or "")),
         "highlights": as_list(obj.get("highlights")),
         "evidence": clean(str(obj.get("evidence") or "")),
         "limitations": clean(str(obj.get("limitations") or "")),
+        "takeaway": clean(str(obj.get("takeaway") or "")),
         "topic": clean(str(obj.get("topic") or "")),
     }
 
@@ -483,7 +505,8 @@ class RateLimiter:
 
 def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
                    limiter: RateLimiter, stop: threading.Event,
-                   cache: dict | None = None, cache_key: str = "") -> tuple[str, object]:
+                   cache: dict | None = None, cache_key: str = "",
+                   section: str = "infra") -> tuple[str, object]:
     """单篇深读（在线程池里跑）：命中缓存直接返回 → 否则取全文 → LLM 深读。
     返回 (状态, 结果)：ok / cached → (deep, 来源, 配图)；no_fulltext → 失败原因列表。
     异常原样抛给主线程处理。cache 在这里只读，写入由主线程统一做。"""
@@ -508,8 +531,8 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
         f"全文节选：\n{smart_excerpt(text, int(deep_cfg.get('max_chars', 16000)))}"
     ) + "\n\n请按系统提示输出 JSON。"
     deep = llm_json(cfg, [{"role": "system", "content": system},
-                          {"role": "user", "content": user_msg}], parse_deep,
-                    **deep_llm_options(cfg))
+                          {"role": "user", "content": user_msg}],
+                    lambda content: parse_deep(content, section), **deep_llm_options(cfg))
     return "ok", (deep, source, figures)
 
 
@@ -540,7 +563,7 @@ def prune_deep_cache(papers: dict, today: str, days: int) -> dict:
     return {pid: v for pid, v in papers.items() if str(v.get("date") or "") >= cutoff}
 
 
-DEEP_MAX_TOKENS = 900            # 非思考模式：精读 JSON 本身的输出上限
+DEEP_MAX_TOKENS = 1400           # 非思考模式：精读 JSON 本身的输出上限（含分项依据）
 DEEP_THINKING_MAX_TOKENS = 8192  # 思考模式：max_tokens 也要容纳思维链，否则 JSON 会被截断
 
 
@@ -603,7 +626,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             if i < total and not stop.is_set():
                 futures[i] = pool.submit(_deep_read_one, cfg, candidates[i], system,
                                          deep_cfg, limiter, stop, cache,
-                                         keys.get(candidates[i]["id"], ""))
+                                         keys.get(candidates[i]["id"], ""), section)
 
         for i in range(workers):
             submit(i)

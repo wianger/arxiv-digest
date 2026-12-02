@@ -28,12 +28,14 @@ from arxiv_digest import (
     prompts,
     regression,
     render,
+    rubric,
     scoring,
     signals,
     store,
     weekly,
 )
 from arxiv_digest.archive import (  # noqa: E402
+    CARD_MARKER,
     _digest_md_paper_blocks,
     _figure_bytes_for,
     _paper_page_markdown,
@@ -44,6 +46,7 @@ from arxiv_digest.archive import (  # noqa: E402
     papers_dir,
     parse_digest_md_papers,
     parse_paper_page,
+    read_paper_card,
     rebuild_papers_index,
     recently_pushed,
     record_pushed,
@@ -275,6 +278,16 @@ from arxiv_digest.render import (  # noqa: E402
     render_digest,
     render_email_html,
     render_telegram,
+)
+from arxiv_digest.rubric import (  # noqa: E402
+    RED_FLAG_CAP,
+    RUBRICS,
+    paper_card,
+    parse_rubric,
+    rubric_bar_lines,
+    rubric_inline,
+    rubric_rows,
+    weighted_score,
 )
 from arxiv_digest.scoring import (  # noqa: E402
     parse_picks,

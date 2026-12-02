@@ -1,6 +1,7 @@
 """推送记录与 papers/ 论文库归档"""
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -9,6 +10,7 @@ from . import core
 from .core import http_get
 from .fulltext import choose_figures, extract_figures, fetch_image, shrink_image
 from .llm import USAGE
+from .rubric import paper_card
 from .store import _atomic_write_text, load_doc, save_doc
 
 
@@ -113,6 +115,17 @@ def _paper_page_markdown(paper: dict, local_today: str,
     lines += [" · ".join(links), ""]
     if why:
         lines += ["## 一句话结论", "", why, ""]
+    card = paper_card(paper)
+    if card["rubric"]:
+        lines += ["## 评分细则", "", "| 分项 | 权重 | 分数 | 依据 |", "| --- | --- | --- | --- |"]
+        lines += [f"| {r['label']} | {int(r['weight'] * 100)}% | {r['score']:g} | "
+                  f"{r['reason'].replace('|', '/')} |" for r in card["rubric"]]
+        lines.append("")
+        lines += [f"> 🚩 {flag}（总分封顶 5 分）" for flag in card["red_flags"]]
+        if card["red_flags"]:
+            lines.append("")
+    if card["problem"]:
+        lines += ["## 要解决的问题", "", card["problem"], ""]
     if summary:
         lines += ["## 详细介绍", "", summary, ""]
     if highlights:
@@ -121,6 +134,8 @@ def _paper_page_markdown(paper: dict, local_today: str,
         lines += ["## 实验 / 数据", "", evidence, ""]
     if limitations:
         lines += ["## 局限", "", limitations, ""]
+    if card["takeaway"]:
+        lines += ["## 对读者的启发", "", card["takeaway"], ""]
     info: list[str] = []
     if authors:
         info.append(f"- **作者**：{', '.join(str(a) for a in authors)}")
@@ -130,8 +145,27 @@ def _paper_page_markdown(paper: dict, local_today: str,
         info.append("- **标签**：" + " ".join(f"`{t}`" for t in tags))
     if info:
         lines += ["## 元信息", ""] + info + [""]
-    lines += ["---", "", "> 由 arxiv-digest 自动生成 · 返回 [论文库索引](index.md)"]
+    lines += ["---", "", "> 由 arxiv-digest 自动生成 · 返回 [论文库索引](index.md)", ""]
+    # 结构化卡片（静态站点等程序读取用；HTML 注释，Markdown 渲染时不可见）
+    card_json = json.dumps({**card, "date": local_today}, ensure_ascii=False)
+    lines.append(f"{CARD_MARKER}{card_json.replace('-->', '--&gt;')} -->")
     return "\n".join(lines) + "\n"
+
+
+CARD_MARKER = "<!-- arxiv-digest:card "
+
+
+def read_paper_card(text: str) -> dict | None:
+    """读回归档页里嵌的结构化卡片；旧页面没有时返回 None。"""
+    idx = text.rfind(CARD_MARKER)
+    if idx < 0:
+        return None
+    end = text.find(" -->", idx)
+    raw = text[idx + len(CARD_MARKER):end if end >= 0 else None]
+    try:
+        return json.loads(raw.replace("--&gt;", "-->"))
+    except ValueError:
+        return None
 
 
 def papers_dir() -> Path:

@@ -7,11 +7,10 @@ import time
 from . import core
 from .core import local_date, log
 from .delivery import notify_telegram
-from .feedback import feedback_prompt_block
 from .fulltext import deep_llm_options, fetch_fulltext, parse_deep, smart_excerpt
 from .interests import load_interests
 from .llm import llm_json
-from .prompts import DEEP_READ_PROMPT, _deep_prompt, wrap_paper_data
+from .prompts import _deep_prompt, wrap_paper_data
 from .store import _load_json, _save_json, load_doc, save_doc
 
 GOLDEN_FILE = "golden_set.json"
@@ -24,8 +23,9 @@ def load_golden_set() -> dict:
 
 
 def _prompt_hash(cfg: dict) -> str:
-    raw = (DEEP_READ_PROMPT + "\n" + load_interests(cfg) + "\n"
-           + (feedback_prompt_block(cfg) or ""))
+    # 含两个分区的完整精读提示词（分项细则 / 锚点 / 兴趣画像 / 反馈），任何一处变化都算漂移来源
+    raw = (_deep_prompt(cfg, "infra") + "\n" + _deep_prompt(cfg, "ai") + "\n"
+           + load_interests(cfg))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
 
 
@@ -47,7 +47,8 @@ def _golden_paper_score(cfg: dict, item: dict, fulltext: tuple | None = None,
         f"摘要：（回归集仅用全文评估）\n\n"
         f"全文节选：\n{smart_excerpt(text, 16000)}") + "\n\n请按系统提示输出 JSON。"
     return llm_json(cfg, [{"role": "system", "content": system},
-                          {"role": "user", "content": user_msg}], parse_deep,
+                          {"role": "user", "content": user_msg}],
+                    lambda content: parse_deep(content, str(item.get("section") or "infra")),
                     **deep_llm_options(cfg, thinking))["score"]
 
 

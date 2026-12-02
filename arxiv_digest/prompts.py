@@ -5,6 +5,7 @@ import re
 
 from .feedback import feedback_prompt_block
 from .interests import _interests_for
+from .rubric import rubric_json_example, rubric_prompt_block
 
 SYSTEM_PROMPT = """你是 AI 基础设施（AI Infra）方向的资深研究员（覆盖 LLM 推理/服务系统、分布式训练、编译器与 kernel、GPU/加速器体系结构、agent 运行时/沙箱、存储与网络），正在给一位 **AI infra 方向的 PhD** 挑选「今天所有值得读的 arXiv 论文」并排序。
 
@@ -42,17 +43,13 @@ __INTERESTS__
 最近用户反馈（用于进一步校准，可能为空）：
 __FEEDBACK__
 
-评分（0-10 分，可给小数；读完全文后允许比只看摘要时更低）：
-- 系统机制 40%：核心机制是什么、是否真的解决了底层问题、能否迁移到读者自己的系统
-- 方向契合 25%：整个 AI Infra（LLM serving、分布式训练、编译/kernel、GPU/加速器、agent runtime/沙箱、存储/网络）；上层编排、prompt 技巧直接降分
-- 实验可信 20%：有无真实系统测量、baseline、ablation；数据是否支持结论
-- 新意 15%：相对已有工作的实质增量
+__RUBRIC__
 
-读全文时重点看：机制设计是否具体、实验设置与关键数字、结论是否被数据支撑、有哪些局限。摘要里夸大的部分要扣分。
-注意：编译器/运行时基础设施类工作（IR、抽象层、工具链、runtime/内存管理抽象）如果提出了被广泛采用的机制或抽象，即使缺少大规模硬件测量，也可给 8 分以上；纯 benchmark 排名或工程组合仍然降分。
+读全文时重点看：机制设计是否具体、实验设置与关键数字、结论是否被数据支撑、有哪些局限。摘要里夸大的部分要在对应分项里扣分；读完全文后的分数允许比只看摘要时更低。
 
 只输出 JSON，不要任何解释：
-{"score": 8.4, "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "LLM Serving & Inference / Training & Distributed Systems / AI Compiler & Kernels / Agent Runtime & Sandbox / GPU & Accelerator Systems / Storage, Network & Data Infra"}"""
+{__RUBRIC_JSON__, "problem": "要解决的问题（<=60字）", "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "takeaway": "对读者自己做系统最可借鉴的一点（<=60字）", "topic": "LLM Serving & Inference / Training & Distributed Systems / AI Compiler & Kernels / Agent Runtime & Sandbox / GPU & Accelerator Systems / Storage, Network & Data Infra"}
+其中 overall 是你读完后的整体印象分（0-10），只用于对照，不参与计算。"""
 
 
 SYSTEM_PROMPT_AI = """你是人工智能（AI）研究方向的资深研究员（LLM 与 agent、推理、机器学习方法与模型、多模态、强化学习、AI 评估），正在给一位 **AI 方向的 PhD** 挑选「今天所有值得读的 arXiv 论文」并排序。注意：这里只做通用 AI 研究推荐，与 AI Infra（系统/编译/硬件）分开评分、分开发布。
@@ -90,16 +87,13 @@ __INTERESTS__
 最近用户反馈（用于进一步校准，可能为空）：
 __FEEDBACK__
 
-评分（0-10 分，可给小数；读完全文后允许比只看摘要时更低）：
-- 核心洞察 40%：核心贡献是什么、是否有真正新的理解/机制、能否迁移
-- 重要性 25%：对 AI 领域的影响；跟风改进直接降分
-- 实验与证据 20%：baseline、消融、可复现性；纯刷榜/讨巧设置降分
-- 新意 15%：相对已有工作的实质增量
+__RUBRIC__
 
-读全文时重点看：问题定义是否清楚、方法与 baseline 是否公平、关键数字是否支持结论、局限与失败案例。摘要里夸大的部分要扣分。
+读全文时重点看：问题定义是否清楚、方法与 baseline 是否公平、关键数字是否支持结论、局限与失败案例。摘要里夸大的部分要在对应分项里扣分；读完全文后的分数允许比只看摘要时更低。
 
 只输出 JSON，不要任何解释：
-{"score": 8.4, "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制/洞察要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "topic": "LLM, Agents & Reasoning / ML Models & Methods / 其他 AI 方向"}"""
+{__RUBRIC_JSON__, "problem": "要解决的问题（<=60字）", "summary": "2-3 句中文详细介绍：它解决什么问题、核心做法是什么、关键结论是什么（<=150字）", "verdict": "一句话结论（<=60字，说清为什么值得/不值得读）", "highlights": ["具体机制/洞察要点1（<=40字）", "要点2", "要点3（可选）"], "evidence": "关键实验设置与数字（<=80字，没有就空字符串）", "limitations": "主要局限（<=60字，可选）", "takeaway": "对读者自己研究最可借鉴的一点（<=60字）", "topic": "LLM, Agents & Reasoning / ML Models & Methods / 其他 AI 方向"}
+其中 overall 是你读完后的整体印象分（0-10），只用于对照，不参与计算。"""
 
 
 PAPER_DATA_GUARD = (
@@ -117,6 +111,8 @@ def wrap_paper_data(text: str) -> str:
 
 def _fill_prompt(template: str, cfg: dict, section: str) -> str:
     return (template
+            .replace("__RUBRIC_JSON__", rubric_json_example(section))
+            .replace("__RUBRIC__", rubric_prompt_block(section))
             .replace("__INTERESTS__", _interests_for(cfg, section))
             .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）")
             + PAPER_DATA_GUARD)

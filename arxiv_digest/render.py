@@ -8,6 +8,7 @@ from datetime import date
 from .core import clean
 from .feedback import feedback_issue_url
 from .prompts import _paper_section
+from .rubric import red_flag_labels, rubric_bar_lines, rubric_inline, rubric_rows
 
 
 def authors_str(p: dict, limit: int = 3) -> str:
@@ -88,6 +89,11 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
             block.append("")
         if p.get("pick_why"):
             block.append(f"- **一句话**：{p['pick_why']}")
+        inline = rubric_inline(deep, _paper_section(p))
+        if inline:
+            block.append(f"- **分项**：{inline}（加权 {deep.get('score')}）")
+        for flag in red_flag_labels(deep, _paper_section(p)):
+            block.append(f"- **🚩 红旗**：{flag}（总分封顶 5 分）")
         if deep.get("highlights"):
             block.append("- **机制要点**：")
             for item in deep["highlights"][:5]:
@@ -96,6 +102,8 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
             block.append(f"- **实验/数据**：{deep['evidence']}")
         if deep.get("limitations"):
             block.append(f"- **局限**：{deep['limitations']}")
+        if deep.get("takeaway"):
+            block.append(f"- **启发**：{deep['takeaway']}")
         if p.get("venue"):
             block.append(f"- **发表**：{p['venue']}")
         if p.get("signal_notes"):
@@ -277,6 +285,12 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         highlights = [_tg_cap(h, 60) for h in (deep.get("highlights") or [])[:3]]
         evidence = _tg_cap(deep.get("evidence") or "", 110)
         limitations = _tg_cap(deep.get("limitations") or "", 80)
+        takeaway = _tg_cap(deep.get("takeaway") or "", 80)
+        section = _paper_section(paper)
+        bars = rubric_bar_lines(deep, section)
+        flags = red_flag_labels(deep, section)
+        reasons = [f"{r['short']} {r['score']:g}  {esc(_tg_cap(r['reason'], 50))}"
+                   for r in rubric_rows(deep, section) if r["reason"]]
         cats = " / ".join(paper.get("categories", [])[:2])
         byline = esc(_tg_cap(authors_str(paper, 2), 46)) + (f" · {esc(cats)}" if cats else "")
         title = esc(paper["title"])
@@ -293,6 +307,9 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         if venue_text:
             head.append(f"🎓 {venue_text}")
         quote = f"<blockquote>💡 {esc(verdict)}</blockquote>" if verdict else ""
+        score_block = (f"<pre>{esc(chr(10).join(bars))}</pre>" if bars else "")
+        if flags:
+            score_block += "".join(f"\n🚩 {esc(_tg_cap(f, 40))}（封顶 5 分）" for f in flags)
 
         details: list[str] = []
         if highlights:
@@ -302,7 +319,11 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
             details += (["", f"<b>实验</b>  {esc(evidence)}"] if details else [f"<b>实验</b>  {esc(evidence)}"])
         if limitations:
             details += ["", f"<b>局限</b>  {esc(limitations)}"] if details else [f"<b>局限</b>  {esc(limitations)}"]
-        body = head + ([quote] if quote else [])
+        if takeaway:
+            details += ["", f"<b>启发</b>  {esc(takeaway)}"] if details else [f"<b>启发</b>  {esc(takeaway)}"]
+        if reasons:
+            details += (["", "<b>评分依据</b>"] if details else ["<b>评分依据</b>"]) + reasons
+        body = head + ([quote] if quote else []) + ([score_block] if score_block else [])
         if details:
             body.append("<blockquote expandable>" + "\n".join(details) + "</blockquote>")
         elif not deep:
@@ -316,7 +337,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         figure = paper.get("figure") or {}
         if photo_cards and figure.get("url"):
             photo = str(figure["url"])
-            caption = head + ([quote] if quote else []) + [
+            caption = head + ([quote] if quote else []) + ([score_block] if score_block else []) + [
                 link_line, "<i>完整机制 / 实验 / 局限见邮件</i>"]
             text = join_with_limit(caption, limit=1000)
         messages.append({"text": text, "photo": photo})
@@ -485,6 +506,34 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         return (f'<a class="dm-muted dm-dash" href="{esc(good, quote=True)}" style="{style}">👍 值得读</a>'
                 f'<a class="dm-muted dm-dash" href="{esc(bad, quote=True)}" style="{style}">👎 不相关</a>')
 
+    def rubric_table(rows: list[dict], flags: list[str], total) -> str:
+        """分项条形：标签 · 进度条 · 分数，下一行是依据；命中红旗项时标出封顶。"""
+        body = ""
+        for r in rows:
+            pct = max(0, min(100, int(round(r["score"] * 10))))
+            reason = (f'<tr><td></td><td colspan="2" class="dm-muted" style="padding:0 0 8px;'
+                      f'font-size:12px;line-height:1.6;color:{t["muted"]}">{esc(r["reason"])}</td></tr>'
+                      if r["reason"] else "")
+            body += (
+                f'<tr><td class="dm-body" style="width:64px;padding:4px 0;font-size:12.5px;'
+                f'color:{t["body"]};white-space:nowrap">{esc(r["label"])}</td>'
+                f'<td style="padding:4px 10px 4px 0"><div class="dm-rule" style="height:6px;'
+                f'border-radius:3px;background:{t["line"]}"><div style="width:{pct}%;height:6px;'
+                f'border-radius:3px;background:{t["accent"]}"></div></div></td>'
+                f'<td class="dm-ink" align="right" style="width:34px;padding:4px 0;'
+                f'font-family:{_EMAIL_MONO};font-size:12.5px;font-weight:600;color:{t["ink"]}">'
+                f'{r["score"]:g}</td></tr>{reason}')
+        flag_html = "".join(
+            f'<div style="margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#b91c1c">'
+            f'🚩 {esc(f)}（总分封顶 5 分）</div>' for f in flags)
+        weights = " / ".join(f"{r['short']} {int(r['weight'] * 100)}%" for r in rows)
+        title = f"评分细则 · 加权 {total}" if total is not None else "评分细则"
+        return (f'<div style="margin:16px 0 0">{label(title)}'
+                f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+                f'{body}</table>{flag_html}'
+                f'<div class="dm-muted" style="margin:6px 0 0;font-size:11px;color:{t["faint"]}">'
+                f'权重：{esc(weights)}</div></div>')
+
     def paper_card(paper: dict) -> str:
         deep = paper.get("deep") or {}
         is_primary = primary is not None and paper is primary
@@ -519,6 +568,10 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                 f'{label("一句话", t["accent_ink"], "dm-accent-ink")}'
                 f'<div class="dm-ink email-verdict" style="font-size:15px;line-height:1.65;'
                 f'font-weight:500;color:{t["ink"]}">{esc(verdict)}</div></div>')
+        rows = rubric_rows(deep, _paper_section(paper))
+        if rows:
+            parts.append(rubric_table(rows, red_flag_labels(deep, _paper_section(paper)),
+                                      deep.get("score")))
         fig = paper.get("figure") or {}
         if fig:
             src = f"cid:{fig['cid']}" if figure_mode == "cid" and fig.get("cid") else str(fig.get("url") or "")
@@ -549,6 +602,8 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
             facts.append(("实验 / 数据", deep["evidence"]))
         if deep.get("limitations"):
             facts.append(("局限", deep["limitations"]))
+        if deep.get("takeaway"):
+            facts.append(("对你的启发", deep["takeaway"]))
         if facts:
             cells = "".join(
                 f'<div style="{"margin-top:12px;padding-top:12px;border-top:1px solid " + t["line"] if i else ""}"'
