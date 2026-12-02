@@ -19,7 +19,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import daily  # noqa: E402
+from arxiv_digest import core  # noqa: E402
+from arxiv_digest.core import load_config, load_dotenv, local_date  # noqa: E402
+from arxiv_digest.fulltext import fetch_fulltext  # noqa: E402
+from arxiv_digest.llm import USAGE, llm_ready, set_run_budget  # noqa: E402
+from arxiv_digest.pricing import active_pricing, refresh_pricing  # noqa: E402
+from arxiv_digest.regression import _golden_paper_score, load_golden_set  # noqa: E402
 
 MODES = ("disabled", "enabled")
 LABELS = {"disabled": "关闭思考", "enabled": "开启思考"}
@@ -72,9 +77,9 @@ def main() -> int:
     parser.add_argument("--out", default=None, help="结果另存为 JSON")
     args = parser.parse_args()
 
-    daily.load_dotenv()
-    cfg = daily.load_config(Path(daily.ROOT / "config.toml"))
-    if not daily.llm_ready(cfg):
+    load_dotenv()
+    cfg = load_config(Path(core.ROOT / "config.toml"))
+    if not llm_ready(cfg):
         print("LLM 未配置（provider / api_key），无法对比")
         return 1
     if (cfg.get("llm") or {}).get("provider") != "deepseek":
@@ -82,10 +87,10 @@ def main() -> int:
         return 1
     if args.effort:
         cfg.setdefault("deep_read", {})["reasoning_effort"] = args.effort
-    daily.set_run_budget(None)
-    daily.refresh_pricing(cfg, daily.local_date(cfg))
+    set_run_budget(None)
+    refresh_pricing(cfg, local_date(cfg))
 
-    items = daily.load_golden_set().get("items") or []
+    items = load_golden_set().get("items") or []
     if args.limit > 0:
         items = items[:args.limit]
     if not items:
@@ -100,7 +105,7 @@ def main() -> int:
         pid = item.get("id")
         if idx > 1:
             time.sleep(1.2)  # 对 arXiv 友好
-        fulltext = daily.fetch_fulltext(str(pid), timeout=60)
+        fulltext = fetch_fulltext(str(pid), timeout=60)
         row = {"id": pid, "title": item.get("title"), "baseline": item.get("baseline"),
                "floor": item.get("floor"), "scores": {m: [] for m in MODES}}
         if not fulltext:
@@ -109,24 +114,24 @@ def main() -> int:
             continue
         for mode in MODES:
             for _ in range(repeat):
-                before = daily.USAGE.snapshot(cfg)
+                before = USAGE.snapshot(cfg)
                 start = time.monotonic()
                 try:
-                    score = daily._golden_paper_score(cfg, item, fulltext=fulltext,
+                    score = _golden_paper_score(cfg, item, fulltext=fulltext,
                                                       thinking=mode)
                 except Exception as e:  # noqa: BLE001
                     print(f"  ! {pid} {LABELS[mode]} 失败：{e}")
                     score = None
                 seconds[mode] += time.monotonic() - start
-                _add(usage[mode], _usage_delta(before, daily.USAGE.snapshot(cfg)))
+                _add(usage[mode], _usage_delta(before, USAGE.snapshot(cfg)))
                 row["scores"][mode].append(score)
         rows.append(row)
         print(f"  {idx}/{len(items)} {pid} 基线={row['baseline']} "
               f"关={row['scores']['disabled']} 开={row['scores']['enabled']}")
 
-    active = daily.active_pricing()
+    active = active_pricing()
     currency = active["currency"] if active else ""
-    result = {"date": daily.local_date(cfg).isoformat(), "items": len(items),
+    result = {"date": local_date(cfg).isoformat(), "items": len(items),
               "repeat": repeat, "model": (cfg.get("llm") or {}).get("model"),
               "effort": (cfg.get("deep_read") or {}).get("reasoning_effort"),
               "modes": {}, "rows": rows}

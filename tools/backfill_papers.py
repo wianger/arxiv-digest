@@ -11,7 +11,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import daily  # noqa: E402
+from arxiv_digest import core  # noqa: E402
+from arxiv_digest.archive import (  # noqa: E402
+    _paper_page_markdown,
+    papers_dir,
+    parse_digest_md_papers,
+    rebuild_papers_index,
+)
+from arxiv_digest.core import load_config, load_dotenv  # noqa: E402
+from arxiv_digest.store import _load_json, _state_dir  # noqa: E402
 
 
 def main() -> int:
@@ -19,13 +27,13 @@ def main() -> int:
     parser.add_argument("--force", action="store_true", help="覆盖已存在的论文页")
     args = parser.parse_args()
 
-    daily.load_dotenv()
-    cfg = daily.load_config(Path(daily.ROOT / "config.toml"))
-    data = daily._load_json(daily._state_dir(cfg) / "digests.json",
+    load_dotenv()
+    cfg = load_config(Path(core.ROOT / "config.toml"))
+    data = _load_json(_state_dir(cfg) / "digests.json",
                             {"version": 1, "days": {}})
     days = data.get("days") or {}
-    out_dir = daily.ROOT / ((cfg.get("settings") or {}).get("output_dir") or "output")
-    papers_root = daily.papers_dir()
+    out_dir = core.ROOT / ((cfg.get("settings") or {}).get("output_dir") or "output")
+    papers_root = papers_dir()
     papers_root.mkdir(parents=True, exist_ok=True)
 
     written = skipped = 0
@@ -34,7 +42,7 @@ def main() -> int:
         details: dict = {}
         if md_path.exists():
             try:
-                details = daily.parse_digest_md_papers(
+                details = parse_digest_md_papers(
                     md_path.read_text(encoding="utf-8"))
             except Exception as exc:  # noqa: BLE001
                 print(f"  ! 解析 {md_path.name} 失败：{exc}")
@@ -69,10 +77,10 @@ def main() -> int:
                     "limitations": detail.get("limitations") or "",
                 },
             }
-            page.write_text(daily._paper_page_markdown(paper, day), encoding="utf-8")
+            page.write_text(_paper_page_markdown(paper, day), encoding="utf-8")
             written += 1
 
-    total = daily.rebuild_papers_index(cfg)
+    total = rebuild_papers_index(cfg)
     print(f"回填 {written} 篇（跳过 {skipped} 篇）| 索引共 {total} 篇")
     return 0
 

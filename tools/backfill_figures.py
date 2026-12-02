@@ -21,7 +21,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import daily  # noqa: E402
+from arxiv_digest import core  # noqa: E402
+from arxiv_digest.archive import paper_figure_url, papers_dir  # noqa: E402
+from arxiv_digest.core import load_config  # noqa: E402
 
 FIG_LINE_RE = re.compile(r"^!\[[^\]]*\]\(([^)]+)\)\s*$", re.M)
 
@@ -57,8 +59,8 @@ def main() -> int:
     parser.add_argument("--delete-local", action="store_true",
                         help="完成后删除 papers/figures/ 目录")
     args = parser.parse_args()
-    cfg = daily.load_config(Path(daily.ROOT / "config.toml"))
-    root = daily.papers_dir()
+    cfg = load_config(Path(core.ROOT / "config.toml"))
+    root = papers_dir()
     pages = sorted(p for p in root.glob("*.md") if p.name != "index.md")
     changed = removed = skipped = 0
     for idx, page in enumerate(pages):
@@ -69,7 +71,7 @@ def main() -> int:
             continue
         if idx:
             time.sleep(3)  # arXiv 礼貌间隔
-        url = daily.paper_figure_url(cfg, {"id": page.stem})
+        url = paper_figure_url(cfg, {"id": page.stem})
         new_text = set_figure_ref(text, url)
         if new_text is None:
             skipped += 1

@@ -572,22 +572,26 @@ arXiv HTML 里没有合适的架构/概览图（caption 关键词或尺寸不达
 
 ```
 arxiv-digest/
-├── daily.py                  # 命令行入口（Actions 都调用它），并重新导出包内全部函数
+├── daily.py                  # 命令行入口（Actions 都调用它；也可 python -m arxiv_digest）
 ├── arxiv_digest/             # 实现代码
-│   ├── cli.py                #   参数解析 + 每日主流程：抓取 → 打分 → 深读 → 渲染 → 推送 → 状态
-│   ├── core.py               #   路径、日志、配置、HTTP、日期
-│   ├── store.py              #   状态文件读写（原子写入、损坏检测、已读记录）
+│   ├── cli.py                #   参数解析 + 各个子命令
+│   ├── pipeline.py           #   每日主流程，按阶段拆成函数：抓取 → 去重 → 打分 → 深读 → 信号 → 选片 → 渲染 → 推送 → 记录
+│   ├── config_check.py       #   启动时校验 config.toml（类型 / 取值错误直接退出，拼错的字段给出提示）
+│   ├── core.py               #   路径、日志、配置、HTTP、日期、分阶段计时
+│   ├── store.py              #   状态文件读写（版本、迁移、原子写入、损坏检测）
 │   ├── fetch.py              #   arXiv API / RSS、Hugging Face Daily
-│   ├── llm.py                #   LLM 调用、重试、运行时间预算
+│   ├── llm.py                #   LLM 调用、重试、JSON 重写、运行时间预算、用量统计
+│   ├── pricing.py            #   DeepSeek 官方价格与分时段计价（运行时查询）
 │   ├── prompts.py            #   打分 / 深读提示词
-│   ├── scoring.py            #   批量打分、关键词兜底、排序
-│   ├── fulltext.py           #   全文抽取（HTML / PDF）、配图、深读候选
+│   ├── rubric.py             #   精读分项细则、加权总分、红旗项、论文卡片
+│   ├── scoring.py            #   摘要批量打分、关键词兜底、排序
+│   ├── fulltext.py           #   全文抽取（arXiv HTML / ar5iv / PDF）、配图、深读与缓存
 │   ├── signals.py            #   会议录用、Semantic Scholar 信号
 │   ├── interests.py          #   兴趣画像、领域必读清单
 │   ├── feedback.py           #   TG / Issue 反馈、反馈权重、画像更新
 │   ├── calibration.py        #   分数线自动校准
 │   ├── archive.py            #   推送记录、papers/ 论文库
-│   ├── render.py             #   Markdown / Telegram / 邮件渲染
+│   ├── render/               #   渲染：common / digest_md（Markdown）/ telegram / email_html
 │   ├── delivery.py           #   各推送渠道
 │   ├── weekly.py             #   周报
 │   └── regression.py         #   金标准评分回归
@@ -598,7 +602,7 @@ arxiv-digest/
 ├── must_read_auto.toml       # LLM 自动补充的必读清单（自动刷新/提交）
 ├── keywords_auto.toml        # 反馈自动补充的关键词（自动维护）
 ├── golden_set.json           # 评分回归金标准集（29 篇含经典锚点 + floor）
-├── tests/test_core.py        # 单元 / 集成测试（不联网）
+├── tests/                    # 单元 / 集成测试（不联网），按模块分文件；公共工具在 tests/helpers.py
 ├── docs/preview-email.png    # 邮件效果图（桌面端）
 ├── docs/preview-email-mobile.png # 邮件效果图（手机端）
 ├── tools/screenshot.mjs     # 用 CDP 按真实移动端视口截图（验证响应式邮件）
@@ -606,6 +610,7 @@ arxiv-digest/
 ├── tools/setup-cronjob.py   # 用 cron-job.org REST API 创建外部定时任务
 ├── tools/backfill_papers.py # 从历史日报回填 papers/ 论文库
 ├── tools/backfill_figures.py # 把归档页配图改为 arXiv 图片地址
+├── tools/compare_thinking.py # 回归集上对比精读开 / 关思考模式
 ├── papers/index.md          # 论文库索引（全量入选论文，自动维护）
 ├── papers/<arxiv-id>.md     # 单篇论文归档页（自动生成）
 ├── .github/workflows/        # daily.yml / retry.yml / weekly.yml / feedback.yml / regression.yml / ci.yml
