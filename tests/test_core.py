@@ -1285,5 +1285,33 @@ class SectionSplitTest(unittest.TestCase):
         self.assertEqual([v["id"] for v in violations], ["b"])
 
 
+class DeliveryRetryTest(unittest.TestCase):
+    def test_smtp_retried_until_success(self):
+        from unittest import mock
+
+        calls = []
+
+        def flaky_smtp(*args, **kwargs):
+            calls.append(1)
+            if len(calls) < 3:
+                raise OSError("smtp timeout")
+            return True, "ok"
+
+        cfg = {"delivery": {"channels": ["smtp"], "smtp": {}}}
+        with mock.patch.object(daily, "send_smtp", side_effect=flaky_smtp), \
+                mock.patch.object(daily.time, "sleep"):
+            self.assertTrue(daily.deliver(cfg, "s", "md"))
+        self.assertEqual(len(calls), 3)
+
+    def test_smtp_gives_up_after_retries(self):
+        from unittest import mock
+
+        cfg = {"delivery": {"channels": ["smtp"], "smtp": {}}}
+        with mock.patch.object(daily, "send_smtp", side_effect=OSError("down")) as m, \
+                mock.patch.object(daily.time, "sleep"):
+            self.assertFalse(daily.deliver(cfg, "s", "md"))
+        self.assertEqual(m.call_count, daily.DELIVERY_RETRIES)
+
+
 if __name__ == "__main__":
     unittest.main()

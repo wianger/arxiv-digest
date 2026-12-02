@@ -35,6 +35,8 @@ from urllib import parse, request
 from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent
+DELIVERY_RETRIES = 3  # 邮件整封重发是幂等的；Telegram 分条发送不重试，避免重复消息
+
 ATOM = "{http://www.w3.org/2005/Atom}"
 ARXIV = "{http://arxiv.org/schemas/atom}"
 ARXIV_API = "https://export.arxiv.org/api/query"
@@ -3704,6 +3706,18 @@ def print_chat_ids(cfg: dict) -> None:
         log(f"  → 写进 .env：TELEGRAM_CHAT_ID={cid}")
 
 
+def _with_retry(fn, label: str, attempts: int = DELIVERY_RETRIES, backoff: float = 10.0):
+    """对幂等的发送动作（整封邮件）做有限次重试；最后一次的异常原样抛出。"""
+    for i in range(attempts):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001
+            if i + 1 >= attempts:
+                raise
+            log(f"  ! {label} 发送失败（{i + 1}/{attempts}）：{e}，{backoff * (i + 1):.0f}s 后重试")
+            time.sleep(backoff * (i + 1))
+
+
 def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = None,
             html_body: str | None = None,
             tg_paper_meta: list[dict | None] | None = None,
@@ -3721,9 +3735,11 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
             continue
         try:
             if name == "smtp":
-                ok, detail = send_smtp(delivery.get("smtp") or {}, subject, md,
-                                       html_body=html_body,
-                                       inline_images=inline_images)
+                ok, detail = _with_retry(
+                    lambda: send_smtp(delivery.get("smtp") or {}, subject, md,
+                                      html_body=html_body,
+                                      inline_images=inline_images),
+                    label="smtp")
             elif name == "telegram":
                 ok, detail, sent = send_telegram(delivery.get("telegram") or {}, subject,
                                                  md_tg if md_tg else md,
@@ -4322,17 +4338,18 @@ def main(argv=None) -> int:
             log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】{flag}\n{body}\n" + "─" * 70)
         log("（dry-run：未推送、未写状态）")
         return 0
-    push_failed = False
     if not picks:
         log("今日没有达标论文，推送「领域必读」日报。")
     delivered = deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html,
                         tg_paper_meta=tg_paper_meta, inline_images=inline_images)
     if not delivered:
-        push_failed = True
-        log("[告警] 日报已生成，但所有推送渠道均失败")
+        # 推送全部失败：不写 seen / last_run_local，让 10:30 / 12:30 的 --only-if-missed 能补发，
+        # 也避免当天候选被标记为已读后永久丢失（与空日分支的处理保持一致）。
+        log("[告警] 日报已生成，但所有推送渠道均失败；不记录状态，留给后续补跑")
         notify_telegram(
             cfg, "⚠️ arXiv digest：日报已生成，但所有推送渠道都失败了，请检查 Actions 日志。")
-    elif picks:
+        return 1
+    if picks:
         record_pushed(cfg, picks, local_today)
 
     # 8) 记录状态：所有候选都记，避免明天重复评分
@@ -4354,7 +4371,7 @@ def main(argv=None) -> int:
         except Exception as e:  # noqa: BLE001
             log(f"  ! 论文库归档失败：{e}")
     log(f"[状态] 已记录 {len(seen)} 篇")
-    return 1 if push_failed else 0
+    return 0
 
 
 if __name__ == "__main__":
