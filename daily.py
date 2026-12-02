@@ -1288,10 +1288,17 @@ def _write_min_pick_score(path: Path, value: float) -> bool:
         text = path.read_text(encoding="utf-8")
     except OSError:
         return False
-    new_text, count = re.subn(r"(?m)^min_pick_score\s*=\s*[\d.]+",
-                              f"min_pick_score = {value:.1f}", text)
+    # 只改 [settings] 表里的分数线：[ai] 段也有同名的独立阈值，不能一起被改掉
+    header = re.search(r"(?m)^\[settings\][ \t]*(?:#.*)?$", text)
+    if not header:
+        return False
+    nxt = re.search(r"(?m)^\[", text[header.end():])
+    end = header.end() + nxt.start() if nxt else len(text)
+    section, count = re.subn(r"(?m)^min_pick_score\s*=\s*[\d.]+",
+                             f"min_pick_score = {value:.1f}", text[header.end():end], count=1)
     if count == 0:
         return False
+    new_text = text[:header.end()] + section + text[end:]
     path.write_text(new_text, encoding="utf-8")
     return True
 

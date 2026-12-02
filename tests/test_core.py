@@ -607,12 +607,29 @@ class AutoCalibrationTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.toml"
-            path.write_text("# comment\nmin_pick_score = 7.5\nother = 1\n",
+            path.write_text("# comment\n[settings]\nmin_pick_score = 7.5\nother = 1\n\n"
+                            "[ai]\nmin_pick_score = 8.0  # 独立阈值\n",
                             encoding="utf-8")
             self.assertTrue(daily._write_min_pick_score(path, 7.2))
             text = path.read_text(encoding="utf-8")
-            self.assertIn("min_pick_score = 7.2", text)
+            self.assertIn("[settings]\nmin_pick_score = 7.2\n", text)
             self.assertIn("other = 1", text)
+            # [ai] 段的独立阈值不能被一起改掉
+            self.assertIn("[ai]\nmin_pick_score = 8.0  # 独立阈值", text)
+
+    def test_write_min_pick_score_real_config(self):
+        import tempfile
+        import tomllib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            path.write_text((ROOT / "config.toml").read_text(encoding="utf-8"),
+                            encoding="utf-8")
+            before = tomllib.loads(path.read_text(encoding="utf-8"))
+            self.assertTrue(daily._write_min_pick_score(path, 6.9))
+            after = tomllib.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(after["settings"]["min_pick_score"], 6.9)
+            self.assertEqual(after["ai"]["min_pick_score"], before["ai"]["min_pick_score"])
 
 
 class CalibrationTest(unittest.TestCase):
