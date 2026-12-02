@@ -76,7 +76,7 @@ retries = 3                # 单次 LLM 调用失败重试次数（瞬时错误�
 retry_backoff_seconds = 2  # 退避基数：第 n 次重试等 2*n 秒
 max_consecutive_batch_failures = 2  # 摘要打分连续失败几批后，剩余论文直接用关键词兜底分
 concurrency = 4                      # 摘要打分同时发出的批数（并行时熔断按「波」生效，一波最多白跑这么多批）
-thinking = "disabled"                # DeepSeek 思考模式（模型默认开启）：disabled 更快更省、温度 0 生效；enabled 时可加 reasoning_effort = "high"
+thinking = "disabled"                # DeepSeek 思考模式（模型默认开启），这里是全局设置（摘要粗筛等）：disabled 更快更省、温度 0 生效；enabled 时可加 reasoning_effort = "high"
 json_repair_attempts = 1             # 输出不是合法 JSON 时，把原输出回传给模型要求重写的次数
 
 # 用量与费用统计：每次运行结束在日志里打印 token 用量与估算费用，写进每日记录，周报汇总。
@@ -104,6 +104,11 @@ max_chars = 16000    # 每篇送进模型的全文节选（前 72% 覆盖 intro/
 timeout_seconds = 60
 concurrency = 4          # 深读并行篇数（LLM 调用并行）
 fetch_interval_seconds = 1.2  # 各线程共用的 arXiv 全文请求最小间隔
+# 精读（含回归集）单独的思考模式开关；不写则沿用 [llm] thinking。
+# 开启后思维链按输出价计费、temperature 不生效；先用 python tools/compare_thinking.py 对比再决定
+thinking = "disabled"
+# reasoning_effort = "high"    # low | high | max（DeepSeek 默认 high）
+# thinking_max_tokens = 8192   # 思考模式下 max_tokens 要容纳思维链
 
 # ------------------------------------------------------------
 # 领域必读：每天在日报里轮播 1 条「不得不读」的经典论文 / 博客 / 工具 / 新闻源

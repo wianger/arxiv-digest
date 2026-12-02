@@ -452,8 +452,26 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
         f"全文节选：\n{smart_excerpt(text, int(deep_cfg.get('max_chars', 16000)))}"
     ) + "\n\n请按系统提示输出 JSON。"
     deep = llm_json(cfg, [{"role": "system", "content": system},
-                          {"role": "user", "content": user_msg}], parse_deep, max_tokens=900)
+                          {"role": "user", "content": user_msg}], parse_deep,
+                    **deep_llm_options(cfg))
     return "ok", (deep, source, figures)
+
+
+DEEP_MAX_TOKENS = 900            # 非思考模式：精读 JSON 本身的输出上限
+DEEP_THINKING_MAX_TOKENS = 8192  # 思考模式：max_tokens 也要容纳思维链，否则 JSON 会被截断
+
+
+def deep_llm_options(cfg: dict, thinking: str | None = None) -> dict:
+    """精读（含回归集）调用 LLM 的参数：[deep_read] thinking 未设置时沿用 [llm] thinking。
+    thinking 参数可强制指定（对比脚本用）。"""
+    deep_cfg = cfg.get("deep_read") or {}
+    llm = cfg.get("llm") or {}
+    mode = str(thinking or deep_cfg.get("thinking") or llm.get("thinking") or "disabled")
+    if mode == "enabled":
+        return {"thinking": mode,
+                "reasoning_effort": deep_cfg.get("reasoning_effort") or llm.get("reasoning_effort"),
+                "max_tokens": int(deep_cfg.get("thinking_max_tokens", DEEP_THINKING_MAX_TOKENS))}
+    return {"thinking": mode, "reasoning_effort": None, "max_tokens": DEEP_MAX_TOKENS}
 
 
 def deep_read_candidates(cfg: dict, candidates: list[dict],

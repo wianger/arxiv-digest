@@ -29,6 +29,7 @@ def llm_ready(cfg: dict) -> bool:
 
 PERIODS = ("peak", "offpeak")
 _TOKEN_KEYS = ("prompt_tokens", "cached_tokens", "completion_tokens")
+# 思考模式下的思维链 token：已含在 completion_tokens 里（按输出价计费），单独统计只为看清占比
 
 
 class LLMUsage:
@@ -44,6 +45,7 @@ class LLMUsage:
             self.errors = 0         # 失败的请求数（含随后重试成功的）
             self.json_repairs = 0   # 输出不是合法 JSON、要求模型重写的次数
             self.truncated = 0      # 因 max_tokens 被截断的回复数
+            self.reasoning_tokens = 0  # 思维链 token（已含在输出 token 内）
             self.by_period = {p: dict.fromkeys(_TOKEN_KEYS, 0) for p in PERIODS}
 
     def record(self, usage: dict | None, finish_reason: str | None,
@@ -58,6 +60,8 @@ class LLMUsage:
             bucket["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
             bucket["cached_tokens"] += int(cached or 0)
             bucket["completion_tokens"] += int(usage.get("completion_tokens") or 0)
+            self.reasoning_tokens += int(
+                (usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
             if finish_reason == "length":
                 self.truncated += 1
 
@@ -69,6 +73,7 @@ class LLMUsage:
         with self._lock:
             out = {"calls": self.calls, "errors": self.errors,
                    "json_repairs": self.json_repairs, "truncated": self.truncated,
+                   "reasoning_tokens": self.reasoning_tokens,
                    "by_period": {p: dict(v) for p, v in self.by_period.items()}}
         for key in _TOKEN_KEYS:
             out[key] = sum(v[key] for v in out["by_period"].values())
@@ -90,7 +95,8 @@ def usage_summary(cfg: dict) -> str:
         return "未调用"
     parts = [f"调用 {u['calls']} 次",
              f"输入 {u['prompt_tokens']:,} tokens（缓存命中 {u['cached_tokens']:,}）",
-             f"输出 {u['completion_tokens']:,}"]
+             f"输出 {u['completion_tokens']:,}"
+             + (f"（其中思考 {u['reasoning_tokens']:,}）" if u.get("reasoning_tokens") else "")]
     if u["errors"]:
         parts.append(f"失败 {u['errors']} 次")
     if u["json_repairs"]:
@@ -165,7 +171,10 @@ def _retry_wait(attempt: int, backoff: float, error: Exception | None) -> float:
 
 
 def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
-             json_mode: bool = True) -> str:
+             json_mode: bool = True, thinking: str | None = None,
+             reasoning_effort: str | None = None) -> str:
+    """thinking / reasoning_effort 为 None 时取 [llm] 的全局设置；
+    精读等环节可单独传入（见 fulltext.deep_llm_options）。"""
     llm = cfg.get("llm") or {}
     provider = (llm.get("provider") or "openai").lower()
     base_url = (llm.get("base_url") or ("http://localhost:11434/v1" if provider == "ollama"
@@ -181,11 +190,12 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
     }
     if provider == "deepseek":
         # deepseek-flash / v4-pro 默认开思考模式（额外的思维链 token、忽略 temperature）；
-        # 打分和深读要稳定、便宜，默认关掉，需要时在 [llm] thinking = "enabled" 打开
-        thinking = str(llm.get("thinking") or "disabled")
-        base_body["thinking"] = {"type": thinking}
-        if thinking == "enabled" and llm.get("reasoning_effort"):
-            base_body["reasoning_effort"] = str(llm["reasoning_effort"])
+        # 摘要粗筛要稳定、便宜，全局默认关掉；精读可在 [deep_read] thinking 单独打开
+        mode = str(thinking or llm.get("thinking") or "disabled")
+        effort = reasoning_effort or llm.get("reasoning_effort")
+        base_body["thinking"] = {"type": mode}
+        if mode == "enabled" and effort:
+            base_body["reasoning_effort"] = str(effort)
     timeout = int(llm.get("timeout_seconds", 120))
     attempts = max(1, int(llm.get("retries", 3)))
     backoff = float(llm.get("retry_backoff_seconds", 2))
@@ -227,13 +237,15 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
 
 
 def llm_json(cfg: dict, messages: list[dict], parse: Callable[[str], T],
-             max_tokens: int = 4096) -> T:
+             max_tokens: int = 4096, thinking: str | None = None,
+             reasoning_effort: str | None = None) -> T:
     """调用 LLM 并用 parse 解析输出；输出不是合法 JSON / 缺字段时，把原输出和错误
     反馈给模型要求重写一次（llm.json_repair_attempts，默认 1）。"""
     repairs = max(0, int((cfg.get("llm") or {}).get("json_repair_attempts", 1)))
     convo = list(messages)
     for attempt in range(repairs + 1):
-        content = llm_chat(cfg, convo, max_tokens=max_tokens)
+        content = llm_chat(cfg, convo, max_tokens=max_tokens, thinking=thinking,
+                           reasoning_effort=reasoning_effort)
         try:
             return parse(content)
         except (ValueError, KeyError, TypeError) as e:

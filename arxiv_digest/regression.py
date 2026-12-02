@@ -8,7 +8,7 @@ from . import core
 from .core import local_date, log
 from .delivery import notify_telegram
 from .feedback import feedback_prompt_block
-from .fulltext import fetch_fulltext, parse_deep, smart_excerpt
+from .fulltext import deep_llm_options, fetch_fulltext, parse_deep, smart_excerpt
 from .interests import load_interests
 from .llm import llm_json
 from .prompts import DEEP_READ_PROMPT, _deep_prompt, wrap_paper_data
@@ -29,11 +29,14 @@ def _prompt_hash(cfg: dict) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
 
 
-def _golden_paper_score(cfg: dict, item: dict) -> float | None:
+def _golden_paper_score(cfg: dict, item: dict, fulltext: tuple | None = None,
+                        thinking: str | None = None) -> float | None:
+    """回归集单篇精读分。fulltext 可由调用方预先取好（对比脚本对同一全文跑两种模式）。"""
     pid = str(item.get("id") or "").strip()
     if not pid:
         return None
-    fulltext = fetch_fulltext(pid, timeout=60)
+    if fulltext is None:
+        fulltext = fetch_fulltext(pid, timeout=60)
     if not fulltext:
         return None
     text, _source, _figures = fulltext
@@ -45,7 +48,7 @@ def _golden_paper_score(cfg: dict, item: dict) -> float | None:
         f"全文节选：\n{smart_excerpt(text, 16000)}") + "\n\n请按系统提示输出 JSON。"
     return llm_json(cfg, [{"role": "system", "content": system},
                           {"role": "user", "content": user_msg}], parse_deep,
-                    max_tokens=900)["score"]
+                    **deep_llm_options(cfg, thinking))["score"]
 
 
 def regression_drift(rows: list[dict], mean_tolerance: float = 0.6,

@@ -1490,6 +1490,88 @@ class LLMLayerTest(unittest.TestCase):
         self.assertEqual(bodies[1]["thinking"], {"type": "enabled"})
         self.assertEqual(bodies[1]["reasoning_effort"], "high")
 
+    def test_per_call_thinking_overrides_global(self):
+        bodies = []
+
+        def post(url, body, **kwargs):
+            bodies.append(body)
+            return self._resp("{}")
+
+        with patch_daily("http_post_json", side_effect=post):
+            daily.llm_chat(self.CFG, [{"role": "user", "content": "a"}],
+                           thinking="enabled", reasoning_effort="max")
+        self.assertEqual(bodies[0]["thinking"], {"type": "enabled"})
+        self.assertEqual(bodies[0]["reasoning_effort"], "max")
+
+    def test_reasoning_tokens_counted(self):
+        reply = self._resp("{}", {"prompt_tokens": 100, "completion_tokens": 300,
+                                  "completion_tokens_details": {"reasoning_tokens": 250}})
+        with patch_daily("http_post_json", return_value=reply):
+            daily.llm_chat(self.CFG, [{"role": "user", "content": "a"}])
+        u = daily.USAGE.snapshot()
+        self.assertEqual((u["completion_tokens"], u["reasoning_tokens"]), (300, 250))
+        self.assertIn("其中思考 250", daily.usage_summary(self.CFG))
+
+    def test_deep_llm_options(self):
+        off = daily.deep_llm_options({"llm": {"thinking": "disabled"}})
+        self.assertEqual(off, {"thinking": "disabled", "reasoning_effort": None,
+                               "max_tokens": daily.DEEP_MAX_TOKENS})
+        # [deep_read] 单独开启，覆盖全局；max_tokens 放大以容纳思维链
+        on = daily.deep_llm_options({"llm": {"thinking": "disabled"},
+                                     "deep_read": {"thinking": "enabled",
+                                                   "reasoning_effort": "high"}})
+        self.assertEqual(on["thinking"], "enabled")
+        self.assertEqual(on["reasoning_effort"], "high")
+        self.assertEqual(on["max_tokens"], daily.DEEP_THINKING_MAX_TOKENS)
+        # 未设置 [deep_read] thinking 时沿用全局
+        self.assertEqual(daily.deep_llm_options({"llm": {"thinking": "enabled"}})["thinking"],
+                         "enabled")
+        # 显式参数（对比脚本）优先
+        self.assertEqual(daily.deep_llm_options({"deep_read": {"thinking": "enabled"}},
+                                                "disabled")["thinking"], "disabled")
+
+    def test_deep_read_uses_deep_thinking_setting(self):
+        paper = make_paper(id="2610.11111", score=8.0)
+        paper.pop("deep")
+        deep_json = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",
+                                "limitations": "", "topic": "t", "tags": []})
+        seen = []
+
+        def fake_chat(cfg, messages, **kwargs):
+            seen.append(kwargs)
+            return deep_json
+
+        with patch_daily("_deep_prompt", return_value="sys"), \
+                patch_daily("fetch_fulltext", return_value=("full text " * 50, "html", [])), \
+                patch_daily("llm_chat", side_effect=fake_chat):
+            daily.deep_read_candidates({"deep_read": {"thinking": "enabled"}}, [paper])
+        self.assertEqual(seen[0]["thinking"], "enabled")
+        self.assertEqual(seen[0]["max_tokens"], daily.DEEP_THINKING_MAX_TOKENS)
+
+    def test_compare_thinking_summarize(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "compare_thinking", ROOT / "tools" / "compare_thinking.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        rows = [
+            {"id": "a", "baseline": 8.0, "floor": 7.0,
+             "scores": {"disabled": [8.0, 8.0], "enabled": [7.0, 6.0]}},
+            {"id": "b", "baseline": 5.0, "floor": None,
+             "scores": {"disabled": [None, 5.5], "enabled": [5.0, 5.0]}},
+            {"id": "c", "baseline": 6.0, "floor": None,
+             "scores": {"disabled": [], "enabled": []}},  # 取不到全文
+        ]
+        off = mod.summarize(rows, "disabled")
+        self.assertEqual((off["scored"], off["failed_calls"]), (2, 1))
+        self.assertEqual(off["mean_abs_diff"], 0.25)
+        self.assertEqual(off["mean_spread"], 0.0)
+        on = mod.summarize(rows, "enabled")
+        self.assertEqual(on["floor_violations"], ["a"])  # 均分 6.5 < 7
+        self.assertEqual(on["max_abs_diff"], 1.5)
+        self.assertEqual(on["mean_spread"], 0.5)
+
     def test_errors_counted_on_retry(self):
         replies = [TimeoutError("t"), self._resp("{}")]
         with patch_daily("http_post_json", side_effect=replies):
@@ -1500,7 +1582,7 @@ class LLMLayerTest(unittest.TestCase):
     def test_llm_json_asks_model_to_rewrite_invalid_output(self):
         seen_messages = []
 
-        def fake_chat(cfg, messages, max_tokens=4096, json_mode=True):
+        def fake_chat(cfg, messages, max_tokens=4096, json_mode=True, **kwargs):
             seen_messages.append(messages)
             return "not json" if len(seen_messages) == 1 else '{"score": 8}'
 
