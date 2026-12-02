@@ -69,7 +69,7 @@ def fetch_fail(topic, start, end, settings):
     raise OSError("arXiv down")
 
 
-def fake_llm(cfg, messages, max_tokens=4096, json_mode=True, thinking=None, reasoning_effort=None):
+def fake_llm(cfg, messages, max_tokens=4096, json_mode=True, **kwargs):
     """按提示词类型返回确定性的输出（分数由论文 id / 标题哈希决定）。"""
     system = messages[0]["content"] if messages[0]["role"] == "system" else ""
     user = messages[-1]["content"]
@@ -266,6 +266,8 @@ class EndToEndSnapshotTest(unittest.TestCase):
         self.assertNotIn("2612.10003", seen)                         # 取不到全文：不记已读
         md = snap["first_run"]["delivered"][0]["md"]
         self.assertIn("分项", md)
+        weekly = "\n".join(snap["weekly_dry"]["logs"])
+        self.assertIn("本周红旗", weekly)                             # 红旗论文进周报供核对
 
 
 if __name__ == "__main__":

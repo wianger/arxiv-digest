@@ -37,7 +37,8 @@ SCHEMA: dict = {
         "max_chars": int, "timeout_seconds": NUM, "concurrency": int,
         "fetch_interval_seconds": NUM, "cache": bool, "cache_days": int, "thinking": str,
         "reasoning_effort": str, "thinking_max_tokens": int, "jump_warn": NUM,
-        "min_budget_seconds": NUM,
+        "min_budget_seconds": NUM, "blind_authors": bool, "revote_runs": int,
+        "revote_band": NUM, "revote_temperature": NUM,
     },
     "must_read": {
         "enabled": bool, "per_digest": int, "file": str, "auto_file": str,

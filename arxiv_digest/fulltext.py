@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 from .core import clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, wrap_paper_data
-from .rubric import parse_rubric, weighted_score
+from .rubric import parse_rubric, uncapped_score, weighted_score
 from .store import load_doc, save_doc
 
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
@@ -391,6 +391,32 @@ def fetch_fulltext(paper_id: str, timeout: int = 60,
     return (pdf_text, "pdf", []) if pdf_text else None
 
 
+_ABSTRACT_LINE = re.compile(r"^(?:#+\s*)?(?:\d+\.?\s*)?abstract[.:：]?\s*$", re.I | re.M)
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_FRONT_MATTER_LINE = re.compile(
+    r"^(?:affiliation:|corresponding author|equal contribution|\*?\s*equal contribution|"
+    r"work done (?:at|while)|project page|code:|thanks:).*$", re.I | re.M)
+
+
+def blind_front_matter(text: str, title: str = "") -> str:
+    """隐去作者信息（打分时减少名气偏见）：去掉摘要之前的作者、机构、致谢脚注，
+    以及正文里的邮箱。找不到「Abstract」标题时只删机构 / 通讯作者行和邮箱。"""
+    match = _ABSTRACT_LINE.search(text[:6000])
+    if match:
+        head = f"## {title}\n" if title else ""
+        text = head + text[match.start():]
+    else:
+        text = _FRONT_MATTER_LINE.sub("", text)
+    return _EMAIL.sub("[email]", text)
+
+
+def deep_excerpt(text: str, title: str, deep_cfg: dict) -> str:
+    """送进模型的全文节选：（可选）隐去作者 → 头尾截取。精读和回归集共用。"""
+    if deep_cfg.get("blind_authors", True):
+        text = blind_front_matter(text, title)
+    return smart_excerpt(text, int(deep_cfg.get("max_chars", 16000)))
+
+
 def smart_excerpt(text: str, max_chars: int = 16000) -> str:
     """长文截取：前 72% 覆盖 intro/method，尾部 28% 覆盖结论/局限。"""
     if len(text) <= max_chars:
@@ -433,6 +459,7 @@ def parse_deep(content: str, section: str = "infra") -> dict:
 
     return {
         "score": round(score, 2),
+        "uncapped_score": uncapped_score(rubric, section) if red_flags else None,
         "model_score": round(model_score, 2) if model_score is not None else None,
         "rubric": rubric,
         "red_flags": red_flags,
@@ -506,7 +533,7 @@ class RateLimiter:
 def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
                    limiter: RateLimiter, stop: threading.Event,
                    cache: dict | None = None, cache_key: str = "",
-                   section: str = "infra") -> tuple[str, object]:
+                   section: str = "infra", threshold: float | None = None) -> tuple[str, object]:
     """单篇深读（在线程池里跑）：命中缓存直接返回 → 否则取全文 → LLM 深读。
     返回 (状态, 结果)：ok / cached → (deep, 来源, 配图)；no_fulltext → 失败原因列表。
     异常原样抛给主线程处理。cache 在这里只读，写入由主线程统一做。"""
@@ -528,12 +555,41 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
         f"标题：{paper['title']}\n"
         f"分类：{', '.join(paper['categories'][:6])}\n"
         f"摘要：{paper['abstract'][:1200]}\n\n"
-        f"全文节选：\n{smart_excerpt(text, int(deep_cfg.get('max_chars', 16000)))}"
+        f"全文节选：\n{deep_excerpt(text, paper['title'], deep_cfg)}"
     ) + "\n\n请按系统提示输出 JSON。"
-    deep = llm_json(cfg, [{"role": "system", "content": system},
-                          {"role": "user", "content": user_msg}],
-                    lambda content: parse_deep(content, section), **deep_llm_options(cfg))
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user_msg}]
+    options = deep_llm_options(cfg)
+    deep = llm_json(cfg, messages, lambda content: parse_deep(content, section), **options)
+    deep = _revote_if_boundary(cfg, deep_cfg, deep, messages, section, threshold, options)
     return "ok", (deep, source, figures)
+
+
+def _revote_if_boundary(cfg: dict, deep_cfg: dict, deep: dict, messages: list[dict],
+                        section: str, threshold: float | None, options: dict) -> dict:
+    """阈值附近多次打分：精读分离阈值不超过 revote_band 时，再用较高温度打 revote_runs-1 次，
+    取总分为中位数的那一次（保留它的评语，分项和文字保持一致）。
+
+    温度 0 时同一输入的输出几乎固定，重复打分没有信息量，所以额外的几次用 revote_temperature。"""
+    runs = int(deep_cfg.get("revote_runs", 3))
+    band = float(deep_cfg.get("revote_band", 0.3))
+    if threshold is None or runs < 2 or abs(float(deep["score"]) - threshold) > band:
+        return deep
+    votes = [deep]
+    temperature = float(deep_cfg.get("revote_temperature", 0.7))
+    for _ in range(runs - 1):
+        try:
+            votes.append(llm_json(cfg, messages, lambda content: parse_deep(content, section),
+                                  temperature=temperature, **options))
+        except BudgetExceeded:
+            break
+        except Exception as e:  # noqa: BLE001  复评失败不影响第一次的结果
+            log(f"    ! 阈值附近的追加打分失败：{e}")
+    if len(votes) < 2:
+        return deep
+    ordered = sorted(votes, key=lambda d: float(d["score"]))
+    chosen = dict(ordered[(len(ordered) - 1) // 2])
+    chosen["votes"] = [float(d["score"]) for d in votes]
+    return chosen
 
 
 # ── 精读缓存 ─────────────────────────────────────────────────────────────
@@ -545,6 +601,7 @@ def deep_cache_key(cfg: dict, paper: dict, system: str) -> str:
     opts = deep_llm_options(cfg)
     parts = [system, str((cfg.get("llm") or {}).get("model") or ""), opts["thinking"],
              str(opts.get("reasoning_effort") or ""), str(deep_cfg.get("max_chars", 16000)),
+             f"blind={bool(deep_cfg.get('blind_authors', True))}",
              str(paper.get("updated") or ""), paper.get("title") or "",
              (paper.get("abstract") or "")[:1200]]
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
@@ -582,13 +639,15 @@ def deep_llm_options(cfg: dict, thinking: str | None = None) -> dict:
 
 def deep_read_candidates(cfg: dict, candidates: list[dict],
                          section: str = "infra", today: str = "",
-                         save_cache: bool = True, stats: dict | None = None) -> int:
+                         save_cache: bool = True, stats: dict | None = None,
+                         threshold: float | None = None) -> int:
     """对摘要分最高的前 N 篇读 arXiv 全文，二次评分并补全内容。返回成功篇数（含缓存命中）。
 
     deep_read.concurrency 路并行（默认 4）：全文请求经共享限速器保持间隔，
     LLM 调用并行。结果按候选顺序处理，日志与熔断判断与串行时一致。
     today 非空且 deep_read.cache 开启时使用精读缓存；save_cache=False（dry-run）只读不写。
-    stats 传入时累计 deep_sources（全文来源计数）、deep_cached、deep_fail_reasons。
+    stats 传入时累计 deep_sources（全文来源计数）、deep_cached、deep_fail_reasons、red_flags。
+    threshold 是该分区的入选阈值，用于边界复评（见 _revote_if_boundary）。
     """
     deep_cfg = cfg.get("deep_read") or {}
     if not candidates:
@@ -626,7 +685,8 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             if i < total and not stop.is_set():
                 futures[i] = pool.submit(_deep_read_one, cfg, candidates[i], system,
                                          deep_cfg, limiter, stop, cache,
-                                         keys.get(candidates[i]["id"], ""), section)
+                                         keys.get(candidates[i]["id"], ""), section,
+                                         threshold)
 
         for i in range(workers):
             submit(i)
@@ -681,6 +741,15 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                                       "deep": deep, "source": source,
                                       "figures": _cacheable_figures(figures)}
                 cache_dirty = True
+            if deep.get("votes") and status != "cached":
+                votes = " / ".join(f"{v:g}" for v in deep["votes"])
+                log(f"    · 阈值附近，共打分 {len(deep['votes'])} 次：{votes} → 取中位数 {deep['score']:g}")
+                stats["deep_revoted"] = stats.get("deep_revoted", 0) + 1
+            if deep.get("red_flags"):
+                stats.setdefault("red_flags", []).append({
+                    "id": paper["id"], "title": paper.get("title") or "", "section": section,
+                    "flags": list(deep["red_flags"]), "score": deep["score"],
+                    "uncapped_score": deep.get("uncapped_score")})
             if status == "cached":
                 pass
             elif source == "ar5iv":

@@ -7,7 +7,7 @@ import time
 from . import core
 from .core import local_date, log
 from .delivery import notify_telegram
-from .fulltext import deep_llm_options, fetch_fulltext, parse_deep, smart_excerpt
+from .fulltext import deep_excerpt, deep_llm_options, fetch_fulltext, parse_deep
 from .interests import load_interests
 from .llm import llm_json
 from .prompts import _deep_prompt, wrap_paper_data
@@ -45,7 +45,8 @@ def _golden_paper_score(cfg: dict, item: dict, fulltext: tuple | None = None,
         f"标题：{item.get('title', '')}\n"
         f"分类：{item.get('topic', '')}\n"
         f"摘要：（回归集仅用全文评估）\n\n"
-        f"全文节选：\n{smart_excerpt(text, 16000)}") + "\n\n请按系统提示输出 JSON。"
+        f"全文节选：\n{deep_excerpt(text, str(item.get('title') or ''), cfg.get('deep_read') or {})}"
+    ) + "\n\n请按系统提示输出 JSON。"
     return llm_json(cfg, [{"role": "system", "content": system},
                           {"role": "user", "content": user_msg}],
                     lambda content: parse_deep(content, str(item.get("section") or "infra")),

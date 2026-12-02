@@ -347,3 +347,66 @@ class DeepFailureTest(unittest.TestCase):
         with patch_all("_deep_prompt", return_value="sys"):
             deep_read_candidates({}, papers)
         self.assertTrue(all(p.get("deep_failed") for p in papers))
+
+
+class BlindAuthorsTest(unittest.TestCase):
+    def test_drops_front_matter_before_abstract(self):
+        from arxiv_digest.fulltext import blind_front_matter
+        text = ("[2002.11054] MLIR\n## MLIR: A Compiler Infrastructure\nChris Lattner\nAffiliation: Google\n"
+                "Mehdi Amini\nAffiliation: Google\nAbstract\nThis work presents MLIR. Contact x.y@google.com.\n"
+                "## 1 Introduction\nBody.")
+        out = blind_front_matter(text, "MLIR: A Compiler Infrastructure")
+        self.assertTrue(out.startswith("## MLIR: A Compiler Infrastructure\nAbstract\nThis work"))
+        for leaked in ("Lattner", "Google", "Amini", "x.y@google.com"):
+            self.assertNotIn(leaked, out)
+        self.assertIn("[email]", out)
+        self.assertIn("## 1 Introduction", out)
+
+    def test_without_abstract_heading_only_strips_affiliation_lines(self):
+        from arxiv_digest.fulltext import blind_front_matter
+        text = "Title\nAffiliation: MIT\nCorresponding author: A\nIntro text a@b.org"
+        out = blind_front_matter(text)
+        self.assertNotIn("MIT", out)
+        self.assertNotIn("Corresponding", out)
+        self.assertIn("Intro text [email]", out)
+
+    def test_deep_excerpt_respects_switch(self):
+        from arxiv_digest.fulltext import deep_excerpt
+        text = "Alice\nAffiliation: X\nAbstract\nbody"
+        self.assertNotIn("Alice", deep_excerpt(text, "T", {}))
+        self.assertIn("Alice", deep_excerpt(text, "T", {"blind_authors": False}))
+
+
+class RevoteTest(unittest.TestCase):
+    def _deep(self, score):
+        return {"score": score, "verdict": f"v{score}", "red_flags": []}
+
+    def test_boundary_paper_takes_median_of_votes(self):
+        from arxiv_digest.fulltext import _revote_if_boundary
+        temps = []
+
+        def fake_json(cfg, messages, parse, temperature=0, **kw):
+            temps.append(temperature)
+            return self._deep([7.6, 8.3][len(temps) - 1])
+
+        with patch_all("llm_json", side_effect=fake_json):
+            out = _revote_if_boundary({}, {}, self._deep(8.1), [], "infra", 8.0, {})
+        self.assertEqual(out["score"], 8.1)            # 7.6 / 8.1 / 8.3 → 中位数 8.1
+        self.assertEqual(out["verdict"], "v8.1")       # 保留中位那次的评语
+        self.assertEqual(out["votes"], [8.1, 7.6, 8.3])
+        self.assertEqual(temps, [0.7, 0.7])
+
+    def test_far_from_threshold_or_disabled_is_untouched(self):
+        from arxiv_digest.fulltext import _revote_if_boundary
+        with patch_all("llm_json") as chat:
+            self.assertEqual(_revote_if_boundary({}, {}, self._deep(9.0), [], "infra", 8.0, {})["score"], 9.0)
+            self.assertNotIn("votes", _revote_if_boundary({}, {"revote_runs": 1}, self._deep(8.0),
+                                                          [], "infra", 8.0, {}))
+            self.assertNotIn("votes", _revote_if_boundary({}, {}, self._deep(8.0), [], "infra", None, {}))
+        chat.assert_not_called()
+
+    def test_failed_extra_vote_keeps_first_result(self):
+        from arxiv_digest.fulltext import _revote_if_boundary
+        with patch_all("llm_json", side_effect=RuntimeError("502")):
+            out = _revote_if_boundary({}, {}, self._deep(8.0), [], "infra", 8.0, {})
+        self.assertEqual(out, self._deep(8.0))

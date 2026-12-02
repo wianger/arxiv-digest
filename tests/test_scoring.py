@@ -63,6 +63,7 @@ class RubricTest(unittest.TestCase):
         deep = parse_deep(rubric_deep(scores=(9, 9, 9, 9), flags=["no_mechanism", "bogus"]))
         self.assertEqual(deep["red_flags"], ["no_mechanism"])
         self.assertEqual(deep["score"], 5.0)
+        self.assertEqual(deep["uncapped_score"], 9.0)  # 封顶前的分数保留，供红旗核对
 
     def test_ai_section_uses_ai_items(self):
         deep = parse_deep(rubric_deep("ai", scores=(10, 10, 10, 10)), "ai")

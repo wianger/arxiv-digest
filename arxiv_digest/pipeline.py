@@ -20,6 +20,7 @@ from .archive import (
     recently_pushed,
     record_pushed,
     save_digest_record,
+    save_red_flags,
 )
 from .calibration import auto_calibrate, save_score_history
 from .core import StageTimer, fatal, log
@@ -41,6 +42,7 @@ from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .pricing import refresh_pricing
 from .prompts import _paper_section
 from .render import render_digest, render_email_html, render_telegram
+from .rubric import red_flag_labels
 from .scoring import rank_candidates, score_heuristic, score_with_llm
 from .signals import fetch_s2_signals, signal_boost
 from .store import (
@@ -440,7 +442,8 @@ def deep_read_sections(ctx: RunContext, use_llm: bool, fresh_infra: list[dict],
                 log(f"[深读·{label}] 读全文 {len(shortlist)} 篇"
                     f"（摘要前 {n} 名 + 阈值 {threshold}±{b} 边界复评）…")
                 ok = deep_read_candidates(cfg, shortlist, section, today=ctx.local_today,
-                                          save_cache=not args.dry_run, stats=stats)
+                                          save_cache=not args.dry_run, stats=stats,
+                                          threshold=threshold)
                 deep_ok += ok
                 log(f"[深读·{label}] 完成 {ok}/{len(shortlist)} 篇，分数已按全文校准")
         stats["deep_read_total"] = deep_total
@@ -451,6 +454,12 @@ def deep_read_sections(ctx: RunContext, use_llm: bool, fresh_infra: list[dict],
             log(f"[深读] 未完成：{reasons}")
         if stats.get("deep_cached"):
             log(f"[深读] 命中缓存 {stats['deep_cached']} 篇")
+        if stats.get("deep_revoted"):
+            log(f"[深读] 阈值附近 {stats['deep_revoted']} 篇多次打分取中位数")
+        for item in stats.get("red_flags") or []:
+            labels = " / ".join(red_flag_labels({"red_flags": item["flags"]}, item["section"]))
+            log(f"[红旗] {item['id']} {item['title'][:60]}：{labels}"
+                f"（{item.get('uncapped_score')} → 封顶 {item['score']}）")
     ctx.timer.mark("deep")
 
 
@@ -720,6 +729,7 @@ def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict]) -> i
     log(f"今天（{ctx.local_today}）已推送过日报，这次重跑没有新的达标论文，不再推送")
     seen = _mark_seen(ctx, candidates, [])
     save_state(ctx.cfg, seen, ctx.meta)
+    save_red_flags(ctx.cfg, ctx.local_today, ctx.stats.get("red_flags") or [])
     log(f"[LLM] {usage_summary(ctx.cfg)}")
     log(f"[状态] 已记录 {len(seen)} 篇")
     return 0
@@ -748,6 +758,7 @@ def record_run(ctx: RunContext, candidates: dict[str, dict], fresh_infra: list[d
     log(f"[耗时] {ctx.timer.summary()}")
     save_digest_record(cfg, local_today, sel.picks, ctx.stats, must_read)
     save_score_history(cfg, local_today, fresh_infra, min_pick, sel.infra_picks)
+    save_red_flags(cfg, local_today, ctx.stats.get("red_flags") or [])
     log(f"[状态] 已记录 {len(seen)} 篇")
 
 

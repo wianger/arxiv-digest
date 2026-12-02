@@ -19,6 +19,7 @@ from .render import (
     _tg_cap,
     join_with_limit,
 )
+from .rubric import red_flag_labels
 from .store import load_doc, save_doc
 
 
@@ -191,6 +192,13 @@ def weekly_llm_usage(records: list) -> dict:
     total["cost"] = round(cost, 4) if cost is not None else None
     total["currency"] = currency
     return total
+
+
+def weekly_red_flags(cfg: dict, start: str, end: str) -> list[dict]:
+    """本周命中红旗的论文（按日期）。"""
+    items = load_doc(cfg, "red_flags").get("items") or []
+    return sorted((i for i in items if start <= str(i.get("date") or "") <= end),
+                  key=lambda i: (str(i.get("date")), str(i.get("id"))))
 
 
 def weekly_run_health(records: list) -> dict:
@@ -391,6 +399,15 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
             change = "首次" if prev is None else f"{prev:.1f} → {value:.1f}"
             lines.append(f"- {day}: {change}")
         lines.append("")
+    red = weekly_red_flags(cfg, start, end)
+    if red:
+        lines += ["## 🚩 本周红旗（命中后总分封顶 5 分，请核对判得准不准）", ""]
+        for item in red:
+            flags = " / ".join(red_flag_labels({"red_flags": item.get("flags")},
+                                               str(item.get("section") or "infra")))
+            lines.append(f"- {item.get('date')} [{item.get('title')}](https://arxiv.org/abs/{item.get('id')})"
+                         f"：{flags}（{item.get('uncapped_score')} → {item.get('score')}）")
+        lines += ["", "> 判错了就在 TG 回复该论文 /good，或在 interests.md 里补充说明，后续打分会参考。", ""]
     hints = summary.get("keyword_hints") or {}
     if hints:
         lines += ["## 🔧 关键词建议（来自点赞反馈，可手动加进 config.toml）", ""]
@@ -455,6 +472,8 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         if last_prev is not None:
             check.append(f"🎚 阈值 {last_prev:.1f} → {last_value:.1f}")
     check += [f"⚠️ {esc(flag)}" for flag in (self_check.get("flags") or [])[:2]]
+    if red:
+        check.append(f"🚩 红旗 {len(red)} 篇（详见邮件，请核对）")
     if check:
         folded += ([""] if folded else []) + ["<b>自检</b>"] + check
     if folded:

@@ -48,6 +48,20 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
     save_doc(cfg, "digests", data)
 
 
+def save_red_flags(cfg: dict, local_today: str, items: list[dict], keep_days: int = 90) -> None:
+    """记录命中红旗的论文（同一天同一篇只记一次），供周报「本周红旗」核对判得准不准。"""
+    if not items:
+        return
+    data = load_doc(cfg, "red_flags")
+    existing = [i for i in (data.get("items") or [])
+                if not (i.get("date") == local_today and i.get("id") in {x["id"] for x in items})]
+    existing += [{**item, "date": local_today} for item in items]
+    cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
+              - timedelta(days=keep_days)).strftime("%Y-%m-%d")
+    data["items"] = [i for i in existing if str(i.get("date") or "") >= cutoff]
+    save_doc(cfg, "red_flags", data)
+
+
 def load_pushed(cfg: dict) -> dict:
     return load_doc(cfg, "pushed")
 

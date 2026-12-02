@@ -154,6 +154,11 @@ def weighted_score(rubric: dict, red_flags: list[str], section: str) -> float:
     return float(total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
+def uncapped_score(rubric: dict, section: str) -> float:
+    """不考虑红旗封顶的加权分（红旗校验时对照用）。"""
+    return weighted_score(rubric, [], section)
+
+
 def rubric_rows(deep: dict | None, section: str) -> list[dict]:
     """渲染用：[{key, label, short, weight, score, reason}]；没有分项时返回空列表。"""
     rubric = (deep or {}).get("rubric") or {}

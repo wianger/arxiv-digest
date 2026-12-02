@@ -108,6 +108,13 @@ fetch_interval_seconds = 1.2  # 各线程共用的 arXiv 全文请求最小间�
 # 重跑（推送失败后补跑、--force、超时重跑）直接复用。缓存的都是读完全文的结果。
 cache = true
 cache_days = 14          # 缓存保留天数（state/deep_cache.json）
+# 打分时隐去作者：送给模型的全文节选去掉摘要之前的作者 / 机构 / 通讯作者和邮箱，减少名气偏见
+blind_authors = true
+# 阈值附近多次打分：精读分离入选阈值不超过 revote_band 时，再用 revote_temperature 打 revote_runs-1 次，取中位数
+# （温度 0 时同一输入的输出几乎固定，追加的几次需要一点随机性才有意义）
+revote_runs = 3
+revote_band = 0.3
+revote_temperature = 0.7
 # 精读（含回归集）单独的思考模式开关；不写则沿用 [llm] thinking。
 # 开启后思维链按输出价计费、temperature 不生效；先用 python tools/compare_thinking.py 对比再决定
 thinking = "disabled"

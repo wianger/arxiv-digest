@@ -172,7 +172,7 @@ def _retry_wait(attempt: int, backoff: float, error: Exception | None) -> float:
 
 def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
              json_mode: bool = True, thinking: str | None = None,
-             reasoning_effort: str | None = None) -> str:
+             reasoning_effort: str | None = None, temperature: float = 0) -> str:
     """thinking / reasoning_effort 为 None 时取 [llm] 的全局设置；
     精读等环节可单独传入（见 fulltext.deep_llm_options）。"""
     llm = cfg.get("llm") or {}
@@ -185,7 +185,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
     base_body = {
         "model": llm.get("model") or "deepseek-flash",
         "messages": messages,
-        "temperature": 0,
+        "temperature": temperature,
         "max_tokens": max_tokens,
     }
     if provider == "deepseek":
@@ -238,14 +238,14 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
 
 def llm_json(cfg: dict, messages: list[dict], parse: Callable[[str], T],
              max_tokens: int = 4096, thinking: str | None = None,
-             reasoning_effort: str | None = None) -> T:
+             reasoning_effort: str | None = None, temperature: float = 0) -> T:
     """调用 LLM 并用 parse 解析输出；输出不是合法 JSON / 缺字段时，把原输出和错误
     反馈给模型要求重写一次（llm.json_repair_attempts，默认 1）。"""
     repairs = max(0, int((cfg.get("llm") or {}).get("json_repair_attempts", 1)))
     convo = list(messages)
     for attempt in range(repairs + 1):
         content = llm_chat(cfg, convo, max_tokens=max_tokens, thinking=thinking,
-                           reasoning_effort=reasoning_effort)
+                           reasoning_effort=reasoning_effort, temperature=temperature)
         try:
             return parse(content)
         except (ValueError, KeyError, TypeError) as e:
