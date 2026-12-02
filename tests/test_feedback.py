@@ -341,3 +341,42 @@ class NoteClassifyTest(unittest.TestCase):
         self.assertIn("· PrefixChain：记为 👎（太浅）", text)
         self.assertIn("· IndexServe：记为 备注", text)
         self.assertIn("/good 或 /bad", text)
+
+
+class ReasonCalibrationTest(unittest.TestCase):
+    def test_reasons_grouped_by_rubric_item(self):
+        from arxiv_digest.feedback import feedback_calibration_lines
+        items = [
+            {"action": "negative", "reasons": ["讲得太浅"]},
+            {"action": "negative", "reasons": ["太浅", "实验仅模拟"]},
+            {"action": "negative", "reasons": ["缺 baseline"]},
+            {"action": "positive", "reasons": ["正是我在做的方向"]},
+            {"action": "note", "reasons": ["只是问开源"]},          # 中性的不算
+            {"action": "negative", "reasons": ["其他原因"]},          # 归不了类的不算
+        ]
+        lines = feedback_calibration_lines(items)
+        self.assertEqual(len(lines), 2)                              # 契合项点赞只有 1 次，不够
+        self.assertIn("机制 / 洞察项", lines[0])
+        self.assertIn("2 次", lines[0])
+        self.assertIn("「讲得太浅」", lines[0])
+        self.assertIn("实验项", lines[1])
+        self.assertIn("从严", lines[1])
+        self.assertEqual(len(feedback_calibration_lines(items, min_count=1)), 3)
+
+    def test_prompt_block_includes_reasons_and_calibration(self):
+        from datetime import date
+        today = date.today().isoformat()
+        feedback = {"version": 1, "last_summary_count": 0, "items": [
+            {"date": today, "action": "negative", "title": "P1", "topic": "T",
+             "reasons": ["太浅"], "note": "讲得太浅"},
+            {"date": today, "action": "negative", "title": "P2", "topic": "T",
+             "reasons": ["机制空泛"], "note": ""}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "state").mkdir()
+            (Path(tmp) / "state" / "feedback.json").write_text(
+                json.dumps(feedback, ensure_ascii=False), encoding="utf-8")
+            with patch_all("ROOT", Path(tmp)):
+                block = feedback_prompt_block({"settings": {"state_file": "state/seen.json"}})
+        self.assertIn("- P1｜T｜理由：太浅｜原话：讲得太浅", block)
+        self.assertIn("根据反馈理由对分项打分的校准", block)
+        self.assertIn("用户 2 次因此类理由点踩", block)

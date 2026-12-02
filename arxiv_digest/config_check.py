@@ -50,7 +50,7 @@ SCHEMA: dict = {
         "min_feedback_for_summary": int, "lookback_days": int, "repo": str,
         "weight_learning": bool, "min_feedback_for_weights": int,
         "max_topic_weight": NUM, "max_tag_weight": NUM, "auto_profile": bool,
-        "auto_keywords_max_per_topic": int, "classify_notes": bool,
+        "auto_keywords_max_per_topic": int, "classify_notes": bool, "calibration_min_count": int,
     },
     "signals": {
         "venue_boost": bool, "s2_enabled": bool, "s2_timeout_seconds": NUM,

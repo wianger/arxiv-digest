@@ -111,6 +111,51 @@ def parse_feedback_message(text: str) -> tuple[str | None, str]:
     return "note", clean(t)
 
 
+# 反馈理由 → 分项：按关键词归类（两个分区的分项名不同，这里用说明文字统一指代）
+REASON_CATEGORIES = [
+    ("mechanism", "机制 / 洞察项（系统机制、核心洞察）",
+     ("浅", "机制", "深度", "空泛", "没干货", "没有新东西", "洞察", "insight")),
+    ("experiments", "实验项（实验可信、实验与证据）",
+     ("实验", "模拟", "仿真", "baseline", "基线", "数据", "测量", "消融", "复现", "benchmark", "评测")),
+    ("fit", "契合 / 重要性项（方向契合、重要性）",
+     ("方向", "相关", "领域", "兴趣", "正在做", "我在做", "感兴趣", "重要")),
+    ("novelty", "新意项", ("新意", "增量", "创新", "老", "重复", "已有", "新颖")),
+]
+
+
+def _reason_category(reason: str) -> str | None:
+    low = reason.lower()
+    for key, _label, words in REASON_CATEGORIES:
+        if any(w in low for w in words):
+            return key
+    return None
+
+
+def feedback_calibration_lines(items: list[dict], min_count: int = 2) -> list[str]:
+    """把反馈理由按分项汇总成校准说明：同一类理由出现 min_count 次以上才写进提示词。"""
+    counts: dict[tuple[str, str], Counter] = {}
+    for item in items:
+        action = item.get("action")
+        if action not in ("positive", "negative"):
+            continue
+        for reason in item.get("reasons") or []:
+            key = _reason_category(str(reason))
+            if key:
+                counts.setdefault((key, action), Counter())[str(reason)] += 1
+    lines: list[str] = []
+    for key, label, _words in REASON_CATEGORIES:
+        neg = counts.get((key, "negative"), Counter())
+        pos = counts.get((key, "positive"), Counter())
+        examples = lambda c: "、".join(f"「{r}」" for r, _ in c.most_common(3))  # noqa: E731
+        if sum(neg.values()) >= min_count:
+            lines.append(f"- {label}：用户 {sum(neg.values())} 次因此类理由点踩（{examples(neg)}），"
+                         "这一项请从严打分，不要被摘要里的说法带高。")
+        if sum(pos.values()) >= min_count:
+            lines.append(f"- {label}：用户 {sum(pos.values())} 次因此类理由点赞（{examples(pos)}），"
+                         "这一项做得好的论文可以适当给高。")
+    return lines
+
+
 def feedback_prompt_block(cfg: dict) -> str:
     """把最近反馈整理成提示词片段，直接参与论文评分。"""
     conf = cfg.get("feedback") or {}
@@ -124,17 +169,26 @@ def feedback_prompt_block(cfg: dict) -> str:
         return ""
     pos = [i for i in recent if i.get("action") == "positive"][-10:]
     neg = [i for i in recent if i.get("action") == "negative"][-10:]
+
+    def describe(item: dict) -> str:
+        text = f"- {item.get('title') or ''}｜{item.get('topic') or ''}"
+        if item.get("reasons"):
+            text += f"｜理由：{'、'.join(item['reasons'])}"
+        if item.get("note"):
+            text += f"｜原话：{item['note']}"
+        return text
+
     lines: list[str] = []
     if pos:
         lines.append("用户点赞过（希望多推类似方向/写法）：")
-        for item in pos:
-            lines.append(f"- {item.get('title') or ''}｜{item.get('topic') or ''}"
-                         + (f"｜备注：{item['note']}" if item.get("note") else ""))
+        lines += [describe(item) for item in pos]
     if neg:
         lines.append("用户明确不感兴趣（请降权）：")
-        for item in neg:
-            lines.append(f"- {item.get('title') or ''}｜{item.get('topic') or ''}"
-                         + (f"｜备注：{item['note']}" if item.get("note") else ""))
+        lines += [describe(item) for item in neg]
+    calibration = feedback_calibration_lines(recent, int(conf.get("calibration_min_count", 2)))
+    if calibration:
+        lines.append("根据反馈理由对分项打分的校准（反复出现的理由，比单条反馈更可靠）：")
+        lines += calibration
     return "\n".join(lines)
 
 
