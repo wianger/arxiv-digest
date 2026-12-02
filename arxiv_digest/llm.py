@@ -6,6 +6,7 @@ import random
 import threading
 import time
 from collections.abc import Callable
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import TypeVar
 from urllib.error import HTTPError
 
@@ -22,35 +23,77 @@ def llm_ready(cfg: dict) -> bool:
     return provider == "ollama" or bool(llm.get("api_key"))
 
 
-# ── 用量统计 ─────────────────────────────────────────────────────────────
+# ── 用量与费用 ───────────────────────────────────────────────────────────
+# DeepSeek 分时段计价：北京时间工作日 9:00-12:00、14:00-18:00 为高峰（法定节假日除外），
+# 其余时间为空闲时段，价格为高峰的一半。每次调用按发起时刻归入时段，分别累计 token，
+# 费用 = 各时段 token × 对应单价。单价、时段、节假日都在 config.toml 的 [llm.pricing] 里配置。
+
+PERIODS = ("peak", "offpeak")
+_TOKEN_KEYS = ("prompt_tokens", "cached_tokens", "completion_tokens")
+
+
+def pricing_period(cfg: dict, now: datetime | None = None) -> str:
+    """当前时刻属于高峰（peak）还是空闲（offpeak）时段。没配置 peak_hours 时一律算 peak。"""
+    pricing = (cfg.get("llm") or {}).get("pricing") or {}
+    windows = pricing.get("peak_hours") or []
+    if not windows:
+        return "peak"
+    tz = timezone(timedelta(hours=float(pricing.get("utc_offset_hours", 8))))
+    local = (now or datetime.now(UTC)).astimezone(tz)
+    weekdays = {int(d) for d in (pricing.get("peak_weekdays") or [1, 2, 3, 4, 5])}
+    if local.isoweekday() not in weekdays:
+        return "offpeak"
+    if local.date().isoformat() in {str(d) for d in (pricing.get("holidays") or [])}:
+        return "offpeak"
+    minute = local.hour * 60 + local.minute
+    for window in windows:
+        start, _, end = str(window).partition("-")
+        sh, sm = (int(x) for x in start.split(":"))
+        eh, em = (int(x) for x in end.split(":"))
+        if sh * 60 + sm <= minute < eh * 60 + em:
+            return "peak"
+    return "offpeak"
+
+
+def holiday_table_warning(cfg: dict, today: date) -> str | None:
+    """配置了分时段计价、但节假日表里没有今年的日期时，提醒去更新（否则节假日按高峰计费，估算偏高）。"""
+    pricing = (cfg.get("llm") or {}).get("pricing") or {}
+    if not pricing.get("peak_hours"):
+        return None
+    year = str(today.year)
+    if any(str(d).startswith(year) for d in (pricing.get("holidays") or [])):
+        return None
+    return (f"[llm.pricing] holidays 里没有 {year} 年的法定节假日，节假日会按高峰时段估算费用；"
+            f"请按国务院当年的放假通知补上")
+
 
 class LLMUsage:
-    """整次运行的 LLM 用量（多线程安全）。"""
+    """整次运行的 LLM 用量（多线程安全），token 按计价时段分开累计。"""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self.reset()
 
     def reset(self) -> None:
-        with getattr(self, "_lock", threading.Lock()):
+        with self._lock:
             self.calls = 0          # 成功返回的请求数
             self.errors = 0         # 失败的请求数（含随后重试成功的）
             self.json_repairs = 0   # 输出不是合法 JSON、要求模型重写的次数
             self.truncated = 0      # 因 max_tokens 被截断的回复数
-            self.prompt_tokens = 0
-            self.cached_tokens = 0  # 命中服务端前缀缓存的输入 token（DeepSeek / OpenAI 会返回）
-            self.completion_tokens = 0
+            self.by_period = {p: dict.fromkeys(_TOKEN_KEYS, 0) for p in PERIODS}
 
-    def record(self, usage: dict | None, finish_reason: str | None) -> None:
+    def record(self, usage: dict | None, finish_reason: str | None,
+               period: str = "peak") -> None:
         usage = usage or {}
         cached = usage.get("prompt_cache_hit_tokens")
         if cached is None:
             cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0)
         with self._lock:
             self.calls += 1
-            self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
-            self.cached_tokens += int(cached or 0)
-            self.completion_tokens += int(usage.get("completion_tokens") or 0)
+            bucket = self.by_period[period if period in PERIODS else "peak"]
+            bucket["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
+            bucket["cached_tokens"] += int(cached or 0)
+            bucket["completion_tokens"] += int(usage.get("completion_tokens") or 0)
             if finish_reason == "length":
                 self.truncated += 1
 
@@ -62,8 +105,9 @@ class LLMUsage:
         with self._lock:
             out = {"calls": self.calls, "errors": self.errors,
                    "json_repairs": self.json_repairs, "truncated": self.truncated,
-                   "prompt_tokens": self.prompt_tokens, "cached_tokens": self.cached_tokens,
-                   "completion_tokens": self.completion_tokens}
+                   "by_period": {p: dict(v) for p, v in self.by_period.items()}}
+        for key in _TOKEN_KEYS:
+            out[key] = sum(v[key] for v in out["by_period"].values())
         cost = estimate_cost(cfg or {}, out)
         if cost is not None:
             out["cost"] = cost
@@ -76,19 +120,25 @@ USAGE = LLMUsage()
 
 
 def estimate_cost(cfg: dict, usage: dict) -> float | None:
-    """按 [llm.pricing] 的单价（每百万 token）估算费用；没配置单价时返回 None。
+    """按 [llm.pricing] 估算费用；没配置单价时返回 None。
 
-    单价随服务商调整，不在代码里写死，请按自己账户页面上的价格填写。"""
+    单价是高峰时段的价格（每百万 token）；空闲时段 = 高峰单价 × offpeak_ratio。
+    usage 里有 by_period 时按时段分别计价，否则全部按高峰价。"""
     pricing = (cfg.get("llm") or {}).get("pricing") or {}
     if not pricing.get("input_per_mtok") and not pricing.get("output_per_mtok"):
         return None
     inp = float(pricing.get("input_per_mtok") or 0)
     cached_price = float(pricing.get("cached_input_per_mtok", inp) or 0)
     out = float(pricing.get("output_per_mtok") or 0)
-    cached = int(usage.get("cached_tokens") or 0)
-    uncached = max(0, int(usage.get("prompt_tokens") or 0) - cached)
-    total = (uncached * inp + cached * cached_price
-             + int(usage.get("completion_tokens") or 0) * out) / 1_000_000
+    ratios = {"peak": 1.0, "offpeak": float(pricing.get("offpeak_ratio", 1.0))}
+    periods = usage.get("by_period") or {"peak": usage}
+    total = 0.0
+    for period, u in periods.items():
+        cached = int(u.get("cached_tokens") or 0)
+        uncached = max(0, int(u.get("prompt_tokens") or 0) - cached)
+        total += ratios.get(period, 1.0) * (
+            uncached * inp + cached * cached_price
+            + int(u.get("completion_tokens") or 0) * out) / 1_000_000
     return round(total, 4)
 
 
@@ -106,7 +156,16 @@ def usage_summary(cfg: dict) -> str:
     if u["truncated"]:
         parts.append(f"输出被截断 {u['truncated']} 次")
     if "cost" in u:
-        parts.append(f"估算费用 {u['cost']:.4f} {u['currency']}".rstrip())
+        peak_calls = u["by_period"]["peak"]["prompt_tokens"]
+        off_calls = u["by_period"]["offpeak"]["prompt_tokens"]
+        split = ""
+        if peak_calls and off_calls:
+            split = "（高峰 + 空闲时段）"
+        elif off_calls:
+            split = "（空闲时段）"
+        elif peak_calls:
+            split = "（高峰时段）"
+        parts.append(f"估算费用 {u['cost']:.4f} {u['currency']}{split}".rstrip())
     return " · ".join(parts)
 
 
@@ -137,12 +196,13 @@ _LLM_FATAL_HTTP = {401, 403, 404}
 _LLM_BUSY_HTTP = {429, 500, 502, 503, 504}
 
 
-def _llm_once(base_url: str, headers: dict, body: dict, timeout: int) -> str:
+def _llm_once(base_url: str, headers: dict, body: dict, timeout: int,
+              period: str = "peak") -> str:
     raw = http_post_json(f"{base_url}/chat/completions", body, timeout=timeout,
                          headers=headers)
     data = json.loads(raw.decode("utf-8"))
     choice = data["choices"][0]
-    USAGE.record(data.get("usage"), choice.get("finish_reason"))
+    USAGE.record(data.get("usage"), choice.get("finish_reason"), period)
     if choice.get("finish_reason") == "length":
         log(f"  ! LLM 输出达到 max_tokens={body.get('max_tokens')} 被截断")
     return choice["message"]["content"]
@@ -190,7 +250,8 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
         if json_mode and provider in ("deepseek", "openai"):
             body["response_format"] = {"type": "json_object"}
         try:
-            return _llm_once(base_url, headers, body, call_timeout)
+            return _llm_once(base_url, headers, body, call_timeout,
+                                 pricing_period(cfg))
         except HTTPError as e:
             USAGE.add("errors")
             if e.code in _LLM_FATAL_HTTP:
@@ -199,7 +260,8 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
                 body.pop("response_format", None)
                 log(f"  ! {e.code}，去掉 response_format 重试")
                 try:
-                    return _llm_once(base_url, headers, body, call_timeout)
+                    return _llm_once(base_url, headers, body, call_timeout,
+                                     pricing_period(cfg))
                 except Exception as inner:  # noqa: BLE001
                     USAGE.add("errors")
                     last_error = inner

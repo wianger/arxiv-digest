@@ -858,7 +858,7 @@ class EmptyDigestTest(unittest.TestCase):
                                          "2026-12-02", 8.0,
                                          must_read=[{"title": "K", "url": "https://arxiv.org/abs/1"}])
         self.assertNotIn("还没有新论文", messages[0]["text"])
-        self.assertIn("读完全文", messages[0]["text"])
+        self.assertIn("今日没有达标的论文", messages[0]["text"])
 
     def test_low_score_wording_explains_fallback(self):
         paper = make_paper(score=7.6)
@@ -1375,6 +1375,50 @@ class LLMLayerTest(unittest.TestCase):
         self.assertEqual((u["calls"], u["prompt_tokens"], u["cached_tokens"],
                           u["completion_tokens"], u["truncated"]), (2, 1500, 700, 250, 1))
         self.assertNotIn("cost", u)  # 没配单价就不估算
+
+    PRICING = {"llm": {"pricing": {
+        "input_per_mtok": 2.0, "cached_input_per_mtok": 0.04, "output_per_mtok": 8.0,
+        "offpeak_ratio": 0.5, "utc_offset_hours": 8, "peak_weekdays": [1, 2, 3, 4, 5],
+        "peak_hours": ["09:00-12:00", "14:00-18:00"], "holidays": ["2026-10-01"]}}}
+
+    def test_pricing_period_boundaries(self):
+        def at(s):  # 北京时间
+            return datetime.fromisoformat(s + "+08:00")
+        cfg = self.PRICING
+        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T09:00")), "peak")      # 周三
+        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T08:59")), "offpeak")
+        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T12:00")), "offpeak")   # 午休
+        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T17:59")), "peak")
+        self.assertEqual(daily.pricing_period(cfg, at("2026-12-02T18:00")), "offpeak")
+        self.assertEqual(daily.pricing_period(cfg, at("2026-12-05T10:00")), "offpeak")   # 周六
+        self.assertEqual(daily.pricing_period(cfg, at("2026-10-01T10:00")), "offpeak")   # 节假日
+        # UTC 01:30 = 北京 09:30
+        self.assertEqual(daily.pricing_period(cfg, datetime(2026, 12, 2, 1, 30, tzinfo=UTC)),
+                         "peak")
+        self.assertEqual(daily.pricing_period({}, at("2026-12-05T10:00")), "peak")  # 未配置时段
+
+    def test_cost_split_by_period(self):
+        usage = {"by_period": {
+            "peak": {"prompt_tokens": 1_000_000, "cached_tokens": 500_000, "completion_tokens": 100_000},
+            "offpeak": {"prompt_tokens": 1_000_000, "cached_tokens": 500_000, "completion_tokens": 100_000}}}
+        # 高峰：50 万未命中×2 + 50 万命中×0.04 + 10 万输出×8 = 1 + 0.02 + 0.8 = 1.82；空闲减半 0.91
+        self.assertAlmostEqual(daily.estimate_cost(self.PRICING, usage), 2.73)
+
+    def test_calls_recorded_in_their_period(self):
+        reply = self._resp("{}", {"prompt_tokens": 100, "completion_tokens": 10})
+        with patch_daily("http_post_json", return_value=reply), \
+                patch_daily("pricing_period", return_value="offpeak"):
+            daily.llm_chat(self.CFG, [{"role": "user", "content": "a"}])
+        u = daily.USAGE.snapshot()
+        self.assertEqual(u["by_period"]["offpeak"]["prompt_tokens"], 100)
+        self.assertEqual(u["by_period"]["peak"]["prompt_tokens"], 0)
+        self.assertEqual(u["prompt_tokens"], 100)
+
+    def test_holiday_table_warning(self):
+        from datetime import date
+        self.assertIsNone(daily.holiday_table_warning(self.PRICING, date(2026, 12, 2)))
+        self.assertIn("2027", daily.holiday_table_warning(self.PRICING, date(2027, 1, 5)))
+        self.assertIsNone(daily.holiday_table_warning({}, date(2027, 1, 5)))
 
     def test_cost_uses_configured_prices(self):
         cfg = {"llm": {"pricing": {"input_per_mtok": 2.0, "cached_input_per_mtok": 0.5,
