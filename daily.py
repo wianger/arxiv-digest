@@ -327,19 +327,41 @@ def fetch_topic_rss(topic: dict, start: datetime, end: datetime,
 
 
 def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> list[dict]:
+    """按提交时间倒序翻页抓取，直到本页最早一篇早于窗口起点或达到 max_pages 安全上限。
+
+    宽主题在 96h 窗口里常常超过一页（200 条）；只取一页会系统性漏掉提交较早、
+    索引较晚的论文——而 lookback 窗口恰恰是为了兜住它们。
+    """
     query = build_query(topic, start, end)
-    params = parse.urlencode({
-        "search_query": query,
-        "start": 0,
-        "max_results": int(settings.get("max_results_per_topic", 200)),
-        "sortBy": "submittedDate",
-        "sortOrder": "descending",
-    })
+    page_size = int(settings.get("max_results_per_topic", 200))
+    max_pages = max(1, int(settings.get("max_pages_per_topic", 5)))
     ua = f"arxiv-daily-digest/1.0 (contact: {settings.get('contact_email', 'you@example.com')})"
-    raw = http_get(f"{ARXIV_API}?{params}", ua=ua, retries=2)
-    papers = parse_feed(raw)
-    window = [p for p in papers if (dt := parse_dt(p["published"])) and start <= dt <= end]
-    return window
+    window: dict[str, dict] = {}
+    for page in range(max_pages):
+        if page:
+            time.sleep(3)  # arXiv API 礼貌间隔：每 3 秒不超过 1 次请求
+        params = parse.urlencode({
+            "search_query": query,
+            "start": page * page_size,
+            "max_results": page_size,
+            "sortBy": "submittedDate",
+            "sortOrder": "descending",
+        })
+        raw = http_get(f"{ARXIV_API}?{params}", ua=ua, retries=2)
+        papers = parse_feed(raw)
+        for p in papers:
+            dt = parse_dt(p["published"])
+            if dt and start <= dt <= end:
+                window.setdefault(p["id"], p)
+        if len(papers) < page_size:
+            break  # 最后一页
+        oldest = min((dt for p in papers if (dt := parse_dt(p["published"]))), default=None)
+        if oldest is None or oldest < start:
+            break  # 已经翻过窗口起点
+    else:
+        log(f"    ! 主题「{topic.get('name', '?')}」翻到 {max_pages} 页上限仍未覆盖整个时间窗，"
+            f"可能漏论文（调大 max_pages_per_topic 或收窄关键词）")
+    return list(window.values())
 
 
 def fetch_hf_daily(limit: int = 100) -> dict[str, dict]:

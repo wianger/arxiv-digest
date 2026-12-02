@@ -1513,5 +1513,52 @@ class DeepFailureTest(unittest.TestCase):
         self.assertTrue(all(p.get("deep_failed") for p in papers))
 
 
+class FetchPagingTest(unittest.TestCase):
+    @staticmethod
+    def _page(ids_and_times):
+        return [{"id": pid, "published": ts} for pid, ts in ids_and_times]
+
+    def _run(self, pages, settings):
+        from unittest import mock
+
+        calls = []
+
+        def fake_get(url, **kwargs):
+            calls.append(url)
+            return str(len(calls) - 1).encode()
+
+        start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 12, 5, tzinfo=timezone.utc)
+        with mock.patch.object(daily, "http_get", side_effect=fake_get), \
+                mock.patch.object(daily, "parse_feed",
+                                  side_effect=lambda raw: pages[int(raw.decode())]), \
+                mock.patch.object(daily, "build_query", return_value="q"), \
+                mock.patch.object(daily.time, "sleep"):
+            got = daily.fetch_topic({"name": "T"}, start, end, settings)
+        return got, calls
+
+    def test_pages_until_window_start(self):
+        pages = [
+            self._page([("a", "2026-12-04T00:00:00Z"), ("b", "2026-12-03T00:00:00Z")]),
+            self._page([("c", "2026-12-02T00:00:00Z"), ("d", "2026-11-30T00:00:00Z")]),
+            self._page([("e", "2026-11-29T00:00:00Z"), ("f", "2026-11-28T00:00:00Z")]),
+        ]
+        got, calls = self._run(pages, {"max_results_per_topic": 2, "max_pages_per_topic": 5})
+        self.assertEqual(sorted(p["id"] for p in got), ["a", "b", "c"])
+        self.assertEqual(len(calls), 2)
+        self.assertIn("start=2", calls[1])
+
+    def test_stops_on_short_page_and_respects_cap(self):
+        pages = [self._page([("a", "2026-12-04T00:00:00Z")])]
+        got, calls = self._run(pages, {"max_results_per_topic": 2})
+        self.assertEqual([p["id"] for p in got], ["a"])
+        self.assertEqual(len(calls), 1)
+        full = [self._page([(f"p{i}a", "2026-12-04T00:00:00Z"), (f"p{i}b", "2026-12-04T00:00:00Z")])
+                for i in range(3)]
+        got, calls = self._run(full, {"max_results_per_topic": 2, "max_pages_per_topic": 3})
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(got), 6)
+
+
 if __name__ == "__main__":
     unittest.main()
