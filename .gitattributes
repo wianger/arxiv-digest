@@ -1,0 +1,8 @@
+# 统一用 LF：Windows 上 autocrlf 签出的 CRLF 不会进入仓库，workflow / shell 脚本不受影响
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.svg text eol=lf
+*.ps1 text eol=crlf
