@@ -2359,18 +2359,6 @@ def feedback_issue_url(cfg: dict, paper: dict, action: str) -> str:
     return f"https://github.com/{repo}/issues/new?{query}"
 
 
-def feedback_links_html(cfg: dict, paper: dict) -> str:
-    good = feedback_issue_url(cfg, paper, "good")
-    bad = feedback_issue_url(cfg, paper, "bad")
-    if not good:
-        return ""
-    esc = html_lib.escape
-    style = "color:#90a4ae;text-decoration:none;font-size:11px"
-    return (f'<div style="margin:6px 0 0">{esc("反馈：")}'
-            f'<a href="{esc(good, quote=True)}" style="{style}">👍 值得读</a>　·　'
-            f'<a href="{esc(bad, quote=True)}" style="{style}">👎 不相关</a></div>')
-
-
 def collect_issue_feedback(cfg: dict, by_paper: dict[str, dict], record) -> int:
     """读取 GitHub 上标题为 feedback: good/bad <arxiv-id> 的 Issue，记录后评论并关闭。"""
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
@@ -3427,13 +3415,27 @@ def _tg_cap(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: max(0, limit - 1)] + "…"
 
 
+_CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
+
+
+def _tg_hashtags(tags: list[str], limit: int = 4) -> str:
+    out = []
+    for tag in (tags or [])[:limit]:
+        slug = re.sub(r"[^\w]+", "_", str(tag)).strip("_")
+        if slug:
+            out.append("#" + slug)
+    return " ".join(out)
+
+
 def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
                     local_today: str, min_pick: float,
                     must_read: list[dict] | None = None,
                     photo_cards: bool = True,
                     low_score: bool = False) -> list[dict]:
-    """TG 消息组：1 条概览 + 每篇一条「可扫读卡片」（有架构图时发带图卡片）。
+    """TG 消息组：1 条目录式概览 + 每篇一条卡片（有架构图时发带图卡片）。
 
+    卡片结构：编号/板块/分数 → 标题 → 作者 → 一句话结论（引用块）→
+    机制/实验/局限（可折叠引用块）→ 话题标签 → 链接。
     返回 [{"text": HTML, "photo": 图片URL或None}, ...]，便于 send_telegram 分类型发送。
     """
     must_read = must_read or []
@@ -3441,97 +3443,108 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
     papers = ([primary] if primary else []) + rest
     groups = _section_groups(papers)
     both_sections = len(groups) > 1
-    header = [f"📚 <b>arXiv digest · {local_today}</b>"]
+    order = [p for _, items in groups for p in items] if both_sections else papers
+    deep_ok = stats.get("deep_read_ok", 0)
+
+    header = [f"<b>arXiv digest</b> · {esc(_date_label(local_today))}"]
     if low_score:
         low_sections = stats.get("low_sections") or []
         low_names = " / ".join(SECTION_INFO[s][1] for s in low_sections) if low_sections else ""
-        parts = [f"{low_names or '今日'}无论文达标（展示最高分参考）"]
-        if both_sections:
-            if stats.get("picked_infra"):
-                suffix = "（最高分参考）" if "infra" in low_sections else "（达标）"
-                parts.append(f"AI Infra {stats['picked_infra']} 篇{suffix}")
-            if stats.get("picked_ai"):
-                suffix = "（最高分参考）" if "ai" in low_sections else "（达标）"
-                parts.append(f"AI 前沿 {stats['picked_ai']} 篇{suffix}")
-        header.append(f"<i>{' · '.join(parts)} · 阈值 {min_pick} 分 · "
-                      f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
+        header.append(f"{low_names or '今日'}无论文达标（展示最高分供参考）· 阈值 {min_pick} 分")
     elif stats.get("empty_day"):
-        header.append(f"<i>今日 arXiv 无新论文 · 阈值 {min_pick} 分</i>")
-    elif both_sections:
-        counts = " · ".join(f"{SECTION_INFO[sec][0]} {len(items)} 篇" for sec, items in groups)
-        header.append(f"<i>{counts} · 阈值 {min_pick}/{stats.get('ai_min_pick', min_pick)} 分 · "
-                      f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
+        header.append(f"今日 arXiv 无新论文 · 阈值 {min_pick} 分")
+    elif papers:
+        header.append(f"今日 <b>{len(papers)}</b> 篇值得读 · 扫描 {stats.get('fresh', 0)} · "
+                      f"深读 {deep_ok}")
     else:
-        header.append(f"<i>{len(papers)} 篇达标 · 阈值 {min_pick} 分 · "
-                      f"全文深读 {stats.get('deep_read_ok', 0)} 篇</i>")
+        header.append(f"今日无论文达标 · 阈值 {min_pick} 分")
+
+    def toc_line(p: dict) -> str:
+        star = "⭐ " if (primary is not None and p is primary and not low_score) else ""
+        return (f'<code>{p["score"]}</code> {star}<a href="{esc(p["url"], quote=True)}">'
+                f'{esc(_tg_cap(p["title"], 64))}</a>')
+
+    if papers:
+        if both_sections:
+            for sec, items in groups:
+                emoji, name = SECTION_INFO[sec]
+                header += ["", f"{emoji} <b>{name}</b> · {len(items)} 篇"]
+                header += [toc_line(p) for p in items]
+        else:
+            header.append("")
+            header += [toc_line(p) for p in order]
+    if low_score and not both_sections and primary:
+        header += ["", f"<i>今日没有论文达到 {min_pick} 分，以上是最高分的 1 篇"
+                       f"（{primary['score']} 分），供参考</i>"]
+    elif not papers:
+        header += ["", "<i>今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读</i>"]
     if must_read:
         item = must_read[0]
-        header.append(f'🎓 必读：<a href="{esc(item["url"], quote=True)}">'
-                      f'{esc(_tg_cap(str(item.get("title") or ""), 60))}</a>')
-    if low_score and not both_sections and primary:
-        header.append(f"<i>今日没有论文达到 {min_pick} 分，以下是最高分的 1 篇"
-                      f"（{primary['score']} 分），供参考</i>")
-    elif not papers:
-        header.append("<i>今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读</i>")
-    header.append("<i>完整版（机制 / 实验数据 / 局限）见邮件 📧</i>")
+        header += ["", f'🎓 <b>今日必读</b> · <a href="{esc(item["url"], quote=True)}">'
+                       f'{esc(_tg_cap(str(item.get("title") or ""), 60))}</a>']
+    if papers:
+        header += ["", "<i>逐篇卡片见下方 · 完整版（机制 / 实验 / 局限）见邮件</i>"]
     messages: list[dict] = [{"text": join_with_limit(header), "photo": None}]
 
+    # 卡片顺序必须与 tg_paper_meta（首选 + 其余）一致，表情反馈按消息顺序对应论文
+    total = len(papers)
     for idx, paper in enumerate(papers, 1):
         deep = paper.get("deep") or {}
-        tag = ("⭐ <b>首选</b>" if (primary is not None and paper is primary)
-               else f"📄 <b>{idx}/{len(papers)}</b>")
-        if low_score and paper is primary:
+        is_primary = primary is not None and paper is primary
+        if low_score and is_primary:
             tag = "📌 <b>今日最高分</b>"
+        elif is_primary:
+            tag = "⭐ <b>今日首选</b>"
+        else:
+            tag = f"<b>{idx:02d}</b> / {total:02d}"
         if both_sections:
-            tag = f"{_section_emoji(paper)} {_section_name(paper)} · {tag}"
+            tag += f" · {_section_emoji(paper)} {_section_name(paper)}"
+        tag += f" · <code>{paper['score']}</code>"
         verdict = _tg_cap(paper.get("pick_why") or deep.get("verdict") or "", 120)
-        highlights = [_tg_cap(h, 56) for h in (deep.get("highlights") or [])[:3]]
-        evidence = _tg_cap(deep.get("evidence") or "", 90)
-        limitations = _tg_cap(deep.get("limitations") or "", 70)
-        authors = esc(_tg_cap(authors_str(paper, 2), 46))
-        cats = esc(" / ".join(paper.get("categories", [])[:2]))
+        highlights = [_tg_cap(h, 60) for h in (deep.get("highlights") or [])[:3]]
+        evidence = _tg_cap(deep.get("evidence") or "", 110)
+        limitations = _tg_cap(deep.get("limitations") or "", 80)
+        cats = " / ".join(paper.get("categories", [])[:2])
+        byline = esc(_tg_cap(authors_str(paper, 2), 46)) + (f" · {esc(cats)}" if cats else "")
         title = esc(paper["title"])
         url = esc(paper["url"], quote=True)
         links = [f'<a href="{url}">arXiv</a>',
                  f'<a href="{esc(paper["pdf"], quote=True)}">PDF</a>']
         if paper.get("github"):
             links.append(f'<a href="{esc(paper["github"], quote=True)}">代码</a>')
-        link_line = " · ".join(links)
+        link_line = "🔗 " + " · ".join(links)
         venue_text = esc(str(paper.get("venue") or "").strip())
+        hashtags = _tg_hashtags(paper.get("pick_tags") or [])
 
-        head = [
-            f"{tag} · <b>{paper['score']} 分</b>",
-            f'<b><a href="{url}">{title}</a></b>',
-        ]
+        head = [tag, f'<b><a href="{url}">{title}</a></b>', f"<i>{byline}</i>"]
         if venue_text:
             head.append(f"🎓 {venue_text}")
-        head += [f"💡 {esc(verdict)}", link_line]
-        details: list[str] = [f"<i>{authors} · {cats}</i>"]
+        quote = f"<blockquote>💡 {esc(verdict)}</blockquote>" if verdict else ""
+
+        details: list[str] = []
         if highlights:
             details.append("<b>机制</b>")
-            details += [f"• {esc(h)}" for h in highlights]
+            details += [f"{_CIRCLED[i]} {esc(h)}" for i, h in enumerate(highlights)]
         if evidence:
-            details.append(f"<b>实验</b> {esc(evidence)}")
+            details += (["", f"<b>实验</b>  {esc(evidence)}"] if details else [f"<b>实验</b>  {esc(evidence)}"])
         if limitations:
-            details.append(f"<b>局限</b> {esc(limitations)}")
-        head.append("<blockquote expandable>" + "\n".join(details) + "</blockquote>")
-        text = join_with_limit(head)
+            details += ["", f"<b>局限</b>  {esc(limitations)}"] if details else [f"<b>局限</b>  {esc(limitations)}"]
+        body = head + ([quote] if quote else [])
+        if details:
+            body.append("<blockquote expandable>" + "\n".join(details) + "</blockquote>")
+        elif not deep:
+            body.append("<i>未取到全文，介绍基于摘要</i>")
+        if hashtags:
+            body.append(hashtags)
+        body.append(link_line)
+        text = join_with_limit(body)
 
         photo = None
         figure = paper.get("figure") or {}
         if photo_cards and figure.get("url"):
             photo = str(figure["url"])
-            caption = [
-                f"{tag} · <b>{paper['score']} 分</b>",
-                f'<b><a href="{url}">{title}</a></b>',
-            ]
-            if venue_text:
-                caption.append(f"🎓 {venue_text}")
-            caption += [
-                f"💡 {esc(verdict)}",
-                link_line,
-                "<i>完整机制 / 实验 / 局限见邮件 📧</i>",
-            ]
+            caption = head + ([quote] if quote else []) + [
+                link_line, "<i>完整机制 / 实验 / 局限见邮件</i>"]
             text = join_with_limit(caption, limit=1000)
         messages.append({"text": text, "photo": photo})
     return messages
@@ -3600,213 +3613,350 @@ def md_to_html(md: str) -> str:
             "font-size:14px;line-height:1.65;max-width:780px;color:#1a1a1a'>" + inner + "</div>")
 
 
+# 邮件配色：中性灰阶 + 单一强调色；暗色模式由 @media (prefers-color-scheme: dark) 覆盖
+EMAIL_THEME = {
+    "bg": "#f4f4f5", "card": "#ffffff", "line": "#e4e4e7", "ink": "#09090b",
+    "body": "#3f3f46", "muted": "#71717a", "faint": "#a1a1aa", "soft": "#fafafa",
+    "accent": "#4f46e5", "accent_soft": "#eef2ff", "accent_ink": "#3730a3",
+}
+_EMAIL_FONT = ("-apple-system,BlinkMacSystemFont,'Segoe UI Variable','Segoe UI',"
+               "'Helvetica Neue','PingFang SC','Hiragino Sans GB','Microsoft YaHei',"
+               "'Noto Sans CJK SC',sans-serif")
+_EMAIL_MONO = "ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace"
+_WEEKDAYS = "一二三四五六日"
+
+
+def _date_label(local_today: str) -> str:
+    try:
+        d = date.fromisoformat(local_today)
+    except ValueError:
+        return local_today
+    return f"{local_today} · 周{_WEEKDAYS[d.weekday()]}"
+
+
 def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
                       local_today: str, min_pick: float, low_score: bool = False,
                       must_read: list[dict] | None = None,
                       figure_mode: str = "cid") -> str:
-    """邮件 HTML：移动优先的响应式布局（手机单列、按钮整行、字号可读）。"""
+    """邮件 HTML：编辑排版风格的卡片流。
+
+    结构：抬头（日期 + 标题 + 三项数字）→ 今日速览目录 → 每篇一张卡片
+    （一句话结论 → 配图 → 摘要 → 机制要点 → 实验/局限 → 标签 → 操作）→ 领域必读 → 页脚。
+    只用表格布局 + 内联样式，兼容 Gmail / Outlook / Apple Mail；支持暗色模式与手机单列。
+    """
     must_read = must_read or []
     esc = html_lib.escape
+    t = EMAIL_THEME
     papers = ([primary] if primary else []) + rest
     picked = len(papers)
     groups = _section_groups(papers)
     both_sections = len(groups) > 1
-    accent, ink, muted, line = "#3949ab", "#15202b", "#78909c", "#eef1f5"
+    order: list[dict] = [p for _, items in groups for p in items] if both_sections else papers
+    number = {id(p): i for i, p in enumerate(order, 1)}
 
-    def chips(tags: list[str]) -> str:
-        cells = "".join(
-            f'<span class="email-chip" style="display:inline-block;margin:0 6px 6px 0;'
-            f'padding:4px 10px;border-radius:999px;background:#eef1fb;color:#3949ab;'
-            f'font-size:12px;line-height:1.4">{esc(t)}</span>'
-            for t in (tags or [])[:6])
-        return f'<div style="margin:12px 0 0">{cells}</div>'
+    def anchor(p: dict) -> str:
+        return "p-" + re.sub(r"[^A-Za-z0-9]", "-", str(p.get("id") or number[id(p)]))
 
-    def button(label: str, url: str, solid: bool = False) -> str:
-        bg, color = ("#3949ab", "#ffffff") if solid else ("#eef1fb", "#3949ab")
-        return (f'<a class="email-btn" href="{esc(url, quote=True)}" style="display:inline-block;'
-                f'margin:0 8px 8px 0;padding:10px 18px;border-radius:8px;background:{bg};'
-                f'color:{color};font-size:14px;font-weight:600;text-decoration:none">{esc(label)}</a>')
+    def label(text: str, color: str = t["muted"], cls: str = "dm-muted") -> str:
+        return (f'<div class="{cls}" style="font-size:11px;font-weight:600;letter-spacing:.08em;'
+                f'text-transform:uppercase;color:{color};margin:0 0 6px">{esc(text)}</div>')
 
-    def paper_card(paper: dict, idx: int, big: bool) -> str:
+    def score_pill(score, strong: bool = False) -> str:
+        bg, fg, cls = ((t["accent"], "#ffffff", "") if strong
+                       else (t["accent_soft"], t["accent_ink"], "dm-pill"))
+        return (f'<span class="{cls}" style="display:inline-block;padding:3px 9px;border-radius:999px;'
+                f'background:{bg};color:{fg};font-family:{_EMAIL_MONO};font-size:12px;'
+                f'font-weight:600;line-height:1.4;white-space:nowrap">{esc(str(score))}</span>')
+
+    def button(text: str, url: str, solid: bool = False) -> str:
+        if solid:
+            style, cls = f"background:{t['ink']};color:#ffffff;border:1px solid {t['ink']}", "dm-btn-solid"
+        else:
+            style, cls = f"background:{t['card']};color:{t['ink']};border:1px solid {t['line']}", "dm-btn"
+        return (f'<a class="{cls}" href="{esc(url, quote=True)}" style="display:inline-block;'
+                f'margin:0 6px 8px 0;padding:8px 14px;border-radius:10px;{style};'
+                f'font-size:13px;font-weight:600;line-height:1.3;text-decoration:none">{esc(text)}</a>')
+
+    def feedback(paper: dict) -> str:
+        good = feedback_issue_url(cfg, paper, "good")
+        bad = feedback_issue_url(cfg, paper, "bad")
+        if not good:
+            return ""
+        style = (f"display:inline-block;margin:0 0 8px 6px;padding:7px 10px;border-radius:10px;"
+                 f"color:{t['muted']};font-size:12px;line-height:1.3;text-decoration:none;"
+                 f"border:1px dashed {t['line']}")
+        return (f'<a class="dm-muted dm-dash" href="{esc(good, quote=True)}" style="{style}">👍 值得读</a>'
+                f'<a class="dm-muted dm-dash" href="{esc(bad, quote=True)}" style="{style}">👎 不相关</a>')
+
+    def paper_card(paper: dict) -> str:
         deep = paper.get("deep") or {}
-        parts: list[str] = []
-        if deep.get("summary"):
-            parts.append(f'<div class="email-body" style="margin:12px 0;font-size:15px;'
-                         f'line-height:1.75;color:#37474f">{esc(deep["summary"])}</div>')
-        if paper.get("pick_why"):
-            parts.append(f'<div class="email-verdict" style="margin:12px 0 0;padding:12px 14px;'
-                         f'background:#f3f5fd;border-left:4px solid {accent};border-radius:6px;'
-                         f'font-size:14px;line-height:1.7;color:#263238">{esc(paper["pick_why"])}</div>')
-        if deep.get("highlights"):
-            items = "".join(f'<li style="margin:6px 0">{esc(h)}</li>'
-                            for h in deep["highlights"][:5])
-            parts.append(f'<ul class="email-body" style="margin:10px 0 4px 20px;padding:0;'
-                         f'font-size:14px;line-height:1.75;color:#37474f">{items}</ul>')
-        if deep.get("evidence"):
-            parts.append(f'<div class="email-evidence" style="margin:12px 0;padding:11px 14px;'
-                         f'border-radius:8px;background:#f4f8f4;border-left:3px solid #2e7d32;'
-                         f'font-size:13px;line-height:1.7;color:#2e4a2f"><b>实验 / 数据</b><br>'
-                         f'{esc(deep["evidence"])}</div>')
-        if deep.get("limitations"):
-            parts.append(f'<div class="email-lim" style="margin:8px 0;font-size:13px;'
-                         f'line-height:1.7;color:#8a5a00"><b>局限</b>　'
-                         f'{esc(deep["limitations"])}</div>')
-        cats = " / ".join(paper.get("categories", [])[:4])
+        is_primary = primary is not None and paper is primary
+        n = number[id(paper)]
+        topic = paper.get("pick_topic") or (paper.get("topics") or [""])[0]
+        kicker = [f'<span style="font-family:{_EMAIL_MONO}">{n:02d}</span>']
+        if topic:
+            kicker.append(esc(topic))
+        badge = ""
+        if is_primary:
+            text = "今日最高分" if low_score else "⭐ 今日首选"
+            badge = (f'<span style="display:inline-block;margin:0 0 0 8px;padding:2px 8px;'
+                     f'border-radius:999px;background:{t["accent"]};color:#ffffff;font-size:11px;'
+                     f'font-weight:600;line-height:1.5;vertical-align:1px">{text}</span>')
+        cats = " / ".join(paper.get("categories", [])[:3])
+        meta = [esc(authors_str(paper, 3))]
+        if cats:
+            meta.append(f'<span style="font-family:{_EMAIL_MONO};font-size:11.5px">{esc(cats)}</span>')
+        venue = str(paper.get("venue") or "").strip()
+        if venue:
+            meta.append(f"🎓 {esc(venue)}")
         stars = int(paper.get("hf_upvotes") or 0)
-        hot = f"　🔥 {stars}" if stars else ""
-        venue_text_raw = str(paper.get("venue") or "").strip()
-        buttons = button("arXiv", paper["url"], True) + button("PDF", paper["pdf"])
-        if paper.get("github"):
-            buttons += button("代码", paper["github"])
-        tag = "⭐ 今日首选" if big else f"📄 {idx}/{picked}"
-        if both_sections:
-            tag = f"{_section_emoji(paper)} {tag}"
+        if stars:
+            meta.append(f"🔥 HF {stars}")
+
+        parts: list[str] = []
+        verdict = paper.get("pick_why") or deep.get("verdict")
+        if verdict:
+            parts.append(
+                f'<div class="dm-soft-accent" style="margin:16px 0 0;padding:14px 16px;'
+                f'border-radius:12px;background:{t["accent_soft"]}">'
+                f'{label("一句话", t["accent_ink"], "dm-accent-ink")}'
+                f'<div class="dm-ink email-verdict" style="font-size:15px;line-height:1.65;'
+                f'font-weight:500;color:{t["ink"]}">{esc(verdict)}</div></div>')
         fig = paper.get("figure") or {}
-        figure_html = ""
         if fig:
-            src = f"cid:{fig['cid']}" if figure_mode == "cid" else str(fig.get("url") or "")
+            src = f"cid:{fig['cid']}" if figure_mode == "cid" and fig.get("cid") else str(fig.get("url") or "")
             if src:
-                figure_html = (
-                    f'<div style="margin:14px 0 0">'
-                    f'<img src="{esc(src, quote=True)}" '
-                    f'alt="{esc(str(fig.get("caption") or "figure"), quote=True)}" '
-                    f'width="100%" style="display:block;width:100%;height:auto;'
-                    f'border-radius:8px;border:1px solid #eef1f5">'
-                    f'<div class="email-figcap" style="font-size:11px;color:{muted};'
-                    f'line-height:1.6;margin-top:6px">'
-                    f'{esc(str(fig.get("caption") or "")[:180])}</div></div>')
+                cap = str(fig.get("caption") or "")[:180]
+                cap_html = (f'<div class="dm-muted" style="font-size:11.5px;line-height:1.6;'
+                            f'color:{t["muted"]};margin:8px 2px 0">{esc(cap)}</div>' if cap else "")
+                parts.append(
+                    f'<div style="margin:16px 0 0"><img src="{esc(src, quote=True)}" '
+                    f'alt="{esc(cap or "figure", quote=True)}" width="100%" '
+                    f'style="display:block;width:100%;height:auto;border-radius:12px;'
+                    f'border:1px solid {t["line"]};background:#ffffff">{cap_html}</div>')
+        if deep.get("summary"):
+            parts.append(f'<div class="dm-body email-body" style="margin:16px 0 0;font-size:14.5px;'
+                         f'line-height:1.8;color:{t["body"]}">{esc(deep["summary"])}</div>')
+        if deep.get("highlights"):
+            rows = "".join(
+                f'<tr><td valign="top" class="dm-accent-ink" style="width:26px;padding:5px 0;'
+                f'font-family:{_EMAIL_MONO};font-size:12px;line-height:1.75;color:{t["accent"]};'
+                f'font-weight:600">{i:02d}</td><td class="dm-body email-body" style="padding:5px 0;'
+                f'font-size:14px;line-height:1.75;color:{t["body"]}">{esc(h)}</td></tr>'
+                for i, h in enumerate(deep["highlights"][:5], 1))
+            parts.append(f'<div style="margin:18px 0 0">{label("机制要点")}'
+                         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+                         f'{rows}</table></div>')
+        facts = []
+        if deep.get("evidence"):
+            facts.append(("实验 / 数据", deep["evidence"]))
+        if deep.get("limitations"):
+            facts.append(("局限", deep["limitations"]))
+        if facts:
+            cells = "".join(
+                f'<div style="{"margin-top:12px;padding-top:12px;border-top:1px solid " + t["line"] if i else ""}"'
+                f' class="dm-border">{label(name)}<div class="dm-body" style="font-size:13.5px;'
+                f'line-height:1.75;color:{t["body"]}">{esc(text)}</div></div>'
+                for i, (name, text) in enumerate(facts))
+            parts.append(f'<div class="dm-soft dm-border" style="margin:18px 0 0;padding:14px 16px;'
+                         f'border-radius:12px;background:{t["soft"]};border:1px solid {t["line"]}">'
+                         f'{cells}</div>')
+        tags = paper.get("pick_tags") or []
+        if tags:
+            chips = "".join(
+                f'<span class="dm-muted dm-border" style="display:inline-block;margin:0 6px 6px 0;'
+                f'padding:3px 8px;border-radius:6px;border:1px solid {t["line"]};color:{t["muted"]};'
+                f'font-family:{_EMAIL_MONO};font-size:11.5px;line-height:1.5">#{esc(tag)}</span>'
+                for tag in tags[:6])
+            parts.append(f'<div style="margin:16px 0 0">{chips}</div>')
+        actions = button("arXiv ↗", paper["url"], solid=True) + button("PDF", paper["pdf"])
+        if paper.get("github"):
+            actions += button("代码", paper["github"])
+        actions += feedback(paper)
+        if not deep:
+            parts.append(f'<div class="dm-muted" style="margin:12px 0 0;font-size:12px;'
+                         f'color:{t["muted"]}">该篇未取到 HTML 全文，介绍基于摘要</div>')
+        top_border = (f"border-top:3px solid {t['accent']};" if is_primary else "")
         return f"""
-            <tr><td class="email-pad" style="padding:{'22' if big else '16'}px 24px 8px 24px">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-                <td style="font-size:12px;font-weight:700;letter-spacing:1px;color:{accent}">{tag}</td>
-                <td align="right" style="font-size:13px;font-weight:700;color:{accent}">{paper['score']} 分</td>
-              </tr></table>
-              <div style="font-size:11px;color:{muted};margin:2px 0 0">{esc(paper.get('pick_topic') or '')}</div>
-              <h1 class="email-title" style="margin:8px 0 6px;font-size:{'20' if big else '18'}px;
-                  line-height:1.45;color:{ink};font-weight:700">
-                <a href="{esc(paper['url'], quote=True)}" style="color:{ink};text-decoration:none">{esc(paper['title'])}</a>
-              </h1>
-              <div class="email-meta" style="font-size:12px;color:{muted};line-height:1.6">
-                {esc(authors_str(paper, 3))}　·　{esc(cats)}{hot}{f"　·　🎓 {esc(venue_text_raw)}" if venue_text_raw else ""}
-              </div>
-              {figure_html}
-              {''.join(parts)}
-              {chips(paper.get('pick_tags') or [])}
-              <div style="margin:14px 0 2px">{buttons}</div>
-              {feedback_links_html(cfg, paper)}
-            </td></tr>"""
+  <tr><td class="email-pad" style="padding:0 24px 16px">
+    <a name="{anchor(paper)}" id="{anchor(paper)}"></a>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="dm-card dm-border"
+           style="background:{t['card']};border:1px solid {t['line']};{top_border}border-radius:16px">
+    <tr><td class="email-card" style="padding:22px 22px 14px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <td class="dm-muted" style="font-size:12px;line-height:1.5;color:{t['muted']}">{' · '.join(kicker)}{badge}</td>
+        <td align="right" valign="top" style="width:60px">{score_pill(paper['score'], is_primary)}</td>
+      </tr></table>
+      <h2 class="email-title" style="margin:10px 0 6px;font-size:{'21' if is_primary else '19'}px;line-height:1.4;
+          font-weight:700;letter-spacing:-.01em;color:{t['ink']}">
+        <a class="dm-ink" href="{esc(paper['url'], quote=True)}" style="color:{t['ink']};text-decoration:none">{esc(paper['title'])}</a>
+      </h2>
+      <div class="dm-muted" style="font-size:12.5px;line-height:1.6;color:{t['muted']}">{' · '.join(meta)}</div>
+      {''.join(parts)}
+      <div style="margin:18px 0 0">{actions}</div>
+    </td></tr></table>
+  </td></tr>"""
+
+    def section_head(sec: str, count: int) -> str:
+        emoji, name = SECTION_INFO[sec]
+        bar = (f'<td width="100%" style="padding-left:12px"><div class="dm-rule" style="height:1px;'
+               f'background:{t["line"]};line-height:1px;font-size:1px">&nbsp;</div></td>')
+        return (f'<tr><td class="email-pad" style="padding:12px 24px 14px">'
+                f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+                f'<td class="dm-ink" width="1%" style="white-space:nowrap;font-size:13px;font-weight:700;'
+                f'letter-spacing:.02em;color:{t["ink"]}">{emoji} {esc(name)}精选 '
+                f'<span class="dm-muted" style="font-weight:500;color:{t["muted"]}">· {count} 篇</span></td>'
+                f'{bar}</tr></table></td></tr>')
+
+    # ── 抬头文案
+    fresh = stats.get("fresh", 0)
+    if low_score and both_sections:
+        low_names = " / ".join(SECTION_INFO[s][1] for s in (stats.get("low_sections") or []))
+        headline = f"{low_names or '部分板块'} 无论文达标"
+        subline = "该方向展示最高分供参考，其余方向照常入选"
+        preheader = f"{low_names or '部分板块'} 无达标论文"
+    elif low_score:
+        top = primary["score"] if primary else "-"
+        headline = "今日无达标论文"
+        subline = f"以下是最高分的一篇（{top} 分，未达 {min_pick} 分线），仅供参考"
+        preheader = f"今日最高 {top} 分（未达 {min_pick} 分线）"
+    elif stats.get("empty_day"):
+        headline = "今日 arXiv 没有新论文"
+        subline = "公告可能延迟，先看今天的领域必读"
+        preheader = headline
+    elif picked:
+        headline = f"今日 {picked} 篇值得读"
+        if both_sections:
+            subline = " · ".join(f"{SECTION_INFO[sec][0]} {SECTION_INFO[sec][1]} {len(items)} 篇"
+                                 for sec, items in groups)
+            subline += f"（阈值 {min_pick} / {stats.get('ai_min_pick', min_pick)} 分）"
+        else:
+            subline = f"均达到 {min_pick} 分，每篇都读完了 arXiv 全文"
+        preheader = f"{picked} 篇达标"
+    else:
+        headline = "今日无达标论文"
+        subline = "先看今天的领域必读"
+        preheader = headline
+
+    def stat(value, name: str) -> str:
+        return (f'<td class="dm-soft dm-border" width="33%" style="padding:12px 14px;border-radius:12px;'
+                f'background:{t["soft"]};border:1px solid {t["line"]}">'
+                f'<div class="dm-ink" style="font-family:{_EMAIL_MONO};font-size:20px;font-weight:600;'
+                f'line-height:1.2;color:{t["ink"]}">{esc(str(value))}</div>'
+                f'<div class="dm-muted" style="font-size:11.5px;color:{t["muted"]};margin-top:2px">{name}</div></td>')
+
+    gap = '<td width="8" style="width:8px;font-size:0">&nbsp;</td>'
+    stats_row = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+                 f'style="margin:20px 0 0"><tr>{stat(fresh, "新论文扫描")}{gap}'
+                 f'{stat(stats.get("deep_read_ok", 0), "全文深读")}{gap}{stat(picked, "入选")}</tr></table>')
+
+    # ── 今日速览目录
+    toc = ""
+    if picked > 1:
+        rows = ""
+        for p in order:
+            emoji = f"{_section_emoji(p)} " if both_sections else ""
+            rows += (f'<tr><td valign="top" style="width:44px;padding:7px 0">{score_pill(p["score"])}</td>'
+                     f'<td class="dm-border" style="padding:7px 0 7px 4px;border-bottom:1px solid {t["line"]}">'
+                     f'<a class="dm-ink" href="#{anchor(p)}" style="color:{t["ink"]};text-decoration:none;'
+                     f'font-size:14px;line-height:1.5;font-weight:500">{emoji}{esc(p["title"])}</a></td></tr>')
+        toc = (f'<tr><td class="email-pad" style="padding:0 24px 20px">{label("今日速览")}'
+               f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>'
+               f'</td></tr>')
 
     if both_sections:
-        card_parts: list[str] = []
-        idx = 0
-        for sec, items in groups:
-            emoji, name = SECTION_INFO[sec]
-            card_parts.append(
-                f'<tr><td class="email-pad" style="padding:8px 24px 14px 24px">'
-                f'<div style="font-size:13px;font-weight:700;letter-spacing:1px;color:{accent}">'
-                f'{emoji} {name}精选 · {len(items)} 篇</div></td></tr>')
-            for p in items:
-                idx += 1
-                card_parts.append(paper_card(p, idx, big=(p is primary)))
-        cards = "".join(card_parts)
+        cards = "".join(section_head(sec, len(items)) + "".join(paper_card(p) for p in items)
+                        for sec, items in groups)
     else:
-        cards = "".join(paper_card(p, i, big=(p is primary))
-                        for i, p in enumerate(papers, 1))
+        cards = "".join(paper_card(p) for p in papers)
 
     must_html = ""
     if must_read:
         kind_map = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}
         rows = ""
-        for item in must_read:
+        for i, item in enumerate(must_read):
             kind = kind_map.get(str(item.get("kind") or "paper"), "推荐")
             reading = item.get("reading") or ""
             meta = kind + (f" · {reading}" if reading else "")
-            rows += f"""
-              <div style="margin:4px 0 14px 0">
-                <div style="font-size:14px;font-weight:600;line-height:1.5">
-                  <a href="{esc(item['url'], quote=True)}" style="color:#1a237e;text-decoration:none">{esc(item['title'])}</a>
-                </div>
-                <div style="font-size:12px;color:{muted};margin:2px 0 4px 0">{esc(meta)}</div>
-                <div class="email-body" style="font-size:13px;line-height:1.7;color:#546e7a">{esc(item.get('why') or '')}</div>
-              </div>"""
+            sep = f"margin-top:14px;padding-top:14px;border-top:1px solid {t['line']};" if i else ""
+            rows += (f'<div class="dm-border" style="{sep}">'
+                     f'<a class="dm-ink" href="{esc(item["url"], quote=True)}" style="color:{t["ink"]};'
+                     f'text-decoration:none;font-size:15px;font-weight:600;line-height:1.5">{esc(item["title"])} ↗</a>'
+                     f'<div class="dm-muted" style="font-size:12px;color:{t["muted"]};margin:3px 0 6px">{esc(meta)}</div>'
+                     f'<div class="dm-body" style="font-size:13.5px;line-height:1.75;color:{t["body"]}">'
+                     f'{esc(item.get("why") or "")}</div></div>')
         must_html = f"""
-            <tr><td class="email-pad" style="padding:8px 24px 18px 24px">
-              <div style="padding:16px;background:#fffdf3;border:1px solid #f3e9c8;border-radius:10px">
-                <div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#b28704">🎓 领域必读</div>
-                {rows}
-              </div>
-            </td></tr>"""
+  <tr><td class="email-pad" style="padding:4px 24px 16px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="dm-card dm-border"
+           style="background:{t['card']};border:1px solid {t['line']};border-radius:16px">
+    <tr><td class="email-card" style="padding:20px 22px">{label("🎓 领域必读")}{rows}</td></tr></table>
+  </td></tr>"""
 
-    if low_score and both_sections:
-        low_names = " / ".join(SECTION_INFO[s][1] for s in (stats.get("low_sections") or []))
-        header_note = f"{low_names or '部分板块'} 无达标论文"
-        hero = (f"{low_names or '部分板块'} 无论文达标，展示最高分供参考　·　"
-                f"扫描 {stats.get('fresh', 0)} 篇")
-    elif low_score:
-        header_note = f"今日最高 {primary['score'] if primary else '-'} 分（未达 {min_pick} 分线）"
-        hero = (f"今日无达标论文 · 最高 {primary['score']} 分（未达 {min_pick} 线）　·　"
-                f"扫描 {stats.get('fresh', 0)} 篇")
-    elif stats.get("empty_day"):
-        header_note = "今日 arXiv 没有新论文"
-        hero = "今天 arXiv 还没有新论文（公告可能延迟）　·　先看领域必读"
-    elif picked:
-        if both_sections:
-            counts = " · ".join(f"{SECTION_INFO[sec][0]} {len(items)} 篇"
-                                for sec, items in groups)
-            header_note = f"{picked} 篇达标（{counts}）"
-            hero = (f"今日 {picked} 篇值得读　·　{counts}　·　扫描 {stats.get('fresh', 0)} 篇"
-                    f" · 全文深读 {stats.get('deep_read_ok', 0)} 篇")
-        else:
-            header_note = f"{picked} 篇达到 {min_pick} 分"
-            hero = (f"今日 {picked} 篇值得读　·　扫描 {stats.get('fresh', 0)} 篇 · "
-                    f"全文深读 {stats.get('deep_read_ok', 0)} 篇")
-    else:
-        header_note = "今日无达标论文"
-        hero = f"今日无达标论文 · 先看领域必读　·　扫描 {stats.get('fresh', 0)} 篇"
+    scan_line = (f"抓取 {stats.get('fetched', 0)} · 去重 {stats.get('unique', 0)} · "
+                 f"新论文 {fresh} · 入选 {picked}") if stats.get("fetched") else ""
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <title>arXiv digest · {local_today}</title>
 <style>
   body {{ margin:0; padding:0; }}
+  a {{ text-decoration:none; }}
   @media only screen and (max-width:600px) {{
-    .email-wrap {{ width:100% !important; border-radius:0 !important; }}
+    .email-wrap {{ width:100% !important; }}
     .email-outer {{ padding:0 !important; }}
-    .email-pad {{ padding-left:16px !important; padding-right:16px !important; }}
-    .email-header {{ padding:22px 16px !important; }}
-    .email-headline {{ font-size:22px !important; }}
-    .email-title {{ font-size:19px !important; }}
+    .email-pad {{ padding-left:12px !important; padding-right:12px !important; }}
+    .email-card {{ padding:18px 16px 10px !important; }}
+    .email-header {{ padding:28px 16px 20px !important; }}
+    .email-headline {{ font-size:26px !important; }}
+    .email-title {{ font-size:18px !important; }}
     .email-body {{ font-size:15px !important; }}
-    .email-verdict {{ font-size:15px !important; }}
-    .email-meta {{ font-size:12px !important; }}
-    .email-btn {{ display:block !important; margin:0 0 10px 0 !important; text-align:center !important; }}
-    .email-foot {{ padding:16px 16px 22px 16px !important; }}
+  }}
+  @media (prefers-color-scheme: dark) {{
+    .dm-bg {{ background:#09090b !important; }}
+    .dm-card {{ background:#18181b !important; }}
+    .dm-border {{ border-color:#2e2e33 !important; }}
+    .dm-soft {{ background:#1f1f23 !important; }}
+    .dm-soft-accent {{ background:#1e1b4b !important; }}
+    .dm-ink {{ color:#fafafa !important; }}
+    .dm-body {{ color:#d4d4d8 !important; }}
+    .dm-muted {{ color:#a1a1aa !important; }}
+    .dm-accent-ink {{ color:#c7d2fe !important; }}
+    .dm-pill {{ background:#1e1b4b !important; color:#c7d2fe !important; }}
+    .dm-btn {{ background:#18181b !important; color:#fafafa !important; border-color:#3f3f46 !important; }}
+    .dm-btn-solid {{ background:#fafafa !important; color:#09090b !important; border-color:#fafafa !important; }}
+    .dm-dash {{ border-color:#3f3f46 !important; }}
+    .dm-rule {{ background:#2e2e33 !important; }}
   }}
 </style></head>
-<body style="margin:0;padding:0;background:#f2f4f8;-webkit-text-size-adjust:100%">
-<div style="display:none;max-height:0;overflow:hidden;color:#f2f4f8">
-{esc(primary['title'] if primary else '今日无新论文')} · 扫描 {stats.get('fresh', 0)} 篇 · {header_note}
+<body class="dm-bg" style="margin:0;padding:0;background:{t['bg']};-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">
+{esc(primary['title'] if primary else '今日无新论文')} · 扫描 {fresh} 篇 · {esc(preheader)}
 </div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8">
-<tr><td align="center" class="email-outer" style="padding:20px 10px">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" class="email-wrap"
-       style="width:600px;max-width:100%;background:#ffffff;border-radius:14px;overflow:hidden;
-              font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC',
-              'Microsoft YaHei',sans-serif;box-shadow:0 2px 14px rgba(20,30,60,.08)">
-  <tr><td class="email-header" style="background:linear-gradient(135deg,#1a237e 0%,#3949ab 60%,#5c6bc0 100%);
-                 padding:26px 24px 22px 24px;color:#ffffff">
-    <div style="font-size:11px;letter-spacing:2px;opacity:.75">DAILY DIGEST · {local_today}</div>
-    <div class="email-headline" style="font-size:24px;font-weight:700;margin:8px 0 6px">arXiv digest</div>
-    <div style="font-size:13px;opacity:.85">{hero}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="dm-bg" style="background:{t['bg']}">
+<tr><td align="center" class="email-outer" style="padding:24px 10px">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" class="email-wrap"
+       style="width:640px;max-width:100%;font-family:{_EMAIL_FONT}">
+  <tr><td class="email-header email-pad" style="padding:28px 24px 24px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td class="dm-ink" style="font-size:13px;font-weight:700;letter-spacing:-.01em;color:{t['ink']}">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:{t['accent']};margin-right:7px;vertical-align:1px"></span>arXiv digest</td>
+      <td align="right" class="dm-muted" style="font-family:{_EMAIL_MONO};font-size:12px;color:{t['muted']}">{esc(_date_label(local_today))}</td>
+    </tr></table>
+    <div class="dm-ink email-headline" style="margin:22px 0 0;font-size:30px;line-height:1.25;font-weight:700;
+         letter-spacing:-.02em;color:{t['ink']}">{esc(headline)}</div>
+    <div class="dm-body" style="margin:8px 0 0;font-size:14px;line-height:1.7;color:{t['body']}">{esc(subline)}</div>
+    {stats_row}
   </td></tr>
+  {toc}
   {cards}
   {must_html}
-  <tr><td class="email-foot" style="padding:18px 24px 24px 24px;background:#fafbfd;border-top:1px solid {line};
-                 font-size:11px;line-height:1.8;color:#9aa7b4">
-    由 <b>arxiv-digest</b> 自动生成 · 每天 08:30 投递 · 摘要初筛 + arXiv HTML 全文深读 + 领域必读轮播<br>
-    想调整标准：编辑 <code>interests.md</code>（兴趣画像）、<code>must_read.toml</code>（必读清单）
-    或 <code>config.toml</code>（分数线 / 主题）
+  <tr><td class="email-pad dm-muted" style="padding:8px 24px 32px;font-size:11.5px;line-height:1.8;color:{t['faint']}">
+    {esc(scan_line)}{'<br>' if scan_line else ''}
+    由 <b>arxiv-digest</b> 自动生成 · 摘要初筛 + arXiv 全文深读 + 领域必读轮播<br>
+    调整标准：<code>interests.md</code>（兴趣画像）· <code>must_read.toml</code>（必读清单）· <code>config.toml</code>（分数线 / 主题）
   </td></tr>
 </table>
 </td></tr></table>

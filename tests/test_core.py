@@ -158,6 +158,27 @@ class RenderTest(unittest.TestCase):
         self.assertIn("blockquote", texts[1])
         self.assertIsNone(messages[0]["photo"])
 
+    def test_telegram_card_order_matches_feedback_meta(self):
+        # 表情反馈按消息顺序对应 [首选] + rest，卡片顺序不能按板块重排
+        ai = make_paper(id="a1", title="AI first")
+        ai["section"] = "ai"
+        infra = make_paper(id="i1", title="Infra second")
+        messages = daily.render_telegram(ai, [infra], {"fresh": 2, "deep_read_ok": 2},
+                                         "2026-12-02", 8.0, photo_cards=False)
+        self.assertIn("AI first", messages[1]["text"])
+        self.assertIn("Infra second", messages[2]["text"])
+        # 概览目录按板块分组，AI Infra 在前
+        overview = messages[0]["text"]
+        self.assertLess(overview.index("Infra second"), overview.index("AI first"))
+
+    def test_email_dark_mode_and_toc(self):
+        html = daily.render_email_html(make_paper(), [make_paper(id="2", title="Second")],
+                                       {"fresh": 4, "deep_read_ok": 2}, {}, "2026-12-02", 8.0)
+        self.assertIn("prefers-color-scheme: dark", html)
+        self.assertIn("今日速览", html)
+        self.assertIn('href="#p-2"', html)
+        self.assertIn("周三", html)
+
     def test_telegram_photo_caption(self):
         paper = make_paper()
         paper["figure"] = {"url": "https://img.example/fig.png",
