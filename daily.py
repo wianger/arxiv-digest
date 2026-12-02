@@ -469,7 +469,7 @@ def _write_auto_items(cfg: dict, items: list[dict]) -> None:
             if value:
                 lines.append(f"{key} = {json.dumps(value, ensure_ascii=False)}")
         lines.append("")
-    auto_path.write_text("\n".join(lines), encoding="utf-8")
+    _atomic_write_text(auto_path, "\n".join(lines))
 
 
 def _url_alive(url: str, timeout: int = 15) -> bool:
@@ -609,19 +609,58 @@ def _state_dir(cfg: dict) -> Path:
     return ROOT / Path(state_file).parent
 
 
-def _load_json(path: Path, default: dict) -> dict:
+class StateCorruptError(RuntimeError):
+    """关键状态文件损坏：宁可让本次运行失败（触发告警），也不能当成空状态继续。"""
+
+
+def _read_json_file(path: Path, critical: bool) -> object | None:
+    """读取 JSON；文件不存在返回 None。损坏时备份为 *.corrupt-<时间戳>，
+    critical=True 抛 StateCorruptError，否则告警后返回 None。"""
     if not path.exists():
-        return dict(default)
+        return None
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
-        return dict(default)
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+        backup = path.with_name(f"{path.name}.corrupt-{stamp}")
+        try:
+            backup.write_bytes(path.read_bytes())
+        except OSError:
+            pass
+        msg = f"状态文件 {path.name} 损坏（{e}），已备份到 {backup.name}"
+        if critical:
+            raise StateCorruptError(msg) from e
+        log(f"  ! {msg}，按空状态处理")
+        return None
+    except OSError as e:
+        if critical:
+            raise StateCorruptError(f"无法读取状态文件 {path.name}（{e}）") from e
+        log(f"  ! 无法读取 {path.name}（{e}），按空状态处理")
+        return None
+
+
+def _load_json(path: Path, default: dict, critical: bool = False) -> dict:
+    data = _read_json_file(path, critical)
     return data if isinstance(data, dict) else dict(default)
 
 
-def _save_json(path: Path, data: dict) -> None:
+def _atomic_write_text(path: Path, text: str) -> None:
+    """先写同目录临时文件再 os.replace：被中途杀掉（超时/取消）也不会留下半个文件。"""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def _save_json(path: Path, data: dict) -> None:
+    _atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def load_feedback(cfg: dict) -> dict:
@@ -747,7 +786,7 @@ def update_interests_from_feedback(cfg: dict, force: bool = False) -> bool:
         text = path.read_text(encoding="utf-8")
     except OSError:
         return False
-    path.write_text(_replace_auto_block(text, block), encoding="utf-8")
+    _atomic_write_text(path, _replace_auto_block(text, block))
     feedback["last_summary_count"] = len(items)
     _save_json(_state_dir(cfg) / FEEDBACK_FILE, feedback)
     log(f"  ✓ 兴趣画像已更新（{len(bullets)} 条自动反馈要点）")
@@ -1136,7 +1175,7 @@ def _write_keywords_auto(existing: dict[str, list[str]]) -> None:
         lines.append("keywords = [" + ", ".join(
             json.dumps(str(w), ensure_ascii=False) for w in words) + "]")
         lines.append("")
-    (ROOT / KEYWORDS_AUTO_FILE).write_text("\n".join(lines), encoding="utf-8")
+    _atomic_write_text(ROOT / KEYWORDS_AUTO_FILE, "\n".join(lines))
 
 
 def apply_keyword_suggestions(cfg: dict, max_per_topic: int | None = None) -> list[str]:
@@ -1299,7 +1338,7 @@ def _write_min_pick_score(path: Path, value: float) -> bool:
     if count == 0:
         return False
     new_text = text[:header.end()] + section + text[end:]
-    path.write_text(new_text, encoding="utf-8")
+    _atomic_write_text(path, new_text)
     return True
 
 
@@ -1426,7 +1465,7 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
 
 def load_pushed(cfg: dict) -> dict:
     path = _state_dir(cfg) / "pushed.json"
-    return _load_json(path, {"version": 1, "papers": {}})
+    return _load_json(path, {"version": 1, "papers": {}}, critical=True)
 
 
 def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
@@ -1446,7 +1485,7 @@ def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
 def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
     """记录已推送的论文，避免 --force / 手动重跑造成重复推送。"""
     path = _state_dir(cfg) / "pushed.json"
-    data = _load_json(path, {"version": 1, "papers": {}})
+    data = _load_json(path, {"version": 1, "papers": {}}, critical=True)
     papers_map = data.get("papers") or {}
     for paper in papers:
         papers_map[str(paper["id"])] = local_today
@@ -3797,11 +3836,8 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
 
 def load_state(cfg: dict) -> tuple[dict, dict]:
     path = ROOT / (cfg.get("settings", {}).get("state_file") or "state/seen.json")
-    if not path.exists():
-        return {}, {}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+    data = _read_json_file(path, critical=True)
+    if not isinstance(data, dict):
         return {}, {}
     return data.get("papers") or {}, data.get("meta") or {}
 
@@ -3809,9 +3845,7 @@ def load_state(cfg: dict) -> tuple[dict, dict]:
 def save_state(cfg: dict, papers: dict, meta: dict) -> None:
     settings = cfg.get("settings") or {}
     path = ROOT / (settings.get("state_file") or "state/seen.json")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"version": 1, "papers": papers, "meta": meta},
-                               ensure_ascii=False, indent=2), encoding="utf-8")
+    _save_json(path, {"version": 1, "papers": papers, "meta": meta})
 
 
 def prune_seen(seen: dict, retention_days: int, today: str) -> dict:
@@ -3956,7 +3990,13 @@ def main(argv=None) -> int:
 
     now = datetime.now(timezone.utc)
     local_today = now.astimezone(tz).date().isoformat()
-    seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
+    try:
+        seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
+        load_pushed(cfg)  # 提前校验 pushed.json，损坏时在推送前就失败
+    except StateCorruptError as e:
+        log(f"[告警] {e}；为避免重复推送/全量重评，本次不运行，请手动修复后重跑")
+        notify_telegram(cfg, f"⚠️ arXiv digest：{e}。本次已停止运行，请检查 state/ 目录。")
+        return 1
     lookback_hours = compute_lookback_hours(
         int(settings.get("lookback_hours", 36)),
         now.astimezone(tz).weekday(),

@@ -8,3 +8,5 @@ output/shot-*.png
 output/last-email.html
 output/candidates.json
 output/dry-*.json
+# 原子写入的临时文件（进程被强杀时可能残留）
+state/.*.tmp-*

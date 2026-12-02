@@ -1373,5 +1373,44 @@ class FeedbackSourceTest(unittest.TestCase):
         self.assertEqual(touched, {"1"})
 
 
+class AtomicStateTest(unittest.TestCase):
+    def test_save_json_atomic_and_roundtrip(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state" / "x.json"
+            daily._save_json(path, {"a": 1})
+            daily._save_json(path, {"a": 2, "中文": "ok"})
+            self.assertEqual(daily._load_json(path, {}), {"a": 2, "中文": "ok"})
+            self.assertEqual([p.name for p in path.parent.iterdir()], ["x.json"])
+
+    def test_corrupt_noncritical_backs_up_and_defaults(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "feedback.json"
+            path.write_text('{"items": [', encoding="utf-8")
+            self.assertEqual(daily._load_json(path, {"items": []}), {"items": []})
+            backups = list(Path(tmp).glob("feedback.json.corrupt-*"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_text(encoding="utf-8"), '{"items": [')
+
+    def test_corrupt_seen_raises(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "state").mkdir()
+            (tmp_path / "state" / "seen.json").write_text("<<<<<<< HEAD\n", encoding="utf-8")
+            cfg = {"settings": {"state_file": "state/seen.json"}}
+            with mock.patch.object(daily, "ROOT", tmp_path):
+                with self.assertRaises(daily.StateCorruptError):
+                    daily.load_state(cfg)
+                (tmp_path / "state" / "pushed.json").write_text("{", encoding="utf-8")
+                with self.assertRaises(daily.StateCorruptError):
+                    daily.recently_pushed(cfg, "2610.12345", "2026-12-02")
+
+
 if __name__ == "__main__":
     unittest.main()
