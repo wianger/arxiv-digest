@@ -74,17 +74,6 @@ class EmptyDigestTest(unittest.TestCase):
         self.assertNotIn("还没有新论文", messages[0]["text"])
         self.assertIn("今日没有达标的论文", messages[0]["text"])
 
-    def test_low_score_wording_explains_fallback(self):
-        paper = make_paper(score=7.6)
-        messages = render_telegram(paper, [], {"fresh": 3, "deep_read_ok": 3},
-                                         "2026-10-21", 8.0, low_score=True)
-        self.assertIn("无论文达标", messages[0]["text"])
-        self.assertIn("供参考", messages[0]["text"])
-        self.assertIn("今日最高分", messages[1]["text"])
-        html = render_email_html(paper, [], {"fresh": 3}, {}, "2026-10-21",
-                                       8.0, low_score=True)
-        self.assertIn("未达 8.0 分线", html)
-
 
 class SameDayRerunTest(unittest.TestCase):
     def test_rerun_after_full_digest_does_not_send_empty_digest(self):
@@ -101,8 +90,9 @@ class SameDayRerunTest(unittest.TestCase):
             before = seen_file.read_text(encoding="utf-8")
             paper = make_paper(id="2610.11111")
             with patch_all("ROOT", tmp_path), \
+                    mock.patch.dict("os.environ", {"DEEPSEEK_API_KEY": "k"}), \
                     patch_all("fetch_topic", return_value=[paper]), \
-                    patch_all("fetch_hf_daily", return_value={}), \
+                    patch_all("fetch_code_links", return_value={}), \
                     patch_all("deliver") as deliver, \
                     patch_all("notify_telegram"), \
                     mock.patch.object(time, "sleep"):
@@ -192,7 +182,7 @@ class RunHealthTest(unittest.TestCase):
     def test_weekly_run_health_and_flags(self):
         records = [
             ("2026-12-01", {"stats": {"timings": {"total": 300, "stages": {"deep": 200, "fetch": 50}},
-                                      "deep_sources": {"html": 8, "ar5iv": 1},
+                                      "deep_sources": {"html": 8, "pdf": 1},
                                       "deep_fail_reasons": {"no_fulltext": 2}}}),
             ("2026-12-02", {"stats": {"timings": {"total": 650, "stages": {"deep": 500, "fetch": 60}},
                                       "deep_sources": {"html": 5}, "deep_cached": 2,
@@ -203,7 +193,7 @@ class RunHealthTest(unittest.TestCase):
         self.assertEqual(health["runs"], 2)
         self.assertEqual(health["avg_seconds"], 475.0)
         self.assertEqual(health["slowest"], ["deep", 350.0])
-        self.assertEqual(health["deep_sources"], {"html": 13, "ar5iv": 1})
+        self.assertEqual(health["deep_sources"], {"html": 13, "pdf": 1})
         self.assertEqual(health["deep_cached"], 2)
         check = weekly_self_check({"settings": {"run_budget_minutes": 12}},
                                         records, [])
@@ -230,28 +220,6 @@ class DigestRecordTest(unittest.TestCase):
             self.assertEqual(data["days"]["2026-10-20"]["must_read"], ["MR"])
 
 
-class CronJobSetupTest(unittest.TestCase):
-    def test_build_job_payload(self):
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location(
-            "setup_cronjob", ROOT / "tools" / "setup-cronjob.py")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        job = module.build_job("github_pat_test")["job"]
-        self.assertEqual(job["requestMethod"], 1)  # POST
-        self.assertIn("actions/workflows/daily.yml/dispatches", job["url"])
-        schedule = job["schedule"]
-        self.assertEqual(schedule["timezone"], "Asia/Shanghai")
-        self.assertEqual(schedule["hours"], [8])
-        self.assertEqual(schedule["minutes"], [30])
-        self.assertEqual(job["extendedData"]["body"], '{"ref": "main"}')
-        headers = job["extendedData"]["headers"]
-        self.assertEqual(headers["Authorization"], "Bearer github_pat_test")
-        self.assertEqual(headers["Accept"], "application/vnd.github+json")
-        self.assertTrue(job["notification"]["onFailure"])
-
-
 class RerunWithoutNewPicksTest(unittest.TestCase):
     def _ctx(self, meta):
         from arxiv_digest.pipeline import RunContext
@@ -263,12 +231,56 @@ class RerunWithoutNewPicksTest(unittest.TestCase):
         from arxiv_digest.pipeline import Selection, rerun_without_new_picks
         pushed = {"last_run_local": "2026-12-03", "empty_day": False}
         infra = make_paper(id="1", section="infra")
-        none = Selection([], [], [], [])
-        low_only = Selection([infra], [infra], [], ["infra"])
-        qualified = Selection([infra], [infra], [], [])
+        none = Selection([], [], [])
+        qualified = Selection([infra], [infra], [])
         self.assertTrue(rerun_without_new_picks(self._ctx(pushed), none))
-        self.assertTrue(rerun_without_new_picks(self._ctx(pushed), low_only))   # 只有补推的最高分
         self.assertFalse(rerun_without_new_picks(self._ctx(pushed), qualified))  # 有新的达标论文照常推
         self.assertFalse(rerun_without_new_picks(self._ctx({}), none))           # 今天还没推过
         self.assertFalse(rerun_without_new_picks(               # 今天推的是空日必读，有论文了照常推
             self._ctx({"last_run_local": "2026-12-03", "empty_day": True}), none))
+
+
+class HeldPapersTest(unittest.TestCase):
+    """达标但超出每日篇数的论文顺延到后面几天。"""
+
+    def _day(self, day, papers, seen_day=None):
+        from types import SimpleNamespace
+
+        from arxiv_digest.context import Thresholds
+        from arxiv_digest.stages import save_held, select_picks
+        ctx = SimpleNamespace(cfg={"topics": []}, settings={"max_daily_picks": 3}, stats={}, local_today=day,
+                              args=SimpleNamespace(dry_run=False))
+        sel = select_picks(ctx, papers, Thresholds(8.0, {}, True, 8.0))
+        record_pushed(ctx.cfg, sel.picks, day)
+        save_digest_record(ctx.cfg, day, sel.picks, {})
+        save_held(ctx, sel.overflow)
+        return [p["id"] for p in sel.picks]
+
+    def test_overflow_is_pushed_on_later_days(self):
+        papers = [make_paper(id=str(i), section="infra", score=9 - i / 10) for i in range(8)]
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
+            self.assertEqual(self._day("2026-12-04", papers), ["0", "1", "2"])
+            self.assertEqual(self._day("2026-12-04", []), [])                     # 同一天重跑不多推
+            new = make_paper(id="new", section="infra", score=8.65)
+            self.assertEqual(self._day("2026-12-05", [new]), ["3", "new", "4"])    # 和新论文一起按分数排
+            self.assertEqual(self._day("2026-12-09", []), [])                     # 超过 4 天放弃
+
+    def test_below_threshold_is_never_pushed(self):
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
+            self.assertEqual(self._day("2026-12-04", [make_paper(id="1", section="infra", score=7.9)]), [])
+
+
+class AllScoringFailedTest(unittest.TestCase):
+    def test_nothing_recorded_so_later_runs_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            with patch_all("ROOT", tmp_path), \
+                    mock.patch.dict("os.environ", {"DEEPSEEK_API_KEY": "k"}), \
+                    patch_all("fetch_topic", return_value=[make_paper(id="2612.00001")]), \
+                    patch_all("fetch_code_links", return_value={}), \
+                    patch_all("llm_chat", side_effect=RuntimeError("down")), \
+                    patch_all("deliver") as deliver, patch_all("notify_telegram") as notify:
+                self.assertEqual(main(["--config", str(ROOT / "config.toml")]), 1)
+            deliver.assert_not_called()
+            notify.assert_called_once()
+            self.assertFalse((tmp_path / "state" / "seen.json").exists())

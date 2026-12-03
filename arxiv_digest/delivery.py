@@ -45,7 +45,8 @@ def send_telegram(conf: dict, text: str | list) -> tuple[bool, str]:
     _need(conf, "bot_token", "chat_id")
     api = f"https://api.telegram.org/bot{conf['bot_token']}"
     messages = text if isinstance(text, list) else [text]
-    for item in messages:
+    for i, item in enumerate(messages):
+        quiet = i > 0  # 只让第一条（概览）响铃
         if isinstance(item, dict):
             body_text = str(item.get("text") or "")
             photo = item.get("photo")
@@ -58,7 +59,8 @@ def send_telegram(conf: dict, text: str | list) -> tuple[bool, str]:
                 resp = json.loads(http_post_json(
                     f"{api}/sendPhoto",
                     {"chat_id": conf["chat_id"], "photo": str(photo),
-                     "caption": body[:1000], "parse_mode": "HTML"}, timeout=60))
+                     "caption": body, "parse_mode": "HTML",
+                     "disable_notification": quiet}, timeout=60))
                 delivered = bool(resp.get("ok"))
                 if not delivered:
                     log(f"    ! sendPhoto 返回错误，回退纯文本：{resp.get('description')}")
@@ -68,7 +70,7 @@ def send_telegram(conf: dict, text: str | list) -> tuple[bool, str]:
             resp = json.loads(http_post_json(
                 f"{api}/sendMessage",
                 {"chat_id": conf["chat_id"], "text": body, "parse_mode": "HTML",
-                 "disable_web_page_preview": True}, timeout=30))
+                 "disable_web_page_preview": True, "disable_notification": quiet}, timeout=30))
             if not resp.get("ok"):
                 raise RuntimeError(f"Telegram 返回错误：{resp}")
         time.sleep(1.0)

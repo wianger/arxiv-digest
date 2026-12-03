@@ -31,4 +31,3 @@ known-first-party = ["arxiv_digest", "daily", "helpers"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*.py" = ["E402"]              # 先改 sys.path 再导入
-"tools/*.py" = ["E402"]

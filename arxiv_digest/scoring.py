@@ -1,4 +1,4 @@
-"""打分：LLM 批量打分、关键词兜底、排序"""
+"""打分：LLM 批量打分、排序"""
 from __future__ import annotations
 
 import json
@@ -31,48 +31,6 @@ def parse_picks(content: str) -> dict[str, dict]:
             "topic": clean(str(item.get("topic") or "")),
             "why": clean(str(item.get("why") or "")),
             "tags": [clean(str(t)) for t in (item.get("tags") or []) if str(t).strip()][:5],
-        }
-    return out
-
-
-def score_heuristic(candidates: list[dict], cfg: dict) -> dict[str, dict]:
-    """没有 LLM key 时的兜底打分：关键词命中 + 代码 + 社区热度。"""
-    topic_keywords = {t.get("name", ""): [k.lower() for k in (t.get("keywords") or [])]
-                      for t in cfg.get("topics") or []}
-    out = {}
-    for p in candidates:
-        title = p["title"].lower()
-        abstract = p["abstract"].lower()
-        hits_title, hits_abs = [], []
-        per_topic: dict[str, int] = {}
-        for name in p.get("topics", []):
-            for kw in topic_keywords.get(name, []):
-                if kw in title:
-                    hits_title.append(kw)
-                    per_topic[name] = per_topic.get(name, 0) + 2
-                elif kw in abstract:
-                    hits_abs.append(kw)
-                    per_topic[name] = per_topic.get(name, 0) + 1
-        score = 3.0 + min(len(set(hits_title)) * 1.5, 3.0) + min(len(set(hits_abs)) * 0.5, 2.0)
-        has_code = "github" in (p["comment"] + p["abstract"]).lower() or bool(p.get("github"))
-        score += 0.8 if has_code else 0.0
-        upvotes = int(p.get("hf_upvotes") or 0)
-        score += min(upvotes, 10) * 0.15
-        reason = []
-        if hits_title:
-            reason.append("标题命中 " + "、".join(dict.fromkeys(hits_title)))
-        if hits_abs:
-            reason.append("摘要命中 " + "、".join(list(dict.fromkeys(hits_abs))[:3]))
-        if has_code:
-            reason.append("有开源代码")
-        if upvotes:
-            reason.append(f"HF 社区 {upvotes} 赞")
-        out[p["id"]] = {
-            "score": round(min(score, 10.0), 2),
-            "topic": (max(per_topic, key=per_topic.get) if per_topic
-                      else (p.get("topics") or [""])[0]),
-            "why": "；".join(reason) or "关键词相关",
-            "tags": list(dict.fromkeys(hits_title + hits_abs))[:5],
         }
     return out
 
@@ -111,7 +69,7 @@ def score_with_llm(candidates: list[dict], cfg: dict,
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="score") as pool:
         for wave_start in range(0, len(batches), workers):
             if consecutive_failures >= max_fail:
-                log(f"  ! LLM 连续 {consecutive_failures} 批失败，剩余 {total - done} 篇直接用关键词兜底分")
+                log(f"  ! LLM 连续 {consecutive_failures} 批失败，剩余 {total - done} 篇留到下次打分")
                 break
             wave = batches[wave_start:wave_start + workers]
             futures = [pool.submit(score_batch, batch) for batch in wave]
@@ -122,12 +80,12 @@ def score_with_llm(candidates: list[dict], cfg: dict,
                     results.update(future.result())
                     consecutive_failures = 0
                 except BudgetExceeded as e:
-                    log(f"  ! {e}；剩余 {total - done} 篇用关键词兜底分")
+                    log(f"  ! {e}；剩余 {total - done} 篇留到下次打分")
                     stop = True
                     break
-                except Exception as e:  # noqa: BLE001 本批失败降级为兜底分，不中断整条流水线
+                except Exception as e:  # noqa: BLE001 本批失败的留到下次打分，不中断整条流水线
                     consecutive_failures += 1
-                    log(f"  ! 本批 LLM 打分失败（降级为关键词兜底分）：{e}")
+                    log(f"  ! 本批 LLM 打分失败（留到下次打分）：{e}")
                 done += len(batch)
             if stop:
                 break

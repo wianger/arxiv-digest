@@ -11,7 +11,7 @@ from unittest import mock
 
 from arxiv_digest.delivery import send_smtp
 from arxiv_digest.fulltext import (
-    _cacheable_figures,
+    cacheable_figures,
     choose_figures,
     deep_read_candidates,
     extract_figures,
@@ -23,12 +23,11 @@ from arxiv_digest.fulltext import (
     prune_deep_cache,
     selection_pool,
     shrink_image,
-    smart_excerpt,
 )
 from arxiv_digest.llm import set_run_budget
 from arxiv_digest.render import render_email_html
 from arxiv_digest.store import load_doc
-from helpers import make_paper, patch_all
+from helpers import make_paper, patch_all, rubric_deep
 
 
 class HtmlTextTest(unittest.TestCase):
@@ -50,16 +49,6 @@ class HtmlTextTest(unittest.TestCase):
         cut = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text,
                              maxsplit=1, flags=re.I)[0]
         self.assertNotIn("ref", cut)
-
-
-class ExcerptTest(unittest.TestCase):
-    def test_short_text_unchanged(self):
-        self.assertEqual(smart_excerpt("abc", 100), "abc")
-
-    def test_long_text_bounded(self):
-        out = smart_excerpt("A" * 50000, 1000)
-        self.assertLessEqual(len(out), 1000)
-        self.assertIn("中间省略", out)
 
 
 class FigureTest(unittest.TestCase):
@@ -197,18 +186,6 @@ class FulltextSourcesTest(unittest.TestCase):
             raise HTTPError(url, 404, "nf", None, None)
         return fake_get, calls
 
-    def test_falls_back_to_ar5iv_with_ar5iv_figure_host(self):
-        fake_get, calls = self._http(["https://ar5iv.labs.arxiv.org"])
-        reasons = []
-        with patch_all("http_get", side_effect=fake_get):
-            text, source, figures = fetch_fulltext("2002.11054", reasons=reasons)
-        self.assertEqual(source, "ar5iv")
-        self.assertGreater(len(text), 4000)
-        self.assertEqual(figures[0]["url"],
-                         "https://ar5iv.labs.arxiv.org/html/2002.11054/assets/x1.png")
-        self.assertEqual(reasons, ["arXiv HTML：HTTP 404"])
-        self.assertEqual(len(calls), 3)  # 官方无版本号、v1、ar5iv
-
     def test_official_html_first(self):
         fake_get, calls = self._http(["https://arxiv.org/html/"])
         with patch_all("http_get", side_effect=fake_get):
@@ -224,7 +201,7 @@ class FulltextSourcesTest(unittest.TestCase):
                 mock.patch("importlib.util.find_spec", return_value=None):
             self.assertIsNone(fetch_fulltext("2610.00001", reasons=reasons))
             self.assertFalse(pdf_parser_available())
-        self.assertEqual(reasons, ["arXiv HTML：HTTP 404", "ar5iv：HTTP 404", "PDF：未安装 PDF 解析库"])
+        self.assertEqual(reasons, ["arXiv HTML：HTTP 404", "PDF：未安装 PDF 解析库"])
 
     def test_no_fulltext_reason_recorded(self):
         paper = make_paper(id="2610.22222")
@@ -274,7 +251,7 @@ class DeepCacheTest(unittest.TestCase):
         fig = {"url": "https://arxiv.org/html/x/a.png", "caption": "c", "width": 600,
                "height": 300, "alt": "", "kind": "raster"}
         with patch_all("_deep_prompt", return_value=system), \
-                patch_all("fetch_fulltext", return_value=("x" * 5000, "ar5iv", [fig])) as fetch, \
+                patch_all("fetch_fulltext", return_value=("x" * 5000, "html", [fig])) as fetch, \
                 patch_all("llm_chat", return_value=self.DEEP) as chat:
             ok = deep_read_candidates(cfg, [paper], today=today,
                                             save_cache=save, stats=stats)
@@ -290,7 +267,7 @@ class DeepCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             ok, stats, fetches, chats = self._run(cfg, self._paper())
             self.assertEqual((ok, fetches, chats), (1, 1, 1))
-            self.assertEqual(stats["deep_sources"], {"ar5iv": 1})
+            self.assertEqual(stats["deep_sources"], {"html": 1})
             cached = load_doc(cfg, "deep_cache")["papers"]["2610.33333"]
             self.assertEqual(cached["deep"]["score"], 8.5)
 
@@ -320,10 +297,10 @@ class DeepCacheTest(unittest.TestCase):
         self.assertEqual(list(prune_deep_cache(papers, "2026-12-02", 14)), ["b"])
         self.assertEqual(prune_deep_cache(papers, "2026-12-02", 0), {})
 
-    def test_cacheable_figures_drop_inline_svg(self):
+    def testcacheable_figures_drop_inline_svg(self):
         figs = [{"url": "", "kind": "inline_svg", "svg_markup": "<svg/>"},
                 {"url": "u", "caption": "c", "kind": "svg", "svg_markup": "x", "extra": 1}]
-        self.assertEqual(_cacheable_figures(figs),
+        self.assertEqual(cacheable_figures(figs),
                          [{"url": "u", "caption": "c", "width": None, "height": None,
                            "alt": None, "kind": "svg"}])
 
@@ -390,11 +367,20 @@ class BlindAuthorsTest(unittest.TestCase):
         self.assertNotIn("Corresponding", out)
         self.assertIn("Intro text [email]", out)
 
-    def test_deep_excerpt_respects_switch(self):
-        from arxiv_digest.fulltext import deep_excerpt
-        text = "Alice\nAffiliation: X\nAbstract\nbody"
-        self.assertNotIn("Alice", deep_excerpt(text, "T", {}))
-        self.assertIn("Alice", deep_excerpt(text, "T", {"blind_authors": False}))
+    def test_whole_paper_is_sent_and_blinding_can_be_switched_off(self):
+        body = "Alice\nAbstract\n" + "start " + "x" * 60000 + " end"
+        for conf, seen in (({}, False), ({"blind_authors": False}, True)):
+            sent = []
+
+            def fake_chat(cfg, messages, sent=sent, **kw):
+                sent.append(messages[1]["content"])
+                return rubric_deep()
+            paper = make_paper(id="2612.00001")
+            paper.pop("deep")
+            with patch_all("fetch_fulltext", return_value=(body, "html", [])), patch_all("llm_chat", fake_chat):
+                deep_read_candidates({"deep_read": conf}, [paper])
+            self.assertIn("start " + "x" * 60000 + " end", sent[0])
+            self.assertEqual("Alice" in sent[0], seen)
 
 
 class RevoteTest(unittest.TestCase):
@@ -410,7 +396,7 @@ class RevoteTest(unittest.TestCase):
             return self._deep([7.6, 8.3][len(temps) - 1])
 
         with patch_all("llm_json", side_effect=fake_json):
-            out = _revote_if_boundary({}, {}, self._deep(8.1), [], "infra", 8.0, {})
+            out = _revote_if_boundary({}, {}, self._deep(8.1), [], "infra", 8.0)
         self.assertEqual(out["score"], 8.1)            # 7.6 / 8.1 / 8.3 → 中位数 8.1
         self.assertEqual(out["verdict"], "v8.1")       # 保留中位那次的评语
         self.assertEqual(out["votes"], [8.1, 7.6, 8.3])
@@ -419,14 +405,14 @@ class RevoteTest(unittest.TestCase):
     def test_far_from_threshold_or_disabled_is_untouched(self):
         from arxiv_digest.fulltext import _revote_if_boundary
         with patch_all("llm_json") as chat:
-            self.assertEqual(_revote_if_boundary({}, {}, self._deep(9.0), [], "infra", 8.0, {})["score"], 9.0)
+            self.assertEqual(_revote_if_boundary({}, {}, self._deep(9.0), [], "infra", 8.0)["score"], 9.0)
             self.assertNotIn("votes", _revote_if_boundary({}, {"revote_runs": 1}, self._deep(8.0),
-                                                          [], "infra", 8.0, {}))
-            self.assertNotIn("votes", _revote_if_boundary({}, {}, self._deep(8.0), [], "infra", None, {}))
+                                                          [], "infra", 8.0))
+            self.assertNotIn("votes", _revote_if_boundary({}, {}, self._deep(8.0), [], "infra", None))
         chat.assert_not_called()
 
     def test_failed_extra_vote_keeps_first_result(self):
         from arxiv_digest.fulltext import _revote_if_boundary
         with patch_all("llm_json", side_effect=RuntimeError("502")):
-            out = _revote_if_boundary({}, {}, self._deep(8.0), [], "infra", 8.0, {})
+            out = _revote_if_boundary({}, {}, self._deep(8.0), [], "infra", 8.0)
         self.assertEqual(out, self._deep(8.0))

@@ -204,10 +204,9 @@ class SectionSplitTest(unittest.TestCase):
     def test_render_two_sections(self):
         infra = self._paper("2611.00001", "infra", 8.6)
         ai = self._paper("2611.00002", "ai", 8.4)
-        stats = {"fetched": 2, "unique": 2, "fresh": 2, "scorer": "x",
+        stats = {"fetched": 2, "unique": 2, "fresh": 2,
                  "deep_read_ok": 2, "seen_total": 10, "min_pick": 8.0,
-                 "ai_min_pick": 8.0, "picked_infra": 1, "picked_ai": 1,
-                 "low_sections": []}
+                 "ai_min_pick": 8.0, "picked_infra": 1, "picked_ai": 1}
         _, md = render_digest(infra, [ai], stats, {}, "2026-11-28", min_pick=8.0)
         self.assertIn("🧱 AI Infra", md)
         self.assertIn("🧠 AI 前沿", md)

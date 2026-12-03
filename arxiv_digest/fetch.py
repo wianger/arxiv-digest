@@ -187,23 +187,13 @@ def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> 
     return list(window.values())
 
 
-def fetch_hf_daily(limit: int = 100) -> dict[str, dict]:
-    """Hugging Face Daily Papers 的社区热度（upvotes / 代码仓库），失败则忽略。"""
+def fetch_code_links(limit: int = 100) -> dict[str, str]:
+    """从 Hugging Face Daily Papers 查论文的代码仓库地址，失败则忽略。"""
     try:
-        raw = http_get(f"{HF_DAILY_API}?limit={limit}", retries=2)
-        data = json.loads(raw.decode("utf-8"))
+        data = json.loads(http_get(f"{HF_DAILY_API}?limit={limit}", retries=2).decode("utf-8"))
     except Exception as e:  # noqa: BLE001
-        log(f"  ! HF Daily 不可用，跳过热度信号：{e}")
+        log(f"  ! Hugging Face 不可用，跳过代码链接：{e}")
         return {}
-    out: dict[str, dict] = {}
-    for item in data if isinstance(data, list) else []:
-        paper = item.get("paper") or {}
-        pid = paper.get("id") or ""
-        if not pid:
-            continue
-        out[re.sub(r"v\d+$", "", pid)] = {
-            "upvotes": int(paper.get("upvotes") or 0),
-            "github": paper.get("githubRepo") or "",
-            "stars": int(paper.get("githubStars") or 0),
-        }
-    return out
+    papers = [item.get("paper") or {} for item in (data if isinstance(data, list) else [])]
+    return {re.sub(r"v\d+$", "", str(p["id"])): p["githubRepo"]
+            for p in papers if p.get("id") and p.get("githubRepo")}

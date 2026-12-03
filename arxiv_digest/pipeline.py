@@ -19,7 +19,7 @@ from .archive import (
 from .context import Rendered, RunContext, Selection
 from .core import StageTimer, fatal, log
 from .delivery import deliver, notify_telegram
-from .fetch import fetch_hf_daily, fetch_topic, fetch_topic_rss
+from .fetch import fetch_code_links, fetch_topic, fetch_topic_rss
 from .interests import pick_must_read
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .prompts import _paper_section
@@ -30,6 +30,7 @@ from .stages import (
     attach_figures,
     choose_must_read,
     deep_read_sections,
+    save_held,
     save_venue_state,
     score_papers,
     select_picks,
@@ -179,36 +180,30 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
 
 
 def add_paper_info(ctx: RunContext, candidates: dict[str, dict]) -> None:
-    """补充卡片上展示的信息：录用会议、Hugging Face 点赞数和代码仓库。都不影响分数。"""
+    """补充卡片上展示的信息：录用会议和代码仓库。不影响分数。"""
     for paper in candidates.values():
         venue = accepted_venue(str(paper.get("comment") or ""))
         if venue:
             paper["venue"] = venue
-    if not ctx.args.no_hf:
-        hf = fetch_hf_daily()
-        log(f"[热度] Hugging Face Daily 覆盖 {len(hf)} 篇")
-        for pid, paper in candidates.items():
-            info = hf.get(pid)
-            if info:
-                paper["hf_upvotes"] = info["upvotes"]
-                paper["github"] = paper.get("github") or info["github"]
-        ctx.timer.mark("hf")
+    links = fetch_code_links()
+    for pid, paper in candidates.items():
+        if links.get(pid):
+            paper["github"] = links[pid]
+    ctx.timer.mark("hf")
     ctx.stats["unique"] = len(candidates)
 
 
-def dedup(ctx: RunContext, candidates: dict[str, dict]) -> tuple[list[dict], list[dict], list[dict]]:
-    """返回 (新论文, 其中 AI Infra, 其中 AI 前沿)。"""
+def dedup(ctx: RunContext, candidates: dict[str, dict]) -> list[dict]:
+    """返回没读过的新论文。"""
     stats = ctx.stats
     fresh = [p for p in candidates.values() if ctx.args.force or p["id"] not in ctx.seen]
     stats["fresh"] = len(fresh)
     stats["seen_total"] = len(ctx.seen)
-    fresh_infra = [p for p in fresh if _paper_section(p) == "infra"]
-    fresh_ai = [p for p in fresh if _paper_section(p) == "ai"]
-    stats["fresh_infra"] = len(fresh_infra)
-    stats["fresh_ai"] = len(fresh_ai)
+    infra = sum(1 for p in fresh if _paper_section(p) == "infra")
+    stats["fresh_infra"], stats["fresh_ai"] = infra, len(fresh) - infra
     log(f"[去重] 候选 {len(candidates)} 篇 → 新论文 {len(fresh)} 篇"
-        f"（AI Infra {len(fresh_infra)} · AI 前沿 {len(fresh_ai)}）")
-    return fresh, fresh_infra, fresh_ai
+        f"（AI Infra {infra} · AI 前沿 {len(fresh) - infra}）")
+    return fresh
 
 
 # ── 没有新论文：只推「领域必读」 ────────────────────────────────────────────
@@ -228,8 +223,8 @@ def run_empty_day(ctx: RunContext) -> int:
     th = thresholds(ctx)
     min_pick = th.min_pick
     # 没有新论文的日子正好消化会议论文的积压
-    sel = Selection(picks=[], infra_picks=[], ai_picks=[], low_sections=[])
-    add_venue_picks(ctx, sel, venue_section(ctx, llm_ready(cfg), th, {},
+    sel = select_picks(ctx, [], th)  # 前几天顺延下来的
+    add_venue_picks(ctx, sel, venue_section(ctx, th, {},
                                             factor=int(venue_conf(cfg)["empty_day_factor"])))
     attach_figures(cfg, sel.picks)
     must_read = pick_must_read(cfg, meta, local_today)
@@ -262,6 +257,7 @@ def run_empty_day(ctx: RunContext) -> int:
     log(f"[LLM] {usage_summary(cfg)}")
     if sel.picks:
         record_pushed(cfg, sel.picks, local_today)
+        save_held(ctx, sel.overflow)
         archive_picks(cfg, sel.picks, local_today)
         rebuild_papers_index(cfg)
         save_red_flags(cfg, local_today, stats.get("red_flags") or [])
@@ -277,16 +273,16 @@ def run_empty_day(ctx: RunContext) -> int:
 def render_outputs(ctx: RunContext, sel: Selection, min_pick: float,
                    must_read: list[dict]) -> Rendered:
     cfg, stats, local_today = ctx.cfg, ctx.stats, ctx.local_today
-    primary, rest, low_score = sel.primary, sel.rest, sel.low_score
+    primary, rest = sel.primary, sel.rest
     subject, md = render_digest(primary, rest, stats, cfg, local_today,
-                                low_score=low_score, min_pick=min_pick,
+                                min_pick=min_pick,
                                 must_read=must_read)
     tg_messages = render_telegram(
         primary, rest, stats, local_today, min_pick, must_read=must_read,
         photo_cards=bool(((cfg.get("delivery") or {}).get("telegram") or {})
-                         .get("photo_cards", True)), low_score=low_score)
+                         .get("photo_cards", True)))
     email_html = render_email_html(primary, rest, stats, cfg, local_today, min_pick,
-                                   low_score=low_score, must_read=must_read)
+                                   must_read=must_read)
     inline_images = [
         {"cid": p["figure"]["cid"], "data": p["figure"]["data"],
          "ctype": p["figure"]["ctype"]}
@@ -296,14 +292,7 @@ def render_outputs(ctx: RunContext, sel: Selection, min_pick: float,
         log("")
         log(f"今日首选：{primary['title']}（{primary['score']} 分）")
         log(f"  {primary['url']}")
-        if low_score:
-            log(f"入选 {len(sel.picks)} 篇（今日无达标论文，补推最高分；"
-                f"阈值 {min_pick} 分；每篇都有全文深读）")
-        else:
-            log(f"达标 {len(sel.picks)} 篇（阈值 {min_pick} 分，不设上限；每篇都有全文深读）")
-    if low_score:
-        log(f"[说明] 今日最高分 {primary['score']}，未达 {min_pick} 分线；"
-            f"推送这 1 篇并在日报里说明")
+        log(f"入选 {len(sel.picks)} 篇（阈值 {min_pick} 分；每篇都读完了全文）")
     return Rendered(subject, md, tg_messages, email_html, inline_images)
 
 
@@ -311,8 +300,7 @@ def preview_dry_run(ctx: RunContext, sel: Selection, min_pick: float, must_read:
                     out: Rendered) -> int:
     out_dir = ctx.out_dir()
     preview_html = render_email_html(sel.primary, sel.rest, ctx.stats, ctx.cfg, ctx.local_today,
-                                     min_pick, low_score=sel.low_score,
-                                     must_read=must_read, figure_mode="remote")
+                                     min_pick, must_read=must_read, figure_mode="remote")
     preview = out_dir / "preview-email.html"
     preview.write_text(preview_html, encoding="utf-8")
     log(f"[预览] 邮件 HTML 已写入 {preview}")
@@ -355,7 +343,7 @@ def _mark_seen(ctx: RunContext, candidates: dict[str, dict], picks: list[dict]) 
     seen, local_today = ctx.seen, ctx.local_today
     retry_later = 0
     for paper in candidates.values():
-        if (paper.get("score_fallback") or paper.get("deep_failed")) and paper not in picks:
+        if (paper.get("unscored") or paper.get("deep_failed")) and paper not in picks:
             retry_later += 1
             continue
         seen[paper["id"]] = local_today
@@ -366,19 +354,17 @@ def _mark_seen(ctx: RunContext, candidates: dict[str, dict], picks: list[dict]) 
 
 
 def rerun_without_new_picks(ctx: RunContext, sel: Selection) -> bool:
-    """今天已经推送过完整日报，这次重跑又没有新的达标论文（只有补推的最高分也算没有）。"""
-    if not already_ran_today(ctx.meta, ctx.local_today) or ctx.meta.get("empty_day"):
-        return False
-    qualified = [p for p in sel.picks if _paper_section(p) not in sel.low_sections]
-    return not qualified
+    """今天已经推送过完整日报，这次重跑又没有新的达标论文。"""
+    return already_ran_today(ctx.meta, ctx.local_today) and not ctx.meta.get("empty_day") and not sel.picks
 
 
-def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict]) -> int:
+def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict], sel: Selection) -> int:
     """当天重跑且没有新的达标论文：不推送、不改写当天的日报记录，只记已读。"""
     log(f"今天（{ctx.local_today}）已推送过日报，这次重跑没有新的达标论文，不再推送")
     seen = _mark_seen(ctx, candidates, [])
     save_state(ctx.cfg, seen, ctx.meta)
     save_venue_state(ctx)
+    save_held(ctx, sel.overflow)
     save_red_flags(ctx.cfg, ctx.local_today, ctx.stats.get("red_flags") or [])
     log(f"[LLM] {usage_summary(ctx.cfg)}")
     log(f"[状态] 已记录 {len(seen)} 篇")
@@ -395,6 +381,7 @@ def record_run(ctx: RunContext, candidates: dict[str, dict], sel: Selection,
     meta["empty_day"] = False
     save_state(cfg, seen, meta)
     save_venue_state(ctx)
+    save_held(ctx, sel.overflow)
     log(f"[LLM] {usage_summary(cfg)}")
     try:
         archived = archive_picks(cfg, sel.picks, local_today)
@@ -420,27 +407,33 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     if args.weekly:
         return run_weekly(ctx)
 
+    if not llm_ready(cfg):
+        fatal("没有填 DEEPSEEK_API_KEY，无法给论文打分")
     log(f"══ arXiv digest · {ctx.local_today} ══")
     ctx.timer = StageTimer()
     log(f"抓取窗口：{ctx.start:%Y-%m-%d %H:%M}Z → {ctx.now:%Y-%m-%d %H:%M}Z"
         f"（{ctx.lookback_hours}h），已读记录 {len(ctx.seen)} 篇")
-    ctx.stats = {"fetched": 0, "unique": 0, "fresh": 0, "scorer": "", "seen_total": 0,
+    ctx.stats = {"fetched": 0, "unique": 0, "fresh": 0, "seen_total": 0,
                  "deep_read_total": 0, "deep_read_ok": 0,
-                 "picked_infra": 0, "picked_ai": 0, "low_sections": []}
+                 "picked_infra": 0, "picked_ai": 0}
 
     candidates = fetch_candidates(ctx)
     if candidates is None:
         return 1
     add_paper_info(ctx, candidates)
-    fresh, fresh_infra, fresh_ai = dedup(ctx, candidates)
+    fresh = dedup(ctx, candidates)
     if not fresh:
         return run_empty_day(ctx)
 
-    use_llm = score_papers(ctx, fresh, fresh_infra, fresh_ai)
+    scored = score_papers(ctx, fresh)
+    if not scored:
+        log("[告警] 所有论文都没打上分（DeepSeek 出错），不记录状态，留给后续时间点重试")
+        notify_telegram(cfg, "⚠️ arXiv digest：DeepSeek 打分全部失败，今天的日报还没生成，后面会自动重试。")
+        return 1
     th = thresholds(ctx)
-    deep_read_sections(ctx, use_llm, fresh_infra, fresh_ai if th.ai_enabled else [], th)
-    sel = select_picks(ctx, fresh, th)
-    add_venue_picks(ctx, sel, venue_section(ctx, use_llm, th, candidates))
+    deep_read_sections(ctx, scored, th)
+    sel = select_picks(ctx, scored, th)
+    add_venue_picks(ctx, sel, venue_section(ctx, th, candidates))
     must_read = choose_must_read(ctx)
     attach_figures(cfg, sel.picks)
     ctx.timer.mark("select")
@@ -449,8 +442,10 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     if args.dry_run:
         return preview_dry_run(ctx, sel, th.min_pick, must_read, out)
     if rerun_without_new_picks(ctx, sel):
-        return record_rerun_without_push(ctx, candidates)
-    if not deliver_digest(ctx, sel, out):
+        return record_rerun_without_push(ctx, candidates, sel)
+    if not sel.picks and not must_read:
+        log("没有达标论文，也没有领域必读，本次不推送")
+    elif not deliver_digest(ctx, sel, out):
         return 1
     record_run(ctx, candidates, sel, must_read)
     return 0

@@ -4,6 +4,7 @@ from __future__ import annotations
 import unittest
 
 from arxiv_digest.render import join_with_limit, render_digest, render_email_html, render_telegram
+from arxiv_digest.render.telegram import CAPTION_LIMIT, visible_length
 from helpers import make_paper
 
 
@@ -72,16 +73,23 @@ class RenderTest(unittest.TestCase):
                                          {"fresh": 1, "deep_read_ok": 1},
                                          "2026-10-20", 8.0)
         self.assertEqual(messages[1]["photo"], "https://img.example/fig.png")
-        text = messages[1]["text"]
-        self.assertLessEqual(len(text.encode("utf-8")), 1024)
-        self.assertIn("arXiv", text)
-        self.assertIn("完整机制", text)
-        self.assertNotIn("▸", text)  # 图卡只留标题+结论+链接
+        self.assertIn("机制", messages[1]["text"])  # 带图卡片和文字卡片内容一样
+        plain = render_telegram({**paper, "figure": {}}, [], {}, "2026-10-20", 8.0)[1]["text"]
+        self.assertEqual(messages[1]["text"], plain)
+
+    def test_long_photo_caption_drops_details_but_keeps_links(self):
+        deep = {**make_paper()["deep"], "highlights": ["长" * 60] * 3, "evidence": "长" * 110,
+                "limitations": "长" * 80, "takeaway": "长" * 80}
+        paper = make_paper(title="T" * 700, deep=deep, figure={"url": "https://img.example/f.png"})
+        text = render_telegram(paper, [], {}, "2026-10-20", 8.0)[1]["text"]
+        self.assertLessEqual(visible_length(text), CAPTION_LIMIT)
+        self.assertIn("🔗", text)
+        self.assertNotIn("启发", text)
 
     def test_markdown_digest_has_deep_fields(self):
         _, md = render_digest(make_paper(), [make_paper(id="2")],
                                     {"fetched": 10, "unique": 10, "fresh": 10, "picked": 2,
-                                     "deep_read_ok": 2, "scorer": "LLM", "seen_total": 3},
+                                     "deep_read_ok": 2, "seen_total": 3},
                                     {}, "2026-10-20", min_pick=7.0)
         self.assertIn("arXiv digest", md)
         self.assertIn("机制要点", md)

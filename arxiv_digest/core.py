@@ -57,7 +57,7 @@ def fatal(msg: str) -> None:
     sys.exit(1)
 
 
-STAGE_LABELS = {"fetch": "抓取", "hf": "补充信息", "score": "打分", "deep": "精读",
+STAGE_LABELS = {"fetch": "抓取", "hf": "代码链接", "score": "打分", "deep": "精读",
                 "venues": "会议论文", "select": "选片配图", "render": "渲染",
                 "deliver": "推送", "archive": "记录归档"}
 

@@ -15,16 +15,11 @@ T = TypeVar("T")
 
 
 def llm_ready(cfg: dict) -> bool:
-    llm = cfg.get("llm") or {}
-    provider = (llm.get("provider") or "none").lower()
-    if provider == "none":
-        return False
-    return provider == "ollama" or bool(llm.get("api_key"))
+    return bool((cfg.get("llm") or {}).get("api_key"))
 
 
 # ── 用量 ───────────────────────────────────────────────────────────
 _TOKEN_KEYS = ("prompt_tokens", "cached_tokens", "completion_tokens")
-# 思考模式下的思维链 token：已含在 completion_tokens 里（按输出价计费），单独统计只为看清占比
 
 
 class LLMUsage:
@@ -40,7 +35,6 @@ class LLMUsage:
             self.errors = 0         # 失败的请求数（含随后重试成功的）
             self.json_repairs = 0   # 输出不是合法 JSON、要求模型重写的次数
             self.truncated = 0      # 因 max_tokens 被截断的回复数
-            self.reasoning_tokens = 0  # 思维链 token（已含在输出 token 内）
             self.tokens = dict.fromkeys(_TOKEN_KEYS, 0)
 
     def record(self, usage: dict | None, finish_reason: str | None) -> None:
@@ -53,8 +47,6 @@ class LLMUsage:
             self.tokens["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
             self.tokens["cached_tokens"] += int(cached or 0)
             self.tokens["completion_tokens"] += int(usage.get("completion_tokens") or 0)
-            self.reasoning_tokens += int(
-                (usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
             if finish_reason == "length":
                 self.truncated += 1
 
@@ -65,8 +57,7 @@ class LLMUsage:
     def snapshot(self) -> dict:
         with self._lock:
             out = {"calls": self.calls, "errors": self.errors,
-                   "json_repairs": self.json_repairs, "truncated": self.truncated,
-                   "reasoning_tokens": self.reasoning_tokens, **self.tokens}
+                   "json_repairs": self.json_repairs, "truncated": self.truncated, **self.tokens}
         return out
 
 
@@ -79,8 +70,7 @@ def usage_summary(cfg: dict) -> str:
         return "未调用"
     parts = [f"调用 {u['calls']} 次",
              f"输入 {u['prompt_tokens']:,} tokens（缓存命中 {u['cached_tokens']:,}）",
-             f"输出 {u['completion_tokens']:,}"
-             + (f"（其中思考 {u['reasoning_tokens']:,}）" if u.get("reasoning_tokens") else "")]
+             f"输出 {u['completion_tokens']:,}"]
     if u["errors"]:
         parts.append(f"失败 {u['errors']} 次")
     if u["json_repairs"]:
@@ -112,11 +102,12 @@ def budget_left() -> float:
 # ── 请求与重试 ───────────────────────────────────────────────────────────
 
 # 不值得重试的 HTTP 错误（key 错、无权限、地址错）：重试只会白白耗时间
-_LLM_FATAL_HTTP = {401, 403, 404}
+_LLM_FATAL_HTTP = {400, 401, 403, 404}
+DEEPSEEK_API = "https://api.deepseek.com/v1"
 
 
-def _llm_once(base_url: str, headers: dict, body: dict, timeout: int) -> str:
-    raw = http_post_json(f"{base_url}/chat/completions", body, timeout=timeout,
+def _llm_once(headers: dict, body: dict, timeout: int) -> str:
+    raw = http_post_json(f"{DEEPSEEK_API}/chat/completions", body, timeout=timeout,
                          headers=headers)
     data = json.loads(raw.decode("utf-8"))
     choice = data["choices"][0]
@@ -141,31 +132,19 @@ def _retry_wait(attempt: int, backoff: float, error: Exception | None) -> float:
 
 
 def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
-             json_mode: bool = True, thinking: str | None = None,
-             reasoning_effort: str | None = None, temperature: float = 0) -> str:
-    """thinking / reasoning_effort 为 None 时取 [llm] 的全局设置；
-    精读等环节可单独传入（见 fulltext.deep_llm_options）。"""
+             json_mode: bool = True, temperature: float = 0) -> str:
     llm = cfg.get("llm") or {}
-    provider = (llm.get("provider") or "openai").lower()
-    base_url = (llm.get("base_url") or ("http://localhost:11434/v1" if provider == "ollama"
-                                        else "https://api.openai.com/v1")).rstrip("/")
-    headers = {}
-    if provider != "ollama":
-        headers["Authorization"] = f"Bearer {llm.get('api_key', '')}"
-    base_body = {
+    headers = {"Authorization": f"Bearer {llm.get('api_key', '')}"}
+    body = {
         "model": llm.get("model") or "deepseek-flash",
         "messages": messages,
         "temperature": temperature,
         "max_tokens": max_tokens,
+        # 模型默认开启思考模式：更慢更贵，而且忽略 temperature
+        "thinking": {"type": "disabled"},
     }
-    if provider == "deepseek":
-        # deepseek-flash / v4-pro 默认开思考模式（额外的思维链 token、忽略 temperature）；
-        # 摘要粗筛要稳定、便宜，全局默认关掉；精读可在 [deep_read] thinking 单独打开
-        mode = str(thinking or llm.get("thinking") or "disabled")
-        effort = reasoning_effort or llm.get("reasoning_effort")
-        base_body["thinking"] = {"type": mode}
-        if mode == "enabled" and effort:
-            base_body["reasoning_effort"] = str(effort)
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
     timeout = int(llm.get("timeout_seconds", 120))
     attempts = max(1, int(llm.get("retries", 3)))
     backoff = float(llm.get("retry_backoff_seconds", 2))
@@ -175,25 +154,13 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
         if left < 20:
             raise BudgetExceeded(f"运行时间预算已用完，放弃 LLM 调用（上次错误：{last_error}）")
         call_timeout = int(min(timeout, left - 10))
-        body = dict(base_body)
-        if json_mode and provider in ("deepseek", "openai"):
-            body["response_format"] = {"type": "json_object"}
         try:
-            return _llm_once(base_url, headers, body, call_timeout)
+            return _llm_once(headers, body, call_timeout)
         except HTTPError as e:
             USAGE.add("errors")
             if e.code in _LLM_FATAL_HTTP:
                 raise RuntimeError(f"LLM 调用失败（HTTP {e.code}，不重试）：{e}") from e
-            if e.code == 400 and "response_format" in body:
-                body.pop("response_format", None)
-                log(f"  ! {e.code}，去掉 response_format 重试")
-                try:
-                    return _llm_once(base_url, headers, body, call_timeout)
-                except Exception as inner:  # noqa: BLE001
-                    USAGE.add("errors")
-                    last_error = inner
-            else:
-                last_error = e
+            last_error = e
         except Exception as e:  # noqa: BLE001
             USAGE.add("errors")
             last_error = e
@@ -205,15 +172,13 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
 
 
 def llm_json(cfg: dict, messages: list[dict], parse: Callable[[str], T],
-             max_tokens: int = 4096, thinking: str | None = None,
-             reasoning_effort: str | None = None, temperature: float = 0) -> T:
+             max_tokens: int = 4096, temperature: float = 0) -> T:
     """调用 LLM 并用 parse 解析输出；输出不是合法 JSON / 缺字段时，把原输出和错误
     反馈给模型要求重写一次（llm.json_repair_attempts，默认 1）。"""
     repairs = max(0, int((cfg.get("llm") or {}).get("json_repair_attempts", 1)))
     convo = list(messages)
     for attempt in range(repairs + 1):
-        content = llm_chat(cfg, convo, max_tokens=max_tokens, thinking=thinking,
-                           reasoning_effort=reasoning_effort, temperature=temperature)
+        content = llm_chat(cfg, convo, max_tokens=max_tokens, temperature=temperature)
         try:
             return parse(content)
         except (ValueError, KeyError, TypeError) as e:

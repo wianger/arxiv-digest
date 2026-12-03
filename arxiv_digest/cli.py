@@ -23,7 +23,6 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--config", default=str(core.ROOT / "config.toml"), help="配置文件路径")
     parser.add_argument("--dry-run", action="store_true", help="只抓取和打分，不推送、不写状态")
     parser.add_argument("--force", action="store_true", help="忽略已读记录")
-    parser.add_argument("--no-hf", action="store_true", help="不查 Hugging Face 点赞数和代码仓库")
     parser.add_argument("--no-deep-read", action="store_true",
                         help="跳过度摘要分前 N 篇的全文深读（省时间/费用）")
     parser.add_argument("--no-venues", action="store_true", help="不处理会议论文集")

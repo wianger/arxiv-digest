@@ -20,7 +20,7 @@ from .render import (
     join_with_limit,
 )
 from .rubric import red_flag_labels, rubric_for
-from .store import load_doc, save_doc
+from .store import load_doc
 
 
 def paper_url(item: dict) -> str:
@@ -280,8 +280,8 @@ def weekly_venues(records: list) -> dict:
 
 def weekly_self_check(cfg: dict, records: list, picks: list[dict]) -> dict:
     """周报自检：评分松紧、主题分布、运行情况。"""
-    fallback_days = sum(1 for _, rec in records
-                        if (rec.get("stats") or {}).get("low_score"))
+    no_pick_days = sum(1 for _, rec in records
+                        if (rec.get("stats") or {}).get("fresh") and not rec.get("titles"))
     scores = [p.get("score") for p in picks if p.get("score")]
     by_topic: dict[str, int] = {}
     for paper in picks:
@@ -292,8 +292,8 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict]) -> dict:
     if by_topic:
         dominant_topic, dominant_count = max(by_topic.items(), key=lambda kv: kv[1])
     flags: list[str] = []
-    if fallback_days >= 3:
-        flags.append(f"{fallback_days} 天无达标论文 → 阈值可能偏严")
+    if no_pick_days >= 3:
+        flags.append(f"{no_pick_days} 天无达标论文 → 阈值可能偏严")
     if total >= 5 and dominant_count / total >= 0.6:
         flags.append(f"主题偏科：{dominant_topic} 占 {dominant_count}/{total}")
     health = weekly_run_health(records)
@@ -306,7 +306,7 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict]) -> dict:
     if no_text >= 3 and no_text >= 0.15 * (read + no_text):
         flags.append(f"{no_text} 篇取不到全文（共尝试 {read + no_text} 篇）→ 检查网络或安装 pypdfium2")
     return {
-        "fallback_days": fallback_days,
+        "no_pick_days": no_pick_days,
         "avg_score": round(sum(scores) / len(scores), 2) if scores else None,
         "top_score": max(scores) if scores else None,
         "picks": len(picks),
@@ -439,7 +439,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         lines += ["", "> 判错了就在 interests.md 里补充说明，后续打分会参考。", ""]
     lines += ["## 🩺 自检与建议", ""]
     lines.append(f"- 入选 {self_check['picks']} 篇 · 平均 {self_check['avg_score']} 分 · "
-                 f"最高 {self_check['top_score']} · 无达标 {self_check['fallback_days']} 天 · "
+                 f"最高 {self_check['top_score']} · 无达标 {self_check['no_pick_days']} 天 · "
                  f"当前阈值 {self_check['threshold']:.1f}")
     llm_week = weekly_llm_usage(records)
     if llm_week["calls"]:
@@ -504,12 +504,4 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     if folded:
         tg.append("<blockquote expandable>" + "\n".join(folded) + "</blockquote>")
     tg += ["", "<i>完整周报见邮件</i>"]
-    try:
-        hist = load_doc(cfg, "self_check")
-        weeks = list(hist.get("weeks") or [])
-        weeks.append({"week_end": end, **self_check, "audit": narrative["audit"]})
-        hist["weeks"] = weeks[-26:]
-        save_doc(cfg, "self_check", hist)
-    except Exception as e:  # noqa: BLE001
-        log(f"  ! 自检记录保存失败：{e}")
     return subject, md, [join_with_limit(tg)], render_weekly_html(subject, md, summary)

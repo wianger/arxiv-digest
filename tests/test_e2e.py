@@ -128,7 +128,7 @@ def fake_http_get(url, **kw):
     raise OSError(f"HTTP Error 404: Not Found（{url}）")
 
 
-def fake_pdf_text(pid, max_chars=60000, reasons=None, url=""):
+def fake_pdf_text(pid, reasons=None, url=""):
     if pid.endswith("p3"):  # PDF 还没放出
         if reasons is not None:
             reasons.append("PDF：下载失败（HTTP 404）")
@@ -221,8 +221,7 @@ def run_scenarios() -> dict:
                     ("ROOT", tmp), ("datetime", FrozenDatetime),
                     ("fetch_topic", fetcher),
                     ("fetch_topic_rss", mock.MagicMock(side_effect=OSError("rss down"))),
-                    ("fetch_hf_daily", lambda: {"2612.10001": {"upvotes": 12,
-                                                               "github": "https://github.com/x/y"}}),
+                    ("fetch_code_links", lambda: {"2612.10001": "https://github.com/x/y"}),
                     ("llm_chat", fake_llm), ("fetch_fulltext", fake_fulltext),
                     ("http_get", fake_http_get), ("fetch_pdf_text", fake_pdf_text),
                     ("fetch_image", lambda *a, **k: None),

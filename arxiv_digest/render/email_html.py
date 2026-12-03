@@ -51,7 +51,7 @@ _EMAIL_DARK_CSS = """  @media (prefers-color-scheme: dark) {
 
 
 def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
-                      local_today: str, min_pick: float, low_score: bool = False,
+                      local_today: str, min_pick: float,
                       must_read: list[dict] | None = None,
                       figure_mode: str = "cid") -> str:
     """邮件 HTML：编辑排版风格的卡片流。
@@ -131,7 +131,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
             kicker.append(esc(topic))
         badge = ""
         if is_primary:
-            text = "今日最高分" if low_score else "⭐ 今日首选"
+            text = "⭐ 今日首选"
             badge = (f'<span style="display:inline-block;margin:0 0 0 8px;padding:2px 8px;'
                      f'border-radius:999px;background:{t["accent"]};color:#ffffff;font-size:11px;'
                      f'font-weight:600;line-height:1.5;vertical-align:1px">{text}</span>')
@@ -142,9 +142,6 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         venue = str(paper.get("venue") or "").strip()
         if venue:
             meta.append(f"🎓 {esc(venue)}")
-        stars = int(paper.get("hf_upvotes") or 0)
-        if stars:
-            meta.append(f"🔥 HF {stars}")
 
         parts: list[str] = []
         verdict = paper.get("pick_why") or deep.get("verdict")
@@ -213,7 +210,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
             actions += button("代码", paper["github"])
         if not deep:
             parts.append(f'<div class="dm-muted" style="margin:12px 0 0;font-size:12px;'
-                         f'color:{t["muted"]}">该篇未取到 HTML 全文，介绍基于摘要</div>')
+                         f'color:{t["muted"]}">该篇未取到全文，介绍基于摘要</div>')
         top_border = (f"border-top:3px solid {t['accent']};" if is_primary else "")
         return f"""
   <tr><td class="email-pad" style="padding:0 24px 16px">
@@ -248,19 +245,9 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
 
     # ── 抬头文案
     fresh = stats.get("fresh", 0)
-    if low_score and both_sections:
-        low_names = " / ".join(SECTION_INFO[s][1] for s in (stats.get("low_sections") or []))
-        headline = f"{low_names or '部分板块'} 无论文达标"
-        subline = "该方向展示最高分供参考，其余方向照常入选"
-        preheader = f"{low_names or '部分板块'} 无达标论文"
-    elif low_score:
-        top = primary["score"] if primary else "-"
-        headline = "今日无达标论文"
-        subline = f"以下是最高分的一篇（{top} 分，未达 {min_pick} 分线），仅供参考"
-        preheader = f"今日最高 {top} 分（未达 {min_pick} 分线）"
-    elif stats.get("empty_day"):
+    if stats.get("empty_day"):
         headline = "今日 arXiv 没有新论文"
-        subline = f"以下是 {picked} 篇会议论文" if picked else "公告可能延迟，先看今天的领域必读"
+        subline = f"以下是 {picked} 篇之前没排上的论文和会议论文" if picked else "公告可能延迟，先看今天的领域必读"
         preheader = headline
     elif picked:
         headline = f"今日 {picked} 篇值得读"
@@ -269,9 +256,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                                  for sec, items in groups)
             subline += f"（阈值 {min_pick} / {stats.get('ai_min_pick', min_pick)} 分）"
         else:
-            whole = ("全文" if any(p.get("source") == "venue" for p in order)
-                     else "arXiv 全文")
-            subline = f"均达到 {min_pick} 分，每篇都读完了{whole}"
+            subline = f"均达到 {min_pick} 分，每篇都读完了全文"
         preheader = f"{picked} 篇达标"
     else:
         headline = "今日无达标论文"
@@ -382,7 +367,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
   {must_html}
   <tr><td class="email-pad dm-muted" style="padding:8px 24px 32px;font-size:11.5px;line-height:1.8;color:{t['faint']}">
     {esc(scan_line)}{'<br>' if scan_line else ''}
-    由 <b>arxiv-digest</b> 自动生成 · 摘要初筛 + arXiv 全文深读 + 领域必读轮播<br>
+    由 <b>arxiv-digest</b> 自动生成 · 摘要初筛 + 全文精读 + 领域必读轮播<br>
     调整标准：<code>interests.md</code>（兴趣画像）· <code>must_read.toml</code>（必读清单）· <code>config.toml</code>（分数线 / 主题）
   </td></tr>
 </table>

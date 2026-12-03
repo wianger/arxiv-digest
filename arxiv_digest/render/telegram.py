@@ -38,6 +38,15 @@ def _tg_cap(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: max(0, limit - 1)] + "…"
 
 
+CAPTION_LIMIT = 1024  # Telegram 图片说明的长度上限，不算 HTML 标签
+
+
+def visible_length(text: str) -> int:
+    """Telegram 计长度的方式：去掉标签后的 UTF-16 码元数。"""
+    plain = html_lib.unescape(re.sub(r"<[^>]+>", "", text))
+    return len(plain.encode("utf-16-le")) // 2
+
+
 _CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
 
 
@@ -53,8 +62,7 @@ def _tg_hashtags(tags: list[str], limit: int = 4) -> str:
 def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
                     local_today: str, min_pick: float,
                     must_read: list[dict] | None = None,
-                    photo_cards: bool = True,
-                    low_score: bool = False) -> list[dict]:
+                    photo_cards: bool = True) -> list[dict]:
     """TG 消息组：1 条目录式概览 + 每篇一条卡片（有架构图时发带图卡片）。
 
     卡片结构：编号/板块/分数 → 标题 → 作者 → 一句话结论（引用块）→
@@ -70,11 +78,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
     deep_ok = stats.get("deep_read_ok", 0)
 
     header = [f"<b>arXiv digest</b> · {esc(_date_label(local_today))}"]
-    if low_score:
-        low_sections = stats.get("low_sections") or []
-        low_names = " / ".join(SECTION_INFO[s][1] for s in low_sections) if low_sections else ""
-        header.append(f"{low_names or '今日'}无论文达标（展示最高分供参考）· 阈值 {min_pick} 分")
-    elif stats.get("empty_day"):
+    if stats.get("empty_day"):
         header.append(f"今日 arXiv 无新论文 · 阈值 {min_pick} 分")
     elif papers:
         header.append(f"今日 <b>{len(papers)}</b> 篇值得读 · 扫描 {stats.get('fresh', 0)} · "
@@ -83,7 +87,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         header.append(f"今日无论文达标 · 阈值 {min_pick} 分")
 
     def toc_line(p: dict) -> str:
-        star = "⭐ " if (primary is not None and p is primary and not low_score) else ""
+        star = "⭐ " if (primary is not None and p is primary) else ""
         return (f'<code>{p["score"]}</code> {star}<a href="{esc(p["url"], quote=True)}">'
                 f'{esc(_tg_cap(p["title"], 64))}</a>')
 
@@ -96,10 +100,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         else:
             header.append("")
             header += [toc_line(p) for p in order]
-    if low_score and not both_sections and primary:
-        header += ["", f"<i>今日没有论文达到 {min_pick} 分，以上是最高分的 1 篇"
-                       f"（{primary['score']} 分），供参考</i>"]
-    elif not papers and stats.get("empty_day"):
+    if not papers and stats.get("empty_day"):
         header += ["", "<i>今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读</i>"]
     elif not papers:
         header += ["", "<i>今日没有达标的论文，先看今日领域必读</i>"]
@@ -115,9 +116,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
     for idx, paper in enumerate(papers, 1):
         deep = paper.get("deep") or {}
         is_primary = primary is not None and paper is primary
-        if low_score and is_primary:
-            tag = "📌 <b>今日最高分</b>"
-        elif is_primary:
+        if is_primary:
             tag = "⭐ <b>今日首选</b>"
         else:
             tag = f"<b>{idx:02d}</b> / {total:02d}"
@@ -154,34 +153,26 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         if flags:
             score_block += "".join(f"\n🚩 {esc(_tg_cap(f, 40))}（封顶 5 分）" for f in flags)
 
-        details: list[str] = []
+        blocks: list[list[str]] = []
         if highlights:
-            details.append("<b>机制</b>")
-            details += [f"{_CIRCLED[i]} {esc(h)}" for i, h in enumerate(highlights)]
-        if evidence:
-            details += (["", f"<b>实验</b>  {esc(evidence)}"] if details else [f"<b>实验</b>  {esc(evidence)}"])
-        if limitations:
-            details += ["", f"<b>局限</b>  {esc(limitations)}"] if details else [f"<b>局限</b>  {esc(limitations)}"]
-        if takeaway:
-            details += ["", f"<b>启发</b>  {esc(takeaway)}"] if details else [f"<b>启发</b>  {esc(takeaway)}"]
+            blocks.append(["<b>机制</b>"] + [f"{_CIRCLED[i]} {esc(h)}" for i, h in enumerate(highlights)])
+        blocks += [[f"<b>{name}</b>  {esc(text)}"] for name, text in
+                   (("实验", evidence), ("局限", limitations), ("启发", takeaway)) if text]
         if reasons:
-            details += (["", "<b>评分依据</b>"] if details else ["<b>评分依据</b>"]) + reasons
-        body = head + ([quote] if quote else []) + ([score_block] if score_block else [])
-        if details:
-            body.append("<blockquote expandable>" + "\n".join(details) + "</blockquote>")
-        elif not deep:
-            body.append("<i>未取到全文，介绍基于摘要</i>")
-        if hashtags:
-            body.append(hashtags)
-        body.append(link_line)
-        text = join_with_limit(body)
-
-        photo = None
+            blocks.append(["<b>评分依据</b>"] + reasons)
         figure = paper.get("figure") or {}
-        if photo_cards and figure.get("url"):
-            photo = str(figure["url"])
-            caption = head + ([quote] if quote else []) + ([score_block] if score_block else []) + [
-                link_line, "<i>完整机制 / 实验 / 局限见邮件</i>"]
-            text = join_with_limit(caption, limit=1000)
+        photo = str(figure["url"]) if photo_cards and figure.get("url") else None
+
+        def card(blocks: list[list[str]], head=head, quote=quote, score_block=score_block,
+                 hashtags=hashtags, link_line=link_line) -> str:
+            details = "\n\n".join("\n".join(b) for b in blocks)
+            parts = [*head, quote, score_block,
+                     f"<blockquote expandable>{details}</blockquote>" if details else "", hashtags, link_line]
+            return join_with_limit([p for p in parts if p])
+
+        text = card(blocks)
+        while photo and blocks and visible_length(text) > CAPTION_LIMIT:  # 图片说明太长时从最后一段开始省略
+            blocks.pop()
+            text = card(blocks)
         messages.append({"text": text, "photo": photo})
     return messages

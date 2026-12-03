@@ -54,7 +54,6 @@ def make_paper(**overrides):
         "url": "https://arxiv.org/abs/2610.12345",
         "pdf": "https://arxiv.org/pdf/2610.12345",
         "github": "https://github.com/x/y",
-        "hf_upvotes": 7,
         "score": 8.4,
         "pick_why": "可快照 microVM，启动 9ms",
         "pick_topic": "Agent Runtime / Sandbox",

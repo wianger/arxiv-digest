@@ -7,13 +7,10 @@ import time
 import unittest
 
 from arxiv_digest.fulltext import (
-    DEEP_MAX_TOKENS,
-    DEEP_THINKING_MAX_TOKENS,
     RateLimiter,
-    deep_llm_options,
     deep_read_candidates,
 )
-from arxiv_digest.llm import USAGE, _retry_wait, llm_chat, llm_json, set_run_budget, usage_summary
+from arxiv_digest.llm import USAGE, _retry_wait, llm_chat, llm_json, set_run_budget
 from arxiv_digest.scoring import score_with_llm
 from arxiv_digest.weekly import weekly_llm_usage
 from helpers import make_paper, patch_all
@@ -22,7 +19,7 @@ from helpers import make_paper, patch_all
 class LlmRetryTest(unittest.TestCase):
     def test_llm_chat_retries_then_succeeds(self):
 
-        cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
+        cfg = {"llm": {"api_key": "k", "retries": 3,
                        "retry_backoff_seconds": 0, "timeout_seconds": 5}}
         calls = {"n": 0}
 
@@ -47,7 +44,7 @@ class LlmRetryTest(unittest.TestCase):
 
 
 class LLMLayerTest(unittest.TestCase):
-    CFG = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
+    CFG = {"llm": {"api_key": "k", "retries": 3,
                    "retry_backoff_seconds": 0, "timeout_seconds": 5}}
 
     def setUp(self):
@@ -72,80 +69,10 @@ class LLMLayerTest(unittest.TestCase):
         self.assertEqual((u["calls"], u["prompt_tokens"], u["cached_tokens"],
                           u["completion_tokens"], u["truncated"]), (2, 1500, 700, 250, 1))
 
-    def test_deepseek_thinking_disabled_by_default(self):
-        bodies = []
-
-        def post(url, body, **kwargs):
-            bodies.append(body)
-            return self._resp("{}")
-
-        with patch_all("http_post_json", side_effect=post):
+    def test_thinking_is_always_disabled(self):
+        with patch_all("http_post_json", return_value=self._resp("{}")) as post:
             llm_chat(self.CFG, [{"role": "user", "content": "a"}])
-            llm_chat({"llm": {**self.CFG["llm"], "thinking": "enabled",
-                                    "reasoning_effort": "high"}},
-                           [{"role": "user", "content": "a"}])
-        self.assertEqual(bodies[0]["thinking"], {"type": "disabled"})
-        self.assertNotIn("reasoning_effort", bodies[0])
-        self.assertEqual(bodies[1]["thinking"], {"type": "enabled"})
-        self.assertEqual(bodies[1]["reasoning_effort"], "high")
-
-    def test_per_call_thinking_overrides_global(self):
-        bodies = []
-
-        def post(url, body, **kwargs):
-            bodies.append(body)
-            return self._resp("{}")
-
-        with patch_all("http_post_json", side_effect=post):
-            llm_chat(self.CFG, [{"role": "user", "content": "a"}],
-                           thinking="enabled", reasoning_effort="max")
-        self.assertEqual(bodies[0]["thinking"], {"type": "enabled"})
-        self.assertEqual(bodies[0]["reasoning_effort"], "max")
-
-    def test_reasoning_tokens_counted(self):
-        reply = self._resp("{}", {"prompt_tokens": 100, "completion_tokens": 300,
-                                  "completion_tokens_details": {"reasoning_tokens": 250}})
-        with patch_all("http_post_json", return_value=reply):
-            llm_chat(self.CFG, [{"role": "user", "content": "a"}])
-        u = USAGE.snapshot()
-        self.assertEqual((u["completion_tokens"], u["reasoning_tokens"]), (300, 250))
-        self.assertIn("其中思考 250", usage_summary(self.CFG))
-
-    def test_deep_llm_options(self):
-        off = deep_llm_options({"llm": {"thinking": "disabled"}})
-        self.assertEqual(off, {"thinking": "disabled", "reasoning_effort": None,
-                               "max_tokens": DEEP_MAX_TOKENS})
-        # [deep_read] 单独开启，覆盖全局；max_tokens 放大以容纳思维链
-        on = deep_llm_options({"llm": {"thinking": "disabled"},
-                                     "deep_read": {"thinking": "enabled",
-                                                   "reasoning_effort": "high"}})
-        self.assertEqual(on["thinking"], "enabled")
-        self.assertEqual(on["reasoning_effort"], "high")
-        self.assertEqual(on["max_tokens"], DEEP_THINKING_MAX_TOKENS)
-        # 未设置 [deep_read] thinking 时沿用全局
-        self.assertEqual(deep_llm_options({"llm": {"thinking": "enabled"}})["thinking"],
-                         "enabled")
-        # 显式参数（对比脚本）优先
-        self.assertEqual(deep_llm_options({"deep_read": {"thinking": "enabled"}},
-                                                "disabled")["thinking"], "disabled")
-
-    def test_deep_read_uses_deep_thinking_setting(self):
-        paper = make_paper(id="2610.11111", score=8.0)
-        paper.pop("deep")
-        deep_json = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",
-                                "limitations": "", "topic": "t", "tags": []})
-        seen = []
-
-        def fake_chat(cfg, messages, **kwargs):
-            seen.append(kwargs)
-            return deep_json
-
-        with patch_all("_deep_prompt", return_value="sys"), \
-                patch_all("fetch_fulltext", return_value=("full text " * 50, "html", [])), \
-                patch_all("llm_chat", side_effect=fake_chat):
-            deep_read_candidates({"deep_read": {"thinking": "enabled"}}, [paper])
-        self.assertEqual(seen[0]["thinking"], "enabled")
-        self.assertEqual(seen[0]["max_tokens"], DEEP_THINKING_MAX_TOKENS)
+        self.assertEqual(post.call_args.args[1]["thinking"], {"type": "disabled"})
 
     def test_errors_counted_on_retry(self):
         replies = [TimeoutError("t"), self._resp("{}")]

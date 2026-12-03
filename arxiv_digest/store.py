@@ -97,7 +97,7 @@ STATE_DOCS: dict[str, StateDoc] = {
     "seen": StateDoc("seen.json", {"papers": {}, "meta": {}}, critical=True),
     "pushed": StateDoc("pushed.json", {"papers": {}}, critical=True),
     "digests": StateDoc("digests.json", {"days": {}}),
-    "self_check": StateDoc("self_check.json", {"weeks": []}),
+    "held": StateDoc("held.json", {"papers": {}}),
     "deep_cache": StateDoc("deep_cache.json", {"papers": {}}),
     "red_flags": StateDoc("red_flags.json", {"items": []}),
     "venues": StateDoc("venues.json", {"listings": {}, "pending": {}, "done": {}}),

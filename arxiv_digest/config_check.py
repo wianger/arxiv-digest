@@ -13,10 +13,10 @@ NUM = (int, float)
 # 每个字段的取值类型；dict 表示子表；"*" 表示允许任意字段（如 topics 以外的自由子表）
 SCHEMA: dict = {
     "settings": {
-        "language": str, "utc_offset_hours": int, "lookback_hours": int,
+        "utc_offset_hours": int, "lookback_hours": int,
         "weekend_lookback_hours": int, "max_results_per_topic": int,
         "max_pages_per_topic": int, "min_pick_score": NUM, "max_daily_picks": int,
-        "fallback_to_best": bool, "run_budget_minutes": NUM, "seen_retention_days": int,
+        "run_budget_minutes": NUM, "seen_retention_days": int,
         "rss_include_replace": bool, "push_dedup_days": int,
         "contact_email": str, "state_file": str,
         "output_dir": str, "interests_file": str,
@@ -28,17 +28,17 @@ SCHEMA: dict = {
         "interests_file": str,
     },
     "llm": {
-        "provider": str, "base_url": str, "model": str, "api_key": str, "batch_size": int,
+        "model": str, "api_key": str, "batch_size": int,
         "abstract_chars": int, "timeout_seconds": NUM, "retries": int,
         "retry_backoff_seconds": NUM, "max_consecutive_batch_failures": int,
-        "concurrency": int, "thinking": str, "reasoning_effort": str,
+        "concurrency": int,
         "json_repair_attempts": int,
     },
     "deep_read": {
         "enabled": bool, "top_n": int, "boundary_band": NUM, "boundary_extra": int,
-        "max_chars": int, "timeout_seconds": NUM, "concurrency": int,
-        "fetch_interval_seconds": NUM, "cache": bool, "cache_days": int, "thinking": str,
-        "reasoning_effort": str, "thinking_max_tokens": int, "jump_warn": NUM,
+        "timeout_seconds": NUM, "concurrency": int,
+        "fetch_interval_seconds": NUM, "cache": bool, "cache_days": int,
+        "jump_warn": NUM,
         "min_budget_seconds": NUM, "blind_authors": bool, "revote_runs": int,
         "revote_band": NUM, "revote_temperature": NUM,
     },
@@ -74,11 +74,6 @@ VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "sec
 
 
 CHOICES = {
-    ("llm", "provider"): {"deepseek", "openai", "ollama", "none"},
-    ("llm", "thinking"): {"enabled", "disabled"},
-    ("deep_read", "thinking"): {"enabled", "disabled"},
-    ("llm", "reasoning_effort"): {"low", "medium", "high", "max"},
-    ("deep_read", "reasoning_effort"): {"low", "medium", "high", "max"},
     ("must_read", "refresh_mode"): {"exhausted", "daily", "off"},
 }
 

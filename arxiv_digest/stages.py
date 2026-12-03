@@ -1,14 +1,15 @@
 """日报的打分、精读、会议论文、选片、配图各阶段，由 pipeline 依次调用"""
 from __future__ import annotations
 
-from .archive import (
-    recently_pushed,
-)
+from datetime import date, timedelta
+
+from .archive import recently_pushed
 from .context import RunContext, Selection, Thresholds
 from .core import log
 from .delivery import notify_telegram
 from .fulltext import (
     DEEP_FAIL_LABELS,
+    cacheable_figures,
     choose_figures,
     deep_read_candidates,
     fetch_image,
@@ -18,10 +19,10 @@ from .fulltext import (
     shrink_image,
 )
 from .interests import pick_must_read
-from .llm import budget_left, llm_ready
+from .llm import budget_left
 from .prompts import _paper_section
 from .rubric import red_flag_labels
-from .scoring import rank_candidates, score_heuristic, score_with_llm
+from .scoring import rank_candidates, score_with_llm
 from .store import (
     load_doc,
     save_doc,
@@ -30,34 +31,27 @@ from .venues import process_venues, slim_state
 
 # ── 摘要打分 ───────────────────────────────────────────────────────────
 
-def score_papers(ctx: RunContext, fresh: list[dict], fresh_infra: list[dict],
-                 fresh_ai: list[dict]) -> bool:
-    """摘要粗筛打分（LLM 不可用或失败的论文用关键词兜底分）。返回 LLM 是否可用。"""
-    cfg, stats = ctx.cfg, ctx.stats
-    use_llm = llm_ready(cfg)
-    stats["scorer"] = f"LLM({(cfg.get('llm') or {}).get('model', '?')})" if use_llm else "关键词启发式（未配置 LLM key）"
-    log(f"[打分] 方式：{stats['scorer']}")
+def score_papers(ctx: RunContext, fresh: list[dict]) -> list[dict]:
+    """摘要粗筛打分。返回拿到分数的论文；没拿到的（LLM 失败 / 时间预算用完）不标记已读，下次重评。"""
     scores: dict[str, dict] = {}
-    if use_llm:
-        if fresh_infra:
-            scores.update(score_with_llm(fresh_infra, cfg, "infra"))
-        if fresh_ai:
-            scores.update(score_with_llm(fresh_ai, cfg, "ai"))
-    heuristic = score_heuristic(fresh, cfg)
+    for section in ("infra", "ai"):
+        group = [p for p in fresh if _paper_section(p) == section]
+        if group:
+            scores.update(score_with_llm(group, ctx.cfg, section))
     ctx.timer.mark("score")
+    scored = []
     for paper in fresh:
         pick = scores.get(paper["id"])
         if pick is None:
-            pick = heuristic[paper["id"]]
-            pick["why"] = f"（兜底分）{pick['why']}"
-            # LLM 可用但这篇没拿到 LLM 分（批次失败/熔断/预算）：不写 seen，下次运行重评
-            paper["score_fallback"] = use_llm
+            paper["unscored"] = True
+            continue
         paper["score"] = pick["score"]
         paper["score_source"] = "abstract"
         paper["pick_why"] = pick["why"]
         paper["pick_topic"] = pick.get("topic") or (paper.get("topics") or [""])[0]
         paper["pick_tags"] = pick.get("tags") or []
-    return use_llm
+        scored.append(paper)
+    return scored
 
 
 def thresholds(ctx: RunContext) -> Thresholds:
@@ -72,26 +66,25 @@ def thresholds(ctx: RunContext) -> Thresholds:
 
 # ── 全文深读 ─────────────────────────────────────────────────────────
 
-def deep_read_sections(ctx: RunContext, use_llm: bool, fresh_infra: list[dict],
-                       fresh_ai: list[dict], th: Thresholds) -> None:
+def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds) -> None:
     """AI Infra / AI 前沿各自独立选池、独立阈值、独立深读。"""
     cfg, args, stats = ctx.cfg, ctx.args, ctx.stats
     deep_cfg = cfg.get("deep_read") or {}
-    deep_enabled = bool(use_llm and deep_cfg.get("enabled", True) and not args.no_deep_read)
+    deep_enabled = bool(deep_cfg.get("enabled", True) and not args.no_deep_read)
     if not deep_enabled:
-        log("[深读] 未启用（无 LLM key / deep_read.enabled=false / --no-deep-read）："
+        log("[深读] 未启用（deep_read.enabled=false / --no-deep-read）："
             "必须读完全文才能入选，今天不会有论文入选，只推送「领域必读」")
     if deep_enabled:
         if not pdf_parser_available():
-            log("[深读] 未安装 PDF 解析库：官方 HTML 和 ar5iv 都取不到时无法用 PDF 回退"
+            log("[深读] 未安装 PDF 解析库：官方 HTML 取不到时无法用 PDF 回退"
                 "（pip install pypdfium2）")
         shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
         band = float(deep_cfg.get("boundary_band", 0.4))
         extra = max(0, int(deep_cfg.get("boundary_extra", 4)))
         deep_total = deep_ok = 0
-        for section, group, threshold in (("infra", fresh_infra, th.min_pick),
-                                          ("ai", fresh_ai, th.ai_min_pick)):
-            if not group:
+        for section, threshold in (("infra", th.min_pick), ("ai", th.ai_min_pick)):
+            group = [p for p in scored if _paper_section(p) == section]
+            if not group or (section == "ai" and not th.ai_enabled):
                 continue
             if section == "ai":
                 n = max(1, int(th.ai_conf.get("deep_read_top_n", 8)))
@@ -129,15 +122,14 @@ def deep_read_sections(ctx: RunContext, use_llm: bool, fresh_infra: list[dict],
 
 # ── 会议论文 ─────────────────────────────────────────────────────────
 
-def venue_section(ctx: RunContext, use_llm: bool, th: Thresholds,
-                  candidates: dict[str, dict], factor: int = 1) -> list[dict]:
+def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], factor: int = 1) -> list[dict]:
     """会议论文集里 arXiv 流程没评过的论文（日报单独一节「会议新论文」），每天只处理一次。"""
     cfg, args = ctx.cfg, ctx.args
     conf = cfg.get("venues") or {}
     if not conf.get("enabled") or not conf.get("sources") or args.no_venues:
         return []
-    if not use_llm or args.no_deep_read or not (cfg.get("deep_read") or {}).get("enabled", True):
-        log("[会议] 没有 LLM / 未启用全文深读，跳过会议论文")
+    if args.no_deep_read or not (cfg.get("deep_read") or {}).get("enabled", True):
+        log("[会议] 未启用全文深读，跳过会议论文")
         return []
     min_budget = float(conf.get("min_budget_seconds", 240))
     if budget_left() < min_budget:
@@ -181,55 +173,69 @@ def save_venue_state(ctx: RunContext) -> None:
 
 # ── 排序 + 选片 ────────────────────────────────────────────────────────
 
-def select_picks(ctx: RunContext, fresh: list[dict], th: Thresholds) -> Selection:
-    """AI Infra / AI 前沿各自独立阈值、独立上限、独立 fallback。"""
+HOLD_DAYS = 4  # 达标但超出每日篇数的论文，最多顺延几天
+
+
+def load_held(ctx: RunContext) -> list[dict]:
+    """前几天达标、但超出每日篇数没推的论文。当天刚留下的不算（同日重跑不会多推）。"""
+    if ctx.args.dry_run:
+        return []
+    cutoff = (date.fromisoformat(ctx.local_today) - timedelta(days=HOLD_DAYS)).isoformat()
+    held = load_doc(ctx.cfg, "held").get("papers") or {}
+    return [p for p in held.values() if cutoff <= p["held_on"] < ctx.local_today]
+
+
+def save_held(ctx: RunContext, overflow: list[dict]) -> None:
+    """记下今天超出篇数的论文；已推送和过期的清掉。要在 record_pushed 之后调用。"""
+    cutoff = (date.fromisoformat(ctx.local_today) - timedelta(days=HOLD_DAYS)).isoformat()
+    doc = load_doc(ctx.cfg, "held")
+    papers = dict(doc.get("papers") or {})
+    for paper in overflow:
+        papers.setdefault(paper["id"], {**paper, "figures": cacheable_figures(paper.get("figures") or []),
+                                        "held_on": ctx.local_today})
+    kept = {pid: p for pid, p in papers.items()
+            if p["held_on"] > cutoff and not recently_pushed(ctx.cfg, pid, ctx.local_today)}
+    if kept != (doc.get("papers") or {}):
+        save_doc(ctx.cfg, "held", {**doc, "papers": kept})
+
+
+def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selection:
+    """AI Infra / AI 前沿各自按全文分取达标的前几篇，超出的顺延（见 save_held）。"""
     cfg, settings, stats = ctx.cfg, ctx.settings, ctx.stats
     topics = cfg.get("topics") or []
     topic_names = {t.get("name") or f"topic{i + 1}" for i, t in enumerate(topics)}
-    for paper in fresh:
+    for paper in scored:
         if paper.get("pick_topic") not in topic_names:
             paper["pick_topic"] = (paper.get("topics") or [""])[0]
+    ids = {p["id"] for p in scored}
+    held = [p for p in load_held(ctx) if p["id"] not in ids]
+    today = {} if ctx.args.dry_run else (load_doc(cfg, "digests").get("days") or {}).get(ctx.local_today) or {}
+    overflow: list[dict] = []
 
-    def pick_section(section: str, threshold: float,
-                     max_n: int) -> tuple[list[dict], bool]:
-        group = [p for p in fresh if _paper_section(p) == section]
-        if not group:
-            return [], False
-        ranked_group = rank_candidates(group)
-        pooled_group = selection_pool(ranked_group)
-        eligible_group = [p for p in pooled_group
-                          if not recently_pushed(cfg, p["id"], ctx.local_today)]
-        skipped_group = len(pooled_group) - len(eligible_group)
-        if skipped_group:
-            label = "AI 前沿" if section == "ai" else "AI Infra"
-            log(f"[去重·{label}] 跳过 {skipped_group} 篇最近推送过的论文")
-        chosen = [p for p in eligible_group if p["score"] >= threshold]
-        if max_n > 0:
-            chosen = chosen[:max_n]
-        low_flag = False
-        if not chosen and eligible_group and settings.get("fallback_to_best", True):
-            chosen = eligible_group[:1]
-            low_flag = True
-        return chosen, low_flag
+    def pick_section(section: str, threshold: float, max_n: int) -> list[dict]:
+        ranked = rank_candidates([p for p in scored + held if _paper_section(p) == section])
+        chosen = [p for p in selection_pool(ranked)
+                  if p["score"] >= threshold and not recently_pushed(cfg, p["id"], ctx.local_today)]
+        if max_n <= 0:
+            return chosen
+        # 同一天推过的（先推了空日日报，后来 arXiv 又更新）也算在当天篇数里
+        pushed = sum(1 for t in today.get("titles") or []
+                     if t.get("source") != "venue" and (t.get("section") or "infra") == section)
+        room = max(0, max_n - pushed)
+        overflow.extend(chosen[room:])
+        return chosen[:room]
 
-    infra_picks, infra_low = pick_section(
-        "infra", th.min_pick, int(settings.get("max_daily_picks", 0) or 0))
-    ai_picks: list[dict] = []
-    ai_low = False
-    if th.ai_enabled:
-        ai_picks, ai_low = pick_section(
-            "ai", th.ai_min_pick, int(th.ai_conf.get("max_daily_picks", 3) or 0))
+    infra_picks = pick_section("infra", th.min_pick, int(settings.get("max_daily_picks", 3)))
+    ai_picks = (pick_section("ai", th.ai_min_pick, int(th.ai_conf.get("max_daily_picks", 3)))
+                if th.ai_enabled else [])
     sel = Selection(picks=infra_picks + ai_picks, infra_picks=infra_picks, ai_picks=ai_picks,
-                    low_sections=[s for s, flag in (("infra", infra_low), ("ai", ai_low)) if flag])
+                    overflow=overflow)
     stats["picked"] = len(sel.picks)
     stats["picked_infra"] = len(infra_picks)
     stats["picked_ai"] = len(ai_picks)
-    stats["low_sections"] = sel.low_sections
-    stats["low_score"] = sel.low_score
-    stats["deep_only"] = any(p.get("deep") for p in sel.picks)
-    if sel.picks:
+    if sel.picks or overflow:
         log(f"[选片] AI Infra {len(infra_picks)} 篇（阈值 {th.min_pick}） · "
-            f"AI 前沿 {len(ai_picks)} 篇（阈值 {th.ai_min_pick}）")
+            f"AI 前沿 {len(ai_picks)} 篇（阈值 {th.ai_min_pick}） · 顺延 {len(overflow)} 篇")
     return sel
 
 

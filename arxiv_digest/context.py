@@ -51,7 +51,7 @@ class Selection:
     picks: list[dict]
     infra_picks: list[dict]
     ai_picks: list[dict]
-    low_sections: list[str]
+    overflow: list[dict] = field(default_factory=list)  # 达标但超出每日篇数，顺延到后面几天
     venue_picks: list[dict] = field(default_factory=list)
 
     @property
@@ -61,10 +61,6 @@ class Selection:
     @property
     def rest(self) -> list[dict]:
         return self.picks[1:]
-
-    @property
-    def low_score(self) -> bool:
-        return bool(self.low_sections)
 
 
 @dataclass

@@ -19,10 +19,10 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
                        must_read: list[dict] | None = None) -> None:
     data = load_doc(cfg, "digests")
     days = data.get("days") or {}
-    # 无新论文日先推了会议论文、之后重查又补发完整日报时，保留当天已推的会议论文
+    # 同一天推了两次（先推了空日日报，后来 arXiv 又更新）时，保留先推的
     new_ids = {p["id"] for p in picks}
     kept = [t for t in (days.get(local_today) or {}).get("titles") or []
-            if t.get("source") == "venue" and t.get("id") not in new_ids]
+            if t.get("id") not in new_ids]
     days[local_today] = {
         "picked": len(picks) + len(kept),
         "titles": kept + [{"id": p["id"], "title": p["title"], "score": p["score"],
@@ -43,7 +43,6 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
                   "ai_min_pick": stats.get("ai_min_pick"),
                   "picked_infra": stats.get("picked_infra", 0),
                   "picked_ai": stats.get("picked_ai", 0),
-                  "low_score": stats.get("low_score", False),
                   "deep_sources": stats.get("deep_sources") or {},
                   "deep_cached": stats.get("deep_cached", 0),
                   "deep_fail_reasons": stats.get("deep_fail_reasons") or {},

@@ -77,11 +77,10 @@ def pdf_parser_available() -> bool:
 _PDFIUM_LOCK = threading.Lock()  # PDFium 不是线程安全的，精读是多线程跑的
 
 
-def _pdfium_text(raw: bytes, max_chars: int) -> str:
+def _pdfium_text(raw: bytes) -> str:
     import pypdfium2
 
     parts: list[str] = []
-    total = 0
     with _PDFIUM_LOCK:
         doc = pypdfium2.PdfDocument(raw)
         try:
@@ -91,30 +90,23 @@ def _pdfium_text(raw: bytes, max_chars: int) -> str:
                 textpage.close()
                 page.close()
                 parts.append(chunk)
-                total += len(chunk)
-                if total >= max_chars:
-                    break
         finally:
             doc.close()
     return "\n".join(parts)
 
 
-def _pypdf_text(raw: bytes, max_chars: int) -> str:
+def _pypdf_text(raw: bytes) -> str:
     import io
 
     from pypdf import PdfReader
 
     parts: list[str] = []
-    total = 0
     for page in PdfReader(io.BytesIO(raw)).pages:
         try:
             chunk = page.extract_text() or ""
         except Exception:  # noqa: BLE001
             continue
         parts.append(chunk)
-        total += len(chunk)
-        if total >= max_chars:
-            break
     return "\n".join(parts)
 
 
@@ -141,8 +133,7 @@ def clean_pdf_text(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text)
 
 
-def fetch_pdf_text(paper_id: str, max_chars: int = 60000,
-                   reasons: list[str] | None = None, url: str = "") -> str | None:
+def fetch_pdf_text(paper_id: str, reasons: list[str] | None = None, url: str = "") -> str | None:
     """下载 PDF 抽正文：优先 pypdfium2，没装或解析失败时用 pypdf（都是可选依赖）。
     url 为空时下载 arXiv 的 PDF；会议论文传入论文集里的 PDF 地址。
     失败原因追加到 reasons（如果传入）。"""
@@ -159,7 +150,7 @@ def fetch_pdf_text(paper_id: str, max_chars: int = 60000,
     text, error = "", ""
     for extract in (_pdfium_text, _pypdf_text):
         try:
-            text = clean_pdf_text(extract(raw, max_chars))
+            text = clean_pdf_text(extract(raw))
         except ImportError:
             continue
         except Exception as e:  # noqa: BLE001
@@ -177,8 +168,7 @@ def fetch_pdf_text(paper_id: str, max_chars: int = 60000,
     return text
 
 
-def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/",
-                    host: str = "https://arxiv.org") -> list[dict]:
+def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") -> list[dict]:
     """从 arXiv HTML 里抽 figure 图片（跳过表格图、过小的图标）。
 
     兼容两种 arXiv HTML 写法：老版用 <img src=...>，新版常用
@@ -239,7 +229,7 @@ def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/",
         elif src.startswith("http"):
             url = src
         elif src.startswith("/"):
-            url = host + src
+            url = "https://arxiv.org" + src
         else:
             url = base_url + src
         kind = "svg" if url.lower().split("?")[0].endswith(".svg") else "raster"
@@ -393,9 +383,8 @@ def choose_figures(paper: dict, limit: int = 3) -> list[dict]:
 
 
 MIN_FULLTEXT_CHARS = 4000
-FULLTEXT_SOURCE_LABELS = {"html": "arXiv HTML", "ar5iv": "ar5iv", "pdf": "PDF"}
+FULLTEXT_SOURCE_LABELS = {"html": "arXiv HTML", "pdf": "PDF"}
 DEEP_FAIL_LABELS = {"no_fulltext": "取不到全文", "llm": "模型调用失败", "budget": "时间预算不足"}
-AR5IV_HOST = "https://ar5iv.labs.arxiv.org"
 
 
 def _short_error(e: Exception) -> str:
@@ -405,9 +394,9 @@ def _short_error(e: Exception) -> str:
     return type(e).__name__
 
 
-def _html_fulltext(raw: bytes, host: str) -> tuple[str, list[dict]]:
+def _html_fulltext(raw: bytes) -> tuple[str, list[dict]]:
     html = raw.decode("utf-8", errors="ignore")
-    figures = extract_figures(html, host=host)
+    figures = extract_figures(html)
     text = html_to_text(html)
     text = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text, maxsplit=1,
                     flags=re.I)[0]
@@ -416,31 +405,28 @@ def _html_fulltext(raw: bytes, host: str) -> tuple[str, list[dict]]:
 
 def fetch_fulltext(paper_id: str, timeout: int = 60,
                    reasons: list[str] | None = None) -> tuple[str, str, list[dict]] | None:
-    """依次尝试：arXiv 官方 HTML → ar5iv（arXiv Labs 的 HTML 转换，官方 HTML 缺失的
-    新旧论文常能取到）→ 解析 PDF。返回 (正文, 来源, 配图)，来源为 html / ar5iv / pdf。
+    """先取 arXiv 官方 HTML，取不到再解析 PDF。返回 (正文, 来源, 配图)，来源为 html / pdf。
     都失败时返回 None，各来源的失败原因追加到 reasons（如果传入）。"""
     note = reasons.append if reasons is not None else (lambda _msg: None)
-    sources = [("html", f"https://arxiv.org/html/{paper_id}", "https://arxiv.org"),
-               ("html", f"https://arxiv.org/html/{paper_id}v1", "https://arxiv.org"),
-               ("ar5iv", f"{AR5IV_HOST}/html/{paper_id}", AR5IV_HOST)]
-    for source, url, host in sources:
+    for version in ("", "v1"):  # v1 只是同一来源的补充地址，失败原因不重复记
         try:
-            raw = http_get(url, timeout=timeout, retries=2, ua="arxiv-daily-digest/1.0")
+            raw = http_get(f"https://arxiv.org/html/{paper_id}{version}", timeout=timeout, retries=2,
+                           ua="arxiv-daily-digest/1.0")
         except Exception as e:  # noqa: BLE001
-            if not url.endswith("v1"):  # v1 只是同一来源的补充地址，原因不重复记
-                note(f"{'arXiv HTML' if source == 'html' else 'ar5iv'}：{_short_error(e)}")
+            if not version:
+                note(f"arXiv HTML：{_short_error(e)}")
             continue
-        text, figures = _html_fulltext(raw, host)
+        text, figures = _html_fulltext(raw)
         if len(text) >= MIN_FULLTEXT_CHARS:
-            return text, source, figures
-        if not url.endswith("v1"):
-            note(f"{'arXiv HTML' if source == 'html' else 'ar5iv'}：正文太短（{len(text)} 字符）")
+            return text, "html", figures
+        if not version:
+            note(f"arXiv HTML：正文太短（{len(text)} 字符）")
     pdf_text = fetch_pdf_text(paper_id, reasons=reasons)
     return (pdf_text, "pdf", []) if pdf_text else None
 
 
 _ABSTRACT_LINE = re.compile(r"^(?:#+\s*)?(?:\d+\.?\s*)?abstract[.:：]?\s*$", re.I | re.M)
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _FRONT_MATTER_LINE = re.compile(
     r"^(?:affiliation:|corresponding author|equal contribution|\*?\s*equal contribution|"
     r"work done (?:at|while)|project page|code:|thanks:).*$", re.I | re.M)
@@ -456,22 +442,6 @@ def blind_front_matter(text: str, title: str = "") -> str:
     else:
         text = _FRONT_MATTER_LINE.sub("", text)
     return _EMAIL.sub("[email]", text)
-
-
-def deep_excerpt(text: str, title: str, deep_cfg: dict) -> str:
-    """送进模型的全文节选：（可选）隐去作者 → 头尾截取。精读和回归集共用。"""
-    if deep_cfg.get("blind_authors", True):
-        text = blind_front_matter(text, title)
-    return smart_excerpt(text, int(deep_cfg.get("max_chars", 16000)))
-
-
-def smart_excerpt(text: str, max_chars: int = 16000) -> str:
-    """长文截取：前 72% 覆盖 intro/method，尾部 28% 覆盖结论/局限。"""
-    if len(text) <= max_chars:
-        return text
-    head = int(max_chars * 0.72)
-    tail = max_chars - head - 40
-    return text[:head] + "\n\n[…中间省略…]\n\n" + text[-tail:]
 
 
 def parse_deep(content: str, section: str = "infra") -> dict:
@@ -586,21 +556,23 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
     if not fulltext:
         return "no_fulltext", reasons
     text, source, figures = fulltext
+    if deep_cfg.get("blind_authors", True):
+        text = blind_front_matter(text, paper["title"])
     user_msg = wrap_paper_data(
         f"标题：{paper['title']}\n"
         f"分类：{', '.join(paper['categories'][:6])}\n"
         f"摘要：{paper['abstract'][:1200]}\n\n"
-        f"全文节选：\n{deep_excerpt(text, paper['title'], deep_cfg)}"
+        f"全文：\n{text}"
     ) + "\n\n请按系统提示输出 JSON。"
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user_msg}]
-    options = deep_llm_options(cfg)
-    deep = llm_json(cfg, messages, lambda content: parse_deep(content, section), **options)
-    deep = _revote_if_boundary(cfg, deep_cfg, deep, messages, section, threshold, options)
+    deep = llm_json(cfg, messages, lambda content: parse_deep(content, section),
+                    max_tokens=DEEP_MAX_TOKENS)
+    deep = _revote_if_boundary(cfg, deep_cfg, deep, messages, section, threshold)
     return "ok", (deep, source, figures)
 
 
 def _revote_if_boundary(cfg: dict, deep_cfg: dict, deep: dict, messages: list[dict],
-                        section: str, threshold: float | None, options: dict) -> dict:
+                        section: str, threshold: float | None) -> dict:
     """阈值附近多次打分：精读分离阈值不超过 revote_band 时，再用较高温度打 revote_runs-1 次，
     取总分为中位数的那一次（保留它的评语，分项和文字保持一致）。
 
@@ -614,7 +586,7 @@ def _revote_if_boundary(cfg: dict, deep_cfg: dict, deep: dict, messages: list[di
     for _ in range(runs - 1):
         try:
             votes.append(llm_json(cfg, messages, lambda content: parse_deep(content, section),
-                                  temperature=temperature, **options))
+                                  temperature=temperature, max_tokens=DEEP_MAX_TOKENS))
         except BudgetExceeded:
             break
         except Exception as e:  # noqa: BLE001  复评失败不影响第一次的结果
@@ -628,21 +600,19 @@ def _revote_if_boundary(cfg: dict, deep_cfg: dict, deep: dict, messages: list[di
 
 
 # ── 精读缓存 ─────────────────────────────────────────────────────────────
-# 同一篇论文在同样的提示词 / 模型 / 思考模式 / 节选长度下只精读一次：重跑（推送失败后补跑、
+# 同一篇论文在同样的提示词 / 模型下只精读一次：重跑（推送失败后补跑、
 # --force、超时重跑）时直接复用，省钱也让结果一致。缓存的都是读完全文后得到的结果。
 
 def deep_cache_key(cfg: dict, paper: dict, system: str) -> str:
     deep_cfg = cfg.get("deep_read") or {}
-    opts = deep_llm_options(cfg)
-    parts = [system, str((cfg.get("llm") or {}).get("model") or ""), opts["thinking"],
-             str(opts.get("reasoning_effort") or ""), str(deep_cfg.get("max_chars", 16000)),
+    parts = [system, str((cfg.get("llm") or {}).get("model") or ""), "whole-paper",
              f"blind={bool(deep_cfg.get('blind_authors', True))}",
              str(paper.get("updated") or ""), paper.get("title") or "",
              (paper.get("abstract") or "")[:1200]]
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
-def _cacheable_figures(figures: list[dict], limit: int = 6) -> list[dict]:
+def cacheable_figures(figures: list[dict], limit: int = 6) -> list[dict]:
     """缓存里只留挑图要用的字段，内联 SVG 的整段标记不存（太大）。"""
     keep = ("url", "caption", "width", "height", "alt", "kind")
     return [{k: f.get(k) for k in keep} for f in (figures or []) if f.get("url")][:limit]
@@ -655,21 +625,7 @@ def prune_deep_cache(papers: dict, today: str, days: int) -> dict:
     return {pid: v for pid, v in papers.items() if str(v.get("date") or "") >= cutoff}
 
 
-DEEP_MAX_TOKENS = 1400           # 非思考模式：精读 JSON 本身的输出上限（含分项依据）
-DEEP_THINKING_MAX_TOKENS = 8192  # 思考模式：max_tokens 也要容纳思维链，否则 JSON 会被截断
-
-
-def deep_llm_options(cfg: dict, thinking: str | None = None) -> dict:
-    """精读（含回归集）调用 LLM 的参数：[deep_read] thinking 未设置时沿用 [llm] thinking。
-    thinking 参数可强制指定（对比脚本用）。"""
-    deep_cfg = cfg.get("deep_read") or {}
-    llm = cfg.get("llm") or {}
-    mode = str(thinking or deep_cfg.get("thinking") or llm.get("thinking") or "disabled")
-    if mode == "enabled":
-        return {"thinking": mode,
-                "reasoning_effort": deep_cfg.get("reasoning_effort") or llm.get("reasoning_effort"),
-                "max_tokens": int(deep_cfg.get("thinking_max_tokens", DEEP_THINKING_MAX_TOKENS))}
-    return {"thinking": mode, "reasoning_effort": None, "max_tokens": DEEP_MAX_TOKENS}
+DEEP_MAX_TOKENS = 1400  # 精读 JSON 的输出上限（含分项依据）
 
 
 def deep_read_candidates(cfg: dict, candidates: list[dict],
@@ -774,7 +730,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             elif use_cache:
                 cache[paper["id"]] = {"key": keys[paper["id"]], "date": today,
                                       "deep": deep, "source": source,
-                                      "figures": _cacheable_figures(figures)}
+                                      "figures": cacheable_figures(figures)}
                 cache_dirty = True
             if deep.get("votes") and status != "cached":
                 votes = " / ".join(f"{v:g}" for v in deep["votes"])
@@ -787,8 +743,6 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                     "uncapped_score": deep.get("uncapped_score")})
             if status == "cached":
                 pass
-            elif source == "ar5iv":
-                log("    · arXiv 官方 HTML 缺失，已用 ar5iv 全文")
             elif source == "pdf" and paper.get("source") != "venue":  # 会议论文本来就读 PDF
                 log("    · HTML 缺失，已用 PDF 抽取回退")
             consecutive_failures = 0
