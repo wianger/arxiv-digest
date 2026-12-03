@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import re
 import tomllib
-from pathlib import Path
 from urllib import request
 from urllib.error import HTTPError
 
@@ -14,9 +13,8 @@ from .llm import llm_chat, llm_ready
 from .store import _atomic_write_text
 
 
-def load_interests(cfg: dict) -> str:
-    settings = cfg.get("settings") or {}
-    path = core.ROOT / (settings.get("interests_file") or "interests.md")
+def load_interests() -> str:
+    path = core.ROOT / "interests.md"
     if not path.exists():
         return "（未提供兴趣画像）"
     try:
@@ -61,31 +59,19 @@ def _title_tokens(title: str) -> set[str]:
 
 
 def _is_topic_duplicate(title: str, existing: list[dict]) -> bool:
-    """两个标题有 ≥2 个有辨识度的词重合时，判为同一主题（避免只重一个通用词误杀）。"""
+    """重合的词至少 2 个，而且占较短标题的一半以上，才判为同一主题（只重合 large language model 这类词不算）。"""
     tokens = _title_tokens(title)
-    if not tokens:
-        return False
     for item in existing:
-        if len(tokens & _title_tokens(str(item.get("title") or ""))) >= 2:
+        other = _title_tokens(str(item.get("title") or ""))
+        if len(tokens & other) >= max(2, min(len(tokens), len(other)) / 2):
             return True
     return False
 
 
-def _must_read_conf(cfg: dict) -> dict:
-    return cfg.get("must_read") or {}
-
-
-def _must_read_paths(cfg: dict) -> tuple[Path, Path]:
-    conf = _must_read_conf(cfg)
-    base = core.ROOT / (conf.get("file") or "must_read.toml")
-    auto = core.ROOT / (conf.get("auto_file") or MUST_READ_AUTO_FILE)
-    return base, auto
-
-
-def load_must_read_items(cfg: dict) -> list[dict]:
+def load_must_read_items() -> list[dict]:
     """读取「手写清单 + 自动生成清单」，按 url 去重（手写优先）。"""
     items: list[dict] = []
-    for path in _must_read_paths(cfg):
+    for path in (core.ROOT / "must_read.toml", core.ROOT / MUST_READ_AUTO_FILE):
         if not path.exists():
             continue
         try:
@@ -109,9 +95,8 @@ def load_must_read_items(cfg: dict) -> list[dict]:
     return out
 
 
-def _write_auto_items(cfg: dict, items: list[dict]) -> None:
+def _write_auto_items(items: list[dict]) -> None:
     """把自动生成的条目写入 must_read_auto.toml（每次刷新整体重写）。"""
-    _, auto_path = _must_read_paths(cfg)
     lines = ["# 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）", ""]
     for item in items:
         lines.append("[[items]]")
@@ -120,7 +105,7 @@ def _write_auto_items(cfg: dict, items: list[dict]) -> None:
             if value:
                 lines.append(f"{key} = {json.dumps(value, ensure_ascii=False)}")
         lines.append("")
-    _atomic_write_text(auto_path, "\n".join(lines))
+    _atomic_write_text(core.ROOT / MUST_READ_AUTO_FILE, "\n".join(lines))
 
 
 def _url_alive(url: str, timeout: int = 15) -> bool:
@@ -144,7 +129,7 @@ def generate_must_read_items(cfg: dict, existing: list[dict], count: int) -> lis
     listing = "\n".join(f"- {i.get('title')} | {i.get('topic')} | {i.get('url')}" for i in existing[-40:])
     ask_count = max(count * 2, count + 2)  # 多要一些，过滤重复后再取前 count 条
     system = (MUST_READ_PROMPT
-              .replace("__INTERESTS__", load_interests(cfg))
+              .replace("__INTERESTS__", load_interests())
               .replace("__EXISTING__", listing or "（空）")
               .replace("__TOPICS__", "、".join(t["name"] for t in cfg.get("topics") or []
                                                if t.get("name") and t.get("section") != "ai"))
@@ -189,8 +174,7 @@ def generate_must_read_items(cfg: dict, existing: list[dict], count: int) -> lis
 
 def _refresh_must_read(cfg: dict, meta: dict, reason: str, count: int,
                        local_today: str = "") -> int:
-    conf = _must_read_conf(cfg)
-    existing = load_must_read_items(cfg)
+    existing = load_must_read_items()
     log(f"  · 必读清单刷新（{reason}），请求 {count} 条新资源 …")
     try:
         items = generate_must_read_items(cfg, existing, count)
@@ -200,10 +184,10 @@ def _refresh_must_read(cfg: dict, meta: dict, reason: str, count: int,
     if not items:
         log("  ! 没有拿到有效的新条目，保持原清单")
         return 0
-    _write_auto_items(cfg, items)
-    meta["must_read_refreshed_on"] = local_today or local_date(cfg).isoformat()
+    _write_auto_items(items)
+    meta["must_read_refreshed_on"] = local_today or local_date().isoformat()
     meta["must_read_cycle"] = int(meta.get("must_read_cycle") or 0) + 1
-    log(f"  ✓ 必读清单已更新：{len(items)} 条（写入 {conf.get('auto_file') or MUST_READ_AUTO_FILE}）")
+    log(f"  ✓ 必读清单已更新：{len(items)} 条（写入 {MUST_READ_AUTO_FILE}）")
     for item in items:
         log(f"    + {item['title'][:70]}")
     return len(items)
@@ -211,33 +195,28 @@ def _refresh_must_read(cfg: dict, meta: dict, reason: str, count: int,
 
 def pick_must_read(cfg: dict, meta: dict, local_today: str = "") -> list[dict]:
     """轮播「领域必读」；轮完自动补充一批。"""
-    conf = _must_read_conf(cfg)
-    if not conf.get("enabled", True):
-        return []
-    per = max(1, int(conf.get("per_digest", 1)))
     cycle = int(meta.get("must_read_cycle") or 0)
     seen_now = set(meta.get("must_read_seen") or [])
-    if llm_ready(cfg) and sum(i["url"] not in seen_now for i in load_must_read_items(cfg)) < per:
-        _refresh_must_read(cfg, meta, f"第 {cycle + 1} 轮轮播完", max(1, int(conf.get("refresh_batch", 6))), local_today)
+    if llm_ready(cfg) and all(i["url"] in seen_now for i in load_must_read_items()):
+        _refresh_must_read(cfg, meta, f"第 {cycle + 1} 轮轮播完", 6, local_today)
 
-    items = load_must_read_items(cfg)
+    items = load_must_read_items()
     if not items:
         return []
     seen: list[str] = list(meta.get("must_read_seen") or [])  # 保持轮播顺序（不用 set，避免顺序随机）
     fresh = [i for i in items if i["url"] not in set(seen)]
-    if len(fresh) < per:
+    if not fresh:
         seen = []
         fresh = items
         meta["must_read_cycle"] = int(meta.get("must_read_cycle") or 0) + 1
         log("  · 必读清单已轮完一遍，从头开始")
-    chosen = fresh[:per]
+    chosen = fresh[:1]
     meta["must_read_seen"] = list(dict.fromkeys(seen + [i["url"] for i in chosen]))
     return chosen
 
 
-def load_interests_ai(cfg: dict) -> str:
-    ai_conf = cfg.get("ai") or {}
-    path = core.ROOT / (ai_conf.get("interests_file") or "interests_ai.md")
+def load_interests_ai() -> str:
+    path = core.ROOT / "interests_ai.md"
     if not path.exists():
         return "（未提供 AI 兴趣画像）"
     try:
@@ -246,5 +225,5 @@ def load_interests_ai(cfg: dict) -> str:
         return "（读取 AI 兴趣画像失败）"
 
 
-def _interests_for(cfg: dict, section: str) -> str:
-    return load_interests_ai(cfg) if section == "ai" else load_interests(cfg)
+def _interests_for(section: str) -> str:
+    return load_interests_ai() if section == "ai" else load_interests()

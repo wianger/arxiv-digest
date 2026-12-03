@@ -105,30 +105,23 @@ def load_dotenv() -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
-_UTC_OFFSET_HOURS = 8  # 由 load_config 按 settings.utc_offset_hours 更新
+BEIJING = timezone(timedelta(hours=8))
 
 
-def local_date(cfg: dict | None = None, now: datetime | None = None) -> date:
-    """项目统一的“今天”：按 settings.utc_offset_hours（默认北京时间）计算。
+def local_date(now: datetime | None = None) -> date:
+    """项目统一的“今天”：按北京时间计算。
 
     各类日期和清理阈值都用它，避免 UTC 与北京时间混用导致
     北京时间 00:00~08:00 的记录被记到前一天。"""
-    hours = _UTC_OFFSET_HOURS
-    if cfg is not None:
-        hours = int((cfg.get("settings") or {}).get("utc_offset_hours", hours))
-    tz = timezone(timedelta(hours=hours))
-    return (now or datetime.now(UTC)).astimezone(tz).date()
+    return (now or datetime.now(UTC)).astimezone(BEIJING).date()
 
 
 def load_config(path: Path) -> dict:
-    global _UTC_OFFSET_HOURS
     if not path.exists():
         fatal(f"找不到配置文件 {path}")
     with open(path, "rb") as f:
         cfg = tomllib.load(f)
-    cfg = _expand_env(cfg)
-    _UTC_OFFSET_HOURS = int((cfg.get("settings") or {}).get("utc_offset_hours", 8))
-    return cfg
+    return _expand_env(cfg)
 
 
 def _expand_env(obj):

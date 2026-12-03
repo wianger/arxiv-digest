@@ -20,7 +20,7 @@ class PaperLibraryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
-            cfg = {"settings": {"state_file": "state/seen.json", "output_dir": "output"}}
+            cfg = {}
             paper = {
                 "id": "2611.00001", "title": "P", "score": 8.0,
                 "score_source": "deep", "pick_topic": "LLM Serving & Inference",
@@ -36,7 +36,7 @@ class PaperLibraryTest(unittest.TestCase):
             }
             with patch_all("ROOT", tmp_path):
                 archived = archive_picks(cfg, [paper], "2026-11-28")
-                save_digest_record(cfg, "2026-11-28", [paper], {"fresh": 1})
+                save_digest_record(cfg, "2026-11-28", [paper])
                 total = rebuild_papers_index(cfg)
                 page = (tmp_path / "papers" / "2611.00001.md").read_text(encoding="utf-8")
                 index = (tmp_path / "papers" / "index.md").read_text(encoding="utf-8")
@@ -54,7 +54,7 @@ class PaperLibraryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
-            cfg = {"settings": {"state_file": "state/seen.json"}}
+            cfg = {}
             paper = {"id": "2611.00002", "title": "S", "score": 8.0,
                      "pick_topic": "T",
                      "url": "https://arxiv.org/abs/2611.00002",

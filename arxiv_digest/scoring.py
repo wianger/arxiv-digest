@@ -35,26 +35,26 @@ def parse_picks(content: str) -> dict[str, dict]:
     return out
 
 
+SCORE_BATCH = 40    # 每批打分的论文数
+SCORE_WORKERS = 8   # 同时打几批
+
+
 def score_with_llm(candidates: list[dict], cfg: dict,
                    section: str = "infra") -> dict[str, dict]:
-    llm = cfg.get("llm") or {}
-    batch_size = max(1, int(llm.get("batch_size", 40)))
-    abstract_chars = int(llm.get("abstract_chars", 900))
     system = _system_prompt(cfg, section)
 
     results: dict[str, dict] = {}
     # 按 arXiv id 排序后再分批：同一批成员/顺序稳定，摘要分不会因抓取顺序波动
     ordered = sorted(candidates, key=lambda p: str(p["id"]))
     total = len(ordered)
-    max_fail = max(1, int(llm.get("max_consecutive_batch_failures", 2)))
-    workers = max(1, int(llm.get("concurrency", 8)))
-    batches = [ordered[i:i + batch_size] for i in range(0, total, batch_size)]
+    workers = SCORE_WORKERS
+    batches = [ordered[i:i + SCORE_BATCH] for i in range(0, total, SCORE_BATCH)]
 
     def score_batch(batch: list[dict]) -> dict[str, dict]:
         payload = [{
             "id": p["id"],
             "title": p["title"],
-            "abstract": p["abstract"][:abstract_chars],
+            "abstract": p["abstract"][:900],
             "categories": p["categories"][:6],
             "comment": p["comment"][:200],
         } for p in batch]
@@ -68,7 +68,7 @@ def score_with_llm(candidates: list[dict], cfg: dict,
     done = 0
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="score") as pool:
         for wave_start in range(0, len(batches), workers):
-            if consecutive_failures >= max_fail:
+            if consecutive_failures >= 2:
                 log(f"  ! LLM 连续 {consecutive_failures} 批失败，剩余 {total - done} 篇留到下次打分")
                 break
             wave = batches[wave_start:wave_start + workers]

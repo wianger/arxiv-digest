@@ -15,8 +15,7 @@ class WeeklyTest(unittest.TestCase):
     def test_build_weekly_none_without_data(self):
 
         with tempfile.TemporaryDirectory() as tmp:
-            cfg = {"settings": {"state_file": "state/seen.json"},
-                   "weekly": {"lookback_days": 7}}
+            cfg = {}
             with patch_all("ROOT", Path(tmp)):
                 self.assertIsNone(build_weekly_report(cfg))
 
@@ -34,8 +33,7 @@ class WeeklyTest(unittest.TestCase):
                 "must_read": ["MR"], "stats": {}}}
             (tmp_path / "state" / "digests.json").write_text(
                 json.dumps({"version": 1, "days": days}), encoding="utf-8")
-            cfg = {"settings": {"state_file": "state/seen.json", "utc_offset_hours": 8},
-                   "weekly": {"lookback_days": 7}}
+            cfg = {}
             with patch_all("ROOT", tmp_path):
                 report = build_weekly_report(cfg)
         self.assertIsNotNone(report)
@@ -101,8 +99,7 @@ class WeekOverWeekTest(unittest.TestCase):
             (tmp_path / "state").mkdir()
             (tmp_path / "state" / "digests.json").write_text(
                 json.dumps({"version": 1, "days": days}), encoding="utf-8")
-            cfg = {"settings": {"state_file": "state/seen.json", "utc_offset_hours": 8},
-                   "weekly": {"lookback_days": 7}}
+            cfg = {}
             with patch_all("ROOT", tmp_path):
                 _subject, md, tg, html = build_weekly_report(cfg)
         self.assertIn("## 📈 和上周对比", md)

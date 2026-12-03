@@ -19,14 +19,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # 排队等待的任务要检出“开始运行时”的分支最新提交，而不是触发时的旧 SHA，
           # 否则会读到过期的 state/seen.json，重复推送
           ref: ${{ github.ref }}
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from arxiv_digest import venues
 from arxiv_digest.config_check import validate_config
@@ -102,9 +103,8 @@ def _feed(title: str, pid: str) -> bytes:
 
 class ProcessTest(unittest.TestCase):
     CFG = {
-        "settings": {"state_file": "state/seen.json"},
         "topics": [{"name": "LLM Serving & Inference", "keywords": ["KV cache", "serving"]}],
-        "venues": {"enabled": True, "max_picks": 1, "deep_read_top_n": 3, "fetch_interval_seconds": 0,
+        "venues": {"enabled": True, "max_picks": 1,
                    "sources": [{"name": "OSDI", "kind": "usenix", "slug": "osdi"}]},
     }
     PAGE = (USENIX_PAGE
@@ -116,7 +116,7 @@ class ProcessTest(unittest.TestCase):
               '<div class="field-name-field-paper-description-long"><p>Serving.</p></div>')
 
     def run_day(self, state: dict, today: str = "2026-12-03", pushed=(), deep=None,
-                known=("2611.00001",), cfg=None, factor=1):
+                known=("2611.00001",), factor=1, **limits):
         def fake_get(url, **kw):
             if "technical-sessions" in url:
                 if "osdi26" in url:
@@ -149,8 +149,9 @@ class ProcessTest(unittest.TestCase):
         with patch_all("http_get", fake_get), patch_all("score_with_llm", fake_score), \
                 patch_all("deep_read_candidates", deep or fake_deep), \
                 patch_all("log", lambda *a, **k: None), \
-                patch_all("ARXIV_API_LIMITER", RateLimiter(0)):
-            return venues.process_venues(cfg or self.CFG, state, today, {"infra": 8.0, "ai": 8.0},
+                patch_all("ARXIV_API_LIMITER", RateLimiter(0)), \
+                mock.patch.dict(venues.DEFAULTS, {"deep_read_top_n": 3, "fetch_interval_seconds": 0, **limits}):
+            return venues.process_venues(self.CFG, state, today, {"infra": 8.0, "ai": 8.0},
                                          is_pushed=lambda pid: pid in pushed,
                                          is_known=lambda pid: pid in known, factor=factor)
 
@@ -207,9 +208,8 @@ class ProcessTest(unittest.TestCase):
         self.assertEqual(state["done"]["osdi26-ng"]["outcome"], "below")
 
     def test_slim_state_refetches_abstracts_from_listing(self):
-        cfg = {**self.CFG, "venues": {**self.CFG["venues"], "max_score_per_day": 1}}
         state: dict = {}
-        self.run_day(state, cfg=cfg)
+        self.run_day(state, max_score_per_day=1)
         slim = venues.slim_state(state)
         waiting = [e for e in slim["pending"].values() if e.get("score") is None]
         self.assertTrue(waiting)
@@ -217,7 +217,7 @@ class ProcessTest(unittest.TestCase):
         lee = {**venues.parse_usenix(USENIX_PAGE, "osdi", 2026)[0], "score": 8}
         self.assertEqual(venues.to_paper(venues.slim_state({"pending": {"x": lee}})["pending"]["x"]),
                          venues.to_paper(lee))
-        _, stats = self.run_day(slim, "2026-12-04", cfg=cfg, factor=3)   # 列表没到期，但能补回摘要
+        _, stats = self.run_day(slim, "2026-12-04", factor=3, max_score_per_day=1)   # 列表没到期，但能补回摘要
         self.assertEqual((stats["new"], stats["scored"]), (0, 3))
 
     def test_unread_papers_expire(self):
@@ -246,17 +246,17 @@ class ProcessTest(unittest.TestCase):
 
         with patch_all("fetch_pdf_text", fake_pdf), \
                 patch_all("fetch_fulltext", side_effect=AssertionError("不应访问 arXiv")):
-            status, _ = _deep_read_one({}, paper, "sys", {}, RateLimiter(0), threading.Event())
+            status, _ = _deep_read_one({}, paper, "sys", RateLimiter(0), threading.Event())
         self.assertEqual(status, "no_fulltext")
         self.assertEqual(seen, ["https://www.usenix.org/system/files/osdi26-lee.pdf"])
 
 
 class SourceAlertTest(unittest.TestCase):
-    CFG = {"venues": {"years_back": 0, "sources": [{"name": "OSDI", "kind": "usenix"}]}}
+    CFG = {"venues": {"sources": [{"name": "OSDI", "kind": "usenix"}]}}
 
     def _refresh(self, state, day, **listing):
         warnings: list[str] = []
-        with patch_all("fetch_listing", **listing):
+        with patch_all("fetch_listing", **listing), mock.patch.dict(venues.DEFAULTS, {"years_back": 0}):
             venues.refresh_listings(self.CFG, state, day, warnings=warnings)
         return warnings
 

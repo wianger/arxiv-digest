@@ -18,8 +18,7 @@ from helpers import make_paper, patch_all
 class LlmRetryTest(unittest.TestCase):
     def test_llm_chat_retries_then_succeeds(self):
 
-        cfg = {"llm": {"api_key": "k", "retries": 3,
-                       "retry_backoff_seconds": 0, "timeout_seconds": 5}}
+        cfg = {"llm": {"api_key": "k"}}
         calls = {"n": 0}
 
         def fake_post(*args, **kwargs):
@@ -28,23 +27,21 @@ class LlmRetryTest(unittest.TestCase):
                 raise TimeoutError("timeout")
             return json.dumps({"choices": [{"message": {"content": '{"ok": 1}'}}]}).encode()
 
-        with patch_all("http_post_json", side_effect=fake_post):
+        with patch_all("http_post_json", side_effect=fake_post), patch_all("RETRY_BACKOFF", 0):
             content = llm_chat(cfg, [{"role": "user", "content": "hi"}])
         self.assertEqual(content, '{"ok": 1}')
         self.assertEqual(calls["n"], 3)
 
     def test_llm_chat_raises_after_retries(self):
 
-        cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 2,
-                       "retry_backoff_seconds": 0}}
-        with patch_all("http_post_json", side_effect=TimeoutError("x")):
+        cfg = {"llm": {"api_key": "k"}}
+        with patch_all("http_post_json", side_effect=TimeoutError("x")), patch_all("RETRY_BACKOFF", 0):
             with self.assertRaises(RuntimeError):
                 llm_chat(cfg, [{"role": "user", "content": "hi"}])
 
 
 class LLMLayerTest(unittest.TestCase):
-    CFG = {"llm": {"api_key": "k", "retries": 3,
-                   "retry_backoff_seconds": 0, "timeout_seconds": 5}}
+    CFG = {"llm": {"api_key": "k"}}
 
     def setUp(self):
         set_run_budget(None)
@@ -134,14 +131,14 @@ class ConcurrencyTest(unittest.TestCase):
             ids = re.findall(r'"id": "([^"]+)"', messages[1]["content"])
             return json.dumps({"picks": [{"id": i, "score": 7.0} for i in ids]})
 
-        cfg = {"llm": {"batch_size": 2, "concurrency": 4}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(16)]
         start = time.monotonic()
         with patch_all("_system_prompt", return_value="sys"), \
+                patch_all("SCORE_BATCH", 2), patch_all("SCORE_WORKERS", 4), \
                 patch_all("llm_chat", side_effect=fake_chat), \
                 patch_all("parse_picks", side_effect=lambda c: {
                     p["id"]: p for p in json.loads(c)["picks"]}):
-            results = score_with_llm(papers, cfg)
+            results = score_with_llm(papers, {})
         elapsed = time.monotonic() - start
         self.assertEqual(len(results), 16)
         self.assertGreater(peak[0], 1)
@@ -164,12 +161,12 @@ class ConcurrencyTest(unittest.TestCase):
 
         for p in papers:
             p["title"] = p["id"]
-        cfg = {"deep_read": {"concurrency": 3, "fetch_interval_seconds": 0}}
         with patch_all("_deep_prompt", return_value="sys"), \
+                patch_all("DEEP_WORKERS", 3), patch_all("DEEP_FETCH_INTERVAL", 0), \
                 patch_all("fetch_fulltext", side_effect=fake_fetch), \
                 patch_all("llm_chat", side_effect=fake_chat), \
                 patch_all("parse_deep", side_effect=fake_parse):
-            ok = deep_read_candidates(cfg, papers)
+            ok = deep_read_candidates({}, papers)
         self.assertEqual(ok, 6)
         for p in papers:
             self.assertEqual(p["pick_why"], p["id"])
@@ -179,11 +176,11 @@ class ConcurrencyTest(unittest.TestCase):
         papers = [make_paper(id=f"2610.{30000 + i}") for i in range(10)]
         for p in papers:
             p.pop("deep", None)
-        cfg = {"deep_read": {"concurrency": 2, "fetch_interval_seconds": 0}}
         with patch_all("_deep_prompt", return_value="sys"), \
+                patch_all("DEEP_WORKERS", 2), patch_all("DEEP_FETCH_INTERVAL", 0), \
                 patch_all("fetch_fulltext", return_value=("x" * 5000, "html", [])), \
                 patch_all("llm_chat", side_effect=RuntimeError("502")) as chat:
-            ok = deep_read_candidates(cfg, papers)
+            ok = deep_read_candidates({}, papers)
         self.assertEqual(ok, 0)
         self.assertTrue(all(p.get("deep_failed") for p in papers))
         self.assertLessEqual(chat.call_count, 5)  # 连续 3 次失败后停止，最多多跑在途的几篇

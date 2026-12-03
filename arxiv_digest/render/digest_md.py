@@ -89,8 +89,6 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
             block.append(f"- **标签**：{' / '.join(p['pick_tags'])}")
         if p.get("comment"):
             block.append(f"- **备注**：{p['comment'][:160]}")
-        if not deep:
-            block.append("- **说明**：该篇未取到全文，介绍基于摘要")
         block.append("")
         return block
 

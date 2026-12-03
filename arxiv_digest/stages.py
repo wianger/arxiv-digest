@@ -56,43 +56,36 @@ def score_papers(ctx: RunContext, fresh: list[dict]) -> list[dict]:
 
 def thresholds(ctx: RunContext) -> Thresholds:
     min_pick = ctx.min_pick()
-    ai_conf = ctx.cfg.get("ai") or {}
-    ai_enabled = bool(ai_conf.get("enabled", True))
-    ai_min_pick = float(ai_conf.get("min_pick_score", min_pick))
+    ai_min_pick = float((ctx.cfg.get("ai") or {}).get("min_pick_score", min_pick))
     ctx.stats["min_pick"] = min_pick
     ctx.stats["ai_min_pick"] = ai_min_pick
-    return Thresholds(min_pick, ai_conf, ai_enabled, ai_min_pick)
+    return Thresholds(min_pick, ai_min_pick)
 
 
 # ── 全文深读 ─────────────────────────────────────────────────────────
 
+DEEP_POOL = {"infra": (12, 6), "ai": (8, 3)}  # 读全文：摘要分前几名，再加阈值附近最多几篇
+BOUNDARY_BAND = 0.4
+
+
 def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds) -> None:
     """AI Infra / AI 前沿各自独立选池、独立阈值、独立深读。"""
     cfg, args, stats = ctx.cfg, ctx.args, ctx.stats
-    deep_cfg = cfg.get("deep_read") or {}
     if not pdf_parser_available():
         log("[深读] 未安装 PDF 解析库：官方 HTML 取不到时无法用 PDF 回退"
             "（pip install pypdfium2）")
-    shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
-    band = float(deep_cfg.get("boundary_band", 0.4))
-    extra = max(0, int(deep_cfg.get("boundary_extra", 6)))
     deep_total = deep_ok = 0
     for section, threshold in (("infra", th.min_pick), ("ai", th.ai_min_pick)):
         group = [p for p in scored if _paper_section(p) == section]
-        if not group or (section == "ai" and not th.ai_enabled):
+        if not group:
             continue
-        if section == "ai":
-            n = max(1, int(th.ai_conf.get("deep_read_top_n", 8)))
-            b = float(th.ai_conf.get("boundary_band", band))
-            e = max(0, int(th.ai_conf.get("boundary_extra", 3)))
-        else:
-            n, b, e = shortlist_n, band, extra
-        shortlist = select_deep_read_pool(group, n, threshold, b, e)
+        n, extra = DEEP_POOL[section]
+        shortlist = select_deep_read_pool(group, n, threshold, BOUNDARY_BAND, extra)
         deep_total += len(shortlist)
         if shortlist:
             label = "AI 前沿" if section == "ai" else "AI Infra"
             log(f"[深读·{label}] 读全文 {len(shortlist)} 篇"
-                f"（摘要前 {n} 名 + 阈值 {threshold}±{b} 边界复评）…")
+                f"（摘要前 {n} 名 + 阈值 {threshold}±{BOUNDARY_BAND} 边界复评）…")
             ok = deep_read_candidates(cfg, shortlist, section, today=ctx.local_today,
                                       save_cache=not args.dry_run, stats=stats,
                                       threshold=threshold)
@@ -123,9 +116,9 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
     conf = cfg.get("venues") or {}
     if not conf.get("enabled") or not conf.get("sources"):
         return []
-    min_budget = float(conf.get("min_budget_seconds", 240))
+    min_budget = 240
     if budget_left() < min_budget:
-        log(f"[会议] 运行时间预算剩余不足 {min_budget:.0f}s，今天跳过会议论文")
+        log(f"[会议] 运行时间预算剩余不足 {min_budget}s，今天跳过会议论文")
         return []
     state = load_doc(cfg, "venues")
     if state.get("last_run") == ctx.local_today and not args.dry_run:
@@ -192,7 +185,7 @@ def save_held(ctx: RunContext, overflow: list[dict]) -> None:
 
 def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selection:
     """AI Infra / AI 前沿各自按全文分取达标的前几篇，超出的顺延（见 save_held）。"""
-    cfg, settings, stats = ctx.cfg, ctx.settings, ctx.stats
+    cfg, settings = ctx.cfg, ctx.settings
     topics = cfg.get("topics") or []
     topic_names = {t.get("name") or f"topic{i + 1}" for i, t in enumerate(topics)}
     for paper in scored:
@@ -221,27 +214,19 @@ def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selecti
         return chosen[:room]
 
     infra_picks = pick_section("infra", th.min_pick, int(settings.get("max_daily_picks", 3)))
-    ai_picks = (pick_section("ai", th.ai_min_pick, int(th.ai_conf.get("max_daily_picks", 3)))
-                if th.ai_enabled else [])
-    sel = Selection(picks=infra_picks + ai_picks, infra_picks=infra_picks, ai_picks=ai_picks,
-                    overflow=overflow)
-    stats["picked"] = len(sel.picks)
-    stats["picked_infra"] = len(infra_picks)
-    stats["picked_ai"] = len(ai_picks)
+    ai_picks = (pick_section("ai", th.ai_min_pick, int((cfg.get("ai") or {}).get("max_daily_picks", 3))))
+    sel = Selection(picks=infra_picks + ai_picks, overflow=overflow)
     if sel.picks or overflow:
         log(f"[选片] AI Infra {len(infra_picks)} 篇（阈值 {th.min_pick}） · "
             f"AI 前沿 {len(ai_picks)} 篇（阈值 {th.ai_min_pick}） · 顺延 {len(overflow)} 篇")
     return sel
 
 
-def add_venue_picks(ctx: RunContext, sel: Selection, venue_picks: list[dict]) -> None:
+def add_venue_picks(sel: Selection, venue_picks: list[dict]) -> None:
     """会议论文排在 arXiv 论文之后（渲染时单独成节），共用推送去重和归档。"""
     if not venue_picks:
         return
-    sel.venue_picks = venue_picks
     sel.picks = sel.picks + venue_picks
-    ctx.stats["picked"] = len(sel.picks)
-    ctx.stats["picked_venue"] = len(venue_picks)
 
 
 def choose_must_read(ctx: RunContext) -> list[dict]:
@@ -253,32 +238,22 @@ def choose_must_read(ctx: RunContext) -> list[dict]:
 
 # ── 配图 ─────────────────────────────────────────────────────────────
 
-def attach_figures(cfg: dict, picks: list[dict]) -> None:
+def attach_figures(picks: list[dict]) -> None:
     """给入选论文挑一张架构/概览图（邮件内嵌）。"""
-    fig_conf = cfg.get("email") or {}
-    if not (fig_conf.get("figures", True) and picks):
-        return
     attached = 0
-    max_figs = int(fig_conf.get("max_figures", 2))
-    min_w = int(fig_conf.get("min_figure_width", 260))
-    min_h = int(fig_conf.get("min_figure_height", 90))
     for paper in picks:
-        if attached >= max_figs:
+        if attached >= 2:
             break
         for fig in choose_figures(paper, 3):
             if not str(fig.get("url") or ""):
                 continue  # 内联 SVG（无独立 URL），邮件不内嵌
             if str(fig.get("url") or "").lower().split("?")[0].endswith(".svg"):
                 continue  # 邮件内嵌需要位图，SVG 跳过（论文库里会单独存）
-            image = fetch_image(fig["url"],
-                                int(fig_conf.get("max_image_bytes", 2_600_000)),
-                                min_w, min_h)
+            image = fetch_image(fig["url"])
             if not image:
                 continue
             data, ctype = image
-            data, ctype = shrink_image(
-                data, ctype, int(fig_conf.get("max_figure_width", 1100)),
-                int(fig_conf.get("jpeg_quality", 82)))
+            data, ctype = shrink_image(data, ctype)
             paper["figure"] = {**fig, "data": data, "ctype": ctype,
                                "cid": f"fig-{paper['id']}@arxiv-digest"}
             attached += 1

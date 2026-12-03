@@ -4,9 +4,9 @@ from __future__ import annotations
 import html as html_lib
 import json
 import re
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from .core import log
+from .core import local_date, log
 from .llm import llm_chat, llm_ready
 from .render import (
     _EMAIL_DARK_CSS,
@@ -221,9 +221,8 @@ def _signed(value: float, digits: int = 0) -> str:
 
 
 def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
-    tz = timezone(timedelta(hours=int((cfg.get("settings") or {}).get("utc_offset_hours", 8))))
-    today = datetime.now(UTC).astimezone(tz).date()
-    days_back = max(1, int((cfg.get("weekly") or {}).get("lookback_days", 7))) - 1
+    today = local_date(datetime.now(UTC))
+    days_back = 6
     start = (today - timedelta(days=days_back)).isoformat()
     end = today.isoformat()
     data = load_doc(cfg, "digests")

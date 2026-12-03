@@ -265,7 +265,7 @@ class DeepCacheTest(unittest.TestCase):
         return paper
 
     def test_second_run_hits_cache(self):
-        cfg = {"settings": {"state_file": "state/seen.json"}}
+        cfg = {}
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             ok, stats, fetches, chats = self._run(cfg, self._paper())
             self.assertEqual((ok, fetches, chats), (1, 1, 1))
@@ -285,13 +285,10 @@ class DeepCacheTest(unittest.TestCase):
             _, _, fetches, chats = self._run(cfg, self._paper(), system="sys v2")
             self.assertEqual((fetches, chats), (1, 1))
 
-    def test_dry_run_does_not_write_and_disabled_cache_skips(self):
-        cfg = {"settings": {"state_file": "state/seen.json"}}
+    def test_dry_run_does_not_write(self):
+        cfg = {}
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             self._run(cfg, self._paper(), save=False)
-            self.assertFalse((Path(tmp) / "state" / "deep_cache.json").exists())
-            off = {**cfg, "deep_read": {"cache": False}}
-            self._run(off, self._paper())
             self.assertFalse((Path(tmp) / "state" / "deep_cache.json").exists())
 
     def test_prune(self):
@@ -368,20 +365,16 @@ class BlindAuthorsTest(unittest.TestCase):
         self.assertNotIn("Corresponding", out)
         self.assertIn("Intro text [email]", out)
 
-    def test_whole_paper_is_sent_and_blinding_can_be_switched_off(self):
+    def test_whole_paper_is_sent_without_authors(self):
         body = "Alice\nAbstract\n" + "start " + "x" * 60000 + " end"
-        for conf, seen in (({}, False), ({"blind_authors": False}, True)):
-            sent = []
-
-            def fake_chat(cfg, messages, sent=sent, **kw):
-                sent.append(messages[1]["content"])
-                return rubric_deep()
-            paper = make_paper(id="2612.00001")
-            paper.pop("deep")
-            with patch_all("fetch_fulltext", return_value=(body, "html", [])), patch_all("llm_chat", fake_chat):
-                deep_read_candidates({"deep_read": conf}, [paper])
-            self.assertIn("start " + "x" * 60000 + " end", sent[0])
-            self.assertEqual("Alice" in sent[0], seen)
+        paper = make_paper(id="2612.00001")
+        paper.pop("deep")
+        with patch_all("fetch_fulltext", return_value=(body, "html", [])), \
+                patch_all("llm_chat", return_value=rubric_deep()) as chat:
+            deep_read_candidates({}, [paper])
+        sent = chat.call_args[0][1][1]["content"]
+        self.assertIn("start " + "x" * 60000 + " end", sent)
+        self.assertNotIn("Alice", sent)
 
 
 class RevoteTest(unittest.TestCase):
@@ -397,23 +390,21 @@ class RevoteTest(unittest.TestCase):
             return self._deep([7.6, 8.3][len(temps) - 1])
 
         with patch_all("llm_json", side_effect=fake_json):
-            out = _revote_if_boundary({}, {}, self._deep(8.1), [], "infra", 8.0)
+            out = _revote_if_boundary({}, self._deep(8.1), [], "infra", 8.0)
         self.assertEqual(out["score"], 8.1)            # 7.6 / 8.1 / 8.3 → 中位数 8.1
         self.assertEqual(out["verdict"], "v8.1")       # 保留中位那次的评语
         self.assertEqual(out["votes"], [8.1, 7.6, 8.3])
         self.assertEqual(temps, [0.7, 0.7])
 
-    def test_far_from_threshold_or_disabled_is_untouched(self):
+    def test_far_from_threshold_is_untouched(self):
         from arxiv_digest.fulltext import _revote_if_boundary
         with patch_all("llm_json") as chat:
-            self.assertEqual(_revote_if_boundary({}, {}, self._deep(9.0), [], "infra", 8.0)["score"], 9.0)
-            self.assertNotIn("votes", _revote_if_boundary({}, {"revote_runs": 1}, self._deep(8.0),
-                                                          [], "infra", 8.0))
-            self.assertNotIn("votes", _revote_if_boundary({}, {}, self._deep(8.0), [], "infra", None))
+            self.assertEqual(_revote_if_boundary({}, self._deep(9.0), [], "infra", 8.0)["score"], 9.0)
+            self.assertNotIn("votes", _revote_if_boundary({}, self._deep(8.0), [], "infra", None))
         chat.assert_not_called()
 
     def test_failed_extra_vote_keeps_first_result(self):
         from arxiv_digest.fulltext import _revote_if_boundary
         with patch_all("llm_json", side_effect=RuntimeError("502")):
-            out = _revote_if_boundary({}, {}, self._deep(8.0), [], "infra", 8.0)
+            out = _revote_if_boundary({}, self._deep(8.0), [], "infra", 8.0)
         self.assertEqual(out, self._deep(8.0))

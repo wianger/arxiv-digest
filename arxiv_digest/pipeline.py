@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from .archive import (
     archive_picks,
@@ -16,7 +16,7 @@ from .archive import (
     save_digest_record,
 )
 from .context import Rendered, RunContext, Selection
-from .core import StageTimer, fatal, log
+from .core import StageTimer, fatal, local_date, log
 from .delivery import deliver, notify_telegram
 from .fetch import fetch_code_links, fetch_topic
 from .interests import pick_must_read
@@ -44,21 +44,16 @@ from .store import (
     prune_seen,
     save_state,
 )
-from .venues import venue_conf
 from .weekly import build_weekly_report
 
 
-def compute_lookback_hours(configured: int, weekday: int, last_run_iso: str | None,
-                           now: datetime, weekend_hours: int = 96) -> int:
-    """动态抓取窗口：周一覆盖周末（arXiv 周末不公告），漏跑时按间隔自动补足。"""
-    lookback = max(1, int(configured))
-    if weekday == 0:  # 周一：把周末积累的论文一起抓回来
-        lookback = max(lookback, int(weekend_hours))
+def compute_lookback_hours(last_run_iso: str | None, now: datetime) -> int:
+    """抓取窗口：平时 96 小时（覆盖周末和索引延迟），漏跑更久时自动补足，最多 120 小时。"""
+    lookback = 96
     if last_run_iso:
         try:
-            last = datetime.fromisoformat(str(last_run_iso))
-            gap_hours = (now - last).total_seconds() / 3600
-            lookback = max(lookback, min(120, int(gap_hours) + 12))
+            gap_hours = (now - datetime.fromisoformat(str(last_run_iso))).total_seconds() / 3600
+            lookback = max(lookback, int(gap_hours) + 12)
         except (ValueError, TypeError):
             pass
     return min(120, lookback)
@@ -69,14 +64,12 @@ def compute_lookback_hours(configured: int, weekday: int, last_run_iso: str | No
 def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
     """返回 RunContext；需要直接结束时返回退出码。"""
     settings = cfg.get("settings") or {}
-    delivery = cfg.get("delivery") or {}
-    tz = timezone(timedelta(hours=int(settings.get("utc_offset_hours", 8))))
 
     now = datetime.now(UTC)
-    local_today = now.astimezone(tz).date().isoformat()
+    local_today = local_date(now).isoformat()
     # 整次日报的时间预算：要明显小于 workflow 的 timeout-minutes（daily.yml 为 20），
     # 预算用完就跳过剩余 LLM 打分/深读，用已有结果照常出日报，而不是被 Actions 直接杀掉
-    set_run_budget(float(settings.get("run_budget_minutes", 12)))
+    set_run_budget(12)
     USAGE.reset()
     try:
         seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
@@ -85,13 +78,7 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
         log(f"[告警] {e}；为避免重复推送/全量重评，本次不运行，请手动修复后重跑")
         notify_telegram(cfg, f"⚠️ arXiv digest：{e}。本次已停止运行，请检查 state/ 目录。")
         return 1
-    lookback_hours = compute_lookback_hours(
-        int(settings.get("lookback_hours", 96)),
-        now.astimezone(tz).weekday(),
-        meta.get("last_run"),
-        now,
-        int(settings.get("weekend_lookback_hours", 96)),
-    )
+    lookback_hours = compute_lookback_hours(meta.get("last_run"), now)
     start = now - timedelta(hours=lookback_hours)
 
     recheck_run = is_empty_day_recheck(meta, local_today)
@@ -104,7 +91,7 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
         else:
             log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
 
-    return RunContext(cfg=cfg, args=args, settings=settings, delivery=delivery, now=now,
+    return RunContext(cfg=cfg, args=args, settings=settings, now=now,
                       local_today=local_today, seen=seen, meta=meta, start=start,
                       lookback_hours=lookback_hours, recheck_run=recheck_run)
 
@@ -130,7 +117,7 @@ def run_weekly(ctx: RunContext) -> int:
 
 def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
     """按主题抓取并合并（同一篇出现在多个主题时合并主题列表）。超过一半主题失败时返回 None。"""
-    cfg, settings, stats = ctx.cfg, ctx.settings, ctx.stats
+    cfg, stats = ctx.cfg, ctx.stats
     topics = cfg.get("topics") or []
     if not topics:
         fatal("config.toml 里没有 [[topics]]，请先配置跟踪主题")
@@ -139,7 +126,7 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
     for idx, topic in enumerate(topics):  # 请求间隔由 fetch.ARXIV_API_LIMITER 统一控制
         name = topic.get("name") or f"topic{idx + 1}"
         try:
-            papers = fetch_topic(topic, ctx.start, ctx.now, settings)
+            papers = fetch_topic(topic, ctx.start, ctx.now)
         except Exception as e:  # noqa: BLE001
             log(f"[抓取] {name}：失败（{e}），这个主题的论文下次再抓")
             fetch_errors += 1
@@ -215,13 +202,12 @@ def run_empty_day(ctx: RunContext) -> int:
     min_pick = th.min_pick
     # 没有新论文的日子正好消化会议论文的积压
     sel = select_picks(ctx, [], th)  # 前几天顺延下来的
-    add_venue_picks(ctx, sel, venue_section(ctx, th, {},
-                                            factor=int(venue_conf(cfg)["empty_day_factor"])))
-    attach_figures(cfg, sel.picks)
+    add_venue_picks(sel, venue_section(ctx, th, {},
+                                            factor=3))
+    attach_figures(sel.picks)
     must_read = pick_must_read(cfg, meta, local_today)
     if must_read:
         log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
-    stats["picked"] = len(sel.picks)
     stats["empty_day"] = True
     out = render_outputs(ctx, sel, min_pick, must_read)
     ctx.timer.mark("render")
@@ -234,7 +220,7 @@ def run_empty_day(ctx: RunContext) -> int:
         log(f"[耗时] {ctx.timer.summary()}")
         log("（dry-run：未推送、未写状态）")
         return 0
-    if sel.picks or (ctx.delivery.get("send_when_empty", True) and must_read):
+    if sel.picks or must_read:
         if not deliver(cfg, out.subject, out.md, md_tg=out.tg_messages, html_body=out.email_html,
                        inline_images=out.inline_images):
             notify_telegram(cfg, "⚠️ arXiv digest：今日「领域必读」日报推送失败。")
@@ -252,9 +238,8 @@ def run_empty_day(ctx: RunContext) -> int:
         archive_picks(cfg, sel.picks, local_today)
         rebuild_papers_index(cfg)
     ctx.timer.mark("archive")
-    stats["timings"] = ctx.timer.snapshot()
     log(f"[耗时] {ctx.timer.summary()}")
-    save_digest_record(cfg, local_today, sel.picks, stats, must_read)
+    save_digest_record(cfg, local_today, sel.picks, must_read)
     return 0
 
 
@@ -340,7 +325,7 @@ def _mark_seen(ctx: RunContext, candidates: dict[str, dict], picks: list[dict]) 
     if retry_later:
         log(f"[状态] {retry_later} 篇本次没能完成评分（LLM 失败或全文深读失败），"
             f"不标记已读，下次运行重试")
-    return prune_seen(seen, int(ctx.settings.get("seen_retention_days", 365)), local_today)
+    return prune_seen(seen, 365, local_today)
 
 
 def rerun_without_new_picks(ctx: RunContext, sel: Selection) -> bool:
@@ -379,9 +364,8 @@ def record_run(ctx: RunContext, candidates: dict[str, dict], sel: Selection,
     except Exception as e:  # noqa: BLE001
         log(f"  ! 论文库归档失败：{e}")
     ctx.timer.mark("archive")
-    ctx.stats["timings"] = ctx.timer.snapshot()
     log(f"[耗时] {ctx.timer.summary()}")
-    save_digest_record(cfg, local_today, sel.picks, ctx.stats, must_read)
+    save_digest_record(cfg, local_today, sel.picks, must_read)
     log(f"[状态] 已记录 {len(seen)} 篇")
 
 
@@ -402,8 +386,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     log(f"抓取窗口：{ctx.start:%Y-%m-%d %H:%M}Z → {ctx.now:%Y-%m-%d %H:%M}Z"
         f"（{ctx.lookback_hours}h），已读记录 {len(ctx.seen)} 篇")
     ctx.stats = {"fetched": 0, "unique": 0, "fresh": 0, "seen_total": 0,
-                 "deep_read_total": 0, "deep_read_ok": 0,
-                 "picked_infra": 0, "picked_ai": 0}
+                 "deep_read_total": 0, "deep_read_ok": 0}
 
     candidates = fetch_candidates(ctx)
     if candidates is None:
@@ -430,9 +413,9 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
         # 只有几篇，而且都读不到全文（多半是前几天剩下的）：当作没有新论文，后面的时间点会再查
         return run_empty_day(ctx)
     sel = select_picks(ctx, scored, th)
-    add_venue_picks(ctx, sel, venue_section(ctx, th, candidates))
+    add_venue_picks(sel, venue_section(ctx, th, candidates))
     must_read = choose_must_read(ctx)
-    attach_figures(cfg, sel.picks)
+    attach_figures(sel.picks)
     ctx.timer.mark("select")
 
     out = render_outputs(ctx, sel, th.min_pick, must_read)

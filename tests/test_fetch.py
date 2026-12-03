@@ -64,7 +64,7 @@ class FetchPagingTest(unittest.TestCase):
     def _page(ids_and_times):
         return [{"id": pid, "published": ts} for pid, ts in ids_and_times]
 
-    def _run(self, pages, settings):
+    def _run(self, pages, max_pages=5):
 
         calls = []
 
@@ -78,8 +78,9 @@ class FetchPagingTest(unittest.TestCase):
                 patch_all("parse_feed",
                                   side_effect=lambda raw: pages[int(raw.decode())]), \
                 patch_all("build_query", return_value="q"), \
+                patch_all("PAGE_SIZE", 2), patch_all("MAX_PAGES", max_pages), \
                 mock.patch.object(time, "sleep"):
-            got = fetch_topic({"name": "T"}, start, end, settings)
+            got = fetch_topic({"name": "T"}, start, end)
         return got, calls
 
     def test_pages_until_window_start(self):
@@ -88,61 +89,45 @@ class FetchPagingTest(unittest.TestCase):
             self._page([("c", "2026-12-02T00:00:00Z"), ("d", "2026-11-30T00:00:00Z")]),
             self._page([("e", "2026-11-29T00:00:00Z"), ("f", "2026-11-28T00:00:00Z")]),
         ]
-        got, calls = self._run(pages, {"max_results_per_topic": 2, "max_pages_per_topic": 5})
+        got, calls = self._run(pages)
         self.assertEqual(sorted(p["id"] for p in got), ["a", "b", "c"])
         self.assertEqual(len(calls), 2)
         self.assertIn("start=2", calls[1])
 
     def test_stops_on_short_page_and_respects_cap(self):
         pages = [self._page([("a", "2026-12-04T00:00:00Z")])]
-        got, calls = self._run(pages, {"max_results_per_topic": 2})
+        got, calls = self._run(pages)
         self.assertEqual([p["id"] for p in got], ["a"])
         self.assertEqual(len(calls), 1)
         full = [self._page([(f"p{i}a", "2026-12-04T00:00:00Z"), (f"p{i}b", "2026-12-04T00:00:00Z")])
                 for i in range(3)]
-        got, calls = self._run(full, {"max_results_per_topic": 2, "max_pages_per_topic": 3})
+        got, calls = self._run(full, max_pages=3)
         self.assertEqual(len(calls), 3)
         self.assertEqual(len(got), 6)
 
 
 class LookbackTest(unittest.TestCase):
-    def test_weekday_uses_configured(self):
-        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)  # 周三
-        self.assertEqual(compute_lookback_hours(36, now.weekday(), None, now), 36)
+    def test_window_is_96_hours_up_to_120_after_missed_days(self):
+        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
+        for hours_since, expected in ((None, 96), (24, 96), (90, 102), (500, 120)):
+            last = hours_since and (now - timedelta(hours=hours_since)).isoformat()
+            self.assertEqual(compute_lookback_hours(last, now), expected)
+        self.assertEqual(compute_lookback_hours("not-a-date", now), 96)
 
     def test_empty_day_digest_records_must_read(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
-            cfg = {"settings": {"state_file": "state/seen.json"}}
+            cfg = {}
             must = [{"title": "OSWorld: Benchmarking Multimodal Agents",
                      "url": "https://arxiv.org/abs/2404.07972"}]
             with patch_all("ROOT", tmp_path):
-                save_digest_record(cfg, "2026-10-25", [], {"fresh": 0}, must)
+                save_digest_record(cfg, "2026-10-25", [], must)
                 data = json.loads(
                     (tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
             self.assertEqual(data["days"]["2026-10-25"]["must_read"],
                              ["OSWorld: Benchmarking Multimodal Agents"])
-
-    def test_monday_covers_weekend(self):
-        now = datetime(2026, 10, 26, 0, 30, tzinfo=UTC)  # 周一
-        self.assertEqual(compute_lookback_hours(36, now.weekday(), None, now), 96)
-
-    def test_missed_days_extend_window(self):
-        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
-        last = (now - timedelta(hours=60)).isoformat()
-        self.assertEqual(compute_lookback_hours(36, now.weekday(), last, now), 72)
-
-    def test_window_capped_at_120(self):
-        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
-        last = (now - timedelta(hours=500)).isoformat()
-        self.assertEqual(compute_lookback_hours(36, now.weekday(), last, now), 120)
-
-    def test_invalid_last_run_falls_back(self):
-        now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
-        self.assertEqual(
-            compute_lookback_hours(36, now.weekday(), "not-a-date", now), 36)
 
 
 class ArxivRateLimitTest(unittest.TestCase):
@@ -155,11 +140,10 @@ class ArxivRateLimitTest(unittest.TestCase):
         with patch_all("http_get", side_effect=lambda url, **kw: calls.append(kw) or page), \
                 mock.patch.object(fetch.ARXIV_API_LIMITER, "wait") as wait:
             start = datetime(2026, 12, 1, tzinfo=UTC)
-            fetch.fetch_topic({"name": "t", "keywords": ["x"]}, start, start + timedelta(days=2),
-                              {"max_results_per_topic": 1, "max_pages_per_topic": 3,
-                               "arxiv_timeout_seconds": 12})
+            with patch_all("PAGE_SIZE", 1), patch_all("MAX_PAGES", 3):
+                fetch.fetch_topic({"name": "t", "keywords": ["x"]}, start, start + timedelta(days=2))
         self.assertEqual(wait.call_count, 3)               # 每页请求前都经过共享限速器
-        self.assertEqual({c["timeout"] for c in calls}, {12})
+        self.assertEqual({c["timeout"] for c in calls}, {30})
 
     def test_limiter_spaces_request_starts(self):
         from arxiv_digest.core import RateLimiter

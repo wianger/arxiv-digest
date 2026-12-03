@@ -25,7 +25,7 @@ class PushDedupTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
-            cfg = {"settings": {"state_file": "state/seen.json", "push_dedup_days": 30}}
+            cfg = {}
             paper = {"id": "2610.26501", "title": "Connection Escrow"}
             with patch_all("ROOT", tmp_path):
                 self.assertFalse(recently_pushed(cfg, paper["id"], "2026-10-21"))
@@ -40,7 +40,7 @@ class PushDedupTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
-            cfg = {"settings": {"state_file": "state/seen.json", "push_dedup_days": 30}}
+            cfg = {}
             with patch_all("ROOT", tmp_path):
                 self.assertFalse(recently_pushed(cfg, "2610.11111", "2026-10-21"))
 
@@ -108,8 +108,7 @@ class RunBudgetTest(unittest.TestCase):
 
     def test_llm_chat_stops_when_budget_exhausted(self):
 
-        cfg = {"llm": {"provider": "deepseek", "api_key": "k", "retries": 3,
-                       "retry_backoff_seconds": 0}}
+        cfg = {"llm": {"api_key": "k"}}
         set_run_budget(0.001)  # 约 0.06 秒，立刻耗尽
         with patch_all("http_post_json") as post:
             with self.assertRaises(BudgetExceeded):
@@ -119,8 +118,7 @@ class RunBudgetTest(unittest.TestCase):
     def test_llm_chat_does_not_retry_auth_errors(self):
         from urllib.error import HTTPError
 
-        cfg = {"llm": {"provider": "deepseek", "api_key": "bad", "retries": 3,
-                       "retry_backoff_seconds": 0}}
+        cfg = {"llm": {"api_key": "bad"}}
         err = HTTPError("https://x", 401, "Unauthorized", {}, None)
         with patch_all("http_post_json", side_effect=err) as post:
             with self.assertRaises(RuntimeError):
@@ -129,37 +127,35 @@ class RunBudgetTest(unittest.TestCase):
 
     def test_score_with_llm_circuit_breaker(self):
 
-        cfg = {"llm": {"batch_size": 2, "max_consecutive_batch_failures": 2,
-                       "concurrency": 1}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
         with patch_all("_system_prompt", return_value="sys"), \
+                patch_all("SCORE_BATCH", 2), patch_all("SCORE_WORKERS", 1), \
                 patch_all("llm_chat", side_effect=RuntimeError("502")) as chat:
-            self.assertEqual(score_with_llm(papers, cfg), {})
+            self.assertEqual(score_with_llm(papers, {}), {})
         self.assertEqual(chat.call_count, 2)  # 5 批里只试了 2 批就熔断
 
     def test_score_with_llm_circuit_breaker_parallel(self):
         # 并行时一次发出一整波（concurrency 批），熔断在波与波之间生效
-        cfg = {"llm": {"batch_size": 2, "max_consecutive_batch_failures": 2,
-                       "concurrency": 3}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(20)]
         with patch_all("_system_prompt", return_value="sys"), \
+                patch_all("SCORE_BATCH", 2), patch_all("SCORE_WORKERS", 3), \
                 patch_all("llm_chat", side_effect=RuntimeError("502")) as chat:
-            self.assertEqual(score_with_llm(papers, cfg), {})
+            self.assertEqual(score_with_llm(papers, {}), {})
         self.assertEqual(chat.call_count, 3)  # 10 批里只发了第一波 3 批
 
     def test_score_with_llm_stops_on_budget(self):
 
-        cfg = {"llm": {"batch_size": 2, "concurrency": 1}}
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(10)]
         with patch_all("_system_prompt", return_value="sys"), \
+                patch_all("SCORE_BATCH", 2), patch_all("SCORE_WORKERS", 1), \
                 patch_all("llm_chat",
                                   side_effect=BudgetExceeded("over")) as chat:
-            self.assertEqual(score_with_llm(papers, cfg), {})
+            self.assertEqual(score_with_llm(papers, {}), {})
         self.assertEqual(chat.call_count, 1)
 
     def test_deep_read_skips_when_budget_low(self):
 
-        set_run_budget(0.5)  # 30 秒 < 默认 min_budget_seconds 90
+        set_run_budget(0.5)  # 30 秒 < 90
         papers = [make_paper(id="2610.11111"), make_paper(id="2610.22222")]
         with patch_all("_deep_prompt", return_value="sys"), \
                 patch_all("fetch_fulltext") as fetch:
@@ -184,14 +180,12 @@ class DigestRecordTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            cfg = {"settings": {"state_file": "state/seen.json"}}
+            cfg = {}
             picks = [{"id": "2610.1", "title": "P", "score": 8.2,
                       "pick_topic": "AI Compiler", "pick_tags": ["x"], "pick_why": "w"}]
             with patch_all("ROOT", tmp_path):
                 save_digest_record(
-                    cfg, "2026-10-20", picks,
-                    {"fresh": 5, "deep_read_ok": 2, "min_pick": 8.0},
-                    [{"title": "MR"}])
+                    cfg, "2026-10-20", picks, [{"title": "MR"}])
                 data = json.loads(
                     (tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
             self.assertEqual(data["days"]["2026-10-20"]["picked"], 1)
@@ -201,7 +195,7 @@ class DigestRecordTest(unittest.TestCase):
 class RerunWithoutNewPicksTest(unittest.TestCase):
     def _ctx(self, meta):
         from arxiv_digest.pipeline import RunContext
-        return RunContext(cfg={}, args=None, settings={}, delivery={}, now=None,
+        return RunContext(cfg={}, args=None, settings={}, now=None,
                           local_today="2026-12-03", seen={}, meta=meta, start=None,
                           lookback_hours=36, recheck_run=False)
 
@@ -209,8 +203,8 @@ class RerunWithoutNewPicksTest(unittest.TestCase):
         from arxiv_digest.pipeline import Selection, rerun_without_new_picks
         pushed = {"last_run_local": "2026-12-03", "empty_day": False}
         infra = make_paper(id="1", section="infra")
-        none = Selection([], [], [])
-        qualified = Selection([infra], [infra], [])
+        none = Selection([])
+        qualified = Selection([infra])
         self.assertTrue(rerun_without_new_picks(self._ctx(pushed), none))
         self.assertFalse(rerun_without_new_picks(self._ctx(pushed), qualified))  # 有新的达标论文照常推
         self.assertFalse(rerun_without_new_picks(self._ctx({}), none))           # 今天还没推过
@@ -228,9 +222,9 @@ class HeldPapersTest(unittest.TestCase):
         from arxiv_digest.stages import save_held, select_picks
         ctx = SimpleNamespace(cfg={"topics": []}, settings={"max_daily_picks": 3}, stats={}, local_today=day,
                               args=SimpleNamespace(dry_run=False))
-        sel = select_picks(ctx, papers, Thresholds(8.0, {}, True, 8.0))
+        sel = select_picks(ctx, papers, Thresholds(8.0, 8.0))
         record_pushed(ctx.cfg, sel.picks, day)
-        save_digest_record(ctx.cfg, day, sel.picks, {})
+        save_digest_record(ctx.cfg, day, sel.picks)
         save_held(ctx, sel.overflow)
         return [p["id"] for p in sel.picks]
 
@@ -245,7 +239,7 @@ class HeldPapersTest(unittest.TestCase):
 
     def test_venue_paper_later_posted_on_arxiv_is_not_pushed_again(self):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
-            save_digest_record({}, "2026-12-01", [make_paper(id="osdi26-x", title="Fast: KV Cache", source="venue")], {})
+            save_digest_record({}, "2026-12-01", [make_paper(id="osdi26-x", title="Fast: KV Cache", source="venue")])
             again = make_paper(id="2612.1", title="FAST: KV cache", section="infra")
             self.assertEqual(self._day("2026-12-03", [again]), [])
 
@@ -299,8 +293,8 @@ class NoFulltextAtAllTest(unittest.TestCase):
 class SecondDigestSameDayTest(unittest.TestCase):
     def test_must_read_of_the_first_digest_is_kept(self):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
-            save_digest_record({}, "2026-12-03", [], {}, [{"title": "MR"}])
-            save_digest_record({}, "2026-12-03", [make_paper(id="1")], {}, [])
+            save_digest_record({}, "2026-12-03", [], [{"title": "MR"}])
+            save_digest_record({}, "2026-12-03", [make_paper(id="1")], [])
             day = json.loads((Path(tmp) / "state" / "digests.json").read_text(encoding="utf-8"))["days"]["2026-12-03"]
         self.assertEqual((day["must_read"], day["picked"]), (["MR"], 1))
 

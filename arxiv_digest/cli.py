@@ -9,7 +9,7 @@ from . import core
 from .config_check import validate_config
 from .core import load_config, load_dotenv, log
 from .delivery import CHANNELS, print_chat_ids
-from .pipeline import compute_lookback_hours, run_daily  # noqa: F401  (compute_lookback_hours 供外部引用)
+from .pipeline import run_daily
 
 
 def parse_args(argv=None) -> argparse.Namespace:

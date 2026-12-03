@@ -1,142 +1,30 @@
-# 端到端测试用的固定配置（tests/test_e2e.py）。不随主 config.toml 变化，避免自动校准等改动影响快照。
-# ============================================================
-#  arXiv digest · 配置文件
-#  所有 ${XXX} 会被替换成同名环境变量（GitHub Actions 里用 secrets 注入）
-# ============================================================
-
+# 端到端测试用的固定配置（tests/test_e2e.py），不随主 config.toml 变化
 [settings]
-# 时区偏移（北京 = 8）。用于计算"今天"和抓取窗口
-utc_offset_hours = 8
-# 抓取窗口：往前看多少小时。arXiv 的 API 索引可能比公告晚 1~3 天（尤其节假日/维护期），
-# 窗口太小会永久漏掉那些"晚出现"的论文；96h + seen 去重可以容忍这种延迟。
-lookback_hours = 96
-# 周一晨跑窗口（覆盖周末积累；arXiv 周末不公告，周日通常 0 篇新论文）
-weekend_lookback_hours = 96
-# 每页取多少条（按提交时间倒序）
-max_results_per_topic = 200
-# 宽主题一页装不下时继续翻页，最多翻几页（每页间隔 3 秒，遵守 arXiv API 限速）
-max_pages_per_topic = 5
-# ── 选片策略：达到分数线的论文按分数取前几篇，超出的顺延几天 ──
 min_pick_score = 8.0
-# AI Infra 每天最多推几篇
 max_daily_picks = 5
-# 整次日报的时间预算（分钟），需小于 daily.yml 的 timeout-minutes（15）：
-# 用完后跳过剩余 LLM 打分/深读，用已有结果照常出日报，而不是被 Actions 超时杀掉
-run_budget_minutes = 12
-# 已读记录保留天数（去重用；365 天可避免 revise/重发布的老论文再次出现）
-seen_retention_days = 365
-# 同一篇论文 N 天内绝不重复推送（--force/手动重跑也生效；0 = 关闭该保护）
-push_dedup_days = 30
-# 抓取时的 UA，arXiv 建议带上联系方式
-state_file = "state/seen.json"
-output_dir = "output"
-# 供 LLM 参考的"兴趣画像"文件
-interests_file = "interests.md"
 
-# ------------------------------------------------------------
-# AI 领域（通用 AI 研究：LLM/agent/推理、ML 方法与模型、多模态、RL、评估）
-# 与 AI Infra 分开评分、分开阈值、分开推荐（日报里是两个独立板块）
-# ------------------------------------------------------------
 [ai]
-enabled = true
-min_pick_score = 8.0        # AI 前沿独立分数线
-max_daily_picks = 3         # AI 前沿每天最多推荐几篇
-deep_read_top_n = 8         # AI 领域深读篇数（独立预算）
-boundary_band = 0.4
-boundary_extra = 3
-interests_file = "interests_ai.md"
+min_pick_score = 8.0
+max_daily_picks = 3
 
-# ------------------------------------------------------------
-# 大模型打分（DeepSeek）
-# ------------------------------------------------------------
 [llm]
-model = "deepseek-flash"      # 以 DeepSeek 价格页列出的模型名为准
+model = "deepseek-flash"
 api_key = "${DEEPSEEK_API_KEY}"
-# 一次最多送多少篇给模型打分（太多会超 token）
-batch_size = 40
-# 每条摘要截断长度
-abstract_chars = 900
-timeout_seconds = 120
-retries = 3                # 单次 LLM 调用失败重试次数（瞬时错误不拖垮整天任务）
-retry_backoff_seconds = 2  # 退避基数：第 n 次重试等 2*n 秒
-max_consecutive_batch_failures = 2  # 摘要打分连续失败几批后，剩余论文留到下次打分
-concurrency = 1                      # 摘要打分同时发出的批数（并行时熔断按「波」生效，一波最多白跑这么多批）
-json_repair_attempts = 1             # 输出不是合法 JSON 时，把原输出回传给模型要求重写的次数
 
-# ------------------------------------------------------------
-# 全文深读：摘要初筛后，把分数最高的前 N 篇抓 arXiv HTML 全文再评一次
-# 先取 arXiv 官方 HTML（arxiv.org/html/<id>），取不到再读 PDF；
-# 全文完整交给模型，都取不到的论文当天不入选
-# ------------------------------------------------------------
-[deep_read]
-top_n = 12           # 深读前几篇（越多越准，也越慢/越贵）
-# 阈值附近的论文也读全文（边界复评）：避免"摘要粗分刚好在线上/线下"导致达标判定抖动
-boundary_band = 0.4  # 摘要分在 |score - min_pick| <= 0.4 内的候选
-boundary_extra = 6   # 边界候选最多额外深读几篇（宽主题下边界论文更多）
-timeout_seconds = 60
-concurrency = 1          # 深读并行篇数（LLM 调用并行）
-fetch_interval_seconds = 1.2  # 各线程共用的 arXiv 全文请求最小间隔
-# 精读缓存：同一篇论文在提示词 / 模型都不变时只精读一次，
-# 重跑（推送失败后补跑、--force、超时重跑）直接复用。缓存的都是读完全文的结果。
-cache = true
-cache_days = 14          # 缓存保留天数（state/deep_cache.json）
-
-# ------------------------------------------------------------
-# 领域必读：每天在日报里轮播 1 条「不得不读」的经典论文 / 博客 / 工具 / 新闻源
-# 清单在 must_read.toml，按文件顺序轮播，全部轮完自动回到开头
-# ------------------------------------------------------------
-[must_read]
-enabled = true
-per_digest = 1
-file = "must_read.toml"          # 手写清单（稳定、可注释）
-auto_file = "must_read_auto.toml" # LLM 自动补充的清单（每次刷新整体重写）
-# 刷新方式：
-#   exhausted = 轮播完一轮后自动补充（推荐，约每 27 天一次）
-#   daily     = 每天自动补充 refresh_daily_count 条（想天天有新内容时用）
-#   off       = 不自动刷新，轮完后循环重复
-refresh_batch = 6          # exhausted 模式：轮完后一次补充几条
-
-# ------------------------------------------------------------
-# 周日周报：把最近 7 天的每日记录汇总成趋势周报
-# 调度在 .github/workflows/weekly.yml（每周日 10:00 北京时间）
-# ------------------------------------------------------------
-[weekly]
-lookback_days = 7
-
-# ------------------------------------------------------------
-# 邮件配图：从 arXiv HTML 的 figure 里挑一张「架构/概览图」内嵌到邮件
-# （CID 内嵌，不依赖外链；手机上图片宽度自适应）
-# ------------------------------------------------------------
 [venues]
 enabled = true
-deep_read_top_n = 4
 max_picks = 2
-fetch_interval_seconds = 0
 
 [[venues.sources]]
 name = "OSDI"
 kind = "usenix"
 slug = "osdi"
 
-[email]
-figures = true
-max_figures = 2            # 每封邮件最多几篇论文配图
-max_image_bytes = 2600000  # 单张图片大小上限（arXiv 大图常见 1~1.5MB）
-min_figure_width = 260     # 最小可用图片宽度（避免糊图）
-min_figure_height = 90
-max_figure_width = 1100    # 压缩后最大宽度（有 Pillow 时生效，邮件更轻）
-jpeg_quality = 82
-
-# ------------------------------------------------------------
-# 推送渠道（可多选）
-# 可选：telegram / smtp
-# ------------------------------------------------------------
 [delivery]
 # TG 发短版提醒（手机一眼看完）+ 邮件发完整日报（HTML 排版，方便细读和存档）
 # 完整内容只进邮件，TG 不截断
 channels = ["telegram", "smtp"]
 # 当天没有新论文时也发一份「领域必读」日报（保证必读资料每天都有）
-send_when_empty = true
 
 # Telegram Bot（已启用：即时提醒 + 短版；完整日报走邮件）
 [delivery.telegram]

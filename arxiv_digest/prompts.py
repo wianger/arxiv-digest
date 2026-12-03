@@ -100,7 +100,7 @@ def _fill_prompt(template: str, cfg: dict, section: str) -> str:
     return (template
             .replace("__RUBRIC_JSON__", rubric_json_example(section))
             .replace("__RUBRIC__", rubric_prompt_block(section))
-            .replace("__INTERESTS__", _interests_for(cfg, section))
+            .replace("__INTERESTS__", _interests_for(section))
             + PAPER_DATA_GUARD)
 
 

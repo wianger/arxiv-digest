@@ -325,7 +325,7 @@ def shrink_image(data: bytes, ctype: str, max_width: int = 1100,
 
 
 def fetch_image(url: str, max_bytes: int = 2_600_000,
-                min_width: int = 400, min_height: int = 100) -> tuple[bytes, str] | None:
+                min_width: int = 260, min_height: int = 90) -> tuple[bytes, str] | None:
     """下载配图并校验格式/真实尺寸（避免把图标、小图塞进邮件）。"""
     try:
         raw = http_get(url, timeout=60, retries=2, ua="arxiv-daily-digest/1.0")
@@ -509,7 +509,7 @@ def selection_pool(ranked: list[dict]) -> list[dict]:
     return [p for p in ranked if p.get("deep")]
 
 
-def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
+def _deep_read_one(cfg: dict, paper: dict, system: str,
                    limiter: RateLimiter, stop: threading.Event,
                    cache: dict | None = None, cache_key: str = "",
                    section: str = "infra", threshold: float | None = None) -> tuple[str, object]:
@@ -521,7 +521,7 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
     hit = (cache or {}).get(paper["id"])
     if hit and hit.get("key") == cache_key and hit.get("deep"):
         return "cached", (hit["deep"], hit.get("source") or "html", hit.get("figures") or [])
-    if budget_left() < float(deep_cfg.get("min_budget_seconds", 90)):
+    if budget_left() < 90:
         return "budget", None
     limiter.wait()  # 对 arXiv 友好：全文请求之间保持最小间隔
     reasons: list[str] = []
@@ -529,13 +529,11 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
         text = fetch_pdf_text(paper["id"], reasons=reasons, url=paper["pdf"])
         fulltext = (text, "pdf", []) if text else None
     else:
-        fulltext = fetch_fulltext(paper.get("arxiv_id") or paper["id"], timeout=int(deep_cfg.get("timeout_seconds", 60)),
-                                  reasons=reasons)
+        fulltext = fetch_fulltext(paper.get("arxiv_id") or paper["id"], reasons=reasons)
     if not fulltext:
         return "no_fulltext", reasons
     text, source, figures = fulltext
-    if deep_cfg.get("blind_authors", True):
-        text = blind_front_matter(text, paper["title"])
+    text = blind_front_matter(text, paper["title"])
     user_msg = wrap_paper_data(
         f"标题：{paper['title']}\n"
         f"分类：{', '.join(paper['categories'][:6])}\n"
@@ -545,26 +543,23 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user_msg}]
     deep = llm_json(cfg, messages, lambda content: parse_deep(content, section),
                     max_tokens=DEEP_MAX_TOKENS)
-    deep = _revote_if_boundary(cfg, deep_cfg, deep, messages, section, threshold)
+    deep = _revote_if_boundary(cfg, deep, messages, section, threshold)
     return "ok", (deep, source, figures)
 
 
-def _revote_if_boundary(cfg: dict, deep_cfg: dict, deep: dict, messages: list[dict],
+def _revote_if_boundary(cfg: dict, deep: dict, messages: list[dict],
                         section: str, threshold: float | None) -> dict:
-    """阈值附近多次打分：精读分离阈值不超过 revote_band 时，再用较高温度打 revote_runs-1 次，
+    """阈值附近多次打分：精读分离阈值不超过 0.3 时，再用较高温度打 2 次，
     取总分为中位数的那一次（保留它的评语，分项和文字保持一致）。
 
-    温度 0 时同一输入的输出几乎固定，重复打分没有信息量，所以额外的几次用 revote_temperature。"""
-    runs = int(deep_cfg.get("revote_runs", 3))
-    band = float(deep_cfg.get("revote_band", 0.3))
-    if threshold is None or runs < 2 or abs(float(deep["score"]) - threshold) > band:
+    温度 0 时同一输入的输出几乎固定，重复打分没有信息量，所以额外的两次用 0.7。"""
+    if threshold is None or abs(float(deep["score"]) - threshold) > 0.3:
         return deep
     votes = [deep]
-    temperature = float(deep_cfg.get("revote_temperature", 0.7))
-    for _ in range(runs - 1):
+    for _ in range(2):
         try:
             votes.append(llm_json(cfg, messages, lambda content: parse_deep(content, section),
-                                  temperature=temperature, max_tokens=DEEP_MAX_TOKENS))
+                                  temperature=0.7, max_tokens=DEEP_MAX_TOKENS))
         except BudgetExceeded:
             break
         except Exception as e:  # noqa: BLE001  复评失败不影响第一次的结果
@@ -582,9 +577,7 @@ def _revote_if_boundary(cfg: dict, deep_cfg: dict, deep: dict, messages: list[di
 # --force、超时重跑）时直接复用，省钱也让结果一致。缓存的都是读完全文后得到的结果。
 
 def deep_cache_key(cfg: dict, paper: dict, system: str) -> str:
-    deep_cfg = cfg.get("deep_read") or {}
     parts = [system, str((cfg.get("llm") or {}).get("model") or ""), "with-appendix",
-             f"blind={bool(deep_cfg.get('blind_authors', True))}",
              str(paper.get("updated") or ""), paper.get("title") or "",
              (paper.get("abstract") or "")[:1200]]
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
@@ -603,6 +596,8 @@ def prune_deep_cache(papers: dict, today: str, days: int) -> dict:
     return {pid: v for pid, v in papers.items() if str(v.get("date") or "") >= cutoff}
 
 
+DEEP_WORKERS = 4           # 同时读几篇全文
+DEEP_FETCH_INTERVAL = 1.2  # 两次全文请求至少隔几秒
 DEEP_MAX_TOKENS = 1400  # 精读 JSON 的输出上限（含分项依据）
 
 
@@ -612,17 +607,16 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                          threshold: float | None = None) -> int:
     """对摘要分最高的前 N 篇读 arXiv 全文，二次评分并补全内容。返回成功篇数（含缓存命中）。
 
-    deep_read.concurrency 路并行（默认 4）：全文请求经共享限速器保持间隔，
+    DEEP_WORKERS 路并行：全文请求经共享限速器保持间隔，
     LLM 调用并行。结果按候选顺序处理，日志与熔断判断与串行时一致。
-    today 非空且 deep_read.cache 开启时使用精读缓存；save_cache=False（dry-run）只读不写。
+    today 非空时使用精读缓存；save_cache=False（dry-run）只读不写。
     stats 传入时累计 deep_sources（全文来源计数）、deep_cached、deep_fail_reasons、red_flags。
     threshold 是该分区的入选阈值，用于边界复评（见 _revote_if_boundary）。
     """
-    deep_cfg = cfg.get("deep_read") or {}
     if not candidates:
         return 0
     system = _deep_prompt(cfg, section)
-    use_cache = bool(today) and bool(deep_cfg.get("cache", True))
+    use_cache = bool(today)
     cache_doc = load_doc(cfg, "deep_cache") if use_cache else {"papers": {}}
     cache: dict = dict(cache_doc.get("papers") or {})
     keys = {p["id"]: deep_cache_key(cfg, p, system) for p in candidates} if use_cache else {}
@@ -633,8 +627,8 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
 
     def count_fail(kind: str, n: int = 1) -> None:
         fail_reasons[kind] = fail_reasons.get(kind, 0) + n
-    workers = max(1, int(deep_cfg.get("concurrency", 4)))
-    limiter = RateLimiter(float(deep_cfg.get("fetch_interval_seconds", 1.2)))
+    workers = DEEP_WORKERS
+    limiter = RateLimiter(DEEP_FETCH_INTERVAL)
     stop = threading.Event()
     ok = 0
     consecutive_failures = 0
@@ -653,7 +647,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
         def submit(i: int) -> None:
             if i < total and not stop.is_set():
                 futures[i] = pool.submit(_deep_read_one, cfg, candidates[i], system,
-                                         deep_cfg, limiter, stop, cache,
+                                         limiter, stop, cache,
                                          keys.get(candidates[i]["id"], ""), section,
                                          threshold)
 
@@ -725,10 +719,9 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 log("    · HTML 缺失，已用 PDF 抽取回退")
             consecutive_failures = 0
             jump = deep["score"] - float(paper.get("score") or 0)
-            if jump >= float(deep_cfg.get("jump_warn", 2.0)):
+            if jump >= 2:
                 # 全文分以深读为准，不截断；但大幅上调值得留意（可能是标题党被纠正，也可能是正文里的提示注入）
                 log(f"    ! 深读分比摘要分高 {jump:.1f}（{paper.get('score')} → {deep['score']}），请留意")
-                paper["deep_jump"] = round(jump, 2)
             paper["deep"] = deep
             paper["score"] = deep["score"]
             paper["score_source"] = "deep"
@@ -738,7 +731,6 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 paper["pick_topic"] = deep["topic"]
             ok += 1
     if use_cache and save_cache and cache_dirty:
-        cache_doc["papers"] = prune_deep_cache(cache, today,
-                                               int(deep_cfg.get("cache_days", 14)))
+        cache_doc["papers"] = prune_deep_cache(cache, today, 14)
         save_doc(cfg, "deep_cache", cache_doc)
     return ok

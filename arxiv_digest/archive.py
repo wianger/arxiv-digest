@@ -14,7 +14,7 @@ from .rubric import paper_card
 from .store import _atomic_write_text, load_doc, save_doc
 
 
-def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: dict,
+def save_digest_record(cfg: dict, local_today: str, picks: list[dict],
                        must_read: list[dict] | None = None) -> None:
     data = load_doc(cfg, "digests")
     days = data.get("days") or {}
@@ -27,22 +27,11 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
         "picked": len(picks) + len(kept),
         "titles": kept + [{"id": p["id"], "title": p["title"], "score": p["score"],
                     **({"url": p["url"], "source": "venue"} if p.get("source") == "venue" else {}),
-                    "score_source": p.get("score_source") or "abstract",
-                    "venue": p.get("venue") or "",
                     "section": p.get("section") or "infra",
                     "topic": p.get("pick_topic") or "",
-                    "tags": p.get("pick_tags") or [],
                     "rubric": {k: v.get("score") for k, v in
-                               ((p.get("deep") or {}).get("rubric") or {}).items()},
-                    "why": p.get("pick_why") or ""} for p in picks],
+                               ((p.get("deep") or {}).get("rubric") or {}).items()}} for p in picks],
         "must_read": [m.get("title") for m in (must_read or [])] or before.get("must_read") or [],
-        "stats": {"fresh": stats.get("fresh", 0),
-                  "fresh_ai": stats.get("fresh_ai", 0),
-                  "deep_read_ok": stats.get("deep_read_ok", 0),
-                  "min_pick": stats.get("min_pick"),
-                  "ai_min_pick": stats.get("ai_min_pick"),
-                  "picked_infra": stats.get("picked_infra", 0),
-                  "picked_ai": stats.get("picked_ai", 0)},
     }
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
               - timedelta(days=60)).strftime("%Y-%m-%d")
@@ -55,8 +44,7 @@ def load_pushed(cfg: dict) -> dict:
 
 
 def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
-    """同一篇论文是否在 push_dedup_days 天内推送过（--force 也不能绕过）。"""
-    days_conf = int((cfg.get("settings") or {}).get("push_dedup_days", 30))
+    """同一篇论文是否在 30 天内推送过（--force 也不能绕过）。"""
     pushed_date = (load_pushed(cfg).get("papers") or {}).get(str(paper_id))
     if not pushed_date:
         return False
@@ -65,7 +53,7 @@ def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
                  - datetime.strptime(str(pushed_date), "%Y-%m-%d")).days
     except ValueError:
         return False
-    return 0 <= delta <= days_conf
+    return 0 <= delta <= 30
 
 
 def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:

@@ -16,7 +16,6 @@ class RunContext:
     cfg: dict
     args: argparse.Namespace
     settings: dict
-    delivery: dict
     now: datetime
     local_today: str
     seen: dict
@@ -29,7 +28,7 @@ class RunContext:
     venue_state: dict | None = None  # 会议论文队列（state/venues.json），正式运行结束时保存
 
     def out_dir(self) -> Path:
-        path = core.ROOT / (self.settings.get("output_dir") or "output")
+        path = core.ROOT / ("output")
         path.mkdir(parents=True, exist_ok=True)
         return path
 
@@ -40,18 +39,13 @@ class RunContext:
 @dataclass
 class Thresholds:
     min_pick: float
-    ai_conf: dict
-    ai_enabled: bool
     ai_min_pick: float
 
 
 @dataclass
 class Selection:
     picks: list[dict]
-    infra_picks: list[dict]
-    ai_picks: list[dict]
     overflow: list[dict] = field(default_factory=list)  # 达标但超出每日篇数，顺延到后面几天
-    venue_picks: list[dict] = field(default_factory=list)
 
     @property
     def primary(self) -> dict | None:

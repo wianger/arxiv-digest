@@ -11,11 +11,6 @@ from . import core
 from .core import log
 
 
-def _state_dir(cfg: dict) -> Path:
-    state_file = (cfg.get("settings") or {}).get("state_file") or "state/seen.json"
-    return core.ROOT / Path(state_file).parent
-
-
 class StateCorruptError(RuntimeError):
     """关键状态文件损坏：宁可让本次运行失败（触发告警），也不能当成空状态继续。"""
 
@@ -75,14 +70,12 @@ STATE_DOCS: dict[str, dict] = {
 }
 
 
-def state_path(cfg: dict, name: str) -> Path:
-    if name == "seen":  # 已读记录的位置可在 settings.state_file 里改
-        return core.ROOT / ((cfg.get("settings") or {}).get("state_file") or "state/seen.json")
-    return _state_dir(cfg) / f"{name}.json"
+def state_path(name: str) -> Path:
+    return core.ROOT / "state" / f"{name}.json"
 
 
 def load_doc(cfg: dict, name: str) -> dict:
-    data = _read_json_file(state_path(cfg, name), name in CRITICAL)
+    data = _read_json_file(state_path(name), name in CRITICAL)
     if data is not None and not isinstance(data, dict):
         msg = f"状态文件 {name}.json 不是 JSON 对象"
         if name in CRITICAL:
@@ -93,7 +86,7 @@ def load_doc(cfg: dict, name: str) -> dict:
 
 
 def save_doc(cfg: dict, name: str, data: dict) -> None:
-    _atomic_write_text(state_path(cfg, name), json.dumps(data, ensure_ascii=False, indent=2))
+    _atomic_write_text(state_path(name), json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def load_state(cfg: dict) -> tuple[dict, dict]:

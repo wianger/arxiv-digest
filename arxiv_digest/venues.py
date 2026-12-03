@@ -50,8 +50,6 @@ DEFAULTS = {
     "deep_read_top_n": 8,       # 每天最多读几篇全文
     "shortlist_band": 0.5,      # 摘要分低于「阈值 - band」的不再读全文，直接结束
     "queue_days": 14,           # 摘要分够高但一直排不上读全文的，超过这么多天就放弃
-    "empty_day_factor": 3,      # 没有新 arXiv 论文的日子，处理量放大几倍（消化积压）
-    "max_picks": 3,             # 每天最多推几篇
     "retry_days": 7,            # 全文读不到时隔几天再试
     "max_attempts": 4,          # 最多试几次
     "done_retention_days": 800,
@@ -65,9 +63,7 @@ ALERT_AFTER_FAILURES = 3  # 列表连续抓取失败几次后发提醒（失败�
 
 
 def venue_conf(cfg: dict) -> dict:
-    conf = dict(DEFAULTS)
-    conf.update({k: v for k, v in (cfg.get("venues") or {}).items() if k != "sources"})
-    return conf
+    return {**DEFAULTS, "max_picks": int((cfg.get("venues") or {}).get("max_picks", 3))}
 
 
 def _text(fragment: str) -> str:

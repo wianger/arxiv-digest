@@ -102,40 +102,41 @@ def _keyword_match(text: str, keywords: list[str]) -> bool:
     return False
 
 
-def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> list[dict]:
-    """按提交时间倒序翻页抓取，直到本页最早一篇早于窗口起点或达到 max_pages 安全上限。
+PAGE_SIZE = 200
+MAX_PAGES = 5   # 每个主题最多 1000 篇，够覆盖约两天
+
+
+def fetch_topic(topic: dict, start: datetime, end: datetime) -> list[dict]:
+    """按提交时间倒序翻页抓取，直到本页最早一篇早于窗口起点或达到页数上限。
 
     宽主题在 96h 窗口里常常超过一页（200 条）；只取一页会系统性漏掉提交较早、
     索引较晚的论文——而 lookback 窗口恰恰是为了兜住它们。
     """
     query = build_query(topic, start, end)
-    page_size = int(settings.get("max_results_per_topic", 200))
-    max_pages = max(1, int(settings.get("max_pages_per_topic", 5)))
     window: dict[str, dict] = {}
-    timeout = int(settings.get("arxiv_timeout_seconds", 30))
-    for page in range(max_pages):
+    for page in range(MAX_PAGES):
         ARXIV_API_LIMITER.wait()
         params = parse.urlencode({
             "search_query": query,
-            "start": page * page_size,
-            "max_results": page_size,
+            "start": page * PAGE_SIZE,
+            "max_results": PAGE_SIZE,
             "sortBy": "submittedDate",
             "sortOrder": "descending",
         })
-        raw = http_get(f"{ARXIV_API}?{params}", retries=2, timeout=timeout)
+        raw = http_get(f"{ARXIV_API}?{params}", retries=2, timeout=30)
         papers = parse_feed(raw)
         for p in papers:
             dt = parse_dt(p["published"])
             if dt and start <= dt <= end:
                 window.setdefault(p["id"], p)
-        if len(papers) < page_size:
+        if len(papers) < PAGE_SIZE:
             break  # 最后一页
         oldest = min((dt for p in papers if (dt := parse_dt(p["published"]))), default=None)
         if oldest is None or oldest < start:
             break  # 已经翻过窗口起点
     else:
-        log(f"    ! 主题「{topic.get('name', '?')}」翻到 {max_pages} 页上限仍未覆盖整个时间窗，"
-            f"可能漏论文（调大 max_pages_per_topic 或收窄关键词）")
+        log(f"    ! 主题「{topic.get('name', '?')}」翻到 {MAX_PAGES} 页上限仍未覆盖整个时间窗，"
+            f"可能漏论文（收窄关键词可以解决）")
     return list(window.values())
 
 

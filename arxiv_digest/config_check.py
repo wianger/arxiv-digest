@@ -10,57 +10,14 @@ from .venues import KINDS as VENUE_KINDS
 
 NUM = (int, float)
 
-# 每个字段的取值类型；dict 表示子表；"*" 表示允许任意字段（如 topics 以外的自由子表）
+# 每个字段的取值类型；dict 表示子表
 SCHEMA: dict = {
-    "settings": {
-        "utc_offset_hours": int, "lookback_hours": int,
-        "weekend_lookback_hours": int, "max_results_per_topic": int,
-        "max_pages_per_topic": int, "min_pick_score": NUM, "max_daily_picks": int,
-        "run_budget_minutes": NUM, "seen_retention_days": int,
-        "push_dedup_days": int,
-        "state_file": str,
-        "output_dir": str, "interests_file": str,
-        "arxiv_timeout_seconds": NUM,
-    },
-    "ai": {
-        "enabled": bool, "min_pick_score": NUM, "max_daily_picks": int,
-        "deep_read_top_n": int, "boundary_band": NUM, "boundary_extra": int,
-        "interests_file": str,
-    },
-    "llm": {
-        "model": str, "api_key": str, "batch_size": int,
-        "abstract_chars": int, "timeout_seconds": NUM, "retries": int,
-        "retry_backoff_seconds": NUM, "max_consecutive_batch_failures": int,
-        "concurrency": int,
-        "json_repair_attempts": int,
-    },
-    "deep_read": {
-        "top_n": int, "boundary_band": NUM, "boundary_extra": int,
-        "timeout_seconds": NUM, "concurrency": int,
-        "fetch_interval_seconds": NUM, "cache": bool, "cache_days": int,
-        "jump_warn": NUM,
-        "min_budget_seconds": NUM, "blind_authors": bool, "revote_runs": int,
-        "revote_band": NUM, "revote_temperature": NUM,
-    },
-    "must_read": {
-        "enabled": bool, "per_digest": int, "file": str, "auto_file": str,
-        "refresh_batch": int,
-    },
-    "weekly": {"lookback_days": int},
-    "venues": {
-        "enabled": bool, "recheck_days": int, "years_back": int, "max_score_per_day": int,
-        "deep_read_top_n": int, "shortlist_band": NUM, "max_picks": int, "retry_days": int,
-        "max_attempts": int, "done_retention_days": int, "fetch_interval_seconds": NUM,
-        "min_budget_seconds": NUM, "sources": list, "queue_days": int,
-        "empty_day_factor": int,
-    },
-    "email": {
-        "figures": bool, "max_figures": int, "max_image_bytes": int,
-        "min_figure_width": int, "min_figure_height": int, "max_figure_width": int,
-        "jpeg_quality": int,
-    },
+    "settings": {"min_pick_score": NUM, "max_daily_picks": int},
+    "ai": {"min_pick_score": NUM, "max_daily_picks": int},
+    "llm": {"model": str, "api_key": str},
+    "venues": {"enabled": bool, "max_picks": int, "sources": list},
     "delivery": {
-        "channels": list, "send_when_empty": bool,
+        "channels": list,
         "telegram": {"bot_token": str, "chat_id": (str, int), "photo_cards": bool},
         "smtp": {"host": str, "port": int, "ssl": bool, "username": str, "password": str,
                  "from": str, "to": (list, str), "subject_prefix": str},
@@ -165,9 +122,4 @@ def validate_config(cfg: dict, channels: set[str] | None = None) -> tuple[list[s
             if ch not in channels:
                 errors.append(f"delivery.channels 里的「{ch}」不是支持的渠道"
                               f"（{' / '.join(sorted(channels))}）{_suggest(str(ch), channels)}")
-    for section in ("llm", "deep_read"):
-        table = cfg.get(section)
-        value = table.get("concurrency") if isinstance(table, dict) else None
-        if isinstance(value, int) and not isinstance(value, bool) and value < 1:
-            errors.append(f"{section}.concurrency 至少为 1")
     return errors, warnings

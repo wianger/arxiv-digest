@@ -30,28 +30,27 @@ class ConfigCheckTest(unittest.TestCase):
 
     def test_type_and_choice_errors(self):
         errors, _ = self._check({
-            "settings": {"min_pick_score": "8", "lookback_hours": True, "run_budget_minutes": 12},
-            "llm": {"concurrency": 0},
-            "deep_read": "oops",
+            "settings": {"min_pick_score": "8", "max_daily_picks": True},
+            "llm": "oops",
+            "ai": {"min_pick_score": 8},
             "delivery": {"channels": ["telegarm", "smtp"], "smtp": {"port": 465, "to": "a@b"},
                          "telegram": {"photo_cards": "yes"}},
             "topics": [{"name": "A", "section": "systems", "keywords": ["x"]},
                        {"name": "A", "arxiv_categories": ["cs.DC"]}, {"keywords": ["y"]}],
         })
         text = "\n".join(errors)
-        for needle in ("settings.min_pick_score 应该是数字", "settings.lookback_hours 应该是整数",
-                       "llm.concurrency 至少为 1",
-                       "delivery.telegram.photo_cards 应该是true/false", "deep_read 应该是一个表",
+        for needle in ("settings.min_pick_score 应该是数字", "settings.max_daily_picks 应该是整数",
+                       "delivery.telegram.photo_cards 应该是true/false", "llm 应该是一个表",
                        "「telegarm」不是支持的渠道", "是不是想写 telegram",
                        "section 只能是 infra 或 ai", "name「A」重复", "第 3 个 缺少 name"):
             self.assertIn(needle, text)
-        self.assertNotIn("run_budget_minutes", text)  # 整数可以填在数字字段
+        self.assertNotIn("ai.min_pick_score", text)  # 整数可以填在数字字段
         self.assertFalse([e for e in errors if e.startswith("delivery.smtp")])  # to 允许字符串
 
     def test_main_refuses_invalid_config(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.toml"
-            path.write_text('[llm]\nretries = "3"\n', encoding="utf-8")
+            path.write_text('[settings]\nmax_daily_picks = "3"\n', encoding="utf-8")
             with patch_all("fetch_topic") as fetch:
                 self.assertEqual(main(["--config", str(path), "--dry-run"]), 2)
             fetch.assert_not_called()
@@ -61,6 +60,4 @@ class LocalDateTest(unittest.TestCase):
     def test_beijing_morning_is_today_not_yesterday(self):
         # 北京时间 2026-12-02 07:30 = UTC 2026-12-01 23:30
         now = datetime(2026, 12, 1, 23, 30, tzinfo=UTC)
-        self.assertEqual(local_date({}, now).isoformat(), "2026-12-02")
-        self.assertEqual(local_date({"settings": {"utc_offset_hours": 0}}, now).isoformat(),
-                         "2026-12-01")
+        self.assertEqual(local_date(now).isoformat(), "2026-12-02")

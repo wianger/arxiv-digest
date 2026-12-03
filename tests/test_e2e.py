@@ -22,6 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
+from arxiv_digest import venues
 from arxiv_digest.cli import main
 from arxiv_digest.core import StageTimer
 from helpers import ROOT, patch_all
@@ -55,7 +56,7 @@ def _paper(i: int, topic: str) -> dict:
             "published": "2026-12-02T00:00:00Z", "updated": "2026-12-02T00:00:00Z", "github": ""}
 
 
-def fake_fetch_topic(topic, start, end, settings):
+def fake_fetch_topic(topic, start, end):
     name = topic.get("name") or "x"
     idx = TOPICS.index(name) if name in TOPICS else 9
     papers = [_paper(idx * 10 + k, name) for k in range(4)]
@@ -64,11 +65,11 @@ def fake_fetch_topic(topic, start, end, settings):
     return papers
 
 
-def fetch_empty(topic, start, end, settings):
+def fetch_empty(topic, start, end):
     return []
 
 
-def fetch_fail(topic, start, end, settings):
+def fetch_fail(topic, start, end):
     raise OSError("arXiv down")
 
 
@@ -222,6 +223,7 @@ def run_scenarios() -> dict:
                     ("fetch_topic", fetcher),
                     ("fetch_code_links", lambda: {"2612.10001": "https://github.com/x/y"}),
                     ("llm_chat", fake_llm), ("fetch_fulltext", fake_fulltext),
+                    ("SCORE_WORKERS", 1), ("DEEP_WORKERS", 1),
                     ("http_get", fake_http_get), ("fetch_pdf_text", fake_pdf_text),
                     ("fetch_image", lambda *a, **k: None),
                     ("fetch_arxiv_figures", lambda pid: []),
@@ -234,6 +236,8 @@ def run_scenarios() -> dict:
                 ]:
                     stack.enter_context(patch_all(name, new))
                 stack.enter_context(mock.patch.object(time, "sleep", lambda s: None))
+                stack.enter_context(mock.patch.dict(
+                    venues.DEFAULTS, {"deep_read_top_n": 4, "fetch_interval_seconds": 0}))
                 # 兜底：任何漏网的真实网络请求直接报错，测试结果不随网络状况变化
                 stack.enter_context(mock.patch.object(
                     urllib.request, "urlopen", side_effect=RuntimeError("e2e 测试不允许访问网络")))

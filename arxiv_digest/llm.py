@@ -131,6 +131,9 @@ def _retry_wait(attempt: int, backoff: float, error: Exception | None) -> float:
     return min(60.0, backoff * (2 ** attempt)) * random.uniform(0.75, 1.25)
 
 
+RETRY_BACKOFF = 2.0  # 重试前等几秒，每次翻倍
+
+
 def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
              json_mode: bool = True, temperature: float = 0) -> str:
     llm = cfg.get("llm") or {}
@@ -145,15 +148,13 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
     }
     if json_mode:
         body["response_format"] = {"type": "json_object"}
-    timeout = int(llm.get("timeout_seconds", 120))
-    attempts = max(1, int(llm.get("retries", 3)))
-    backoff = float(llm.get("retry_backoff_seconds", 2))
+    attempts = 3
     last_error: Exception | None = None
     for attempt in range(attempts):
         left = budget_left()
         if left < 20:
             raise BudgetExceeded(f"运行时间预算已用完，放弃 LLM 调用（上次错误：{last_error}）")
-        call_timeout = int(min(timeout, left - 10))
+        call_timeout = int(min(120, left - 10))
         try:
             return _llm_once(headers, body, call_timeout)
         except HTTPError as e:
@@ -165,7 +166,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
             USAGE.add("errors")
             last_error = e
         if attempt < attempts - 1:
-            wait = min(_retry_wait(attempt, backoff, last_error), max(0.0, budget_left() - 20))
+            wait = min(_retry_wait(attempt, RETRY_BACKOFF, last_error), max(0.0, budget_left() - 20))
             log(f"  ! LLM 调用失败（{attempt + 1}/{attempts}），{wait:.0f}s 后重试：{last_error}")
             time.sleep(wait)
     raise RuntimeError(f"LLM 调用失败（已重试 {attempts} 次）：{last_error}")
@@ -174,15 +175,14 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
 def llm_json(cfg: dict, messages: list[dict], parse: Callable[[str], T],
              max_tokens: int = 4096, temperature: float = 0) -> T:
     """调用 LLM 并用 parse 解析输出；输出不是合法 JSON / 缺字段时，把原输出和错误
-    反馈给模型要求重写一次（llm.json_repair_attempts，默认 1）。"""
-    repairs = max(0, int((cfg.get("llm") or {}).get("json_repair_attempts", 1)))
+    反馈给模型要求重写一次。"""
     convo = list(messages)
-    for attempt in range(repairs + 1):
+    for attempt in range(2):
         content = llm_chat(cfg, convo, max_tokens=max_tokens, temperature=temperature)
         try:
             return parse(content)
         except (ValueError, KeyError, TypeError) as e:
-            if attempt >= repairs:
+            if attempt == 1:
                 raise ValueError(f"模型输出无法解析：{e}") from e
             USAGE.add("json_repairs")
             log(f"  ! 模型输出无法解析（{e}），要求重写")

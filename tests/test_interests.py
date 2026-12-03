@@ -45,6 +45,12 @@ class MustReadDedupeTest(unittest.TestCase):
         self.assertFalse(_is_topic_duplicate("Apache TVM 官方文档", existing))
         self.assertFalse(_is_topic_duplicate(
             "My VM is Lighter than your Container", existing))
+        existing = load_must_read_items()
+        self.assertTrue(_is_topic_duplicate("Triton: An Intermediate Language and Compiler for Tiled Neural "
+                                            "Network Computations", existing))
+        for title in ("MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs",
+                      "Efficiently Programming Large Language Models using SGLang"):
+            self.assertFalse(_is_topic_duplicate(title, existing), title)
 
 
 class MustReadTest(unittest.TestCase):
@@ -56,10 +62,6 @@ class MustReadTest(unittest.TestCase):
         second = pick_must_read(cfg, meta)
         self.assertTrue(second)
         self.assertNotEqual(first[0]["url"], second[0]["url"])
-
-    def test_disabled(self):
-        cfg = {"must_read": {"enabled": False}}
-        self.assertEqual(pick_must_read(cfg, {}), [])
 
     def test_load_merges_and_dedupes_base_and_auto(self):
 
@@ -73,10 +75,8 @@ class MustReadTest(unittest.TestCase):
                 '[[items]]\ntitle = "Auto A"\nurl = "https://example.com/a"\n'
                 '[[items]]\ntitle = "Auto C"\nurl = "https://example.com/c"\n',
                 encoding="utf-8")
-            cfg = {"must_read": {"enabled": True, "per_digest": 1,
-                                 "file": "must_read.toml", "auto_file": "must_read_auto.toml"}}
             with patch_all("ROOT", tmp_path):
-                items = load_must_read_items(cfg)
+                items = load_must_read_items()
             self.assertEqual([i["url"] for i in items],
                              ["https://example.com/a", "https://example.com/b",
                               "https://example.com/c"])
@@ -87,13 +87,11 @@ class MustReadTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            cfg = {"must_read": {"file": "must_read.toml",
-                                 "auto_file": "must_read_auto.toml"}}
             items = [{"title": "TVM", "url": "https://arxiv.org/abs/1802.04799",
                       "kind": "paper", "topic": "AI Compiler",
                       "reading": "~50 min", "why": "编译器起点"}]
             with patch_all("ROOT", tmp_path):
-                _write_auto_items(cfg, items)
+                _write_auto_items(items)
                 with open(tmp_path / "must_read_auto.toml", "rb") as f:
                     data = tomllib.load(f)
             self.assertEqual(data["items"][0]["title"], "TVM")
@@ -106,13 +104,9 @@ class MustReadTest(unittest.TestCase):
             (tmp_path / "must_read.toml").write_text(
                 '[[items]]\ntitle = "Only"\nurl = "https://example.com/only"\n',
                 encoding="utf-8")
-            cfg = {"must_read": {"enabled": True, "per_digest": 1,
-                                 "file": "must_read.toml",
-                                 "auto_file": "must_read_auto.toml",
-                                 "refresh_mode": "off"}}
             meta: dict = {}
             with patch_all("ROOT", tmp_path):
-                first = pick_must_read(cfg, meta, "2026-10-20")
-                second = pick_must_read(cfg, meta, "2026-10-20")
+                first = pick_must_read({}, meta, "2026-10-20")
+                second = pick_must_read({}, meta, "2026-10-20")
             self.assertEqual(first[0]["url"], second[0]["url"])
             self.assertEqual(meta.get("must_read_cycle"), 1)
