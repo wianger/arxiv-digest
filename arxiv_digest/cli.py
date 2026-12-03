@@ -34,6 +34,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--no-hf", action="store_true", help="不使用 Hugging Face 热度信号")
     parser.add_argument("--no-deep-read", action="store_true",
                         help="跳过度摘要分前 N 篇的全文深读（省时间/费用）")
+    parser.add_argument("--no-venues", action="store_true", help="不处理会议论文集")
     parser.add_argument("--min-score", type=float, default=None,
                         help="临时覆盖达标分数线（例如 --min-score 6.0 多看几篇）")
     parser.add_argument("--get-chat-id", action="store_true",

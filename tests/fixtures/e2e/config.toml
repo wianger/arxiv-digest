@@ -177,6 +177,17 @@ lookback_days = 7
 # 邮件配图：从 arXiv HTML 的 figure 里挑一张「架构/概览图」内嵌到邮件
 # （CID 内嵌，不依赖外链；手机上图片宽度自适应）
 # ------------------------------------------------------------
+[venues]
+enabled = true
+deep_read_top_n = 3
+max_picks = 2
+fetch_interval_seconds = 0
+
+[[venues.sources]]
+name = "OSDI"
+kind = "usenix"
+slug = "osdi"
+
 [email]
 figures = true
 max_figures = 2            # 每封邮件最多几篇论文配图

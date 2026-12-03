@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import difflib
 
+from .venues import KINDS as VENUE_KINDS
+
 NUM = (int, float)
 
 # 每个字段的取值类型；dict 表示子表；"*" 表示允许任意字段（如 topics 以外的自由子表）
@@ -57,6 +59,12 @@ SCHEMA: dict = {
         "max_total_boost": NUM,
     },
     "weekly": {"enabled": bool, "lookback_days": int},
+    "venues": {
+        "enabled": bool, "recheck_days": int, "years_back": int, "max_score_per_day": int,
+        "deep_read_top_n": int, "shortlist_band": NUM, "max_picks": int, "retry_days": int,
+        "max_attempts": int, "done_retention_days": int, "fetch_interval_seconds": NUM,
+        "min_budget_seconds": NUM, "sources": list,
+    },
     "email": {
         "figures": bool, "max_figures": int, "max_image_bytes": int,
         "min_figure_width": int, "min_figure_height": int, "max_figure_width": int,
@@ -83,6 +91,9 @@ SCHEMA: dict = {
 }
 
 TOPIC_SCHEMA = {"name": str, "section": str, "arxiv_categories": list, "keywords": list}
+VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "section": str,
+                       "filter": str, "enabled": bool}
+
 
 CHOICES = {
     ("llm", "provider"): {"deepseek", "openai", "ollama", "none"},
@@ -168,6 +179,22 @@ def validate_config(cfg: dict, channels: set[str] | None = None) -> tuple[list[s
                     errors.append(f"{where} 的 section 只能是 infra 或 ai，实际是 {topic.get('section')!r}")
                 if not (topic.get("arxiv_categories") or topic.get("keywords")):
                     warnings.append(f"{where}（{name}）没有 arxiv_categories 也没有 keywords")
+    venues = cfg.get("venues")
+    sources = venues.get("sources") if isinstance(venues, dict) else None
+    if isinstance(sources, list):
+        for i, source in enumerate(sources, 1):
+            where = f"venues.sources 第 {i} 个"
+            if not isinstance(source, dict):
+                errors.append(f"{where} 应该是一个表（[[venues.sources]]）")
+                continue
+            _check_table(source, VENUE_SOURCE_SCHEMA, f"venues.sources[{i}]", errors, warnings)
+            if source.get("kind") not in VENUE_KINDS:
+                errors.append(f"{where} 的 kind 只能是 {' / '.join(VENUE_KINDS)}，"
+                              f"实际是 {source.get('kind')!r}")
+            if source.get("section", "infra") not in ("infra", "ai"):
+                errors.append(f"{where} 的 section 只能是 infra 或 ai")
+            if source.get("filter", "keywords") not in ("keywords", "none"):
+                errors.append(f"{where} 的 filter 只能是 keywords 或 none")
     delivery = cfg.get("delivery")
     if channels is not None and isinstance(delivery, dict) and isinstance(delivery.get("channels"), list):
         for ch in delivery["channels"]:

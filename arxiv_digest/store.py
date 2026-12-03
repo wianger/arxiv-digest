@@ -108,6 +108,7 @@ STATE_DOCS: dict[str, StateDoc] = {
     "pricing": StateDoc("pricing.json", {"table": None, "fetched_on": "", "holidays": {}}),
     "deep_cache": StateDoc("deep_cache.json", {"papers": {}}),
     "red_flags": StateDoc("red_flags.json", {"items": []}),
+    "venues": StateDoc("venues.json", {"listings": {}, "pending": {}, "done": {}}),
 }
 
 

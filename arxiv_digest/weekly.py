@@ -24,6 +24,11 @@ from .rubric import red_flag_labels, rubric_for
 from .store import load_doc, save_doc
 
 
+def paper_url(item: dict) -> str:
+    """每日记录里的论文链接：会议论文记了论文集地址，arXiv 论文按 id 拼。"""
+    return str(item.get("url") or f"https://arxiv.org/abs/{item.get('id')}")
+
+
 def _weekly_blocks(md: str) -> list[tuple[str, list[tuple[str, str]]]]:
     """把周报 Markdown 拆成 [(小标题, [(类型, 文本)...]), ...]。"""
     sections: list[tuple[str, list[tuple[str, str]]]] = []
@@ -436,7 +441,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
             lines.append(f"- {emoji} {name}（{info['n']} 篇）：{parts}")
         lines.append("")
     if top_pick:
-        top_title = (f"[{top_pick['title']}](https://arxiv.org/abs/{top_pick['id']})"
+        top_title = (f"[{top_pick['title']}]({paper_url(top_pick)})"
                      if top_pick.get("id") else top_pick["title"])
         lines += ["## 🏆 本周最值得读", "",
                   f"- **{top_title}**（{top_pick.get('score')} 分 · "
@@ -448,7 +453,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
             topic = paper.get("topic") or ""
             meta = f"（{score} 分" + (f" · {topic}" if topic else "") + "）" if score else (
                 f"（{topic}）" if topic else "")
-            title = (f"[{paper['title']}](https://arxiv.org/abs/{paper['id']})"
+            title = (f"[{paper['title']}]({paper_url(paper)})"
                      if paper.get("id") else paper["title"])
             lines.append(f"- **{title}**{meta}")
         lines.append("")
@@ -476,7 +481,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         for item in red:
             flags = " / ".join(red_flag_labels({"red_flags": item.get("flags")},
                                                str(item.get("section") or "infra")))
-            lines.append(f"- {item.get('date')} [{item.get('title')}](https://arxiv.org/abs/{item.get('id')})"
+            lines.append(f"- {item.get('date')} [{item.get('title')}]({paper_url(item)})"
                          f"：{flags}（{item.get('uncapped_score')} → {item.get('score')}）")
         lines += ["", "> 判错了就在 TG 回复该论文 /good，或在 interests.md 里补充说明，后续打分会参考。", ""]
     hints = summary.get("keyword_hints") or {}
@@ -537,7 +542,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         tg += ["", "🏆 <b>本周最高分</b>"]
         for paper in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:5]:
             title = esc(_tg_cap(str(paper.get("title") or ""), 64))
-            link = (f'<a href="https://arxiv.org/abs/{esc(str(paper["id"]), quote=True)}">{title}</a>'
+            link = (f'<a href="{esc(paper_url(paper), quote=True)}">{title}</a>'
                     if paper.get("id") else title)
             tg.append(f"<code>{paper.get('score')}</code> {link}")
     folded: list[str] = []

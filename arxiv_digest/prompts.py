@@ -128,5 +128,12 @@ def _deep_prompt(cfg: dict, section: str = "infra") -> str:
                         cfg, section)
 
 
+def source_label(paper: dict) -> str:
+    """论文主页链接的文字：arXiv 论文写 arXiv，会议论文写会议名。"""
+    if paper.get("source") == "venue":
+        return str(paper.get("source_name") or "论文集")
+    return "arXiv"
+
+
 def _paper_section(paper: dict) -> str:
     return "ai" if str(paper.get("section") or "infra") == "ai" else "infra"

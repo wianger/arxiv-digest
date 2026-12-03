@@ -106,6 +106,36 @@ def fake_fulltext(pid, timeout=60, reasons=None):
               "width": 800, "height": 400, "alt": "", "kind": "raster"}])
 
 
+# 会议论文：OSDI'26 的论文列表。p0 摘要分太低、p1 入选、p2 在 arXiv 上有同名论文、
+# p3 PDF 还没放出、p4 全文分不够
+VENUE_TITLES = ["KV Cache Tiering for LLM Serving", "Disaggregated Prefill Serving on CXL",
+                "Prefix Caching at Datacenter Scale", "LLM Inference on Phones", "A File System for Tape"]
+USENIX_PAGE = "".join(
+    f'<h2><a href="/conference/osdi26/presentation/p{i}">{t}</a></h2>'
+    f'<div class="field field-name-field-paper-people-text"><div><p>Author{i}, <em>U</em></p></div></div>'
+    f'<div class="field field-name-field-paper-description-long"><p>{t}: we build a system. </p></div>'
+    for i, t in enumerate(VENUE_TITLES))
+
+
+def fake_http_get(url, **kw):
+    if url.endswith("/osdi26/technical-sessions"):
+        return USENIX_PAGE.encode()
+    if "export.arxiv.org" in url:  # 按标题查 arXiv：只有 p2 有同名论文
+        entry = ("<entry><id>http://arxiv.org/abs/2611.99999v1</id>"
+                 "<title>Prefix Caching at Datacenter Scale</title><summary>s</summary></entry>"
+                 if "prefix" in url.lower() else "")
+        return f'<feed xmlns="http://www.w3.org/2005/Atom">{entry}</feed>'.encode()
+    raise OSError(f"HTTP Error 404: Not Found（{url}）")
+
+
+def fake_pdf_text(pid, max_chars=60000, reasons=None, url=""):
+    if pid.endswith("p3"):  # PDF 还没放出
+        if reasons is not None:
+            reasons.append("PDF：下载失败（HTTP 404）")
+        return None
+    return "venue full text " * 600
+
+
 # 场景：(名字, 命令行参数, 抓取函数, 推送是否成功)；参数为 None 表示清空 state/
 SCENARIOS = [
     ("dry_run", ["--dry-run"], fake_fetch_topic, True),
@@ -196,6 +226,7 @@ def run_scenarios() -> dict:
                                                                "github": "https://github.com/x/y"}}),
                     ("llm_chat", fake_llm), ("fetch_fulltext", fake_fulltext),
                     ("fetch_s2_signals", lambda cfg, papers: 0),
+                    ("http_get", fake_http_get), ("fetch_pdf_text", fake_pdf_text),
                     ("fetch_image", lambda *a, **k: None),
                     ("fetch_arxiv_figures", lambda pid: []),
                     # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，周报的运行耗时一行稳定出现

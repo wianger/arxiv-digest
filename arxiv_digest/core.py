@@ -58,7 +58,7 @@ def fatal(msg: str) -> None:
 
 
 STAGE_LABELS = {"fetch": "抓取", "hf": "热度", "score": "打分", "deep": "精读",
-                "signals": "信号", "select": "选片配图", "render": "渲染",
+                "signals": "信号", "venues": "会议论文", "select": "选片配图", "render": "渲染",
                 "deliver": "推送", "archive": "记录归档"}
 
 

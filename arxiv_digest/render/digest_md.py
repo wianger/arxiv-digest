@@ -54,7 +54,8 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
                          f"（阈值 {min_pick} / {stats.get('ai_min_pick', min_pick)} 分）。")
         else:
             lines.append(f"> 今日扫描 {stats.get('fresh', 0)} 篇新论文，{picked} 篇达到 {min_pick} 分。"
-                         f"每篇都做了 arXiv HTML 全文深读。")
+                         + ("每篇都读完了全文。" if any(p.get("source") == "venue" for p in papers)
+                            else "每篇都做了 arXiv HTML 全文深读。"))
         lines.append("")
 
     def full_block(p: dict, heading: str | None = None) -> list[str]:
@@ -163,7 +164,8 @@ def md_to_plain(md: str) -> str:
 # 周报/归档 markdown 里只为这些站点生成可点击链接：标题、LLM 生成的趋势文字都可能
 # 夹带 [text](url)，不加限制就能在邮件里塞进钓鱼链接
 LINK_ALLOWED_HOSTS = ("arxiv.org", "github.com", "huggingface.co", "semanticscholar.org",
-                      "openreview.net", "doi.org", "dl.acm.org", "usenix.org")
+                      "openreview.net", "doi.org", "dl.acm.org", "usenix.org",
+                      "proceedings.mlsys.org", "proceedings.neurips.cc", "proceedings.mlr.press")
 
 
 def _safe_link_url(url: str) -> bool:

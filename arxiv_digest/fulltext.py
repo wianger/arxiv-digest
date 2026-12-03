@@ -78,8 +78,9 @@ def pypdf_available() -> bool:
 
 
 def fetch_pdf_text(paper_id: str, max_chars: int = 60000,
-                   reasons: list[str] | None = None) -> str | None:
+                   reasons: list[str] | None = None, url: str = "") -> str | None:
     """HTML 不可用时的回退：用 pypdf 抽 PDF 文本（可选依赖，纯 Python）。
+    url 为空时下载 arXiv 的 PDF；会议论文传入论文集里的 PDF 地址。
     失败原因追加到 reasons（如果传入）。"""
     note = reasons.append if reasons is not None else (lambda _msg: None)
     try:
@@ -90,7 +91,7 @@ def fetch_pdf_text(paper_id: str, max_chars: int = 60000,
         note("PDF：未安装 pypdf")
         return None
     try:
-        raw = http_get(f"https://arxiv.org/pdf/{paper_id}", timeout=120, retries=2,
+        raw = http_get(url or f"https://arxiv.org/pdf/{paper_id}", timeout=120, retries=2,
                        ua="arxiv-daily-digest/1.0")
     except Exception as e:  # noqa: BLE001
         note(f"PDF：下载失败（{_short_error(e)}）")
@@ -528,8 +529,15 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
         return "budget", None
     limiter.wait()  # 对 arXiv 友好：全文请求之间保持最小间隔
     reasons: list[str] = []
-    fulltext = fetch_fulltext(paper["id"], timeout=int(deep_cfg.get("timeout_seconds", 60)),
-                              reasons=reasons)
+    if paper.get("source") == "venue":  # 会议论文：直接读论文集里的 PDF
+        text = (fetch_pdf_text(paper["id"], reasons=reasons, url=paper["pdf"])
+                if paper.get("pdf") else None)
+        if not paper.get("pdf"):
+            reasons.append("论文集里没有 PDF")
+        fulltext = (text, "pdf", []) if text else None
+    else:
+        fulltext = fetch_fulltext(paper["id"], timeout=int(deep_cfg.get("timeout_seconds", 60)),
+                                  reasons=reasons)
     if not fulltext:
         return "no_fulltext", reasons
     text, source, figures = fulltext
@@ -736,7 +744,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 pass
             elif source == "ar5iv":
                 log("    · arXiv 官方 HTML 缺失，已用 ar5iv 全文")
-            elif source == "pdf":
+            elif source == "pdf" and paper.get("source") != "venue":  # 会议论文本来就读 PDF
                 log("    · HTML 缺失，已用 PDF 抽取回退")
             consecutive_failures = 0
             jump = deep["score"] - float(paper.get("score") or 0)

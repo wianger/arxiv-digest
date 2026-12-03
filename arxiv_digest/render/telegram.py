@@ -14,6 +14,7 @@ from .common import (
     _section_groups,
     _section_name,
     authors_str,
+    source_label,
 )
 
 
@@ -138,7 +139,7 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         byline = esc(_tg_cap(authors_str(paper, 2), 46)) + (f" · {esc(cats)}" if cats else "")
         title = esc(paper["title"])
         url = esc(paper["url"], quote=True)
-        links = [f'<a href="{url}">arXiv</a>',
+        links = [f'<a href="{url}">{esc(source_label(paper))}</a>',
                  f'<a href="{esc(paper["pdf"], quote=True)}">PDF</a>']
         if paper.get("github"):
             links.append(f'<a href="{esc(paper["github"], quote=True)}">代码</a>')

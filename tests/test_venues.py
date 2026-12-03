@@ -1,0 +1,258 @@
+"""会议论文来源：列表解析、队列流转、arXiv 查重、渲染分节、配置校验"""
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from arxiv_digest import venues
+from arxiv_digest.config_check import validate_config
+from arxiv_digest.core import RateLimiter
+from arxiv_digest.fulltext import parse_deep
+from arxiv_digest.render import render_digest, render_email_html, render_telegram
+from helpers import make_paper, patch_all, rubric_deep
+
+DEEP = parse_deep(rubric_deep())
+
+USENIX_PAGE = """
+<h2>
+  <a href="/conference/osdi26/presentation/keynote"></a>
+</h2>
+<h2>
+  <a href="/conference/osdi26/presentation/lee">KVFlow: Disaggregated KV Cache Serving</a>
+</h2>
+<div class="content"><div class="field field-name-field-paper-people-text"><div><div><p>Ann Lee and Bo Wu, <em>MIT;</em> Cy Xu, <em>CMU</em></p></div></div></div>
+<div class="field field-name-field-paper-description-long field-type-text-long"><p>We build a KV cache &amp; serving system.</p></div>
+<h2>
+  <a href="/conference/osdi26/presentation/kim">A File System for Tape</a>
+</h2>
+<div class="field field-name-field-paper-description-long"><p>Tape storage.</p></div>
+<h2>
+  <a href="/conference/atc26/presentation/zhao">Co-located ATC Paper</a>
+</h2>
+"""
+
+PAPERS_SITE_PAGE = """
+<li class="conference"><div class="paper-content">
+  <a title="paper title" href="/paper_files/paper/2026/hash/03dbc11a22e79cd38bea53cf518c2371-Abstract-Conference.html">ProfInfer: An eBPF LLM Inference Profiler</a>
+  <span class="paper-authors">Bohua Zou, Haibo Chen</span>
+</div></li>
+"""
+
+DETAIL_PAGE = """
+<meta name="citation_pdf_url" content="https://proceedings.mlsys.org/paper_files/paper/2026/file/03dbc-Paper-Conference.pdf">
+<section class="paper-section"><h2 class="section-label">Abstract</h2>
+<p class="paper-abstract"><p>We profile LLM inference with eBPF.</p>
+</p></section>
+"""
+
+PMLR_INDEX = """<li><a href="v306"><b>Volume 306</b></a> Proceedings of ICML 2026</li>
+<li><a href="v292"><b>Volume 292</b></a> TerraBytes at ICML 2025</li>"""
+
+PMLR_VOLUME = """
+<div class="paper">
+  <p class="title">Fast MoE Inference on GPUs</p>
+  <p class="details"><span class="authors">A&nbsp;B,&nbsp;C D</span>;</p>
+  <p class="links">[<a href="https://proceedings.mlr.press/v306/ab26a.html">abs</a>][<a href="https://raw.githubusercontent.com/mlresearch/v306/main/assets/ab26a/ab26a.pdf" target="_blank">Download PDF</a>]</p>
+</div>
+"""
+
+
+class ParseTest(unittest.TestCase):
+    def test_usenix_only_this_conference_with_abstract_and_pdf(self):
+        items = venues.parse_usenix(USENIX_PAGE, "osdi", 2026)
+        self.assertEqual([i["id"] for i in items], ["osdi26-lee", "osdi26-kim"])
+        first = items[0]
+        self.assertEqual(first["authors"], ["Ann Lee", "Bo Wu", "Cy Xu"])
+        self.assertEqual(first["abstract"], "We build a KV cache & serving system.")
+        self.assertEqual(first["pdf"], "https://www.usenix.org/system/files/osdi26-lee.pdf")
+        self.assertEqual(first["url"], "https://www.usenix.org/conference/osdi26/presentation/lee")
+
+    def test_papers_site_and_detail_page(self):
+        items = venues.parse_papers_site(PAPERS_SITE_PAGE, venues.MLSYS, "mlsys", 2026)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["id"], "mlsys26-03dbc11a22")
+        self.assertEqual(items[0]["authors"], ["Bohua Zou", "Haibo Chen"])
+        abstract, pdf = venues.parse_detail_page(DETAIL_PAGE)
+        self.assertEqual(abstract, "We profile LLM inference with eBPF.")
+        self.assertTrue(pdf.endswith("03dbc-Paper-Conference.pdf"))
+
+    def test_pmlr_volume_lookup_and_parse(self):
+        self.assertEqual(venues.pmlr_volume_for(PMLR_INDEX, "ICML", 2026), "v306")
+        self.assertIsNone(venues.pmlr_volume_for(PMLR_INDEX, "ICML", 2025))  # 只有 workshop 卷
+        items = venues.parse_pmlr_volume(PMLR_VOLUME, "icml", 2026)
+        self.assertEqual(items[0]["id"], "icml26-ab26a")
+        self.assertEqual(items[0]["authors"], ["A B", "C D"])
+        self.assertTrue(items[0]["pdf"].endswith("ab26a.pdf"))
+
+    def test_prefilter_uses_section_keywords(self):
+        cfg = {"topics": [{"name": "Serving", "keywords": ["KV cache"]},
+                          {"name": "AI", "section": "ai", "keywords": ["reasoning"]}]}
+        items = venues.parse_usenix(USENIX_PAGE, "osdi", 2026)
+        kw = venues.section_keywords(cfg, "infra")
+        self.assertEqual([p["id"] for p in venues.prefilter(items, {"kind": "usenix"}, kw)],
+                         ["osdi26-lee"])
+        self.assertEqual(len(venues.prefilter(items, {"kind": "mlsys"}, kw)), 2)  # mlsys 不筛
+
+
+def _feed(title: str, pid: str) -> bytes:
+    return (f'<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/abs/{pid}v1</id>'
+            f'<title>{title}</title><summary>s</summary></entry></feed>').encode()
+
+
+class ProcessTest(unittest.TestCase):
+    CFG = {
+        "settings": {"state_file": "state/seen.json"},
+        "topics": [{"name": "LLM Serving & Inference", "keywords": ["KV cache", "serving"]}],
+        "venues": {"enabled": True, "max_picks": 1, "deep_read_top_n": 3, "fetch_interval_seconds": 0,
+                   "sources": [{"name": "OSDI", "kind": "usenix", "slug": "osdi"}]},
+    }
+    PAGE = (USENIX_PAGE
+            + '<h2><a href="/conference/osdi26/presentation/ng">Serving LLMs on Spot GPUs</a></h2>'
+              '<div class="field-name-field-paper-description-long"><p>Spot serving.</p></div>'
+            + '<h2><a href="/conference/osdi26/presentation/qi">Weak Serving Idea</a></h2>'
+              '<div class="field-name-field-paper-description-long"><p>A serving tweak.</p></div>'
+            + '<h2><a href="/conference/osdi26/presentation/mu">Serving Without PDF</a></h2>'
+              '<div class="field-name-field-paper-description-long"><p>Serving.</p></div>')
+
+    def run_day(self, state: dict, today: str = "2026-12-03", pushed=()):
+        def fake_get(url, **kw):
+            if "technical-sessions" in url:
+                if "osdi26" in url:
+                    return self.PAGE.encode()
+                raise RuntimeError("HTTP Error 404: Not Found")
+            if "export.arxiv.org" in url:
+                if "spot" in url.lower():
+                    return _feed("Serving LLMs on Spot GPUs", "2611.00001")
+                return _feed("Something Else", "2611.00002")
+            raise AssertionError(url)
+
+        def fake_score(papers, cfg, section):
+            table = {"osdi26-lee": 8.9, "osdi26-ng": 8.8, "osdi26-qi": 6.0, "osdi26-mu": 8.5}
+            return {p["id"]: {"score": table[p["id"]], "why": "w", "topic": "LLM Serving & Inference",
+                              "tags": []} for p in papers}
+
+        def fake_deep(cfg, papers, section, **kw):
+            ok = 0
+            for p in papers:
+                if p["id"] == "osdi26-mu":
+                    p["deep"] = None
+                    p["deep_failed"] = True
+                    p["deep_fail_reason"] = "PDF：下载失败（HTTP 404）"
+                    continue
+                p["deep"] = DEEP
+                p["score"] = {"osdi26-lee": 8.6}.get(p["id"], 7.0)
+                ok += 1
+            return ok
+
+        with patch_all("http_get", fake_get), patch_all("score_with_llm", fake_score), \
+                patch_all("deep_read_candidates", fake_deep), \
+                patch_all("log", lambda *a, **k: None), \
+                patch_all("ARXIV_API_LIMITER", RateLimiter(0)):
+            return venues.process_venues(self.CFG, state, today, {"infra": 8.0, "ai": 8.0},
+                                         is_pushed=lambda pid: pid in pushed)
+
+    def test_queue_flow(self):
+        state: dict = {}
+        picks, stats = self.run_day(state)
+        self.assertEqual([p["id"] for p in picks], ["osdi26-lee"])
+        pick = picks[0]
+        self.assertEqual((pick["source"], pick["venue"], pick["source_name"]), ("venue", "OSDI 2026", "OSDI"))
+        self.assertEqual(pick["url"], "https://www.usenix.org/conference/osdi26/presentation/lee")
+        done = state["done"]
+        self.assertEqual(done["osdi26-lee"]["outcome"], "picked")
+        self.assertEqual(done["osdi26-ng"], {"date": "2026-12-03", "outcome": "on_arxiv",
+                                             "arxiv": "2611.00001"})
+        self.assertEqual(done["osdi26-qi"]["outcome"], "below_abstract")  # 6.0 < 8.0 - 1.0
+        self.assertNotIn("osdi26-kim", done)                              # 关键词初筛没命中
+        self.assertEqual(state["pending"]["osdi26-mu"]["attempts"], 1)     # PDF 没读到，下周再试
+        self.assertEqual(state["pending"]["osdi26-mu"]["next_try"], "2026-12-10")
+        self.assertEqual(state["listings"]["osdi-2026"], {"checked": "2026-12-03", "papers": 5, "matched": 4})
+        self.assertEqual(state["listings"]["osdi-2025"], {"checked": "2026-12-03", "papers": 0})
+        self.assertEqual((stats["new"], stats["scored"], stats["on_arxiv"], stats["picked"]), (4, 4, 1, 1))
+
+        # 第二天：列表页不重抓，也没有到期的论文
+        picks, stats = self.run_day(state, "2026-12-04")
+        self.assertEqual((picks, stats["new"], stats["scored"]), ([], 0, 0))
+
+    def test_gives_up_after_max_attempts(self):
+        state: dict = {}
+        self.run_day(state)
+        for day in ("2026-12-10", "2026-12-17", "2026-12-24"):
+            self.run_day(state, day)
+        self.assertEqual(state["done"]["osdi26-mu"]["outcome"], "no_fulltext")
+        self.assertNotIn("osdi26-mu", state["pending"])
+
+    def test_recently_pushed_not_picked_again(self):
+        picks, _ = self.run_day({}, pushed=("osdi26-lee",))
+        self.assertEqual(picks, [])
+
+    def test_fetch_pdf_from_proceedings_url(self):
+        """会议论文的全文直接读论文集里的 PDF，不去 arXiv。"""
+        from arxiv_digest.fulltext import _deep_read_one
+        seen: list[str] = []
+
+        def fake_pdf(pid, reasons=None, url="", **kw):
+            seen.append(url)
+            return None
+        paper = venues.to_paper({"id": "osdi26-lee", "title": "T", "url": "u",
+                                 "pdf": "https://www.usenix.org/system/files/osdi26-lee.pdf"})
+        import threading
+
+        with patch_all("fetch_pdf_text", fake_pdf), \
+                patch_all("fetch_fulltext", side_effect=AssertionError("不应访问 arXiv")):
+            status, _ = _deep_read_one({}, paper, "sys", {}, RateLimiter(0), threading.Event())
+        self.assertEqual(status, "no_fulltext")
+        self.assertEqual(seen, ["https://www.usenix.org/system/files/osdi26-lee.pdf"])
+
+
+class RenderTest(unittest.TestCase):
+    def test_venue_papers_get_their_own_section_and_link_label(self):
+        arxiv_paper = make_paper(deep=DEEP)
+        venue_paper = {**venues.to_paper({
+            "id": "osdi26-lee", "title": "KVFlow", "url": "https://www.usenix.org/conference/osdi26/presentation/lee",
+            "pdf": "https://www.usenix.org/system/files/osdi26-lee.pdf", "venue": "OSDI 2026",
+            "source_name": "OSDI", "authors": ["Ann Lee"]}),
+            "score": 8.6, "pick_why": "分层 KV", "deep": DEEP, "pick_topic": "Serving"}
+        stats = {"fresh": 10, "deep_read_ok": 2}
+        _subject, md = render_digest(arxiv_paper, [venue_paper], stats, {}, "2026-12-03", min_pick=8.0)
+        self.assertIn("## 📚 会议新论文精选（1 篇）", md)
+        self.assertIn("- **发表**：OSDI 2026", md)
+        tg = render_telegram(arxiv_paper, [venue_paper], stats, "2026-12-03", 8.0)
+        self.assertIn("📚 <b>会议新论文</b> · 1 篇", tg[0]["text"])
+        self.assertIn('<a href="https://www.usenix.org/conference/osdi26/presentation/lee">OSDI</a>',
+                      tg[-1]["text"])
+        html = render_email_html(arxiv_paper, [venue_paper], stats, {}, "2026-12-03", 8.0)
+        self.assertIn("OSDI ↗", html)
+        self.assertIn("会议新论文", html)
+
+    def test_archive_page_and_index_link_to_proceedings(self):
+        from arxiv_digest.archive import archive_picks, rebuild_papers_index
+        paper = {**venues.to_paper({
+            "id": "osdi26-lee", "title": "KVFlow", "url": "https://www.usenix.org/conference/osdi26/presentation/lee",
+            "pdf": "https://www.usenix.org/system/files/osdi26-lee.pdf", "venue": "OSDI 2026",
+            "source_name": "OSDI"}), "score": 8.6, "deep": DEEP, "pick_topic": "Serving"}
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)), \
+                patch_all("fetch_arxiv_figures", side_effect=AssertionError("不应访问 arXiv")):
+            archive_picks({}, [paper], "2026-12-03")
+            rebuild_papers_index({})
+            page = (Path(tmp) / "papers" / "osdi26-lee.md").read_text(encoding="utf-8")
+            index = (Path(tmp) / "papers" / "index.md").read_text(encoding="utf-8")
+        self.assertIn("[OSDI](https://www.usenix.org/conference/osdi26/presentation/lee)", page)
+        self.assertIn("**发表**：OSDI 2026", page)
+        self.assertIn("[KVFlow](https://www.usenix.org/conference/osdi26/presentation/lee)", index)
+
+
+class ConfigTest(unittest.TestCase):
+    def test_venue_sources_validated(self):
+        errors, warnings = validate_config({"venues": {"enabled": True, "sources": [
+            {"name": "OSDI", "kind": "usenix", "slug": "osdi"},
+            {"name": "SOSP", "kind": "acm"},
+            {"name": "X", "kind": "mlsys", "filtre": "none"}]}})
+        self.assertEqual(len(errors), 1)
+        self.assertIn("kind 只能是", errors[0])
+        self.assertTrue(any("filtre" in w and "filter" in w for w in warnings))
+
+
+if __name__ == "__main__":
+    unittest.main()

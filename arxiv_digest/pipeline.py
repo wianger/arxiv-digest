@@ -37,7 +37,7 @@ from .fulltext import (
     shrink_image,
 )
 from .interests import pick_must_read
-from .llm import USAGE, llm_ready, set_run_budget, usage_summary
+from .llm import USAGE, budget_left, llm_ready, set_run_budget, usage_summary
 from .pricing import refresh_pricing
 from .prompts import _paper_section
 from .render import render_digest, render_email_html, render_telegram
@@ -48,10 +48,13 @@ from .store import (
     StateCorruptError,
     already_ran_today,
     is_empty_day_recheck,
+    load_doc,
     load_state,
     prune_seen,
+    save_doc,
     save_state,
 )
+from .venues import process_venues
 from .weekly import build_weekly_report
 
 
@@ -87,6 +90,7 @@ class RunContext:
     recheck_run: bool
     stats: dict = field(default_factory=dict)
     timer: StageTimer | None = None
+    venue_state: dict | None = None  # 会议论文队列（state/venues.json），正式运行结束时保存
 
     def out_dir(self) -> Path:
         path = core.ROOT / (self.settings.get("output_dir") or "output")
@@ -112,6 +116,7 @@ class Selection:
     infra_picks: list[dict]
     ai_picks: list[dict]
     low_sections: list[str]
+    venue_picks: list[dict] = field(default_factory=list)
 
     @property
     def primary(self) -> dict | None:
@@ -499,6 +504,48 @@ def apply_signals(ctx: RunContext, fresh: list[dict]) -> None:
     ctx.timer.mark("signals")
 
 
+# ── 4.7) 会议论文 ─────────────────────────────────────────────────────────
+
+def venue_section(ctx: RunContext, use_llm: bool, th: Thresholds) -> list[dict]:
+    """会议官方论文集里不在 arXiv 上的新论文（日报单独一节「会议新论文」）。"""
+    cfg, args = ctx.cfg, ctx.args
+    conf = cfg.get("venues") or {}
+    if not conf.get("enabled") or not conf.get("sources") or args.no_venues:
+        return []
+    if not use_llm or args.no_deep_read or not (cfg.get("deep_read") or {}).get("enabled", True):
+        log("[会议] 没有 LLM / 未启用全文深读，跳过会议论文")
+        return []
+    min_budget = float(conf.get("min_budget_seconds", 240))
+    if budget_left() < min_budget:
+        log(f"[会议] 运行时间预算剩余不足 {min_budget:.0f}s，今天跳过会议论文")
+        return []
+    state = load_doc(cfg, "venues")
+    try:
+        picks, vstats = process_venues(
+            cfg, state, ctx.local_today, {"infra": th.min_pick, "ai": th.ai_min_pick},
+            save_cache=not args.dry_run,
+            is_pushed=lambda pid: recently_pushed(cfg, pid, ctx.local_today))
+    except Exception as e:  # noqa: BLE001  会议论文是附加内容，失败不影响 arXiv 日报
+        log(f"[会议] 处理失败（{e}），今天跳过")
+        return []
+    ctx.venue_state = state
+    ctx.stats.setdefault("red_flags", []).extend(vstats.pop("red_flags", []))
+    ctx.stats["venues"] = vstats
+    log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
+        f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "
+        f"入选 {vstats['picked']} 篇 · 队列剩余 {vstats['pending']} 篇")
+    for paper in picks:
+        paper["pick_topic"] = paper.get("pick_topic") or ""
+    if ctx.timer:
+        ctx.timer.mark("venues")
+    return picks
+
+
+def save_venue_state(ctx: RunContext) -> None:
+    if ctx.venue_state is not None:
+        save_doc(ctx.cfg, "venues", ctx.venue_state)
+
+
 # ── 5) 排序 + 选片 ────────────────────────────────────────────────────────
 
 def select_picks(ctx: RunContext, fresh: list[dict], th: Thresholds) -> Selection:
@@ -551,6 +598,16 @@ def select_picks(ctx: RunContext, fresh: list[dict], th: Thresholds) -> Selectio
         log(f"[选片] AI Infra {len(infra_picks)} 篇（阈值 {th.min_pick}） · "
             f"AI 前沿 {len(ai_picks)} 篇（阈值 {th.ai_min_pick}）")
     return sel
+
+
+def add_venue_picks(ctx: RunContext, sel: Selection, venue_picks: list[dict]) -> None:
+    """会议论文排在 arXiv 论文之后（渲染时单独成节），共用推送去重和归档。"""
+    if not venue_picks:
+        return
+    sel.venue_picks = venue_picks
+    sel.picks = sel.picks + venue_picks
+    ctx.stats["picked"] = len(sel.picks)
+    ctx.stats["picked_venue"] = len(venue_picks)
 
 
 def choose_must_read(ctx: RunContext) -> list[dict]:
@@ -735,6 +792,7 @@ def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict]) -> i
     log(f"今天（{ctx.local_today}）已推送过日报，这次重跑没有新的达标论文，不再推送")
     seen = _mark_seen(ctx, candidates, [])
     save_state(ctx.cfg, seen, ctx.meta)
+    save_venue_state(ctx)
     save_red_flags(ctx.cfg, ctx.local_today, ctx.stats.get("red_flags") or [])
     log(f"[LLM] {usage_summary(ctx.cfg)}")
     log(f"[状态] 已记录 {len(seen)} 篇")
@@ -752,6 +810,7 @@ def record_run(ctx: RunContext, candidates: dict[str, dict], fresh_infra: list[d
     meta["last_run_local"] = local_today
     meta["empty_day"] = False
     save_state(cfg, seen, meta)
+    save_venue_state(ctx)
     log(f"[LLM] {usage_summary(cfg)}")
     try:
         archived = archive_picks(cfg, sel.picks, local_today)
@@ -799,6 +858,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     deep_read_sections(ctx, use_llm, fresh_infra, fresh_ai if th.ai_enabled else [], th)
     apply_signals(ctx, fresh)
     sel = select_picks(ctx, fresh, th)
+    add_venue_picks(ctx, sel, venue_section(ctx, use_llm, th))
     must_read = choose_must_read(ctx)
     attach_figures(cfg, sel.picks)
     ctx.timer.mark("select")

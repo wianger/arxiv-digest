@@ -10,6 +10,7 @@ from . import core
 from .core import http_get
 from .fulltext import choose_figures, extract_figures, fetch_image, shrink_image
 from .llm import USAGE
+from .prompts import source_label
 from .rubric import paper_card
 from .store import _atomic_write_text, load_doc, save_doc
 
@@ -21,6 +22,7 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
     days[local_today] = {
         "picked": len(picks),
         "titles": [{"id": p["id"], "title": p["title"], "score": p["score"],
+                    **({"url": p["url"], "source": "venue"} if p.get("source") == "venue" else {}),
                     "score_source": p.get("score_source") or "abstract",
                     "venue": p.get("venue") or "",
                     "section": p.get("section") or "infra",
@@ -125,7 +127,7 @@ def _paper_page_markdown(paper: dict, local_today: str,
              "> " + " · ".join(meta), ""]
     if figure_rel:
         lines += [f"![架构图]({figure_rel})", ""]
-    links = [f"[arXiv]({url})", f"[PDF]({pdf})"]
+    links = [f"[{source_label(paper)}]({url})", f"[PDF]({pdf})"]
     if github:
         links.append(f"[代码]({github})")
     lines += [" · ".join(links), ""]
@@ -249,7 +251,7 @@ def paper_figure_url(cfg: dict, paper: dict) -> str | None:
     if url:
         return url
     pid = str(paper.get("id") or "").strip()
-    if not pid:
+    if not pid or paper.get("source") == "venue":  # 会议论文没有 arXiv HTML 可挑图
         return None
     figures = fetch_arxiv_figures(pid)
     for cand in choose_figures({"figures": figures}, 4):
@@ -383,7 +385,8 @@ def rebuild_papers_index(cfg: dict) -> int:
             lines.append(
                 f"| {day or '-'} | {info.get('score', '')} | {_rubric_cell(card)} | "
                 f"{topic}{f' · {venue}' if venue else ''} | "
-                f"[{_index_cell(info['title'])}](https://arxiv.org/abs/{pid}) · [详情]({pid}.md) | "
+                f"[{_index_cell(info['title'])}]({(card or {}).get('url') or f'https://arxiv.org/abs/{pid}'})"
+                f" · [详情]({pid}.md) | "
                 f"{_index_cell(info.get('why'), 70)} |")
         lines.append("")
     _atomic_write_text(root / "index.md", "\n".join(lines).rstrip() + "\n")

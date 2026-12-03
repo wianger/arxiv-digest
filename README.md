@@ -33,6 +33,7 @@ arXiv 每天在 `cs.AI` / `cs.OS` / `cs.PL` 这些分类里有几百篇新论文
 | 🎯 **主题驱动抓取** | arXiv API 布尔检索 + **RSS 回退**（API 被限流时自动切），跨天自动去重 |
 | 🧠 **AI / AI Infra 双板块** | 通用 AI（模型/agent/推理/评估）与 AI Infra 独立评分、独立阈值、独立名额；日报/邮件/TG 分板块呈现 |
 | 🧪 **两阶段打分** | ①摘要批量初筛 → ②摘要分前 N 篇抓 **arXiv HTML 全文**深读再评分，专治标题党 |
+| 📚 **会议新论文** | 从 OSDI / NSDI / FAST / ATC（USENIX）、MLSys、NeurIPS、ICML（PMLR）的官方论文集补上**不在 arXiv 上**的已录用论文，同样读完 PDF 全文再打分，日报单独一节 |
 | 📖 **每篇都详细介绍** | 入选论文统一给出：详细摘要 / 机制要点 / 实验数据 / 局限 / 标签 / 链接 |
 | 🎓 **领域必读每日必达** | 每天必发 1 条经典论文、博客、工具或新闻源（即使 0 篇达标、甚至当天没有新论文也照常推送） |
 | 🔁 **读完反馈闭环** | 在 TG 里对某篇回复 `+`/`-`/👍/👎 → 记录反馈，实时参与打分并更新兴趣画像 |
@@ -84,6 +85,21 @@ arXiv 从 2023 年起为绝大多数论文生成官方 HTML（LaTeXML），保�
 
 精读结果按「提示词 + 模型 + 思考模式 + 节选长度 + 论文版本」缓存在 `state/deep_cache.json`（默认保留 14 天），
 推送失败后补跑、`--force` 重跑时不重复调用模型。每次运行结束会打印分阶段耗时（`[耗时]` 一行），周报里有汇总。
+
+### 会议新论文
+
+不少系统方向的好论文只发在会议论文集里，不挂 arXiv。`[venues]` 打开后，每天跑完 arXiv 流程再处理会议论文：
+
+1. 各会议的官方论文页每 7 天重抓一次（USENIX technical-sessions 页、proceedings.mlsys.org、
+   proceedings.neurips.cc、proceedings.mlr.press），今年和去年的论文集都看；新论文按 AI Infra 主题关键词初筛
+   （MLSys 全是相关论文，不筛），进入 `state/venues.json` 的待处理队列
+2. 每天最多给 60 篇补摘要、做摘要打分，低于「阈值 - 1」的直接结束；首次启用时队列有积压，会分几天消化
+3. 摘要分最高的几篇先按标题查 arXiv：有同名论文的交给 arXiv 流程，这里不重复推
+4. 其余下载论文集里的 PDF 读全文打分（必须读完全文才能入选）；PDF 还没放出的隔 7 天再试，最多 4 次
+5. 全文分达到所在方向阈值的进日报「📚 会议新论文」一节，每天最多 3 篇；链接指向论文集页面
+
+dblp 和 OpenReview 的 API 现在都有人机验证，ACM 论文库（SOSP / EuroSys / ASPLOS）有 Cloudflare 拦截，所以暂不支持；
+ICLR 只在 OpenReview 上发布，也暂时没有来源。会议列表在 `[[venues.sources]]` 里增删，`--no-venues` 可以临时跳过。
 
 ## 快速开始
 
@@ -595,6 +611,7 @@ arxiv-digest/
 │   ├── scoring.py            #   摘要批量打分、关键词兜底、排序
 │   ├── fulltext.py           #   全文抽取（arXiv HTML / ar5iv / PDF）、配图、深读与缓存
 │   ├── signals.py            #   会议录用、Semantic Scholar 信号
+│   ├── venues.py             #   会议官方论文集（USENIX / MLSys / NeurIPS / PMLR）：列表解析、队列、arXiv 查重
 │   ├── interests.py          #   兴趣画像、领域必读清单
 │   ├── feedback.py           #   TG / Issue 反馈、反馈权重、画像更新
 │   ├── calibration.py        #   分数线自动校准
@@ -634,6 +651,7 @@ arxiv-digest/
 ├── state/profile_suggestions.json # 反馈学习画像建议（审计用）
 ├── state/s2_cache.json       # Semantic Scholar 信号缓存
 ├── state/tg_messages.json    # TG 消息 ↔ 论文映射（自动提交，用于回复定位）
+├── state/venues.json         # 会议论文队列（列表检查时间、待处理论文、已处理结果）
 └── output/YYYY-MM-DD.md      # 每日日报归档（weekly-*.md 为周报）
 ```
 

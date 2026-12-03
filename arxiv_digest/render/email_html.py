@@ -13,6 +13,7 @@ from .common import (
     _section_emoji,
     _section_groups,
     authors_str,
+    source_label,
 )
 
 EMAIL_THEME = {
@@ -219,7 +220,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                 f'font-family:{_EMAIL_MONO};font-size:11.5px;line-height:1.5">#{esc(tag)}</span>'
                 for tag in tags[:6])
             parts.append(f'<div style="margin:16px 0 0">{chips}</div>')
-        actions = button("arXiv ↗", paper["url"], solid=True) + button("PDF", paper["pdf"])
+        actions = button(f"{source_label(paper)} ↗", paper["url"], solid=True) + button("PDF", paper["pdf"])
         if paper.get("github"):
             actions += button("代码", paper["github"])
         actions += feedback(paper)
@@ -281,7 +282,9 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
                                  for sec, items in groups)
             subline += f"（阈值 {min_pick} / {stats.get('ai_min_pick', min_pick)} 分）"
         else:
-            subline = f"均达到 {min_pick} 分，每篇都读完了 arXiv 全文"
+            whole = ("全文" if any(p.get("source") == "venue" for p in order)
+                     else "arXiv 全文")
+            subline = f"均达到 {min_pick} 分，每篇都读完了{whole}"
         preheader = f"{picked} 篇达标"
     else:
         headline = "今日无达标论文"
