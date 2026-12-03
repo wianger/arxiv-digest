@@ -30,8 +30,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Optional PDF parser (pypdf)
-        run: pip install --quiet "pypdf==5.1.0" || echo "pypdf 安装失败，PDF 回退不可用"
+      - name: Optional PDF parsers
+        run: pip install --quiet "pypdfium2==5.15.2" "pypdf==5.1.0" || echo "PDF 解析库安装失败，PDF 回退不可用"
 
       - name: Optional image shrinker (Pillow)
         run: pip install --quiet "pillow==11.0.0" || echo "Pillow 安装失败，配图保持原图"

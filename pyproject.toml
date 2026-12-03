@@ -9,7 +9,7 @@ dependencies = []             # 主流程只用标准库
 
 [project.optional-dependencies]
 # 可选：HTML 全文缺失时用 PDF 回退；配图缩放。缺少时对应功能自动降级
-full = ["pypdf==5.1.0", "pillow==11.0.0"]
+full = ["pypdfium2==5.15.2", "pypdf==5.1.0", "pillow==11.0.0"]
 dev = ["ruff==0.17.6"]
 
 [tool.setuptools]

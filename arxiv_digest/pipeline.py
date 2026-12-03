@@ -31,7 +31,7 @@ from .fulltext import (
     choose_figures,
     deep_read_candidates,
     fetch_image,
-    pypdf_available,
+    pdf_parser_available,
     select_deep_read_pool,
     selection_pool,
     shrink_image,
@@ -429,9 +429,9 @@ def deep_read_sections(ctx: RunContext, use_llm: bool, fresh_infra: list[dict],
         log("[深读] 未启用（无 LLM key / deep_read.enabled=false / --no-deep-read）："
             "必须读完全文才能入选，今天不会有论文入选，只推送「领域必读」")
     if deep_enabled:
-        if not pypdf_available():
-            log("[深读] 未安装 pypdf：官方 HTML 和 ar5iv 都取不到时无法用 PDF 回退"
-                "（pip install pypdf）")
+        if not pdf_parser_available():
+            log("[深读] 未安装 PDF 解析库：官方 HTML 和 ar5iv 都取不到时无法用 PDF 回退"
+                "（pip install pypdfium2）")
         shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
         band = float(deep_cfg.get("boundary_band", 0.4))
         extra = max(0, int(deep_cfg.get("boundary_extra", 4)))

@@ -232,7 +232,7 @@ def run_scenarios() -> dict:
                     # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，周报的运行耗时一行稳定出现
                     ("StageTimer", lambda timer=StageTimer: timer(clock=itertools.count().__next__)),
                     ("refresh_pricing", lambda *a, **k: None),
-                    ("pypdf_available", lambda: True),
+                    ("pdf_parser_available", lambda: True),
                     ("deliver", fake_deliver),
                     ("notify_telegram", lambda cfg, text, sink=notes: sink.append(text)),
                     ("log", lambda msg="", sink=logs: sink.append(str(msg))),

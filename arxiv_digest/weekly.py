@@ -307,7 +307,7 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict],
     no_text = health["deep_fail_reasons"].get("no_fulltext", 0)
     read = sum(health["deep_sources"].values())
     if no_text >= 3 and no_text >= 0.15 * (read + no_text):
-        flags.append(f"{no_text} 篇取不到全文（共尝试 {read + no_text} 篇）→ 检查网络或安装 pypdf")
+        flags.append(f"{no_text} 篇取不到全文（共尝试 {read + no_text} 篇）→ 检查网络或安装 pypdfium2")
     return {
         "fallback_days": fallback_days,
         "avg_score": round(sum(scores) / len(scores), 2) if scores else None,

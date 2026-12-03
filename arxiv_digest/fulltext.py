@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import html as html_lib
+import importlib.util
 import json
 import re
 import threading
@@ -69,26 +70,75 @@ def html_to_text(raw_html: str) -> str:
     return "\n".join(line.strip() for line in text.splitlines() if line.strip())
 
 
-def pypdf_available() -> bool:
-    try:
-        import pypdf  # noqa: F401
-    except ImportError:
-        return False
-    return True
+def pdf_parser_available() -> bool:
+    return any(importlib.util.find_spec(name) for name in ("pypdfium2", "pypdf"))
+
+
+_PDFIUM_LOCK = threading.Lock()  # PDFium 不是线程安全的，精读是多线程跑的
+
+
+def _pdfium_text(raw: bytes, max_chars: int) -> str:
+    import pypdfium2
+
+    parts: list[str] = []
+    total = 0
+    with _PDFIUM_LOCK:
+        doc = pypdfium2.PdfDocument(raw)
+        try:
+            for page in doc:
+                textpage = page.get_textpage()
+                chunk = textpage.get_text_range()
+                textpage.close()
+                page.close()
+                parts.append(chunk)
+                total += len(chunk)
+                if total >= max_chars:
+                    break
+        finally:
+            doc.close()
+    return "\n".join(parts)
+
+
+def _pypdf_text(raw: bytes, max_chars: int) -> str:
+    import io
+
+    from pypdf import PdfReader
+
+    parts: list[str] = []
+    total = 0
+    for page in PdfReader(io.BytesIO(raw)).pages:
+        try:
+            chunk = page.extract_text() or ""
+        except Exception:  # noqa: BLE001
+            continue
+        parts.append(chunk)
+        total += len(chunk)
+        if total >= max_chars:
+            break
+    return "\n".join(parts)
+
+
+_LIGATURES = {"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl"}
+
+
+def clean_pdf_text(text: str) -> str:
+    """统一换行、合并行尾断词（PDFium 用 U+FFFE 标记，pypdf 保留「-」加换行）、展开连字。"""
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\ufffe", "")
+    text = re.sub(r"(?<=[a-z])-\n(?=[a-z])", "", text)
+    for lig, plain in _LIGATURES.items():
+        text = text.replace(lig, plain)
+    text = re.sub(r"[ \t\u00a0]+", " ", text)
+    return re.sub(r"\n{3,}", "\n\n", text)
 
 
 def fetch_pdf_text(paper_id: str, max_chars: int = 60000,
                    reasons: list[str] | None = None, url: str = "") -> str | None:
-    """HTML 不可用时的回退：用 pypdf 抽 PDF 文本（可选依赖，纯 Python）。
+    """下载 PDF 抽正文：优先 pypdfium2，没装或解析失败时用 pypdf（都是可选依赖）。
     url 为空时下载 arXiv 的 PDF；会议论文传入论文集里的 PDF 地址。
     失败原因追加到 reasons（如果传入）。"""
     note = reasons.append if reasons is not None else (lambda _msg: None)
-    try:
-        import io
-
-        from pypdf import PdfReader
-    except ImportError:
-        note("PDF：未安装 pypdf")
+    if not pdf_parser_available():
+        note("PDF：未安装 PDF 解析库")
         return None
     try:
         raw = http_get(url or f"https://arxiv.org/pdf/{paper_id}", timeout=120, retries=2,
@@ -96,26 +146,20 @@ def fetch_pdf_text(paper_id: str, max_chars: int = 60000,
     except Exception as e:  # noqa: BLE001
         note(f"PDF：下载失败（{_short_error(e)}）")
         return None
-    try:
-        reader = PdfReader(io.BytesIO(raw))
-        parts: list[str] = []
-        total = 0
-        for page in reader.pages:
-            try:
-                chunk = page.extract_text() or ""
-            except Exception:  # noqa: BLE001
-                continue
-            if chunk:
-                parts.append(chunk)
-                total += len(chunk)
-                if total >= max_chars:
-                    break
-    except Exception as e:  # noqa: BLE001
-        note(f"PDF：解析失败（{_short_error(e)}）")
+    text, error = "", ""
+    for extract in (_pdfium_text, _pypdf_text):
+        try:
+            text = clean_pdf_text(extract(raw, max_chars))
+        except ImportError:
+            continue
+        except Exception as e:  # noqa: BLE001
+            error = _short_error(e)
+            continue
+        if len(text) >= MIN_FULLTEXT_CHARS:
+            break
+    if not text:
+        note(f"PDF：解析失败（{error or '没有文字'}）")
         return None
-    text = "\n".join(parts)
-    text = re.sub(r"[ \t\u00a0]+", " ", text)
-    text = re.sub(r"\n{3,}", "\n\n", text)
     text = re.split(r"\n\s*(?:References|REFERENCES)\s*\n", text, maxsplit=1)[0]
     if len(text) < MIN_FULLTEXT_CHARS:
         note(f"PDF：正文太短（{len(text)} 字符，可能是扫描件）")
@@ -369,7 +413,7 @@ def _html_fulltext(raw: bytes, host: str) -> tuple[str, list[dict]]:
 def fetch_fulltext(paper_id: str, timeout: int = 60,
                    reasons: list[str] | None = None) -> tuple[str, str, list[dict]] | None:
     """依次尝试：arXiv 官方 HTML → ar5iv（arXiv Labs 的 HTML 转换，官方 HTML 缺失的
-    新旧论文常能取到）→ pypdf 解析 PDF。返回 (正文, 来源, 配图)，来源为 html / ar5iv / pdf。
+    新旧论文常能取到）→ 解析 PDF。返回 (正文, 来源, 配图)，来源为 html / ar5iv / pdf。
     都失败时返回 None，各来源的失败原因追加到 reasons（如果传入）。"""
     note = reasons.append if reasons is not None else (lambda _msg: None)
     sources = [("html", f"https://arxiv.org/html/{paper_id}", "https://arxiv.org"),

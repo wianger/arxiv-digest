@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import re
 import smtplib
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,8 +19,8 @@ from arxiv_digest.fulltext import (
     figure_score,
     html_to_text,
     image_dimensions,
+    pdf_parser_available,
     prune_deep_cache,
-    pypdf_available,
     selection_pool,
     shrink_image,
     smart_excerpt,
@@ -222,10 +221,10 @@ class FulltextSourcesTest(unittest.TestCase):
         fake_get, _ = self._http([])
         reasons = []
         with patch_all("http_get", side_effect=fake_get), \
-                mock.patch.dict(sys.modules, {"pypdf": None}):
+                mock.patch("importlib.util.find_spec", return_value=None):
             self.assertIsNone(fetch_fulltext("2610.00001", reasons=reasons))
-            self.assertFalse(pypdf_available())
-        self.assertEqual(reasons, ["arXiv HTML：HTTP 404", "ar5iv：HTTP 404", "PDF：未安装 pypdf"])
+            self.assertFalse(pdf_parser_available())
+        self.assertEqual(reasons, ["arXiv HTML：HTTP 404", "ar5iv：HTTP 404", "PDF：未安装 PDF 解析库"])
 
     def test_no_fulltext_reason_recorded(self):
         paper = make_paper(id="2610.22222")
@@ -233,7 +232,7 @@ class FulltextSourcesTest(unittest.TestCase):
         stats = {}
 
         def fake_fetch(pid, timeout=60, reasons=None):
-            reasons += ["arXiv HTML：HTTP 404", "PDF：未安装 pypdf"]
+            reasons += ["arXiv HTML：HTTP 404", "PDF：未安装 PDF 解析库"]
             return None
 
         with patch_all("_deep_prompt", return_value="sys"), \
@@ -241,8 +240,24 @@ class FulltextSourcesTest(unittest.TestCase):
             ok = deep_read_candidates({}, [paper], stats=stats)
         self.assertEqual(ok, 0)
         self.assertTrue(paper["deep_failed"])
-        self.assertIn("未安装 pypdf", paper["deep_fail_reason"])
+        self.assertIn("未安装 PDF 解析库", paper["deep_fail_reason"])
         self.assertEqual(stats["deep_fail_reasons"], {"no_fulltext": 1})
+
+
+class PdfTextTest(unittest.TestCase):
+    def test_clean_joins_line_breaks_and_ligatures(self):
+        from arxiv_digest.fulltext import clean_pdf_text
+        self.assertEqual(clean_pdf_text("Nowa\ufffedays, e\ufb03cient\r\nperfor-\nmance GPU-\nCPU"),
+                         "Nowadays, efficient\nperformance GPU-\nCPU")
+
+    def test_falls_back_to_pypdf(self):
+        from arxiv_digest.fulltext import fetch_pdf_text
+        with patch_all("http_get", return_value=b"%PDF"), \
+                patch_all("pdf_parser_available", return_value=True), \
+                patch_all("_pypdf_text", return_value="body " * 2000):
+            for broken in (ImportError("no pdfium"), RuntimeError("bad pdf")):
+                with patch_all("_pdfium_text", side_effect=broken):
+                    self.assertTrue(fetch_pdf_text("2610.00001").startswith("body"))
 
 
 class DeepCacheTest(unittest.TestCase):

@@ -105,7 +105,7 @@ arXiv digest 的目标是**每天只读几篇真正值得读的论文，每篇�
 
 **全文从哪来。** arXiv 从 2023 年起为绝大多数论文生成官方 HTML（LaTeXML），保留章节结构和公式。
 直接抓 `arxiv.org/html/<id>` 比 PDF 转 Markdown（marker / MinerU 等）快一个数量级，也没有双栏排版问题。
-官方 HTML 缺失时依次尝试 **ar5iv**（arXiv Labs 的 HTML 转换）和 **pypdf 抽取 PDF 文本**。
+官方 HTML 缺失时依次尝试 **ar5iv**（arXiv Labs 的 HTML 转换）和 **PDF 文本抽取**（pypdfium2，失败时用 pypdf）。
 都取不到的论文当天不入选，也不标记已读，下次运行重试；每篇的失败原因写进日志，周报里汇总。
 
 **精读缓存。** 精读结果按「提示词 + 模型 + 思考模式 + 节选长度 + 论文版本」缓存在 `state/deep_cache.json`（保留 14 天），
@@ -135,7 +135,7 @@ ACM 论文库（SOSP / EuroSys / ASPLOS）有 Cloudflare 拦截。会议列表�
 ```bash
 git clone https://github.com/wianger/arxiv-digest.git
 cd arxiv-digest
-pip install pypdf pillow    # 可选：PDF 全文回退（会议论文需要）/ 配图压缩；Actions 里会自动安装
+pip install pypdfium2 pillow    # 可选：PDF 全文回退（会议论文需要）/ 配图压缩；Actions 里会自动安装
 
 # 1) 只抓取 + 打分 + 渲染，不推送、不写状态（没有 LLM key 时用关键词兜底分）
 python daily.py --dry-run
@@ -453,7 +453,7 @@ arXiv 周末不公告新论文，这是正常情况：脚本会发一封只有�
 会自动重查，论文出现后补发完整日报。抓取窗口默认 96 小时，专门容忍 arXiv 索引比公告晚 1~3 天。
 
 **取不到全文怎么办？**
-依次尝试 arXiv HTML、ar5iv 和 pypdf 抽取 PDF；都取不到时该篇当天不入选，下次运行重试。本地运行记得 `pip install pypdf`，否则没有 PDF 回退，
+依次尝试 arXiv HTML、ar5iv 和 PDF 文本抽取；都取不到时该篇当天不入选，下次运行重试。本地运行记得 `pip install pypdfium2`，否则没有 PDF 回退，
 会议论文也读不了（日志会提示）。
 
 **LLM 出错会怎样？**
@@ -564,7 +564,7 @@ arxiv-digest/
 - [x] 精读分项细则、红旗项、阈值附近多次打分
 - [x] 周报：和上周对比、分项均分、红旗核对
 - [x] 会议官方论文集作为新来源
-- [ ] PDF 抽取质量提升（对比 pypdf / pypdfium2 / PyMuPDF）
+- [x] PDF 抽取换成 pypdfium2
 - [ ] 论文库静态站点（GitHub Pages）
 
 ## 参与贡献
