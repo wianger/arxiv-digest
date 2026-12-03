@@ -18,7 +18,7 @@ from .render import (
     _tg_cap,
     join_with_limit,
 )
-from .rubric import red_flag_labels, rubric_for
+from .rubric import rubric_for
 from .store import load_doc
 
 
@@ -220,44 +220,6 @@ def _signed(value: float, digits: int = 0) -> str:
     return f"{value:+.{digits}f}" if digits else f"{value:+d}"
 
 
-def weekly_red_flags(cfg: dict, start: str, end: str) -> list[dict]:
-    """本周命中红旗的论文（按日期）。"""
-    items = load_doc(cfg, "red_flags").get("items") or []
-    return sorted((i for i in items if start <= str(i.get("date") or "") <= end),
-                  key=lambda i: (str(i.get("date")), str(i.get("id"))))
-
-
-def weekly_self_check(cfg: dict, records: list, picks: list[dict]) -> dict:
-    """周报自检：评分松紧、主题分布。"""
-    no_pick_days = sum(1 for _, rec in records
-                        if (rec.get("stats") or {}).get("fresh") and not rec.get("titles"))
-    scores = [p.get("score") for p in picks if p.get("score")]
-    by_topic: dict[str, int] = {}
-    for paper in picks:
-        key = paper.get("topic") or "其他"
-        by_topic[key] = by_topic.get(key, 0) + 1
-    total = sum(by_topic.values())
-    dominant_topic, dominant_count = ("", 0)
-    if by_topic:
-        dominant_topic, dominant_count = max(by_topic.items(), key=lambda kv: kv[1])
-    flags: list[str] = []
-    if no_pick_days >= 3:
-        flags.append(f"{no_pick_days} 天无达标论文 → 阈值可能偏严")
-    if total >= 5 and dominant_count / total >= 0.6:
-        flags.append(f"主题偏科：{dominant_topic} 占 {dominant_count}/{total}")
-    return {
-        "no_pick_days": no_pick_days,
-        "avg_score": round(sum(scores) / len(scores), 2) if scores else None,
-        "top_score": max(scores) if scores else None,
-        "picks": len(picks),
-        "days": len(records),
-        "dominant_topic": dominant_topic,
-        "dominant_share": round(dominant_count / total, 2) if total else 0,
-        "threshold": float((cfg.get("settings") or {}).get("min_pick_score", 8.0)),
-        "flags": flags,
-    }
-
-
 def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     tz = timezone(timedelta(hours=int((cfg.get("settings") or {}).get("utc_offset_hours", 8))))
     today = datetime.now(UTC).astimezone(tz).date()
@@ -297,32 +259,26 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         "week_over_week": wow,
         "rubric_averages": {s: dict(v["items"]) for s, v in rubric_avg.items()},
     })
-    self_check = weekly_self_check(cfg, records, picks)
-    summary["self_check"] = self_check
 
-    narrative: dict = {"trends": [], "highlights": [], "watch": [], "audit": []}
+    narrative: dict = {"trends": [], "highlights": [], "watch": []}
     if llm_ready(cfg):
-        prompt = ("你在写 AI infra 方向的 arXiv 周报，并做一次评分机制自检。基于本周数据输出 JSON。"
+        prompt = ("你在写 AI infra 方向的 arXiv 周报。基于本周数据输出 JSON。"
                   "数据里 week_over_week 是和上周的对比（各主题篇数变化），rubric_averages 是入选论文的分项均分，"
                   "写趋势时请结合这两项（哪些方向在升温 / 降温、本周论文强在哪弱在哪）：\n"
                   '{"trends":["本周值得关注的 2-3 个方向/趋势（每条 <=50 字，要具体）"],'
                   '"highlights":["本周最值得回看的 1-3 篇（标题 + 一句理由）"],'
-                  '"watch":["下周值得留意的 1-2 个点"],'
-                  '"audit":["评分机制自检 2-3 条：阈值偏严/偏松、主题是否失衡，'
-                  '各给一句具体建议"]}\n\n'
+                  '"watch":["下周值得留意的 1-2 个点"]}\n\n'
                   f"数据：\n{json.dumps(summary, ensure_ascii=False)}")
         try:
             content = llm_chat(cfg, [{"role": "user", "content": prompt}], max_tokens=1100)
             match = re.search(r"\{.*\}", content, re.S)
             if match:
                 parsed = json.loads(match.group(0))
-                for key in ("trends", "highlights", "watch", "audit"):
+                for key in ("trends", "highlights", "watch"):
                     if isinstance(parsed.get(key), list):
                         narrative[key] = [str(x) for x in parsed[key]][:5]
         except Exception as e:  # noqa: BLE001
             log(f"  ! 周报 LLM 总结失败：{e}")
-    if not narrative["audit"]:
-        narrative["audit"] = list(self_check.get("flags") or [])[:3]
 
     subject = f"arXiv digest 周报 · {start} ~ {end}"
     lines = [f"# arXiv digest 周报 · {start} ~ {end}", "",
@@ -367,24 +323,6 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
                      if paper.get("id") else paper["title"])
             lines.append(f"- **{title}**{meta}")
         lines.append("")
-    red = weekly_red_flags(cfg, start, end)
-    if red:
-        lines += ["## 🚩 本周红旗（命中后总分封顶 5 分，请核对判得准不准）", ""]
-        for item in red:
-            flags = " / ".join(red_flag_labels({"red_flags": item.get("flags")},
-                                               str(item.get("section") or "infra")))
-            lines.append(f"- {item.get('date')} [{item.get('title')}]({paper_url(item)})"
-                         f"：{flags}（{item.get('uncapped_score')} → {item.get('score')}）")
-        lines += ["", "> 判错了就在 interests.md 里补充说明，后续打分会参考。", ""]
-    lines += ["## 🩺 自检与建议", ""]
-    lines.append(f"- 入选 {self_check['picks']} 篇 · 平均 {self_check['avg_score']} 分 · "
-                 f"最高 {self_check['top_score']} · 无达标 {self_check['no_pick_days']} 天 · "
-                 f"当前阈值 {self_check['threshold']:.1f}")
-    if self_check.get("flags"):
-        lines += [f"- ⚠️ {flag}" for flag in self_check["flags"]]
-    if narrative["audit"]:
-        lines += [f"- {item}" for item in narrative["audit"]]
-    lines.append("")
     if must:
         lines += ["## 🎓 本周必读轮播", ""] + [f"- {m}" for m in must[:7]] + [""]
     if narrative["watch"]:
@@ -412,11 +350,6 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     folded: list[str] = []
     if narrative["highlights"]:
         folded += ["<b>值得回看</b>"] + [f"• {esc(h)}" for h in narrative["highlights"][:3]]
-    check: list[str] = [f"⚠️ {esc(flag)}" for flag in (self_check.get("flags") or [])[:2]]
-    if red:
-        check.append(f"🚩 红旗 {len(red)} 篇（详见邮件，请核对）")
-    if check:
-        folded += ([""] if folded else []) + ["<b>自检</b>"] + check
     if folded:
         tg.append("<blockquote expandable>" + "\n".join(folded) + "</blockquote>")
     tg += ["", "<i>完整周报见邮件</i>"]

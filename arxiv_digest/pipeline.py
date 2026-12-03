@@ -14,7 +14,6 @@ from .archive import (
     rebuild_papers_index,
     record_pushed,
     save_digest_record,
-    save_red_flags,
 )
 from .context import Rendered, RunContext, Selection
 from .core import StageTimer, fatal, log
@@ -118,9 +117,6 @@ def run_weekly(ctx: RunContext) -> int:
         log("[周报] 本周还没有每日数据，跳过")
         return 0
     subject, week_md, week_tg, week_html = report
-    out_dir = ctx.out_dir()
-    if not ctx.args.dry_run:
-        (out_dir / f"weekly-{ctx.local_today}.md").write_text(week_md, encoding="utf-8")
     if ctx.args.dry_run:
         log("\n" + week_md)
         return 0
@@ -133,7 +129,7 @@ def run_weekly(ctx: RunContext) -> int:
 # ── 1) 抓取 + 2) 展示信息 + 3) 去重 ────────────────────────────────────────
 
 def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
-    """按主题抓取并合并（同一篇出现在多个主题时合并主题列表）。全部主题失败时返回 None。"""
+    """按主题抓取并合并（同一篇出现在多个主题时合并主题列表）。超过一半主题失败时返回 None。"""
     cfg, settings, stats = ctx.cfg, ctx.settings, ctx.stats
     topics = cfg.get("topics") or []
     if not topics:
@@ -162,9 +158,9 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
                 candidates[paper["id"]] = paper
 
     ctx.timer.mark("fetch")
-    if fetch_errors >= len(topics):
-        log("[告警] 所有主题均抓取失败（可能是 arXiv 限流/网络故障），今天不生成日报")
-        notify_telegram(cfg, "⚠️ arXiv digest：今天所有主题抓取失败（可能是 arXiv 限流/网络故障），没有生成日报。")
+    if fetch_errors * 2 > len(topics):
+        log(f"[告警] {fetch_errors}/{len(topics)} 个主题抓取失败（可能是 arXiv 限流），不记录状态，留给后续时间点重试")
+        notify_telegram(cfg, f"⚠️ arXiv digest：{fetch_errors}/{len(topics)} 个主题抓取失败，今天的日报还没生成，后面会自动重试。")
         return None
     if fetch_errors:
         log(f"[抓取] {fetch_errors}/{len(topics)} 个主题抓取失败；其余主题正常")
@@ -255,7 +251,6 @@ def run_empty_day(ctx: RunContext) -> int:
         save_held(ctx, sel.overflow)
         archive_picks(cfg, sel.picks, local_today)
         rebuild_papers_index(cfg)
-        save_red_flags(cfg, local_today, stats.get("red_flags") or [])
     ctx.timer.mark("archive")
     stats["timings"] = ctx.timer.snapshot()
     log(f"[耗时] {ctx.timer.summary()}")
@@ -360,7 +355,6 @@ def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict], sel:
     save_state(ctx.cfg, seen, ctx.meta)
     save_venue_state(ctx)
     save_held(ctx, sel.overflow)
-    save_red_flags(ctx.cfg, ctx.local_today, ctx.stats.get("red_flags") or [])
     log(f"[LLM] {usage_summary(ctx.cfg)}")
     log(f"[状态] 已记录 {len(seen)} 篇")
     return 0
@@ -388,7 +382,6 @@ def record_run(ctx: RunContext, candidates: dict[str, dict], sel: Selection,
     ctx.stats["timings"] = ctx.timer.snapshot()
     log(f"[耗时] {ctx.timer.summary()}")
     save_digest_record(cfg, local_today, sel.picks, ctx.stats, must_read)
-    save_red_flags(cfg, local_today, ctx.stats.get("red_flags") or [])
     log(f"[状态] 已记录 {len(seen)} 篇")
 
 

@@ -44,7 +44,6 @@ class WeeklyTest(unittest.TestCase):
         self.assertIn("P", md)
         self.assertIn("WEEKLY DIGEST", html)
         self.assertNotIn("width:640px", html)
-        self.assertIn("自检与建议", md)
         self.assertIn("[P](https://arxiv.org/abs/2610.1)", md)  # 入选论文带链接
         self.assertIn("<code>8.2</code>", tg[0])
         self.assertIn('href="https://arxiv.org/abs/2610.1"', tg[0])
@@ -61,24 +60,6 @@ class WeeklyTest(unittest.TestCase):
                       "w-wrap", "max-width:100%", "本周最值得读", "gKSM"):
             self.assertIn(token, html)
         self.assertNotIn("width:640px", html)
-
-
-class RedFlagLogTest(unittest.TestCase):
-    def test_saved_deduped_and_listed_in_weekly(self):
-        from arxiv_digest.archive import save_red_flags
-        from arxiv_digest.weekly import weekly_red_flags
-        cfg = {"settings": {"state_file": "state/seen.json"}}
-        item = {"id": "2612.00001", "title": "AgentOS", "section": "infra",
-                "flags": ["no_mechanism"], "score": 5.0, "uncapped_score": 8.4}
-        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
-            save_red_flags(cfg, "2026-12-02", [item])
-            save_red_flags(cfg, "2026-12-02", [item])          # 同一天重跑不重复记
-            save_red_flags(cfg, "2026-12-03", [{**item, "id": "2612.00002"}])
-            save_red_flags(cfg, "2026-12-03", [])
-            got = weekly_red_flags(cfg, "2026-11-27", "2026-12-03")
-        self.assertEqual([(i["date"], i["id"]) for i in got],
-                         [("2026-12-02", "2612.00001"), ("2026-12-03", "2612.00002")])
-        self.assertEqual(got[0]["uncapped_score"], 8.4)
 
 
 class WeekOverWeekTest(unittest.TestCase):

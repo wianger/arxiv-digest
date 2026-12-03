@@ -26,15 +26,6 @@ class ParseTest(unittest.TestCase):
         picks = parse_picks('{"picks":[{"id":"1","score":99}]}')
         self.assertEqual(picks["1"]["score"], 10.0)
 
-    def test_parse_deep(self):
-        deep = parse_deep(json.dumps({
-            "score": 7.5, "summary": "s", "verdict": "v", "highlights": ["a", "b"],
-            "evidence": "e", "limitations": "l", "topic": "AI Compiler"}))
-        self.assertEqual(deep["score"], 7.5)
-        self.assertEqual(deep["summary"], "s")
-        self.assertEqual(deep["highlights"], ["a", "b"])
-        self.assertEqual(deep["topic"], "AI Compiler")
-
     def test_parse_deep_rejects_non_json(self):
         with self.assertRaises(ValueError):
             parse_deep("no json here")
@@ -68,14 +59,12 @@ class RubricTest(unittest.TestCase):
         deep = parse_deep(rubric_deep("ai", scores=(10, 10, 10, 10)), "ai")
         self.assertEqual(set(deep["rubric"]), {"insight", "importance", "experiments", "novelty"})
         self.assertEqual(deep["score"], 10.0)
-        # 分区不对时分项缺失 → 退回整体印象分
-        self.assertEqual(parse_deep(rubric_deep("ai"), "infra")["score"], 7.9)
 
-    def test_fallback_and_rejects_missing_scores(self):
-        legacy = parse_deep(json.dumps({"score": 7.5, "summary": "s"}))
-        self.assertEqual((legacy["score"], legacy["rubric"]), (7.5, {}))
-        with self.assertRaises(ValueError):
-            parse_deep(json.dumps({"summary": "no score"}))
+    def test_incomplete_rubric_is_rejected(self):
+        # 分区不对 = 分项缺失；只有总体印象分也不行（调用方会要求模型重写）
+        for content in (rubric_deep("ai"), json.dumps({"score": 7.5, "overall": 7.5, "summary": "s"})):
+            with self.assertRaises(ValueError):
+                parse_deep(content, "infra")
 
     def test_prompt_built_from_rubric(self):
         for section in ("infra", "ai"):
@@ -167,6 +156,7 @@ class InjectionHardeningTest(unittest.TestCase):
     def test_inline_html_only_links_allowed_hosts(self):
         ok = _inline_html("[paper](https://arxiv.org/abs/2610.12345)")
         self.assertIn('<a href="https://arxiv.org/abs/2610.12345">paper</a>', ok)
+        self.assertIn(">[Re] X</a>", _inline_html("[[Re] X](https://arxiv.org/abs/1)"))
         bad = _inline_html("[Click](https://phish.example/login)")
         self.assertNotIn("<a ", bad)
         self.assertIn("Click", bad)

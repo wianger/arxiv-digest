@@ -235,13 +235,19 @@ class HeldPapersTest(unittest.TestCase):
         return [p["id"] for p in sel.picks]
 
     def test_overflow_is_pushed_on_later_days(self):
-        papers = [make_paper(id=str(i), section="infra", score=9 - i / 10) for i in range(8)]
+        papers = [make_paper(id=str(i), title=f"Paper {i}", section="infra", score=9 - i / 10) for i in range(8)]
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             self.assertEqual(self._day("2026-12-04", papers), ["0", "1", "2"])
             self.assertEqual(self._day("2026-12-04", []), [])                     # 同一天重跑不多推
-            new = make_paper(id="new", section="infra", score=8.65)
+            new = make_paper(id="new", title="New", section="infra", score=8.65)
             self.assertEqual(self._day("2026-12-05", [new]), ["3", "new", "4"])    # 和新论文一起按分数排
             self.assertEqual(self._day("2026-12-09", []), [])                     # 超过 4 天放弃
+
+    def test_venue_paper_later_posted_on_arxiv_is_not_pushed_again(self):
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
+            save_digest_record({}, "2026-12-01", [make_paper(id="osdi26-x", title="Fast: KV Cache", source="venue")], {})
+            again = make_paper(id="2612.1", title="FAST: KV cache", section="infra")
+            self.assertEqual(self._day("2026-12-03", [again]), [])
 
     def test_below_threshold_is_never_pushed(self):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
@@ -304,3 +310,21 @@ class WeeklyDeliveryTest(unittest.TestCase):
             ctx = SimpleNamespace(cfg={}, args=SimpleNamespace(dry_run=False), local_today="x", out_dir=lambda: Path(tmp))
             self.assertEqual(run_weekly(ctx), 1)
         notify.assert_called_once()
+
+
+class MostTopicsFailedTest(unittest.TestCase):
+    def test_retry_later_only_when_more_than_half_fail(self):
+        from types import SimpleNamespace
+
+        from arxiv_digest.pipeline import fetch_candidates
+
+        def fetch(topic, *args):
+            if topic["bad"]:
+                raise OSError("429")
+            return [make_paper()]
+        for bad, gives_up in ((3, True), (2, False)):
+            ctx = SimpleNamespace(cfg={"topics": [{"name": str(i), "bad": i < bad} for i in range(4)]}, settings={},
+                                  stats={"fetched": 0}, timer=StageTimer(), start=None, now=None)
+            with patch_all("fetch_topic", side_effect=fetch), patch_all("notify_telegram") as notify:
+                self.assertEqual(fetch_candidates(ctx) is None, gives_up)
+            self.assertEqual(notify.call_count, int(gives_up))

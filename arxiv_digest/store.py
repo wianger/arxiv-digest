@@ -71,7 +71,6 @@ STATE_DOCS: dict[str, dict] = {
     "digests": {"days": {}},
     "held": {"papers": {}},
     "deep_cache": {"papers": {}},
-    "red_flags": {"items": []},
     "venues": {"listings": {}, "pending": {}, "done": {}},
 }
 

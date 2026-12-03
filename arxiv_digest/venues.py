@@ -579,18 +579,14 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                       "pick_tags": entry.get("tags") or []})
         papers.append(paper)
     lap("查重")
-    deep_stats: dict = {}
     for section in ("infra", "ai"):
         group = [p for p in papers if p["section"] == section]
         if group:
             log(f"[会议] 读全文 {len(group)} 篇（{'AI 前沿' if section == 'ai' else 'AI Infra'}）…")
             stats["deep_ok"] += deep_read_candidates(
-                cfg, group, section, today=today, save_cache=save_cache, stats=deep_stats,
+                cfg, group, section, today=today, save_cache=save_cache,
                 threshold=thresholds.get(section))
     lap("精读")
-    urls = {p["id"]: p["url"] for p in papers}
-    stats["red_flags"] = [{**item, "url": urls.get(item["id"], "")}
-                          for item in deep_stats.get("red_flags") or []]
 
     # 3) 选片：全文分达标、最近没推过；超出每日上限的留到明天
     for paper in papers:

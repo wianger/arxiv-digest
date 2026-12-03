@@ -27,7 +27,7 @@ from .store import (
     load_doc,
     save_doc,
 )
-from .venues import process_venues, slim_state
+from .venues import norm_title, process_venues, slim_state
 
 # ── 摘要打分 ───────────────────────────────────────────────────────────
 
@@ -121,7 +121,7 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
     """会议论文集里 arXiv 流程没评过的论文（日报单独一节「会议新论文」），每天只处理一次。"""
     cfg, args = ctx.cfg, ctx.args
     conf = cfg.get("venues") or {}
-    if not conf.get("enabled") or not conf.get("sources") or args.no_venues:
+    if not conf.get("enabled") or not conf.get("sources"):
         return []
     min_budget = float(conf.get("min_budget_seconds", 240))
     if budget_left() < min_budget:
@@ -142,7 +142,6 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
         return []
     state["last_run"] = ctx.local_today
     ctx.venue_state = slim_state(state)
-    ctx.stats.setdefault("red_flags", []).extend(vstats.pop("red_flags", []))
     warnings = vstats.pop("warnings", [])
     if warnings and not args.dry_run:
         notify_telegram(cfg, "⚠️ 会议论文来源可能失效：\n" + "\n".join(warnings), is_failure=False)
@@ -201,13 +200,17 @@ def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selecti
             paper["pick_topic"] = (paper.get("topics") or [""])[0]
     ids = {p["id"] for p in scored}
     held = [p for p in load_held(ctx) if p["id"] not in ids]
-    today = {} if ctx.args.dry_run else (load_doc(cfg, "digests").get("days") or {}).get(ctx.local_today) or {}
+    days = {} if ctx.args.dry_run else load_doc(cfg, "digests").get("days") or {}
+    today = days.get(ctx.local_today) or {}
+    # 会议论文推过以后又挂到 arXiv：编号不同，按标题认出来
+    pushed_titles = {norm_title(t["title"]) for day in days.values() for t in day.get("titles") or []}
     overflow: list[dict] = []
 
     def pick_section(section: str, threshold: float, max_n: int) -> list[dict]:
         ranked = rank_candidates([p for p in scored + held if _paper_section(p) == section])
         chosen = [p for p in selection_pool(ranked)
-                  if p["score"] >= threshold and not recently_pushed(cfg, p["id"], ctx.local_today)]
+                  if p["score"] >= threshold and not recently_pushed(cfg, p["id"], ctx.local_today)
+                  and norm_title(p["title"]) not in pushed_titles]
         if max_n <= 0:
             return chosen
         # 同一天推过的（先推了空日日报，后来 arXiv 又更新）也算在当天篇数里

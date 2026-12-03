@@ -15,10 +15,6 @@ on:
         description: "忽略已读记录，强制重新评估（手动测试用）"
         type: boolean
         default: false
-      min_score:
-        description: "临时覆盖分数线（留空则用 config.toml 里的值）"
-        type: string
-        default: ""
       dry_run:
         description: "只跑不打推送（云端验证用）"
         type: boolean
@@ -63,7 +59,6 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           FORCE: ${{ inputs.force }}
-          MIN_SCORE: ${{ inputs.min_score }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           # 深夜防打扰：GitHub schedule 可能延迟数小时，若被延迟到北京时间 23:00-06:59
@@ -83,7 +78,6 @@ jobs:
           else
             args+=(--only-if-missed)
           fi
-          if [ -n "$MIN_SCORE" ]; then args+=(--min-score "$MIN_SCORE"); fi
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           python daily.py "${args[@]}"
 
@@ -93,7 +87,7 @@ jobs:
           git config user.name "arxiv-digest-bot"
           git config user.email "arxiv-digest-bot@users.noreply.github.com"
           # 只 add 存在的路径；git add 本身出错（权限、损坏等）要让步骤失败，而不是静默吞掉
-          for p in state output papers must_read_auto.toml; do
+          for p in state papers must_read_auto.toml; do
             if [ -e "$p" ]; then git add -- "$p"; fi
           done
           if git diff --cached --quiet; then

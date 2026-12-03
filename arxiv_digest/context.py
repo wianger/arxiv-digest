@@ -34,8 +34,7 @@ class RunContext:
         return path
 
     def min_pick(self) -> float:
-        return float(self.args.min_score if self.args.min_score is not None
-                     else self.settings.get("min_pick_score", 8.0))
+        return float(self.settings.get("min_pick_score", 8.0))
 
 
 @dataclass

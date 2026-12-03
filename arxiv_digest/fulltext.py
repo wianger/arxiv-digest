@@ -430,7 +430,7 @@ def blind_front_matter(text: str, title: str = "") -> str:
 
 def parse_deep(content: str, section: str = "infra") -> dict:
     """解析精读输出。总分 = 分项按权重加权（命中红旗项封顶），见 rubric.py；
-    模型没给出完整分项时退回它给的整体分（score / overall），并标记 rubric 为空。"""
+    分项不完整时报错，由调用方要求模型重写。"""
     match = re.search(r"\{.*\}", content, re.S)
     if not match:
         raise ValueError("模型输出里找不到 JSON")
@@ -442,17 +442,12 @@ def parse_deep(content: str, section: str = "infra") -> dict:
         except (TypeError, ValueError):
             return None
 
-    model_score = num(obj.get("overall"))
-    if model_score is None:
-        model_score = num(obj.get("score"))
     parsed = parse_rubric(obj, section)
-    if parsed:
-        rubric, red_flags = parsed
-        score = weighted_score(rubric, red_flags, section)
-    elif model_score is not None:
-        rubric, red_flags, score = {}, [], model_score
-    else:
-        raise ValueError("缺少分项分（rubric）")
+    if not parsed:
+        raise ValueError("分项分（rubric）不完整")
+    rubric, red_flags = parsed
+    score = weighted_score(rubric, red_flags, section)
+    model_score = num(obj.get("overall"))
 
     def as_list(value, limit: int = 4) -> list[str]:
         if isinstance(value, str):

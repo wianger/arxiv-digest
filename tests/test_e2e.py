@@ -302,8 +302,6 @@ class EndToEndSnapshotTest(unittest.TestCase):
         self.assertNotIn("2612.10003", seen)                         # 取不到全文：不记已读
         md = snap["first_run"]["delivered"][0]["md"]
         self.assertIn("分项", md)
-        weekly = "\n".join(snap["weekly_dry"]["logs"])
-        self.assertIn("本周红旗", weekly)                             # 红旗论文进周报供核对
 
 
 if __name__ == "__main__":

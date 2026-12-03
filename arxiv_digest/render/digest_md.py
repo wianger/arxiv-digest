@@ -134,10 +134,14 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
     return subject, "\n".join(lines)
 
 
+# [文字](链接)；文字里可以有一层方括号（例如标题以 [Re] 开头）
+_LINK_RE = re.compile(r"\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\(([^)]+)\)")
+
+
 def md_to_plain(md: str) -> str:
     out = []
     for line in md.splitlines():
-        s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1  \2", line)
+        s = re.sub(_LINK_RE, r"\1  \2", line)
         s = re.sub(r"\*\*(.+?)\*\*", r"\1", s)
         s = re.sub(r"^#{1,4}\s*", "", s)
         out.append(s)
@@ -169,7 +173,7 @@ def _inline_html(s: str) -> str:
             return f'<a href="{url}">{text}</a>'
         return text
 
-    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, s)
+    s = re.sub(_LINK_RE, link, s)
     return s
 
 

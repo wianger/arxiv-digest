@@ -1,7 +1,6 @@
 """全文：HTML 抽取、节选、配图、全文来源、精读缓存与失败处理"""
 from __future__ import annotations
 
-import json
 import smtplib
 import tempfile
 import unittest
@@ -247,8 +246,7 @@ class PdfTextTest(unittest.TestCase):
 
 
 class DeepCacheTest(unittest.TestCase):
-    DEEP = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",
-                       "limitations": "", "topic": "t", "tags": []})
+    DEEP = rubric_deep(scores=(8.5, 8.5, 8.5, 8.5))
 
     def _run(self, cfg, paper, today="2026-12-02", save=True, system="sys"):
         stats = {}
@@ -321,8 +319,7 @@ class DeepFailureTest(unittest.TestCase):
         no_html = make_paper(id="2610.22222", score=9.2)
         good.pop("deep")
         no_html.pop("deep")
-        deep_json = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",
-                                "limitations": "", "topic": "t", "tags": []})
+        deep_json = rubric_deep(scores=(8.5, 8.5, 8.5, 8.5))
 
         def fake_fetch(pid, timeout=60, reasons=None):
             return ("full text " * 50, "html", []) if pid == "2610.11111" else None
