@@ -503,6 +503,8 @@ arxiv-digest/
 ├── arxiv_digest/
 │   ├── cli.py                   #   参数解析和子命令
 │   ├── pipeline.py              #   日报主流程：抓取 → 去重 → 打分 → 精读 → 信号 → 会议论文 → 选片 → 渲染 → 推送 → 记录
+│   ├── stages.py                #   主流程的各阶段：打分、精读、会议论文、选片、配图
+│   ├── context.py               #   一次运行共享的数据结构
 │   ├── config_check.py          #   config.toml 校验
 │   ├── core.py                  #   路径、日志、配置、HTTP、日期、分阶段计时
 │   ├── store.py                 #   状态文件读写（版本、迁移、原子写入、损坏检测）
