@@ -1926,6 +1926,237 @@
         "picked_ai": 3,
         "low_score": false
       }
+    },
+    "2026-12-03": {
+      "picked": 8,
+      "titles": [
+        {
+          "id": "2612.02036",
+          "title": "SealKV: Accurate Low-Bit KV Compression for Faster LLM Inference",
+          "score": 8.55,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "kv-cache",
+            "quantization",
+            "serving"
+          ],
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 8.5,
+            "novelty": 8.0
+          },
+          "why": "值得读：机制具体、有真实硬件端到端加速，是 KV cache 低比特压缩少见的精度-内存-速度三赢工作"
+        },
+        {
+          "id": "2612.00096",
+          "title": "UltraSim: Simulating Large-Scale AI Clusters at Packet Level on GPUs",
+          "score": 8.55,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "Storage, Network & Data Infra",
+          "tags": [
+            "simulation",
+            "cluster",
+            "network"
+          ],
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 8.5,
+            "novelty": 8.0
+          },
+          "why": "值得读：把'通信调度可预知'转化为GPU并行仿真的机制清晰，真实硬件测量与强baseline齐全，对集群配置探索直接可用"
+        },
+        {
+          "id": "2612.00416",
+          "title": "Half a Bit per Parameter: How Much Optimizer State Does Training Need to Survive a Failed GPU?",
+          "score": 8.43,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "Training & Distributed Systems",
+          "tags": [
+            "fault-tolerance",
+            "optimizer-state",
+            "checkpoint"
+          ],
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 7.5,
+            "novelty": 8.5
+          },
+          "why": "值得读：容错训练中优化器状态恢复的机制与量化权衡清晰，有真实硬件测量"
+        },
+        {
+          "id": "2612.00644",
+          "title": "SpecRouter: Reusable Payoff Prediction for Cost-Aware Speculative Decoding",
+          "score": 8.25,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "speculative-decoding",
+            "serving",
+            "cost-model"
+          ],
+          "rubric": {
+            "mechanism": 8.0,
+            "fit": 9.0,
+            "experiments": 8.0,
+            "novelty": 8.0
+          },
+          "why": "值得读：机制清晰可迁移（离线反事实标签+payoff/cost解耦），有真实多硬件测量，是speculative decoding路由的扎实系统工作。"
+        },
+        {
+          "id": "2612.01233",
+          "title": "AttnEx: Sparse-Attention Indexing with Per-Layer Head Allocation and Streaming Top-k",
+          "score": 8.1,
+          "score_source": "deep",
+          "venue": "",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "tags": [
+            "sparse-attention",
+            "long-context",
+            "vllm",
+            "kv-cache"
+          ],
+          "rubric": {
+            "mechanism": 8.0,
+            "fit": 9.0,
+            "experiments": 8.0,
+            "novelty": 7.0
+          },
+          "why": "值得读：机制清晰、真实硬件测量扎实，是长上下文serving中indexer层面的可迁移优化。"
+        },
+        {
+          "id": "2612.02380",
+          "title": "Taught Alike, Graded Alike: Why Better Models Make the Same Mistakes",
+          "score": 8.65,
+          "score_source": "deep",
+          "venue": "",
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "tags": [
+            "evaluation",
+            "benchmark",
+            "reward-model"
+          ],
+          "rubric": {
+            "insight": 9.0,
+            "importance": 9.0,
+            "experiments": 8.0,
+            "novelty": 8.0
+          },
+          "why": "值得读：对评估方法论是实质性一击，统一机制清晰且给出可操作修正。"
+        },
+        {
+          "id": "2612.00761",
+          "title": "Knowing Without Saying: How Contextual Evidence Survives but Fails to Surface in Transformers",
+          "score": 8.4,
+          "score_source": "deep",
+          "venue": "NeurIPS 2026",
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "tags": [
+            "knowledge-conflict",
+            "interpretability",
+            "reasoning"
+          ],
+          "rubric": {
+            "insight": 8.5,
+            "importance": 8.0,
+            "experiments": 7.5,
+            "novelty": 8.0
+          },
+          "why": "值得读：把知识冲突重新定义为晚期读出失败，并给出可操作的因果干预证据，对可解释性与忠实性研究有直接启发。"
+        },
+        {
+          "id": "2611.40194",
+          "title": "Language Models Solve a Classic Theory-of-Mind Task Using Domain-General Mechanisms for Divergence Detection",
+          "score": 8.4,
+          "score_source": "deep",
+          "venue": "NeurIPS 2026",
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "tags": [
+            "interpretability",
+            "theory-of-mind",
+            "reasoning"
+          ],
+          "rubric": {
+            "insight": 8.5,
+            "importance": 8.0,
+            "experiments": 7.5,
+            "novelty": 8.0
+          },
+          "why": "值得读：把 ToM 争论从行为层拉到机制层，给出可复用的'分歧检测'通用部件证据。"
+        }
+      ],
+      "must_read": [
+        "seccomp(2) — Linux manual page"
+      ],
+      "stats": {
+        "fresh": 1118,
+        "fresh_ai": 879,
+        "deep_read_ok": 29,
+        "min_pick": 8.0,
+        "ai_min_pick": 8.0,
+        "picked_infra": 5,
+        "picked_ai": 3,
+        "low_score": false,
+        "deep_sources": {
+          "html": 29
+        },
+        "deep_cached": 0,
+        "deep_fail_reasons": {},
+        "timings": {
+          "stages": {
+            "fetch": 52.6,
+            "hf": 0.3,
+            "score": 82.1,
+            "deep": 93.0,
+            "signals": 0.1,
+            "select": 0.0,
+            "render": 0.0,
+            "deliver": 20.0,
+            "archive": 0.4
+          },
+          "total": 248.6
+        },
+        "llm": {
+          "calls": 88,
+          "errors": 0,
+          "json_repairs": 1,
+          "truncated": 0,
+          "reasoning_tokens": 0,
+          "by_period": {
+            "peak": {
+              "prompt_tokens": 0,
+              "cached_tokens": 0,
+              "completion_tokens": 0
+            },
+            "offpeak": {
+              "prompt_tokens": 628496,
+              "cached_tokens": 291584,
+              "completion_tokens": 103314
+            }
+          },
+          "prompt_tokens": 628496,
+          "cached_tokens": 291584,
+          "completion_tokens": 103314,
+          "cost": 0.756,
+          "currency": "CNY",
+          "priced_model": "deepseek-flash"
+        }
+      }
     }
   }
 }

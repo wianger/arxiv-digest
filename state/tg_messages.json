@@ -1,56 +1,6 @@
 {
   "version": 1,
   "messages": {
-    "143": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-17"
-    },
-    "144": {
-      "paper_id": "2611.18075",
-      "title": "Zero-SM NCCL: A Systematic Guide to Designing and Deploying SM-Free GPU Communication",
-      "topic": "Training & Distributed Systems",
-      "tags": [
-        "nccl",
-        "gpu-communication",
-        "rdma",
-        "overlap"
-      ],
-      "date": "2026-11-17"
-    },
-    "145": {
-      "paper_id": "2611.18145",
-      "title": "Compiling Specialized GPU-Initiated Networking",
-      "topic": "AI Compiler & Kernels",
-      "tags": [
-        "compiler",
-        "gin",
-        "nvshmem",
-        "codegen"
-      ],
-      "date": "2026-11-17"
-    },
-    "146": {
-      "paper_id": null,
-      "title": "",
-      "topic": "",
-      "tags": [],
-      "date": "2026-11-18"
-    },
-    "147": {
-      "paper_id": "2611.21288",
-      "title": "GNoF: A Low-SM-Overhead GPU-Native NVMe-over-Fabrics Completion Path for Data-Intensive GPU Workloads",
-      "topic": "Storage, Network & Data Infra",
-      "tags": [
-        "gpu-initiated-io",
-        "nvme-of",
-        "rdma",
-        "storage"
-      ],
-      "date": "2026-11-18"
-    },
     "148": {
       "paper_id": null,
       "title": "",
@@ -489,6 +439,102 @@
         "benchmark"
       ],
       "date": "2026-12-01"
+    },
+    "197": {
+      "paper_id": null,
+      "title": "",
+      "topic": "",
+      "tags": [],
+      "date": "2026-12-03"
+    },
+    "198": {
+      "paper_id": "2612.02036",
+      "title": "SealKV: Accurate Low-Bit KV Compression for Faster LLM Inference",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "quantization",
+        "serving"
+      ],
+      "date": "2026-12-03"
+    },
+    "199": {
+      "paper_id": "2612.00096",
+      "title": "UltraSim: Simulating Large-Scale AI Clusters at Packet Level on GPUs",
+      "topic": "Storage, Network & Data Infra",
+      "tags": [
+        "simulation",
+        "cluster",
+        "network"
+      ],
+      "date": "2026-12-03"
+    },
+    "200": {
+      "paper_id": "2612.00416",
+      "title": "Half a Bit per Parameter: How Much Optimizer State Does Training Need to Survive a Failed GPU?",
+      "topic": "Training & Distributed Systems",
+      "tags": [
+        "fault-tolerance",
+        "optimizer-state",
+        "checkpoint"
+      ],
+      "date": "2026-12-03"
+    },
+    "201": {
+      "paper_id": "2612.00644",
+      "title": "SpecRouter: Reusable Payoff Prediction for Cost-Aware Speculative Decoding",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "speculative-decoding",
+        "serving",
+        "cost-model"
+      ],
+      "date": "2026-12-03"
+    },
+    "202": {
+      "paper_id": "2612.01233",
+      "title": "AttnEx: Sparse-Attention Indexing with Per-Layer Head Allocation and Streaming Top-k",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "sparse-attention",
+        "long-context",
+        "vllm",
+        "kv-cache"
+      ],
+      "date": "2026-12-03"
+    },
+    "203": {
+      "paper_id": "2612.02380",
+      "title": "Taught Alike, Graded Alike: Why Better Models Make the Same Mistakes",
+      "topic": "LLM, Agents & Reasoning",
+      "tags": [
+        "evaluation",
+        "benchmark",
+        "reward-model"
+      ],
+      "date": "2026-12-03"
+    },
+    "204": {
+      "paper_id": "2612.00761",
+      "title": "Knowing Without Saying: How Contextual Evidence Survives but Fails to Surface in Transformers",
+      "topic": "LLM, Agents & Reasoning",
+      "tags": [
+        "knowledge-conflict",
+        "interpretability",
+        "reasoning"
+      ],
+      "date": "2026-12-03"
+    },
+    "205": {
+      "paper_id": "2611.40194",
+      "title": "Language Models Solve a Classic Theory-of-Mind Task Using Domain-General Mechanisms for Divergence Detection",
+      "topic": "LLM, Agents & Reasoning",
+      "tags": [
+        "interpretability",
+        "theory-of-mind",
+        "reasoning"
+      ],
+      "date": "2026-12-03"
     }
   },
   "offset": 417573248
