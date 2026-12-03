@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -15,12 +16,14 @@ import shutil
 import tempfile
 import time
 import unittest
+import urllib.request
 from contextlib import ExitStack
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
 from arxiv_digest.cli import main
+from arxiv_digest.core import StageTimer
 from helpers import ROOT, patch_all
 
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -194,6 +197,9 @@ def run_scenarios() -> dict:
                     ("llm_chat", fake_llm), ("fetch_fulltext", fake_fulltext),
                     ("fetch_s2_signals", lambda cfg, papers: 0),
                     ("fetch_image", lambda *a, **k: None),
+                    ("fetch_arxiv_figures", lambda pid: []),
+                    # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，周报的运行耗时一行稳定出现
+                    ("StageTimer", lambda timer=StageTimer: timer(clock=itertools.count().__next__)),
                     ("refresh_pricing", lambda *a, **k: None),
                     ("pypdf_available", lambda: True),
                     ("deliver", fake_deliver),
@@ -202,6 +208,9 @@ def run_scenarios() -> dict:
                 ]:
                     stack.enter_context(patch_all(name, new))
                 stack.enter_context(mock.patch.object(time, "sleep", lambda s: None))
+                # 兜底：任何漏网的真实网络请求直接报错，测试结果不随网络状况变化
+                stack.enter_context(mock.patch.object(
+                    urllib.request, "urlopen", side_effect=RuntimeError("e2e 测试不允许访问网络")))
                 # 不连真实的 Telegram / 邮箱：即使开发机环境变量里有凭据也清空
                 stack.enter_context(mock.patch.dict(os.environ, {
                     "DEEPSEEK_API_KEY": "sk-test", "TELEGRAM_BOT_TOKEN": "", "TELEGRAM_CHAT_ID": "",
