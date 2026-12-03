@@ -8,14 +8,13 @@ from pathlib import Path
 
 from arxiv_digest.cli import main
 from arxiv_digest.core import load_config, local_date
-from arxiv_digest.delivery import CHANNELS
 from helpers import ROOT, patch_all
 
 
 class ConfigCheckTest(unittest.TestCase):
     def _check(self, cfg):
         from arxiv_digest.config_check import validate_config
-        return validate_config(cfg, set(CHANNELS))
+        return validate_config(cfg)
 
     def test_shipped_config_is_clean(self):
         # 新增配置项时要同步加进 config_check.SCHEMA，否则这里会失败
@@ -33,19 +32,17 @@ class ConfigCheckTest(unittest.TestCase):
             "settings": {"min_pick_score": "8", "max_daily_picks": True},
             "llm": "oops",
             "ai": {"min_pick_score": 8},
-            "delivery": {"channels": ["telegarm", "smtp"], "smtp": {"port": 465, "to": "a@b"},
-                         "telegram": {"photo_cards": "yes"}},
+            "delivery": {"smtp": {"port": 465, "ssl": "yes", "to": "a@b"}},
             "topics": [{"name": "A", "section": "systems", "keywords": ["x"]},
                        {"name": "A", "arxiv_categories": ["cs.DC"]}, {"keywords": ["y"]}],
         })
         text = "\n".join(errors)
         for needle in ("settings.min_pick_score 应该是数字", "settings.max_daily_picks 应该是整数",
-                       "delivery.telegram.photo_cards 应该是true/false", "llm 应该是一个表",
-                       "「telegarm」不是支持的渠道", "是不是想写 telegram",
+                       "delivery.smtp.ssl 应该是true/false", "llm 应该是一个表",
                        "section 只能是 infra 或 ai", "name「A」重复", "第 3 个 缺少 name"):
             self.assertIn(needle, text)
         self.assertNotIn("ai.min_pick_score", text)  # 整数可以填在数字字段
-        self.assertFalse([e for e in errors if e.startswith("delivery.smtp")])  # to 允许字符串
+        self.assertFalse([e for e in errors if e.startswith("delivery.smtp.to")])  # to 允许字符串
 
     def test_main_refuses_invalid_config(self):
         with tempfile.TemporaryDirectory() as tmp:

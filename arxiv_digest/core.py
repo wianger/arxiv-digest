@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 ROOT = Path(__file__).resolve().parent.parent
 
 
-DELIVERY_RETRIES = 3  # 邮件整封重发是幂等的；Telegram 分条发送不重试，避免重复消息
+DELIVERY_RETRIES = 3  # 邮件最多发几次
 
 
 ATOM = "{http://www.w3.org/2005/Atom}"

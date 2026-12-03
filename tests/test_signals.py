@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unittest
 
-from arxiv_digest.render import render_digest, render_email_html, render_telegram
+from arxiv_digest.render import render_digest, render_email_html
 from arxiv_digest.signals import accepted_venue
 from helpers import make_paper
 
@@ -30,13 +30,10 @@ class SignalsTest(unittest.TestCase):
         self.assertEqual(accepted_venue("fast kernels are fast"), "")
         self.assertEqual(accepted_venue("a micro benchmark"), "")
 
-    def test_venue_shown_in_digest_and_telegram(self):
+    def test_venue_shown_in_digest_and_email(self):
         paper = make_paper()
         paper["venue"] = "ATC 2026"
         _, md = render_digest(paper, [], {"fresh": 3}, {}, "2026-10-21", 8.0)
         self.assertIn("ATC 2026", md)
-        messages = render_telegram(paper, [], {"fresh": 3, "deep_read_ok": 3},
-                                         "2026-10-21", 8.0)
-        self.assertIn("🎓 ATC 2026", messages[1]["text"])
         html = render_email_html(paper, [], {"fresh": 3}, {}, "2026-10-21", 8.0)
         self.assertIn("ATC 2026", html)

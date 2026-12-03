@@ -60,6 +60,5 @@ class Selection:
 class Rendered:
     subject: str
     md: str
-    tg_messages: list
     email_html: str
     inline_images: list[dict] = field(default_factory=list)

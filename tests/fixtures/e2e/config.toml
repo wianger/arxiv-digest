@@ -20,18 +20,6 @@ name = "OSDI"
 kind = "usenix"
 slug = "osdi"
 
-[delivery]
-# TG 发短版提醒（手机一眼看完）+ 邮件发完整日报（HTML 排版，方便细读和存档）
-# 完整内容只进邮件，TG 不截断
-channels = ["telegram", "smtp"]
-# 当天没有新论文时也发一份「领域必读」日报（保证必读资料每天都有）
-
-# Telegram Bot（已启用：即时提醒 + 短版；完整日报走邮件）
-[delivery.telegram]
-bot_token = "${TELEGRAM_BOT_TOKEN}"
-chat_id = "${TELEGRAM_CHAT_ID}"
-photo_cards = true     # 有架构图时发"带图卡片"（图片 + 精简 caption）
-
 # 邮件（QQ 邮箱：设置→账号与安全→开启 SMTP→生成 16 位授权码，密码填授权码）
 [delivery.smtp]
 host = "smtp.qq.com"

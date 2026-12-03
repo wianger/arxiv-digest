@@ -1,6 +1,6 @@
 # arXiv digest
 
-每天从 arXiv 和系统 / AI 会议里挑出值得读的论文，推送到 Telegram 和邮箱。每篇都由模型读完全文后打分，并附详细介绍。
+每天从 arXiv 和系统 / AI 会议里挑出值得读的论文，推送到邮箱。每篇都由模型读完全文后打分，并附详细介绍。
 
 [![CI](https://github.com/wianger/arxiv-digest/actions/workflows/ci.yml/badge.svg)](https://github.com/wianger/arxiv-digest/actions/workflows/ci.yml)
 [![Daily digest](https://github.com/wianger/arxiv-digest/actions/workflows/daily.yml/badge.svg)](https://github.com/wianger/arxiv-digest/actions/workflows/daily.yml)
@@ -13,7 +13,7 @@
 1. 按主题抓取 arXiv 新论文，模型根据摘要初筛；
 2. 摘要分靠前的读全文，按分项细则打分。取不到全文的不入选；
 3. AI Infra、AI 前沿、会议论文各推最多 3 篇达到 8.0 分的。arXiv 论文超出的顺延，最多 4 天；
-4. 推送到 Telegram 和邮箱，附 1 条领域必读，并归档到 [`papers/`](papers/index.md)。每周日另发周报。
+4. 推送到邮箱，附 1 条领域必读，并归档到 [`papers/`](papers/index.md)。每周日另发周报。
 
 会议论文来自 OSDI、NSDI、FAST、ATC、SOSP、EuroSys、ASPLOS、SIGCOMM、SIGMOD、VLDB、ISCA、MICRO、HPCA、MLSys、NeurIPS、ICLR、ICML。
 
@@ -36,7 +36,7 @@ python daily.py                # 正式运行
 
 | 文件 | 内容 |
 |---|---|
-| [`config.toml`](config.toml) | 主题、分数线、每天篇数、会议来源、推送渠道，每项都有注释 |
+| [`config.toml`](config.toml) | 主题、分数线、每天篇数、会议来源、邮箱，每项都有注释 |
 | [`interests.md`](interests.md)、[`interests_ai.md`](interests_ai.md) | 你的研究兴趣，最影响选出什么论文 |
 | [`must_read.toml`](must_read.toml) | 领域必读清单 |
 | [`arxiv_digest/rubric.py`](arxiv_digest/rubric.py) | 评分细则和权重 |
@@ -44,10 +44,10 @@ python daily.py                # 正式运行
 ## 部署到 GitHub Actions
 
 1. Fork 本仓库，把 `config.toml` 里的邮箱和主题改成自己的；
-2. 在 `Settings → Secrets and variables → Actions` 添加 `DEEPSEEK_API_KEY`、`TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID`、`SMTP_PASSWORD`；
+2. 在 `Settings → Secrets and variables → Actions` 添加 `DEEPSEEK_API_KEY`、`SMTP_PASSWORD`；
 3. 在 `Actions → arXiv daily digest → Run workflow` 勾选 `dry_run` 试跑一次。
 
-之后每天北京时间 08:30 自动运行，失败会在当天自动重试，并发 Telegram 告警。
+之后每天北京时间 08:30 自动运行，失败会在当天自动重试，并发邮件告警。
 
 <details>
 <summary>GitHub 定时不准时怎么办</summary>

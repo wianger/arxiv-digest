@@ -150,9 +150,8 @@ class FigureTest(unittest.TestCase):
         images = [{"cid": "fig-1@arxiv-digest", "ctype": "image/png",
                    "data": b"\x89PNG\r\n\x1a\nfake"}]
         with mock.patch.object(smtplib, "SMTP_SSL", FakeSMTP):
-            ok, _ = send_smtp(conf, "sub", "plain text",
-                                    html_body="<p>hi</p>", inline_images=images)
-        self.assertTrue(ok)
+            send_smtp(conf, "sub", "plain text",
+                      html_body="<p>hi</p>", inline_images=images)
         self.assertIn("multipart/related", captured["msg"])
         self.assertIn("Content-ID: <fig-1@arxiv-digest>", captured["msg"])
 

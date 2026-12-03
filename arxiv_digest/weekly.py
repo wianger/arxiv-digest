@@ -15,8 +15,6 @@ from .render import (
     EMAIL_THEME,
     SECTION_INFO,
     _inline_html,
-    _tg_cap,
-    join_with_limit,
 )
 from .rubric import rubric_for
 from .store import load_doc
@@ -328,28 +326,4 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         lines += ["## 👀 下周留意", ""] + [f"- {w}" for w in narrative["watch"]] + [""]
     md = "\n".join(lines)
 
-    esc = html_lib.escape
-    tg = [f"<b>arXiv digest 周报</b> · {start} ~ {end}",
-          f"本周 <b>{len(picks)}</b> 篇入选 · 运行 {len(records)} 天"]
-    if wow["prev_picked"]:
-        rising = [r for r in wow["topics"] if r["now"] > r["prev"]][:2]
-        compare = f"较上周 {_signed(wow['picked'] - wow['prev_picked'])} 篇"
-        if rising:
-            compare += " · 升温：" + "、".join(esc(r["topic"]) for r in rising)
-        tg.append(compare)
-    if narrative["trends"]:
-        tg += ["", "🔭 <b>本周方向</b>"] + [f"• {esc(t)}" for t in narrative["trends"][:3]]
-    if picks:
-        tg += ["", "🏆 <b>本周最高分</b>"]
-        for paper in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:5]:
-            title = esc(_tg_cap(str(paper.get("title") or ""), 64))
-            link = (f'<a href="{esc(paper_url(paper), quote=True)}">{title}</a>'
-                    if paper.get("id") else title)
-            tg.append(f"<code>{paper.get('score')}</code> {link}")
-    folded: list[str] = []
-    if narrative["highlights"]:
-        folded += ["<b>值得回看</b>"] + [f"• {esc(h)}" for h in narrative["highlights"][:3]]
-    if folded:
-        tg.append("<blockquote expandable>" + "\n".join(folded) + "</blockquote>")
-    tg += ["", "<i>完整周报见邮件</i>"]
-    return subject, md, [join_with_limit(tg)], render_weekly_html(subject, md, summary)
+    return subject, md, render_weekly_html(subject, md, summary)

@@ -17,8 +17,6 @@ SCHEMA: dict = {
     "llm": {"model": str, "api_key": str},
     "venues": {"enabled": bool, "max_picks": int, "sources": list},
     "delivery": {
-        "channels": list,
-        "telegram": {"bot_token": str, "chat_id": (str, int), "photo_cards": bool},
         "smtp": {"host": str, "port": int, "ssl": bool, "username": str, "password": str,
                  "from": str, "to": (list, str), "subject_prefix": str},
     },
@@ -73,8 +71,8 @@ def _check_table(table: dict, schema: dict, path: str,
             errors.append(f"{where} 应该是{_type_name(expected)}，实际是 {value!r}")
 
 
-def validate_config(cfg: dict, channels: set[str] | None = None) -> tuple[list[str], list[str]]:
-    """返回 (错误, 警告)。channels 为支持的推送渠道名（用于检查 delivery.channels）。"""
+def validate_config(cfg: dict) -> tuple[list[str], list[str]]:
+    """返回 (错误, 警告)。"""
     errors: list[str] = []
     warnings: list[str] = []
     _check_table({k: v for k, v in cfg.items() if k != "topics"}, SCHEMA, "", errors, warnings)
@@ -116,10 +114,4 @@ def validate_config(cfg: dict, channels: set[str] | None = None) -> tuple[list[s
                 errors.append(f"{where} 的 section 只能是 infra 或 ai")
             if source.get("filter", "keywords") not in ("keywords", "none"):
                 errors.append(f"{where} 的 filter 只能是 keywords 或 none")
-    delivery = cfg.get("delivery")
-    if channels is not None and isinstance(delivery, dict) and isinstance(delivery.get("channels"), list):
-        for ch in delivery["channels"]:
-            if ch not in channels:
-                errors.append(f"delivery.channels 里的「{ch}」不是支持的渠道"
-                              f"（{' / '.join(sorted(channels))}）{_suggest(str(ch), channels)}")
     return errors, warnings

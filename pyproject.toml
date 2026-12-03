@@ -1,7 +1,7 @@
 [project]
 name = "arxiv-digest"
 version = "0.2.0"
-description = "arXiv 每日精选：抓取 → LLM 打分 → 全文深读 → 推送（Telegram / 邮件等）"
+description = "arXiv 每日精选：抓取 → LLM 打分 → 全文深读 → 邮件推送"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"   # tomllib

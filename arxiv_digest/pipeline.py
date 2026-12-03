@@ -17,12 +17,12 @@ from .archive import (
 )
 from .context import Rendered, RunContext, Selection
 from .core import StageTimer, fatal, local_date, log
-from .delivery import deliver, notify_telegram
+from .delivery import deliver, notify
 from .fetch import fetch_code_links, fetch_topic
 from .interests import pick_must_read
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .prompts import _paper_section
-from .render import render_digest, render_email_html, render_telegram
+from .render import render_digest, render_email_html
 from .signals import accepted_venue
 from .stages import (
     add_venue_picks,
@@ -76,7 +76,7 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
         load_pushed(cfg)  # 提前校验 pushed.json，损坏时在推送前就失败
     except StateCorruptError as e:
         log(f"[告警] {e}；为避免重复推送/全量重评，本次不运行，请手动修复后重跑")
-        notify_telegram(cfg, f"⚠️ arXiv digest：{e}。本次已停止运行，请检查 state/ 目录。")
+        notify(cfg, f"{e}。本次已停止运行，请检查 state/ 目录。")
         return 1
     lookback_hours = compute_lookback_hours(meta.get("last_run"), now)
     start = now - timedelta(hours=lookback_hours)
@@ -103,14 +103,11 @@ def run_weekly(ctx: RunContext) -> int:
     if not report:
         log("[周报] 本周还没有每日数据，跳过")
         return 0
-    subject, week_md, week_tg, week_html = report
+    subject, week_md, week_html = report
     if ctx.args.dry_run:
         log("\n" + week_md)
         return 0
-    if not deliver(ctx.cfg, subject, week_md, md_tg=week_tg, html_body=week_html):
-        notify_telegram(ctx.cfg, "⚠️ arXiv digest：周报推送失败，请检查 Actions 日志。")
-        return 1
-    return 0
+    return 0 if deliver(ctx.cfg, subject, week_md, html_body=week_html) else 1
 
 
 # ── 1) 抓取 + 2) 展示信息 + 3) 去重 ────────────────────────────────────────
@@ -147,7 +144,7 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
     ctx.timer.mark("fetch")
     if fetch_errors * 2 > len(topics):
         log(f"[告警] {fetch_errors}/{len(topics)} 个主题抓取失败（可能是 arXiv 限流），不记录状态，留给后续时间点重试")
-        notify_telegram(cfg, f"⚠️ arXiv digest：{fetch_errors}/{len(topics)} 个主题抓取失败，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
+        notify(cfg, f"{fetch_errors}/{len(topics)} 个主题抓取失败，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
         return None
     if fetch_errors:
         log(f"[抓取] {fetch_errors}/{len(topics)} 个主题抓取失败；其余主题正常")
@@ -213,17 +210,13 @@ def run_empty_day(ctx: RunContext) -> int:
     ctx.timer.mark("render")
     if ctx.args.dry_run:
         log("\n" + "─" * 70 + "\n" + out.md + "\n" + "─" * 70)
-        for i, msg in enumerate(out.tg_messages, 1):
-            log(f"\n【Telegram 消息 {i}/{len(out.tg_messages)}】\n{msg['text']}\n"
-                + "─" * 70)
         log(f"[LLM] {usage_summary(cfg)}")
         log(f"[耗时] {ctx.timer.summary()}")
         log("（dry-run：未推送、未写状态）")
         return 0
     if sel.picks or must_read:
-        if not deliver(cfg, out.subject, out.md, md_tg=out.tg_messages, html_body=out.email_html,
+        if not deliver(cfg, out.subject, out.md, html_body=out.email_html,
                        inline_images=out.inline_images):
-            notify_telegram(cfg, "⚠️ arXiv digest：今日「领域必读」日报推送失败。")
             return 1
     ctx.timer.mark("deliver")
     meta["last_run_local"] = local_today
@@ -252,10 +245,6 @@ def render_outputs(ctx: RunContext, sel: Selection, min_pick: float,
     subject, md = render_digest(primary, rest, stats, cfg, local_today,
                                 min_pick=min_pick,
                                 must_read=must_read)
-    tg_messages = render_telegram(
-        primary, rest, stats, local_today, min_pick, must_read=must_read,
-        photo_cards=bool(((cfg.get("delivery") or {}).get("telegram") or {})
-                         .get("photo_cards", True)))
     email_html = render_email_html(primary, rest, stats, cfg, local_today, min_pick,
                                    must_read=must_read)
     inline_images = [
@@ -268,7 +257,7 @@ def render_outputs(ctx: RunContext, sel: Selection, min_pick: float,
         log(f"今日首选：{primary['title']}（{primary['score']} 分）")
         log(f"  {primary['url']}")
         log(f"入选 {len(sel.picks)} 篇（阈值 {min_pick} 分；每篇都读完了全文）")
-    return Rendered(subject, md, tg_messages, email_html, inline_images)
+    return Rendered(subject, md, email_html, inline_images)
 
 
 def preview_dry_run(ctx: RunContext, sel: Selection, min_pick: float, must_read: list[dict],
@@ -280,11 +269,6 @@ def preview_dry_run(ctx: RunContext, sel: Selection, min_pick: float, must_read:
     preview.write_text(preview_html, encoding="utf-8")
     log(f"[预览] 邮件 HTML 已写入 {preview}")
     log("\n" + "─" * 70 + "\n" + out.md + "\n" + "─" * 70)
-    for i, msg in enumerate(out.tg_messages, 1):
-        body = msg.get("text") if isinstance(msg, dict) else str(msg)
-        photo = msg.get("photo") if isinstance(msg, dict) else None
-        flag = "（带图卡片）" if photo else ""
-        log(f"\n【Telegram 消息 {i}/{len(out.tg_messages)}】{flag}\n{body}\n" + "─" * 70)
     ctx.timer.mark("render")
     log(f"[LLM] {usage_summary(ctx.cfg)}")
     log(f"[耗时] {ctx.timer.summary()}")
@@ -298,14 +282,12 @@ def deliver_digest(ctx: RunContext, sel: Selection, out: Rendered) -> bool:
     ctx.timer.mark("render")
     if not sel.picks:
         log("今日没有达标论文，推送「领域必读」日报。")
-    delivered = deliver(ctx.cfg, out.subject, out.md, md_tg=out.tg_messages,
+    delivered = deliver(ctx.cfg, out.subject, out.md,
                         html_body=out.email_html, inline_images=out.inline_images)
     if not delivered:
-        # 推送全部失败：不写 seen / last_run_local，让后面几个时间点的 --only-if-missed 能补发，
+        # 邮件没发出去：不写 seen / last_run_local，让后面几个时间点的 --only-if-missed 能补发，
         # 也避免当天候选被标记为已读后永久丢失（与空日分支的处理保持一致）。
-        log("[告警] 日报已生成，但所有推送渠道均失败；不记录状态，留给后续补跑")
-        notify_telegram(
-            ctx.cfg, "⚠️ arXiv digest：日报已生成，但所有推送渠道都失败了，请检查 Actions 日志。")
+        log("[告警] 日报已生成，但邮件没发出去；不记录状态，留给后续补跑")
         return False
     ctx.timer.mark("deliver")
     if sel.picks:
@@ -399,7 +381,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     scored = score_papers(ctx, fresh)
     if not scored:
         log("[告警] 所有论文都没打上分（DeepSeek 出错），不记录状态，留给后续时间点重试")
-        notify_telegram(cfg, "⚠️ arXiv digest：DeepSeek 打分全部失败，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
+        notify(cfg, "DeepSeek 打分全部失败，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
         return 1
     th = thresholds(ctx)
     deep_read_sections(ctx, scored, th)
@@ -407,7 +389,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     if (ctx.stats["deep_read_total"] >= 10 and not ctx.stats["deep_read_ok"]
             and not already_ran_today(ctx.meta, ctx.local_today)):
         log("[告警] 所有论文都没读成全文，不记录状态，留给后续时间点重试")
-        notify_telegram(cfg, "⚠️ arXiv digest：所有论文都没读成全文，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
+        notify(cfg, "所有论文都没读成全文，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
         return 1
     if not ctx.stats["deep_read_ok"] and not args.force:
         # 只有几篇，而且都读不到全文（多半是前几天剩下的）：当作没有新论文，后面的时间点会再查

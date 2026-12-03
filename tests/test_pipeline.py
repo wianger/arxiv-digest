@@ -14,7 +14,7 @@ from arxiv_digest.cli import main
 from arxiv_digest.core import StageTimer
 from arxiv_digest.fulltext import deep_read_candidates
 from arxiv_digest.llm import BudgetExceeded, llm_chat, set_run_budget
-from arxiv_digest.render import render_email_html, render_telegram
+from arxiv_digest.render import render_email_html
 from arxiv_digest.scoring import score_with_llm
 from helpers import ROOT, make_paper, patch_all
 
@@ -57,21 +57,10 @@ class EmptyDigestTest(unittest.TestCase):
         self.assertIn("今日 arXiv 没有新论文", html)
         self.assertIn("公告可能延迟", html)
 
-    def test_telegram_without_papers_still_has_must_read(self):
-        messages = render_telegram(
-            None, [], {"fresh": 0, "deep_read_ok": 0, "empty_day": True},
-            "2026-10-21", 8.0,
-            must_read=[{"title": "Kata Containers", "url": "https://katacontainers.io/"}])
-        self.assertEqual(len(messages), 1)
-        self.assertIn("必读", messages[0]["text"])
-        self.assertIn("arXiv 还没有新论文", messages[0]["text"])
-
     def test_no_picks_on_normal_day_is_not_called_empty_day(self):
-        messages = render_telegram(None, [], {"fresh": 450, "deep_read_ok": 0},
-                                         "2026-12-02", 8.0,
-                                         must_read=[{"title": "K", "url": "https://arxiv.org/abs/1"}])
-        self.assertNotIn("还没有新论文", messages[0]["text"])
-        self.assertIn("今日没有达标的论文", messages[0]["text"])
+        html = render_email_html(None, [], {"fresh": 450, "deep_read_ok": 0}, {}, "2026-12-02", 8.0,
+                                 must_read=[{"title": "K", "url": "https://arxiv.org/abs/1"}])
+        self.assertNotIn("今日 arXiv 没有新论文", html)
 
 
 class SameDayRerunTest(unittest.TestCase):
@@ -93,7 +82,7 @@ class SameDayRerunTest(unittest.TestCase):
                     patch_all("fetch_topic", return_value=[paper]), \
                     patch_all("fetch_code_links", return_value={}), \
                     patch_all("deliver") as deliver, \
-                    patch_all("notify_telegram"), \
+                    patch_all("notify"), \
                     mock.patch.object(time, "sleep"):
                 rc = main(["--config", str(ROOT / "config.toml")])
             self.assertEqual(rc, 0)
@@ -257,7 +246,7 @@ class AllScoringFailedTest(unittest.TestCase):
                     patch_all("fetch_topic", return_value=[make_paper(id="2612.00001")]), \
                     patch_all("fetch_code_links", return_value={}), \
                     patch_all("llm_chat", side_effect=RuntimeError("down")), \
-                    patch_all("deliver") as deliver, patch_all("notify_telegram") as notify:
+                    patch_all("deliver") as deliver, patch_all("notify") as notify:
                 self.assertEqual(main(["--config", str(ROOT / "config.toml")]), 1)
             deliver.assert_not_called()
             notify.assert_called_once()
@@ -275,7 +264,7 @@ class NoFulltextAtAllTest(unittest.TestCase):
                 patch_all("fetch_code_links", return_value={}), patch_all("llm_chat", return_value=picks), \
                 patch_all("fetch_fulltext", return_value=None), patch_all("process_venues", side_effect=OSError), \
                 patch_all("pick_must_read", return_value=[{"title": "K", "url": "https://arxiv.org/abs/1"}]), \
-                patch_all("deliver", return_value=True) as deliver, patch_all("notify_telegram"), \
+                patch_all("deliver", return_value=True) as deliver, patch_all("notify"), \
                 mock.patch.object(time, "sleep"):
             rc = main(["--config", str(ROOT / "config.toml")])
         return rc, deliver.call_count
@@ -300,15 +289,14 @@ class SecondDigestSameDayTest(unittest.TestCase):
 
 
 class WeeklyDeliveryTest(unittest.TestCase):
-    def test_failed_delivery_alerts_and_fails(self):
+    def test_failed_delivery_fails_the_run(self):
         from types import SimpleNamespace
 
         from arxiv_digest.pipeline import run_weekly
         with tempfile.TemporaryDirectory() as tmp, patch_all("deliver", return_value=False), \
-                patch_all("build_weekly_report", return_value=("s", "m", ["t"], "h")), patch_all("notify_telegram") as notify:
+                patch_all("build_weekly_report", return_value=("s", "m", "h")):
             ctx = SimpleNamespace(cfg={}, args=SimpleNamespace(dry_run=False), local_today="x", out_dir=lambda: Path(tmp))
             self.assertEqual(run_weekly(ctx), 1)
-        notify.assert_called_once()
 
 
 class MostTopicsFailedTest(unittest.TestCase):
@@ -324,6 +312,6 @@ class MostTopicsFailedTest(unittest.TestCase):
         for bad, gives_up in ((3, True), (2, False)):
             ctx = SimpleNamespace(cfg={"topics": [{"name": str(i), "bad": i < bad} for i in range(4)]}, settings={},
                                   stats={"fetched": 0}, timer=StageTimer(), start=None, now=None)
-            with patch_all("fetch_topic", side_effect=fetch), patch_all("notify_telegram") as notify:
+            with patch_all("fetch_topic", side_effect=fetch), patch_all("notify") as notify:
                 self.assertEqual(fetch_candidates(ctx) is None, gives_up)
             self.assertEqual(notify.call_count, int(gives_up))

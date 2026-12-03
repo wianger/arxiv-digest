@@ -37,14 +37,12 @@ class WeeklyTest(unittest.TestCase):
             with patch_all("ROOT", tmp_path):
                 report = build_weekly_report(cfg)
         self.assertIsNotNone(report)
-        subject, md, tg, html = report
+        subject, md, html = report
         self.assertIn("周报", subject)
         self.assertIn("P", md)
         self.assertIn("WEEKLY DIGEST", html)
         self.assertNotIn("width:640px", html)
         self.assertIn("[P](https://arxiv.org/abs/2610.1)", md)  # 入选论文带链接
-        self.assertIn("<code>8.2</code>", tg[0])
-        self.assertIn('href="https://arxiv.org/abs/2610.1"', tg[0])
         self.assertIn("prefers-color-scheme: dark", html)
 
     def test_weekly_html_is_mobile_first(self):
@@ -101,12 +99,11 @@ class WeekOverWeekTest(unittest.TestCase):
                 json.dumps({"version": 1, "days": days}), encoding="utf-8")
             cfg = {}
             with patch_all("ROOT", tmp_path):
-                _subject, md, tg, html = build_weekly_report(cfg)
+                _subject, md, html = build_weekly_report(cfg)
         self.assertIn("## 📈 和上周对比", md)
         self.assertIn("- 入选 2 篇（上周 1 篇，+1） · 平均 8.3 分（上周 8.0，+0.30）", md)
         self.assertIn("- ↑ Serving：2 篇（上周 0，+2）", md)
         self.assertIn("- ↓ Compiler：0 篇（上周 1，-1）", md)
         self.assertIn("机制 8 · 契合 9 · 实验 7 · 新意 8", md)
-        self.assertIn("较上周 +1 篇 · 升温：Serving", tg[0])
         self.assertIn("和上周对比", html)
         self.assertNotIn("P3", md.split("## 📄 本周入选论文")[-1])  # 上周的论文不算进本周

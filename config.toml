@@ -12,13 +12,6 @@ max_daily_picks = 3
 model = "deepseek-flash"
 api_key = "${DEEPSEEK_API_KEY}"
 
-[delivery]
-channels = ["telegram", "smtp"]
-
-[delivery.telegram]
-bot_token = "${TELEGRAM_BOT_TOKEN}"
-chat_id = "${TELEGRAM_CHAT_ID}"
-
 # 邮件（QQ 邮箱：设置→账号与安全→开启 SMTP→生成 16 位授权码，密码填授权码）
 [delivery.smtp]
 host = "smtp.qq.com"

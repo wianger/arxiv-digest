@@ -180,17 +180,6 @@ def red_flag_labels(deep: dict | None, section: str) -> list[str]:
     return [names.get(k, k) for k in ((deep or {}).get("red_flags") or [])]
 
 
-def text_bar(score: float, width: int = 10) -> str:
-    filled = max(0, min(width, int(round(score / 10 * width))))
-    return "█" * filled + "░" * (width - filled)
-
-
-def rubric_bar_lines(deep: dict | None, section: str) -> list[str]:
-    """纯文本条形（TG <code> 块 / 日志用）：「机制 ████████░░ 8.5」。"""
-    return [f"{r['short']} {text_bar(r['score'])} {r['score']:g}"
-            for r in rubric_rows(deep, section)]
-
-
 def rubric_inline(deep: dict | None, section: str) -> str:
     """一行摘要（Markdown 日报用）：「机制 8.5 · 契合 7 · 实验 6 · 新意 8」。"""
     return " · ".join(f"{r['short']} {r['score']:g}" for r in rubric_rows(deep, section))

@@ -10,7 +10,7 @@ from arxiv_digest import venues
 from arxiv_digest.config_check import validate_config
 from arxiv_digest.core import RateLimiter
 from arxiv_digest.fulltext import parse_deep
-from arxiv_digest.render import render_digest, render_email_html, render_telegram
+from arxiv_digest.render import render_digest, render_email_html
 from helpers import make_paper, patch_all, rubric_deep
 
 DEEP = parse_deep(rubric_deep())
@@ -349,10 +349,6 @@ class RenderTest(unittest.TestCase):
         _subject, md = render_digest(arxiv_paper, [venue_paper], stats, {}, "2026-12-03", min_pick=8.0)
         self.assertIn("## 📚 会议新论文精选（1 篇）", md)
         self.assertIn("- **发表**：OSDI 2026", md)
-        tg = render_telegram(arxiv_paper, [venue_paper], stats, "2026-12-03", 8.0)
-        self.assertIn("📚 <b>会议新论文</b> · 1 篇", tg[0]["text"])
-        self.assertIn('<a href="https://www.usenix.org/conference/osdi26/presentation/lee">OSDI</a>',
-                      tg[-1]["text"])
         html = render_email_html(arxiv_paper, [venue_paper], stats, {}, "2026-12-03", 8.0)
         self.assertIn("OSDI ↗", html)
         self.assertIn("会议新论文", html)

@@ -208,10 +208,8 @@ def run_scenarios() -> dict:
             logs: list = []
 
             def fake_deliver(cfg, subject, md, ok=deliver_ok, sink=delivered, **kw):
-                tg = kw.get("md_tg") or []
                 sink.append({
                     "subject": subject, "md": md,
-                    "tg": [m.get("text") if isinstance(m, dict) else m for m in tg],
                     "html": _digest(kw.get("html_body") or ""),
                     "inline_images": len(kw.get("inline_images") or []),
                 })
@@ -231,7 +229,7 @@ def run_scenarios() -> dict:
                     ("StageTimer", lambda timer=StageTimer: timer(clock=itertools.count().__next__)),
                     ("pdf_parser_available", lambda: True),
                     ("deliver", fake_deliver),
-                    ("notify_telegram", lambda cfg, text, sink=notes: sink.append(text)),
+                    ("notify", lambda cfg, text, sink=notes: sink.append(text)),
                     ("log", lambda msg="", sink=logs: sink.append(str(msg))),
                 ]:
                     stack.enter_context(patch_all(name, new))
@@ -241,10 +239,9 @@ def run_scenarios() -> dict:
                 # 兜底：任何漏网的真实网络请求直接报错，测试结果不随网络状况变化
                 stack.enter_context(mock.patch.object(
                     urllib.request, "urlopen", side_effect=RuntimeError("e2e 测试不允许访问网络")))
-                # 不连真实的 Telegram / 邮箱：即使开发机环境变量里有凭据也清空
+                # 不连真实的邮箱：即使开发机环境变量里有凭据也清空
                 stack.enter_context(mock.patch.dict(os.environ, {
-                    "DEEPSEEK_API_KEY": "sk-test", "TELEGRAM_BOT_TOKEN": "", "TELEGRAM_CHAT_ID": "",
-                    "SMTP_PASSWORD": ""}))
+                    "DEEPSEEK_API_KEY": "sk-test", "SMTP_PASSWORD": ""}))
                 rc = main(["--config", str(tmp / "config.toml")] + argv)
             snap[scenario] = json.loads(_normalize(json.dumps({
                 "rc": rc, "logs": logs, "delivered": delivered, "notes": notes,

@@ -8,7 +8,7 @@ from arxiv_digest import rubric
 from arxiv_digest.archive import _paper_page_markdown, read_paper_card
 from arxiv_digest.fulltext import parse_deep, select_deep_read_pool
 from arxiv_digest.prompts import _deep_prompt, _paper_section, _system_prompt, wrap_paper_data
-from arxiv_digest.render import _inline_html, render_digest, render_email_html, render_telegram
+from arxiv_digest.render import _inline_html, render_digest, render_email_html
 from arxiv_digest.rubric import weighted_score
 from arxiv_digest.scoring import parse_picks
 from helpers import make_paper, patch_all, rubric_deep
@@ -78,9 +78,8 @@ class RubricTest(unittest.TestCase):
         weights = [sum(i["weight"] for i in r["items"]) for r in rubric.RUBRICS.values()]
         self.assertEqual([round(w, 6) for w in weights], [1.0, 1.0])
 
-    def test_bars_and_card(self):
+    def test_inline_and_card(self):
         deep = parse_deep(rubric_deep(scores=(8.5, 7, 6, 8)))
-        self.assertEqual(rubric.rubric_bar_lines(deep, "infra")[0], "机制 ████████░░ 8.5")
         self.assertEqual(rubric.rubric_inline(deep, "infra"), "机制 8.5 · 契合 7 · 实验 6 · 新意 8")
         paper = make_paper(deep=deep, score=deep["score"])
         card = rubric.paper_card(paper)
@@ -93,10 +92,6 @@ class RubricTest(unittest.TestCase):
         deep = parse_deep(rubric_deep(scores=(8.5, 7, 6, 8), flags=["off_stack"]))
         paper = make_paper(deep=deep, score=deep["score"])
         stats = {"fresh": 5, "picked": 1, "deep_read_ok": 1}
-        tg = render_telegram(paper, [], stats, "2026-10-20", 7.0)[1]["text"]
-        self.assertIn("<pre>机制 ████████░░ 8.5", tg)
-        self.assertIn("🚩", tg)
-        self.assertIn("评分依据", tg)
         html = render_email_html(paper, [], stats, {}, "2026-10-20", 7.0)
         self.assertIn("评分细则 · 加权 5.0", html)
         self.assertIn("width:85%", html)
@@ -200,9 +195,6 @@ class SectionSplitTest(unittest.TestCase):
         _, md = render_digest(infra, [ai], stats, {}, "2026-11-28", min_pick=8.0)
         self.assertIn("🧱 AI Infra", md)
         self.assertIn("🧠 AI 前沿", md)
-        tg = render_telegram(infra, [ai], stats, "2026-11-28", 8.0)
-        self.assertIn("🧠", tg[0]["text"])
-        self.assertIn("🧱", tg[0]["text"])
         html = render_email_html(infra, [ai], stats, {}, "2026-11-28", 8.0)
         self.assertIn("AI 前沿精选", html)
         self.assertIn("AI Infra精选", html)
