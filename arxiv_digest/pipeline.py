@@ -54,7 +54,7 @@ from .store import (
     save_doc,
     save_state,
 )
-from .venues import process_venues
+from .venues import process_venues, slim_state, venue_conf
 from .weekly import build_weekly_report
 
 
@@ -331,34 +331,35 @@ def run_empty_day(ctx: RunContext) -> int:
         # 不写状态：只更新 last_run 时间戳会产生一个无意义的提交（每天可能好几个）
         return 0
     log("今天没有新论文，发送「领域必读」日报。")
-    min_pick = ctx.min_pick()
+    th = thresholds(ctx)
+    min_pick = th.min_pick
+    # 没有新论文的日子正好消化会议论文的积压
+    sel = Selection(picks=[], infra_picks=[], ai_picks=[], low_sections=[])
+    add_venue_picks(ctx, sel, venue_section(ctx, llm_ready(cfg), th, {},
+                                            factor=int(venue_conf(cfg)["empty_day_factor"])))
+    attach_figures(cfg, sel.picks)
     must_read = pick_must_read(cfg, meta, local_today)
     if must_read:
         log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
-    stats["picked"] = 0
-    stats["min_pick"] = min_pick
+    stats["picked"] = len(sel.picks)
     stats["empty_day"] = True
-    subject, md = render_digest(None, [], stats, cfg, local_today,
-                                min_pick=min_pick, must_read=must_read)
-    tg_messages = render_telegram(None, [], stats, local_today, min_pick,
-                                  must_read=must_read)
-    email_html = render_email_html(None, [], stats, cfg, local_today,
-                                   min_pick, must_read=must_read)
+    out = render_outputs(ctx, sel, min_pick, must_read)
     ctx.timer.mark("render")
     if ctx.args.dry_run:
-        log("\n" + "─" * 70 + "\n" + md + "\n" + "─" * 70)
-        for i, msg in enumerate(tg_messages, 1):
-            log(f"\n【Telegram 消息 {i}/{len(tg_messages)}】\n{msg['text']}\n"
+        log("\n" + "─" * 70 + "\n" + out.md + "\n" + "─" * 70)
+        for i, msg in enumerate(out.tg_messages, 1):
+            log(f"\n【Telegram 消息 {i}/{len(out.tg_messages)}】\n{msg['text']}\n"
                 + "─" * 70)
         log(f"[LLM] {usage_summary(cfg)}")
         log(f"[耗时] {ctx.timer.summary()}")
         log("（dry-run：未推送、未写状态）")
         return 0
     out_dir = ctx.out_dir()
-    (out_dir / f"{local_today}.md").write_text(md, encoding="utf-8")
+    (out_dir / f"{local_today}.md").write_text(out.md, encoding="utf-8")
     log(f"[归档] {out_dir / (local_today + '.md')}")
-    if ctx.delivery.get("send_when_empty", True) and must_read:
-        if not deliver(cfg, subject, md, md_tg=tg_messages, html_body=email_html):
+    if sel.picks or (ctx.delivery.get("send_when_empty", True) and must_read):
+        if not deliver(cfg, out.subject, out.md, md_tg=out.tg_messages, html_body=out.email_html,
+                       tg_paper_meta=out.tg_paper_meta, inline_images=out.inline_images):
             notify_telegram(cfg, "⚠️ arXiv digest：今日「领域必读」日报推送失败。")
             return 1
     ctx.timer.mark("deliver")
@@ -366,11 +367,17 @@ def run_empty_day(ctx: RunContext) -> int:
     meta["last_run"] = ctx.now.isoformat()
     meta["empty_day"] = True
     save_state(cfg, ctx.seen, meta)
+    save_venue_state(ctx)
     log(f"[LLM] {usage_summary(cfg)}")
+    if sel.picks:
+        record_pushed(cfg, sel.picks, local_today)
+        archive_picks(cfg, sel.picks, local_today)
+        rebuild_papers_index(cfg)
+        save_red_flags(cfg, local_today, stats.get("red_flags") or [])
     ctx.timer.mark("archive")
     stats["timings"] = ctx.timer.snapshot()
     log(f"[耗时] {ctx.timer.summary()}")
-    save_digest_record(cfg, local_today, [], stats, must_read)
+    save_digest_record(cfg, local_today, sel.picks, stats, must_read)
     save_score_history(cfg, local_today, [], min_pick, [])
     return 0
 
@@ -506,8 +513,9 @@ def apply_signals(ctx: RunContext, fresh: list[dict]) -> None:
 
 # ── 4.7) 会议论文 ─────────────────────────────────────────────────────────
 
-def venue_section(ctx: RunContext, use_llm: bool, th: Thresholds) -> list[dict]:
-    """会议官方论文集里不在 arXiv 上的新论文（日报单独一节「会议新论文」）。"""
+def venue_section(ctx: RunContext, use_llm: bool, th: Thresholds,
+                  candidates: dict[str, dict], factor: int = 1) -> list[dict]:
+    """会议论文集里 arXiv 流程没评过的论文（日报单独一节「会议新论文」），每天只处理一次。"""
     cfg, args = ctx.cfg, ctx.args
     conf = cfg.get("venues") or {}
     if not conf.get("enabled") or not conf.get("sources") or args.no_venues:
@@ -520,20 +528,26 @@ def venue_section(ctx: RunContext, use_llm: bool, th: Thresholds) -> list[dict]:
         log(f"[会议] 运行时间预算剩余不足 {min_budget:.0f}s，今天跳过会议论文")
         return []
     state = load_doc(cfg, "venues")
+    if state.get("last_run") == ctx.local_today and not args.dry_run:
+        log("[会议] 今天已经处理过会议论文，跳过")
+        return []
     try:
         picks, vstats = process_venues(
             cfg, state, ctx.local_today, {"infra": th.min_pick, "ai": th.ai_min_pick},
             save_cache=not args.dry_run,
-            is_pushed=lambda pid: recently_pushed(cfg, pid, ctx.local_today))
+            is_pushed=lambda pid: recently_pushed(cfg, pid, ctx.local_today),
+            is_known=lambda pid: pid in ctx.seen or pid in candidates, factor=factor)
     except Exception as e:  # noqa: BLE001  会议论文是附加内容，失败不影响 arXiv 日报
         log(f"[会议] 处理失败（{e}），今天跳过")
         return []
-    ctx.venue_state = state
+    state["last_run"] = ctx.local_today
+    ctx.venue_state = slim_state(state)
     ctx.stats.setdefault("red_flags", []).extend(vstats.pop("red_flags", []))
     ctx.stats["venues"] = vstats
     log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
         f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "
         f"入选 {vstats['picked']} 篇 · 队列剩余 {vstats['pending']} 篇")
+    log("[会议] 用时：" + " · ".join(f"{k} {v:.0f}s" for k, v in vstats["seconds"].items()))
     for paper in picks:
         paper["pick_topic"] = paper.get("pick_topic") or ""
     if ctx.timer:
@@ -858,7 +872,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     deep_read_sections(ctx, use_llm, fresh_infra, fresh_ai if th.ai_enabled else [], th)
     apply_signals(ctx, fresh)
     sel = select_picks(ctx, fresh, th)
-    add_venue_picks(ctx, sel, venue_section(ctx, use_llm, th))
+    add_venue_picks(ctx, sel, venue_section(ctx, use_llm, th, candidates))
     must_read = choose_must_read(ctx)
     attach_figures(cfg, sel.picks)
     ctx.timer.mark("select")

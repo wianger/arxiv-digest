@@ -273,7 +273,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         preheader = f"今日最高 {top} 分（未达 {min_pick} 分线）"
     elif stats.get("empty_day"):
         headline = "今日 arXiv 没有新论文"
-        subline = "公告可能延迟，先看今天的领域必读"
+        subline = f"以下是 {picked} 篇会议论文" if picked else "公告可能延迟，先看今天的领域必读"
         preheader = headline
     elif picked:
         headline = f"今日 {picked} 篇值得读"

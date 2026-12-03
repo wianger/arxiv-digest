@@ -573,14 +573,11 @@ def _deep_read_one(cfg: dict, paper: dict, system: str, deep_cfg: dict,
         return "budget", None
     limiter.wait()  # 对 arXiv 友好：全文请求之间保持最小间隔
     reasons: list[str] = []
-    if paper.get("source") == "venue":  # 会议论文：直接读论文集里的 PDF
-        text = (fetch_pdf_text(paper["id"], reasons=reasons, url=paper["pdf"])
-                if paper.get("pdf") else None)
-        if not paper.get("pdf"):
-            reasons.append("论文集里没有 PDF")
+    if paper.get("source") == "venue" and not paper.get("arxiv_id"):  # 会议论文：直接读论文集里的 PDF
+        text = fetch_pdf_text(paper["id"], reasons=reasons, url=paper["pdf"])
         fulltext = (text, "pdf", []) if text else None
     else:
-        fulltext = fetch_fulltext(paper["id"], timeout=int(deep_cfg.get("timeout_seconds", 60)),
+        fulltext = fetch_fulltext(paper.get("arxiv_id") or paper["id"], timeout=int(deep_cfg.get("timeout_seconds", 60)),
                                   reasons=reasons)
     if not fulltext:
         return "no_fulltext", reasons

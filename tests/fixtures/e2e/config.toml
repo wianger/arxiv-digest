@@ -179,7 +179,7 @@ lookback_days = 7
 # ------------------------------------------------------------
 [venues]
 enabled = true
-deep_read_top_n = 3
+deep_read_top_n = 4
 max_picks = 2
 fetch_interval_seconds = 0
 

@@ -273,7 +273,18 @@ def weekly_run_health(records: list) -> dict:
             "avg_seconds": round(sum(totals) / len(totals), 1) if totals else None,
             "max_seconds": max(totals) if totals else None,
             "stage_avg": stage_avg, "slowest": list(slowest) if slowest else None,
-            "deep_sources": sources, "deep_cached": cached, "deep_fail_reasons": fails}
+            "deep_sources": sources, "deep_cached": cached, "deep_fail_reasons": fails,
+            "venues": weekly_venues(records)}
+
+
+def weekly_venues(records: list) -> dict:
+    """会议论文一周的处理量；队列剩余取最后一天的值。"""
+    days = [v for _, rec in sorted(records, key=lambda r: r[0])
+            if (v := (rec.get("stats") or {}).get("venues"))]
+    if not days:
+        return {}
+    out = {k: sum(int(d.get(k) or 0) for d in days) for k in ("scored", "deep_ok", "picked")}
+    return {**out, "pending": int(days[-1].get("pending") or 0)}
 
 
 def weekly_self_check(cfg: dict, records: list, picks: list[dict],
@@ -516,6 +527,10 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
                            for k, v in run["deep_fail_reasons"].items())
         lines.append(f"- 精读：全文来源 {src or '无'}{extra}"
                      + (f" · 未完成 {fails}" if fails else ""))
+    venues = run.get("venues") or {}
+    if venues:
+        lines.append(f"- 会议论文：摘要打分 {venues['scored']} 篇 · 读全文 {venues['deep_ok']} 篇 · "
+                     f"入选 {venues['picked']} 篇 · 队列剩余 {venues['pending']} 篇")
     if self_check.get("flags"):
         lines += [f"- ⚠️ {flag}" for flag in self_check["flags"]]
     if narrative["audit"]:

@@ -115,7 +115,8 @@ class ProcessTest(unittest.TestCase):
             + '<h2><a href="/conference/osdi26/presentation/mu">Serving Without PDF</a></h2>'
               '<div class="field-name-field-paper-description-long"><p>Serving.</p></div>')
 
-    def run_day(self, state: dict, today: str = "2026-12-03", pushed=(), deep=None):
+    def run_day(self, state: dict, today: str = "2026-12-03", pushed=(), deep=None,
+                known=("2611.00001",), cfg=None, factor=1):
         def fake_get(url, **kw):
             if "technical-sessions" in url:
                 if "osdi26" in url:
@@ -149,8 +150,9 @@ class ProcessTest(unittest.TestCase):
                 patch_all("deep_read_candidates", deep or fake_deep), \
                 patch_all("log", lambda *a, **k: None), \
                 patch_all("ARXIV_API_LIMITER", RateLimiter(0)):
-            return venues.process_venues(self.CFG, state, today, {"infra": 8.0, "ai": 8.0},
-                                         is_pushed=lambda pid: pid in pushed)
+            return venues.process_venues(cfg or self.CFG, state, today, {"infra": 8.0, "ai": 8.0},
+                                         is_pushed=lambda pid: pid in pushed,
+                                         is_known=lambda pid: pid in known, factor=factor)
 
     def test_queue_flow(self):
         state: dict = {}
@@ -197,6 +199,35 @@ class ProcessTest(unittest.TestCase):
         picks, _ = self.run_day(state, "2026-12-04")
         self.assertEqual([p["id"] for p in picks], ["osdi26-lee"])
 
+    def test_unseen_arxiv_version_is_still_read(self):
+        """arXiv 上有同名论文、但 arXiv 流程没评过（几个月前挂的）：照常读全文，不跳过。"""
+        state: dict = {}
+        _, stats = self.run_day(state, known=())
+        self.assertEqual(stats["on_arxiv"], 0)
+        self.assertEqual(state["done"]["osdi26-ng"]["outcome"], "below")
+
+    def test_slim_state_refetches_abstracts_from_listing(self):
+        cfg = {**self.CFG, "venues": {**self.CFG["venues"], "max_score_per_day": 1}}
+        state: dict = {}
+        self.run_day(state, cfg=cfg)
+        slim = venues.slim_state(state)
+        waiting = [e for e in slim["pending"].values() if e.get("score") is None]
+        self.assertTrue(waiting)
+        self.assertTrue(all("abstract" not in e for e in waiting))
+        lee = {**venues.parse_usenix(USENIX_PAGE, "osdi", 2026)[0], "score": 8}
+        self.assertEqual(venues.to_paper(venues.slim_state({"pending": {"x": lee}})["pending"]["x"]),
+                         venues.to_paper(lee))
+        _, stats = self.run_day(slim, "2026-12-04", cfg=cfg, factor=3)   # 列表没到期，但能补回摘要
+        self.assertEqual((stats["new"], stats["scored"]), (0, 3))
+
+    def test_unread_papers_expire(self):
+        state: dict = {"last_run": "", "listings": {"osdi-2026": {"checked": "2026-12-30"},
+                                                    "osdi-2025": {"checked": "2026-12-30"}},
+                       "pending": {"osdi26-old": {"id": "osdi26-old", "title": "Old", "url": "u",
+                                                  "score": 8.0, "scored_on": "2026-12-01"}}}
+        self.run_day(state, "2026-12-30")
+        self.assertEqual(state["done"]["osdi26-old"]["outcome"], "expired")
+
     def test_recently_pushed_not_picked_again(self):
         picks, _ = self.run_day({}, pushed=("osdi26-lee",))
         self.assertEqual(picks, [])
@@ -218,6 +249,42 @@ class ProcessTest(unittest.TestCase):
             status, _ = _deep_read_one({}, paper, "sys", {}, RateLimiter(0), threading.Event())
         self.assertEqual(status, "no_fulltext")
         self.assertEqual(seen, ["https://www.usenix.org/system/files/osdi26-lee.pdf"])
+
+
+class CsconfTest(unittest.TestCase):
+    DATA = {"papers": [
+        {"title": "Fast KV cache", "authors": [{"name": "A B 0001", "display_name": "A B"}],
+         "doi": "10.1145/3731569.3764849", "url": "https://doi.org/10.1145/3731569.3764849",
+         "pdf_url": "https://dl.acm.org/doi/pdf/10.1145/3731569.3764849", "arxiv_id": "2601.00001"},
+        {"title": "KV cache without preprint", "doi": "10.1145/3731569.3764850",
+         "url": "https://doi.org/10.1145/3731569.3764850"}]}
+
+    def test_reads_arxiv_version_and_links_to_publisher(self):
+        items = venues.parse_csconf(self.DATA, "SOSP", 2025)
+        self.assertEqual([i["id"] for i in items], ["sosp25-3764849", "sosp25-3764850"])
+        paper = venues.to_paper({**items[0], "venue": "SOSP 2025", "source_name": "SOSP"})
+        self.assertEqual((paper["arxiv_id"], paper["pdf"]), ("2601.00001", "https://arxiv.org/pdf/2601.00001"))
+        self.assertEqual(paper["url"], "https://doi.org/10.1145/3731569.3764849")
+
+    def test_prepare_abstracts(self):
+        """有编号的批量取摘要；没编号的按标题查，查不到过几天再试；评过的结束。"""
+        items = {i["id"]: {**i, "venue": "SOSP 2025", "year": 2025} for i in
+                 venues.parse_csconf(self.DATA, "SOSP", 2025)}
+        for known, ready_ids, on_arxiv in ((False, ["sosp25-3764849"], 0), (True, [], 1)):
+            state = {"pending": {k: dict(v) for k, v in items.items()}}
+            stats = {"on_arxiv": 0}
+            with patch_all("http_get", return_value=_feed("Fast KV cache", "2601.00001")), \
+                    patch_all("ARXIV_API_LIMITER", RateLimiter(0)):
+                ready = venues._prepare_abstracts({}, state, list(state["pending"].values()), "2026-12-03",
+                                                  venues.venue_conf({}), lambda _id, k=known: k, stats)
+            self.assertEqual([e["id"] for e in ready], ready_ids)
+            self.assertEqual(stats["on_arxiv"], on_arxiv)
+            self.assertEqual(state["pending"]["sosp25-3764850"]["attempts"], 1)
+
+    def test_batch_rotates_between_venues(self):
+        pending = {f"{s}{i}": {"id": f"{s}{i}", "source_name": s, "year": 2026} for s in "AB" for i in range(3)}
+        got = [e["id"] for e in venues.next_batch(pending, "2026-12-03", 4, {"A": 0, "B": 1})]
+        self.assertEqual(got, ["A0", "B0", "A1", "B1"])
 
 
 class RenderTest(unittest.TestCase):

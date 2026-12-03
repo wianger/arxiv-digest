@@ -44,7 +44,8 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
                          f"以下为最高分的一篇，仅供参考。")
         lines.append("")
     elif stats.get("empty_day"):
-        lines.append("> 今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读。")
+        lines.append("> 今天 arXiv 还没有新论文，以下是会议论文。" if papers else
+                     "> 今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读。")
         lines.append("")
     elif picked:
         if both_sections:

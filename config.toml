@@ -183,9 +183,11 @@ lookback_days = 7
 # ------------------------------------------------------------
 # 会议论文：从会议官方论文集补上不在 arXiv 上的已录用论文，日报里单独一节「会议新论文」
 # 流程：列表页（每 recheck_days 天抓一次）→ 主题关键词初筛 → 补摘要 + 摘要打分
-#      → 查 arXiv 有没有同名论文（有就交给 arXiv 流程）→ 读 PDF 全文打分 → 达到阈值才推
+#      → 查 arXiv 有没有同名论文（arXiv 流程评过的不重复评）→ 读全文打分 → 达到阈值才推
 # 同样必须读完全文才能入选；阈值沿用 AI Infra / AI 前沿各自的阈值
-# dblp / OpenReview 的 API 有人机验证，用不了；ACM（SOSP / EuroSys / ASPLOS）论文库有拦截，暂不支持
+# ACM 的会议（SOSP / EuroSys / ASPLOS / SIGCOMM）录用列表来自 github.com/RealZST/csconf-papers，
+# ACM 的 PDF 下载不了，全文读对应的 arXiv 版本，没有 arXiv 版本的读不了
+# dblp / OpenReview 的 API 有人机验证，用不了
 # ------------------------------------------------------------
 [venues]
 enabled = true
@@ -193,13 +195,15 @@ years_back = 1             # 除了今年，再看前 1 年的论文集
 recheck_days = 7           # 列表页多久重新抓一次
 max_score_per_day = 60     # 每天最多给多少篇补摘要 + 摘要打分（首次启用时有积压，分几天消化）
 deep_read_top_n = 4        # 每天最多读几篇全文
-shortlist_band = 1.0       # 摘要分低于「阈值 - 1.0」的不再读全文
+shortlist_band = 0.5       # 摘要分低于「阈值 - 0.5」的不再读全文
+empty_day_factor = 3       # 没有新 arXiv 论文的日子处理量放大 3 倍，消化积压
 max_picks = 3              # 每天最多推几篇
 retry_days = 7             # PDF 读不到（比如会议还没开、论文还没放出）时隔几天再试
 max_attempts = 4
 min_budget_seconds = 240   # 运行时间预算剩余不足时跳过
 
 # kind：usenix（slug 是会议在 usenix.org 上的路径名）/ mlsys / neurips / pmlr（label 是 PMLR 卷名里的会议名）
+#       / csconf（name 是 csconf-papers 里的会议名）
 # filter：keywords（默认，按 AI Infra 主题关键词初筛标题和摘要）/ none（全部论文都打分）
 [[venues.sources]]
 name = "OSDI"
@@ -220,6 +224,22 @@ slug = "fast"
 name = "ATC"
 kind = "usenix"
 slug = "atc"
+
+[[venues.sources]]
+name = "SOSP"
+kind = "csconf"
+
+[[venues.sources]]
+name = "EuroSys"
+kind = "csconf"
+
+[[venues.sources]]
+name = "ASPLOS"
+kind = "csconf"
+
+[[venues.sources]]
+name = "SIGCOMM"
+kind = "csconf"
 
 [[venues.sources]]
 name = "MLSys"

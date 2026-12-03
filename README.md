@@ -115,18 +115,23 @@ arXiv digest 的目标是**每天只读几篇真正值得读的论文，每篇�
 
 ### 会议新论文
 
-不少系统方向的好论文只发在会议论文集里，不挂 arXiv。`[venues]` 打开后，每天跑完 arXiv 流程再处理会议论文：
+不少系统方向的好论文只发在会议论文集里，或者早就挂在 arXiv 上、错过了每天的抓取窗口。`[venues]` 打开后，每天跑完 arXiv 流程再处理会议论文：
 
-1. 各会议的官方论文页每 7 天重抓一次（USENIX technical-sessions 页、proceedings.mlsys.org、proceedings.neurips.cc、
-   proceedings.mlr.press），今年和去年的论文集都看。新论文按 AI Infra 主题关键词初筛（MLSys 全是相关论文，不筛），
+1. 各会议的列表每 7 天重抓一次，今年和去年的都看。新论文按 AI Infra 主题关键词初筛（MLSys 全是相关论文，不筛），
    进入 `state/venues.json` 的待处理队列；
-2. 每天最多给 60 篇补摘要、做摘要打分，低于「阈值 - 1」的直接结束。首次启用时队列有积压（约 1000 篇），半个月左右消化完；
-3. 摘要分最高的几篇先按标题查 arXiv：有同名论文的交给 arXiv 流程，这里不重复推；
-4. 其余下载论文集里的 PDF 读全文打分（同样必须读完全文才能入选）；PDF 还没放出的隔 7 天再试，最多 4 次；
-5. 全文分达到所在板块阈值的进日报「📚 会议新论文」一节，每天最多 3 篇，链接指向论文集页面。
 
-暂不支持的来源：dblp 和 OpenReview 的 API 现在都有人机验证（ICLR 只在 OpenReview 上发布，因此也没有来源）；
-ACM 论文库（SOSP / EuroSys / ASPLOS）有 Cloudflare 拦截。会议列表在 `[[venues.sources]]` 里增删，`--no-venues` 临时跳过。
+   | 来源 | 会议 | 全文 |
+   |---|---|---|
+   | 会议官方论文页 | OSDI / NSDI / FAST / ATC、MLSys、NeurIPS、ICML | 论文集里的 PDF |
+   | [csconf-papers](https://github.com/RealZST/csconf-papers)（每月从 DBLP 同步） | SOSP / EuroSys / ASPLOS / SIGCOMM | 对应的 arXiv 版本；ACM 的 PDF 程序下载不了，没有 arXiv 版本的读不了 |
+
+2. 每天最多给 60 篇补摘要、做摘要打分，各会议轮流取；低于「阈值 - 0.5」的直接结束；
+3. 摘要分最高的 4 篇读全文打分（同样必须读完全文才能入选）。arXiv 流程已经评过的不重复评；读不到全文的隔 7 天再试，最多 4 次；
+   排队超过 14 天的放弃；
+4. 达到所在板块阈值的进日报「📚 会议新论文」一节，每天最多 3 篇；
+5. 周末等没有新 arXiv 论文的日子，处理量放大 3 倍，用来消化首次启用时的积压。
+
+ICLR 只在 OpenReview 上发布，而 OpenReview 有人机验证，因此没有来源。会议列表在 `[[venues.sources]]` 里增删，`--no-venues` 临时跳过。
 
 ## 快速开始
 

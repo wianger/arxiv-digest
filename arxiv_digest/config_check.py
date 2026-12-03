@@ -63,7 +63,8 @@ SCHEMA: dict = {
         "enabled": bool, "recheck_days": int, "years_back": int, "max_score_per_day": int,
         "deep_read_top_n": int, "shortlist_band": NUM, "max_picks": int, "retry_days": int,
         "max_attempts": int, "done_retention_days": int, "fetch_interval_seconds": NUM,
-        "min_budget_seconds": NUM, "sources": list,
+        "min_budget_seconds": NUM, "sources": list, "queue_days": int,
+        "title_lookups_per_day": int, "empty_day_factor": int,
     },
     "email": {
         "figures": bool, "max_figures": int, "max_image_bytes": int,

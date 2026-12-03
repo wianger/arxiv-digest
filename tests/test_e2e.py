@@ -106,7 +106,7 @@ def fake_fulltext(pid, timeout=60, reasons=None):
               "width": 800, "height": 400, "alt": "", "kind": "raster"}])
 
 
-# 会议论文：OSDI'26 的论文列表。p0 摘要分太低、p1 入选、p2 在 arXiv 上有同名论文、
+# 会议论文：OSDI'26 的论文列表。p0 摘要分太低、p1 入选、p2 在 arXiv 上有同名论文（没被评过，照常读）、
 # p3 PDF 还没放出、p4 全文分不够
 VENUE_TITLES = ["KV Cache Tiering for LLM Serving", "Disaggregated Prefill Serving on CXL",
                 "Prefix Caching at Datacenter Scale", "LLM Inference on Phones", "A File System for Tape"]

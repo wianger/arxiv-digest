@@ -5,20 +5,26 @@
   mlsys   proceedings.mlsys.org（列表只有标题，摘要和 PDF 在每篇的详情页）
   neurips proceedings.neurips.cc（同上，和 MLSys 用同一套页面）
   pmlr    proceedings.mlr.press，按「Proceedings of ICML 2026」这类卷名找卷号
+  csconf  github.com/RealZST/csconf-papers 每月从 DBLP 同步的录用列表，用于 ACM 的会议
+          （SOSP / EuroSys / ASPLOS / SIGCOMM）。ACM 的 PDF 下载不了，全文读对应的 arXiv 版本
 
 流程（每天一次，跟在 arXiv 深读之后）：
   1. 列表页每 recheck_days 天重新抓一次，新出现的论文按关键词初筛后进入待处理队列
   2. 每天最多给 max_score_per_day 篇补摘要并做摘要打分；分数离阈值太远的直接结束
-  3. 分数最高的 deep_read_top_n 篇先查 arXiv 上有没有同名论文（有就交给 arXiv 流程，这里不重复推），
-     没有的下载 PDF 读全文打分；读不到全文的隔几天再试，几次都不行就放弃
+  3. 分数最高的 deep_read_top_n 篇先查 arXiv 上有没有同名论文：arXiv 流程已经评过的不重复评，
+     其余读全文打分；读不到全文的隔几天再试，几次都不行就放弃
   4. 全文分达到阈值的进日报的「会议新论文」一节，每天最多 max_picks 篇
 
 状态在 state/venues.json：列表页检查时间、待处理队列（含摘要分）、已处理的论文。
 """
 from __future__ import annotations
 
+import hashlib
 import html
+import json
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from urllib import parse
 
@@ -32,13 +38,17 @@ USENIX = "https://www.usenix.org"
 MLSYS = "https://proceedings.mlsys.org"
 NEURIPS = "https://proceedings.neurips.cc"
 PMLR = "https://proceedings.mlr.press"
+CSCONF = "https://raw.githubusercontent.com/RealZST/csconf-papers/main/data"
 
 DEFAULTS = {
     "recheck_days": 7,          # 列表页多久重新抓一次（论文集发布后基本不变）
     "years_back": 1,            # 除了今年，再看前几年的论文集
     "max_score_per_day": 40,    # 每天最多给多少篇补摘要 + 摘要打分
     "deep_read_top_n": 4,       # 每天最多读几篇全文
-    "shortlist_band": 1.0,      # 摘要分低于「阈值 - band」的不再读全文，直接结束
+    "shortlist_band": 0.5,      # 摘要分低于「阈值 - band」的不再读全文，直接结束
+    "queue_days": 14,           # 摘要分够高但一直排不上读全文的，超过这么多天就放弃
+    "title_lookups_per_day": 15,  # 没有 arXiv 编号的 ACM 论文，每天最多按标题查几篇（每次约 3 秒）
+    "empty_day_factor": 3,      # 没有新 arXiv 论文的日子，处理量放大几倍（消化积压）
     "max_picks": 3,             # 每天最多推几篇
     "retry_days": 7,            # 全文读不到时隔几天再试
     "max_attempts": 4,          # 最多试几次
@@ -46,7 +56,7 @@ DEFAULTS = {
     "fetch_interval_seconds": 1.0,
 }
 
-KINDS = ("usenix", "mlsys", "neurips", "pmlr")
+KINDS = ("usenix", "mlsys", "neurips", "pmlr", "csconf")
 
 
 def venue_conf(cfg: dict) -> dict:
@@ -139,6 +149,29 @@ def parse_pmlr_volume(page: str, prefix: str, year: int) -> list[dict]:
     return list(out.values())
 
 
+_ARXIV_URL = re.compile(r"arxiv\.org/(?:abs|pdf)/(\d{4}\.\d{4,5})")
+
+
+def parse_csconf(data: dict, name: str, year: int) -> list[dict]:
+    """csconf-papers 的 data/<年>/<会议>.json：标题、作者、DOI 链接，部分带 arXiv 编号；没有摘要。"""
+    out: dict[str, dict] = {}
+    for p in data.get("papers") or []:
+        title = clean(str(p.get("title") or ""))
+        if not title:
+            continue
+        links = f"{p.get('arxiv_id') or ''} {p.get('url') or ''} {p.get('pdf_url') or ''}"
+        m = (re.match(r"(\d{4}\.\d{4,5})", str(p.get("arxiv_id") or "")) or _ARXIV_URL.search(links))
+        key = re.sub(r"\W+", "", str(p.get("doi") or "").rsplit(".", 1)[-1].lower())
+        pid = f"{name.lower()}{year % 100:02d}-{key or hashlib.sha256(title.encode()).hexdigest()[:10]}"
+        url = str(p.get("url") or "")
+        out.setdefault(pid, {
+            "id": pid, "title": title,
+            "authors": [str(a.get("display_name") or a.get("name") or "") for a in p.get("authors") or []],
+            "url": url if url.startswith("https://") else (f"https://arxiv.org/abs/{m.group(1)}" if m else ""),
+            "pdf": "", "abstract": "", "arxiv_id": m.group(1) if m else "", "via_arxiv": True})
+    return list(out.values())
+
+
 def pmlr_volume_for(index_page: str, label: str, year: int) -> str | None:
     """在 PMLR 首页找「Proceedings of ICML 2026」对应的卷号（v306）。"""
     m = re.search(rf'<a href="(v\d+)"><b>Volume \d+</b></a>\s*Proceedings of {re.escape(label)} {year}\s*</li>',
@@ -151,7 +184,7 @@ def parse_detail_page(page: str) -> tuple[str, str]:
     abstract = ""
     for pattern in (r'<p class="paper-abstract">(.*?)</section>',
                     r'<div id="abstract" class="abstract">(.*?)</div>',
-                    r'field-name-field-paper-description[^>]*>(.*?)</div>',
+                    r'field-name-field-paper-description[^>]*>.*?<p>(.*?)</div>',
                     r'<meta name="citation_abstract" content="([^"]*)"'):
         m = re.search(pattern, page, re.S)
         if m and _text(m.group(1)):
@@ -199,6 +232,8 @@ def fetch_listing(source: dict, year: int, limiter: RateLimiter | None = None) -
                 return None
             page = _get(f"{PMLR}/{volume}/", limiter)
             items = parse_pmlr_volume(page, label.lower(), year)
+        elif kind == "csconf":
+            items = parse_csconf(json.loads(_get(f"{CSCONF}/{year}/{name}.json", limiter)), name, year)
         else:
             return None
     except Exception as e:  # noqa: BLE001
@@ -234,8 +269,8 @@ def norm_title(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
 
 
-def find_on_arxiv(title: str) -> str | None:
-    """按标题在 arXiv 上查同名论文，返回 arXiv id；查不到返回 None。查询失败抛异常。"""
+def find_on_arxiv(title: str) -> dict | None:
+    """按标题在 arXiv 上查同名论文，返回论文信息（含 id 和摘要）；查不到返回 None。查询失败抛异常。"""
     words = norm_title(title).split()
     if not words:
         return None
@@ -246,8 +281,18 @@ def find_on_arxiv(title: str) -> str | None:
     target = norm_title(title)
     for paper in parse_feed(raw):
         if norm_title(paper["title"]) == target:
-            return paper["id"]
+            return paper
     return None
+
+
+def arxiv_abstracts(ids: list[str]) -> dict[str, str]:
+    """一次请求查一批 arXiv 论文的摘要。"""
+    if not ids:
+        return {}
+    ARXIV_API_LIMITER.wait()
+    query = parse.urlencode({"id_list": ",".join(ids), "max_results": len(ids)})
+    return {p["id"]: p["abstract"] for p in parse_feed(http_get(f"{ARXIV_API}?{query}", retries=2,
+                                                              timeout=30, ua=UA))}
 
 
 # ── 状态 ─────────────────────────────────────────────────────────────────
@@ -282,7 +327,7 @@ def refresh_listings(cfg: dict, state: dict, today: str,
             matched = prefilter(items, source, keywords)
             new = [p for p in matched if p["id"] not in done and p["id"] not in pending]
             for p in new:
-                pending[p["id"]] = {**p, "listing": key, "added": today}
+                pending[p["id"]] = {**p, "added": today}
             added += len(new)
             listings[key] = {"checked": today, "papers": len(items), "matched": len(matched)}
             log(f"[会议] {key}：论文 {len(items)} 篇，初筛命中 {len(matched)} 篇，新增待处理 {len(new)} 篇")
@@ -307,34 +352,69 @@ def due(entry: dict, today: str) -> bool:
 
 def to_paper(entry: dict) -> dict:
     """待处理条目 → 和 arXiv 候选同样结构的论文字典（打分、深读、渲染、归档共用）。"""
+    authors = entry.get("authors") or []
+    if isinstance(authors, str):  # 存盘时合并成了一行
+        authors = authors.split("; ")
     return {
         "id": entry["id"], "title": entry["title"], "abstract": entry.get("abstract") or "",
-        "authors": entry.get("authors") or [], "url": entry["url"], "pdf": entry.get("pdf") or "",
+        "authors": authors, "url": entry["url"], "pdf": entry.get("pdf") or (
+            f"https://arxiv.org/pdf/{entry['arxiv_id']}" if entry.get("arxiv_id") else entry["url"]),
         "venue": entry.get("venue") or "", "categories": [],
+        # 论文集里的 PDF 下载不了时，全文读 arXiv 版本
+        "arxiv_id": "" if entry.get("pdf") else entry.get("arxiv_id") or "",
         "comment": "", "published": "", "updated": entry.get("added") or "",
         "section": entry.get("section") or "infra", "topics": [], "source": "venue",
         "source_name": entry.get("source_name") or "",
     }
 
 
-def fill_details(entries: list[dict], limiter: RateLimiter | None = None) -> int:
-    """缺摘要或 PDF 的条目抓详情页补上。返回补成功的篇数。"""
-    filled = 0
+def fill_details(entries: list[dict], interval: float = 1.0) -> None:
+    """缺摘要或 PDF 的条目抓详情页补上：不同网站并行，同一网站内保持请求间隔。"""
+    by_host: dict[str, list[dict]] = {}
     for entry in entries:
-        if entry.get("abstract") and entry.get("pdf"):
-            continue
-        try:
-            abstract, pdf = parse_detail_page(_get(entry["url"], limiter))
-        except Exception as e:  # noqa: BLE001
-            log(f"    ! {entry['id']} 详情页抓取失败：{e}")
-            continue
-        entry["abstract"] = entry.get("abstract") or abstract
-        entry["pdf"] = entry.get("pdf") or pdf
-        filled += 1
-    return filled
+        if not entry.get("via_arxiv") and not (entry.get("abstract") and entry.get("pdf")):
+            by_host.setdefault(parse.urlsplit(entry["url"]).netloc, []).append(entry)
+
+    def fill(group: list[dict]) -> None:
+        limiter = RateLimiter(interval)
+        for entry in group:
+            try:
+                abstract, pdf = parse_detail_page(_get(entry["url"], limiter))
+            except Exception as e:  # noqa: BLE001
+                log(f"    ! {entry['id']} 详情页抓取失败：{e}")
+                continue
+            entry["abstract"] = entry.get("abstract") or abstract
+            entry["pdf"] = entry.get("pdf") or pdf
+
+    if by_host:
+        with ThreadPoolExecutor(max_workers=len(by_host), thread_name_prefix="venue") as pool:
+            list(pool.map(fill, by_host.values()))
+
+
+def slim_state(state: dict) -> dict:
+    """存盘前去掉还没打分的论文的摘要（打分当天再取）和空字段，作者存成一行，减小提交进 git 的体积。"""
+    def slim(entry: dict) -> dict:
+        out = {k: v for k, v in entry.items()
+               if v not in ("", None, []) and not (k == "abstract" and entry.get("score") is None)}
+        if isinstance(out.get("authors"), list):
+            out["authors"] = "; ".join(out["authors"])
+        return out
+    return {**state, "pending": {pid: slim(e) for pid, e in (state.get("pending") or {}).items()}}
 
 
 # ── 每日处理 ─────────────────────────────────────────────────────────────
+
+def next_batch(pending: dict, today: str, limit: int, source_order: dict[str, int]) -> list[dict]:
+    """今天要打分的论文：新的论文集优先，同一年各会议轮流取，避免某个会议独占。"""
+    groups: dict[tuple, list[dict]] = {}
+    for entry in pending.values():
+        if entry.get("score") is None and due(entry, today):
+            key = (-int(entry.get("year") or 0), source_order.get(str(entry.get("source_name")), 99))
+            groups.setdefault(key, []).append(entry)
+    ranked = [(key[0], i, key[1], entry) for key, items in groups.items()
+              for i, entry in enumerate(sorted(items, key=lambda e: e["id"]))]
+    return [r[3] for r in sorted(ranked, key=lambda r: r[:3])][:limit]
+
 
 def _retry_later(state: dict, entry: dict, today: str, conf: dict, outcome: str) -> bool:
     """记一次失败：隔 retry_days 天再试；试满 max_attempts 次就放弃。返回是否已放弃。"""
@@ -346,74 +426,148 @@ def _retry_later(state: dict, entry: dict, today: str, conf: dict, outcome: str)
     return False
 
 
-def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, float],
-                   save_cache: bool = True, is_pushed=None) -> tuple[list[dict], dict]:
-    """跑一天的会议论文流程，返回 (入选论文, 统计)。state 原地更新，由调用方决定是否保存。
+def _prepare_abstracts(cfg: dict, state: dict, batch: list[dict], today: str, conf: dict,
+                       is_known, stats: dict) -> list[dict]:
+    """给这一批论文补摘要，返回可以打分的。arXiv 流程已经评过的直接结束。"""
+    interval = float(conf["fetch_interval_seconds"])
+    # 没有 arXiv 编号的 ACM 论文按标题查；每次约 3 秒，超出当天额度的留到以后
+    lookups = int(conf["title_lookups_per_day"])
+    skipped: set[str] = set()
+    for entry in batch:
+        if not entry.get("via_arxiv") or entry.get("arxiv_id"):
+            continue
+        if lookups <= 0:
+            skipped.add(entry["id"])
+            continue
+        lookups -= 1
+        try:
+            found = find_on_arxiv(entry["title"])
+        except Exception as e:  # noqa: BLE001
+            log(f"[会议] 按标题查 arXiv 失败（{e}），剩下的下次再查")
+            lookups = 0
+            skipped.add(entry["id"])
+            continue
+        if found:
+            entry["arxiv_id"], entry["abstract"] = found["id"], found["abstract"]
+        else:
+            _retry_later(state, entry, today, conf, "no_fulltext")
+            skipped.add(entry["id"])
+    batch = [e for e in batch if e["id"] not in skipped]
+    for entry in [e for e in batch if e.get("arxiv_id") and is_known(e["arxiv_id"])]:
+        stats["on_arxiv"] += 1
+        finish(state, entry["id"], today, "on_arxiv", arxiv=entry["arxiv_id"])
+        batch.remove(entry)
 
-    thresholds：{"infra": 阈值, "ai": 阈值}；is_pushed(id) 为真的论文不重复推。"""
-    conf = venue_conf(cfg)
-    limiter = RateLimiter(float(conf["fetch_interval_seconds"]))
-    stats: dict = {"new": refresh_listings(cfg, state, today, limiter), "scored": 0,
-                   "on_arxiv": 0, "deep_ok": 0, "picked": 0}
-    pending: dict = state.setdefault("pending", {})
-    order = {str(s.get("name") or s.get("kind")): i
-             for i, s in enumerate((cfg.get("venues") or {}).get("sources") or [])}
+    need = [e for e in batch if e.get("arxiv_id") and not e.get("abstract")]
+    try:
+        found_abstracts = arxiv_abstracts([e["arxiv_id"] for e in need])
+        for entry in need:
+            entry["abstract"] = found_abstracts.get(entry["arxiv_id"]) or ""
+    except Exception as e:  # noqa: BLE001
+        log(f"[会议] arXiv 摘要查询失败（{e}），这些论文下次再试")
+        failed = {e["id"] for e in need}
+        batch = [e for e in batch if e["id"] not in failed]
 
-    # 1) 补摘要 + 摘要打分（新的论文集优先，同一年按配置里的会议顺序）
-    unscored = sorted((e for e in pending.values() if e.get("score") is None and due(e, today)),
-                      key=lambda e: (-int(e.get("year") or 0),
-                                     order.get(str(e.get("source_name")), 99), e["id"]))
-    batch = unscored[:int(conf["max_score_per_day"])]
-    fill_details(batch, limiter)
+    # USENIX 的摘要都在列表页上，缺摘要时每个会议只需重抓一页
+    for source in (cfg.get("venues") or {}).get("sources") or []:
+        missing: dict[int, list[dict]] = {}
+        for entry in batch:
+            if (source.get("kind") == "usenix" and entry.get("source_name") == source.get("name")
+                    and not entry.get("abstract")):
+                missing.setdefault(int(entry["year"]), []).append(entry)
+        for year, entries in missing.items():
+            try:
+                page = {p["id"]: p for p in fetch_listing(source, year, RateLimiter(interval)) or []}
+            except Exception as e:  # noqa: BLE001
+                log(f"[会议] {source.get('name')} {year} 摘要抓取失败（{e}），改抓详情页")
+                continue
+            for entry in entries:
+                entry["abstract"] = (page.get(entry["id"]) or {}).get("abstract") or ""
+    fill_details(batch, interval)
     ready = []
     for entry in batch:
         if entry.get("abstract"):
             ready.append(entry)
         else:
             _retry_later(state, entry, today, conf, "no_abstract")
+    return ready
+
+
+def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, float],
+                   save_cache: bool = True, is_pushed=None, is_known=None,
+                   factor: int = 1) -> tuple[list[dict], dict]:
+    """跑一天的会议论文流程，返回 (入选论文, 统计)。state 原地更新，由调用方决定是否保存。
+
+    thresholds：{"infra": 阈值, "ai": 阈值}；is_pushed(id) 为真的论文不重复推；
+    is_known(arXiv id) 为真表示 arXiv 流程已经评过；factor 放大当天的处理量。"""
+    conf = venue_conf(cfg)
+    is_known = is_known or (lambda _id: False)
+    clock = time.monotonic()
+    seconds: dict[str, float] = {}
+
+    def lap(name: str) -> None:
+        nonlocal clock
+        now = time.monotonic()
+        seconds[name] = round(now - clock, 1)
+        clock = now
+
+    limiter = RateLimiter(float(conf["fetch_interval_seconds"]))
+    stats: dict = {"new": refresh_listings(cfg, state, today, limiter), "scored": 0,
+                   "on_arxiv": 0, "deep_ok": 0, "picked": 0, "seconds": seconds}
+    lap("列表")
+    pending: dict = state.setdefault("pending", {})
+    order = {str(s.get("name") or s.get("kind")): i
+             for i, s in enumerate((cfg.get("venues") or {}).get("sources") or [])}
+
+    # 1) 补摘要 + 摘要打分
+    batch = next_batch(pending, today, int(conf["max_score_per_day"]) * factor, order)
+    ready = _prepare_abstracts(cfg, state, batch, today, conf, is_known, stats)
+    lap("补摘要")
+    band = float(conf["shortlist_band"])
     for section in ("infra", "ai"):
-        group = [to_paper(e) for e in ready if (e.get("section") or "infra") == section]
-        if not group:
-            continue
-        scores = score_with_llm(group, cfg, section)
-        band = float(conf["shortlist_band"])
-        for entry in ready:
+        group = [e for e in ready if (e.get("section") or "infra") == section]
+        scores = score_with_llm([to_paper(e) for e in group], cfg, section) if group else {}
+        for entry in group:
             res = scores.get(entry["id"])
             if res is None:
                 continue  # 这批 LLM 失败：留在队列里，下次重评
             stats["scored"] += 1
-            entry.update({"score": res["score"], "why": res.get("why") or "",
+            entry.update({"score": res["score"], "why": res.get("why") or "", "scored_on": today,
                           "topic": res.get("topic") or "", "tags": res.get("tags") or []})
             if res["score"] < thresholds.get(section, 8.0) - band:
                 finish(state, entry["id"], today, "below_abstract", score=res["score"])
+    lap("打分")
 
-    # 2) 按摘要分从高到低：先查 arXiv 有没有同名论文，再读 PDF 全文
-    top_n = int(conf["deep_read_top_n"])
+    # 2) 按摘要分从高到低读全文。没有 arXiv 编号的先按标题查：arXiv 流程评过的不重复评
+    expired = (date.fromisoformat(today) - timedelta(days=int(conf["queue_days"]))).isoformat()
+    top_n = int(conf["deep_read_top_n"]) * factor
     queue = sorted((e for e in pending.values() if e.get("score") is not None and due(e, today)),
                    key=lambda e: (-float(e["score"]), e["id"]))
-    shortlist: list[dict] = []
-    for entry in queue[:top_n * 3]:
-        if len(shortlist) >= top_n:
-            break
-        try:
-            arxiv_id = find_on_arxiv(entry["title"])
-        except Exception as e:  # noqa: BLE001  查不了就先不读，免得和 arXiv 流程重复推
-            log(f"[会议] arXiv 查重失败（{e}），今天先不读全文")
-            break
-        if arxiv_id:
-            stats["on_arxiv"] += 1
-            finish(state, entry["id"], today, "on_arxiv", arxiv=arxiv_id)
-            continue
-        if not entry.get("pdf"):
-            fill_details([entry], limiter)
-        shortlist.append(entry)
     papers: list[dict] = []
-    for entry in shortlist:
+    for entry in queue:
+        if str(entry.get("scored_on") or today) < expired and not entry.get("attempts"):
+            finish(state, entry["id"], today, "expired", score=entry["score"])
+            continue
+        if len(papers) >= top_n:
+            continue
+        if not entry.get("arxiv_id"):
+            try:
+                found = find_on_arxiv(entry["title"])
+            except Exception as e:  # noqa: BLE001  查不了就先不读，免得和 arXiv 流程重复推
+                log(f"[会议] arXiv 查重失败（{e}），今天先不读全文")
+                break
+            if found:
+                entry["arxiv_id"] = found["id"]
+        if entry.get("arxiv_id") and is_known(entry["arxiv_id"]):
+            stats["on_arxiv"] += 1
+            finish(state, entry["id"], today, "on_arxiv", arxiv=entry["arxiv_id"])
+            continue
         paper = to_paper(entry)
         paper.update({"score": entry["score"], "score_source": "abstract",
                       "pick_why": entry.get("why") or "", "pick_topic": entry.get("topic") or "",
                       "pick_tags": entry.get("tags") or []})
         papers.append(paper)
+    lap("查重")
     deep_stats: dict = {}
     for section in ("infra", "ai"):
         group = [p for p in papers if p["section"] == section]
@@ -422,6 +576,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
             stats["deep_ok"] += deep_read_candidates(
                 cfg, group, section, today=today, save_cache=save_cache, stats=deep_stats,
                 threshold=thresholds.get(section))
+    lap("精读")
     urls = {p["id"]: p["url"] for p in papers}
     stats["red_flags"] = [{**item, "url": urls.get(item["id"], "")}
                           for item in deep_stats.get("red_flags") or []]
