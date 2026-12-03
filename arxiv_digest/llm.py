@@ -10,7 +10,6 @@ from typing import TypeVar
 from urllib.error import HTTPError
 
 from .core import http_post_json, log
-from .pricing import active_pricing, estimate_cost, pricing_period
 
 T = TypeVar("T")
 
@@ -23,17 +22,13 @@ def llm_ready(cfg: dict) -> bool:
     return provider == "ollama" or bool(llm.get("api_key"))
 
 
-# ── 用量与费用 ───────────────────────────────────────────────────────────
-# 每次调用按发起时刻归入计价时段（高峰 / 空闲，见 pricing.py），token 分时段累计，
-# 费用按运行时从官方价格页查到的分时段单价计算。
-
-PERIODS = ("peak", "offpeak")
+# ── 用量 ───────────────────────────────────────────────────────────
 _TOKEN_KEYS = ("prompt_tokens", "cached_tokens", "completion_tokens")
 # 思考模式下的思维链 token：已含在 completion_tokens 里（按输出价计费），单独统计只为看清占比
 
 
 class LLMUsage:
-    """整次运行的 LLM 用量（多线程安全），token 按计价时段分开累计。"""
+    """整次运行的 LLM 用量（多线程安全）。"""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -46,20 +41,18 @@ class LLMUsage:
             self.json_repairs = 0   # 输出不是合法 JSON、要求模型重写的次数
             self.truncated = 0      # 因 max_tokens 被截断的回复数
             self.reasoning_tokens = 0  # 思维链 token（已含在输出 token 内）
-            self.by_period = {p: dict.fromkeys(_TOKEN_KEYS, 0) for p in PERIODS}
+            self.tokens = dict.fromkeys(_TOKEN_KEYS, 0)
 
-    def record(self, usage: dict | None, finish_reason: str | None,
-               period: str = "peak") -> None:
+    def record(self, usage: dict | None, finish_reason: str | None) -> None:
         usage = usage or {}
         cached = usage.get("prompt_cache_hit_tokens")
         if cached is None:
             cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0)
         with self._lock:
             self.calls += 1
-            bucket = self.by_period[period if period in PERIODS else "peak"]
-            bucket["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
-            bucket["cached_tokens"] += int(cached or 0)
-            bucket["completion_tokens"] += int(usage.get("completion_tokens") or 0)
+            self.tokens["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)
+            self.tokens["cached_tokens"] += int(cached or 0)
+            self.tokens["completion_tokens"] += int(usage.get("completion_tokens") or 0)
             self.reasoning_tokens += int(
                 (usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
             if finish_reason == "length":
@@ -69,20 +62,11 @@ class LLMUsage:
         with self._lock:
             setattr(self, field, getattr(self, field) + n)
 
-    def snapshot(self, cfg: dict | None = None) -> dict:
+    def snapshot(self) -> dict:
         with self._lock:
             out = {"calls": self.calls, "errors": self.errors,
                    "json_repairs": self.json_repairs, "truncated": self.truncated,
-                   "reasoning_tokens": self.reasoning_tokens,
-                   "by_period": {p: dict(v) for p, v in self.by_period.items()}}
-        for key in _TOKEN_KEYS:
-            out[key] = sum(v[key] for v in out["by_period"].values())
-        cost = estimate_cost(out)
-        active = active_pricing()
-        if cost is not None and active:
-            out["cost"] = cost
-            out["currency"] = active["currency"]
-            out["priced_model"] = active["model"]
+                   "reasoning_tokens": self.reasoning_tokens, **self.tokens}
         return out
 
 
@@ -90,7 +74,7 @@ USAGE = LLMUsage()
 
 
 def usage_summary(cfg: dict) -> str:
-    u = USAGE.snapshot(cfg)
+    u = USAGE.snapshot()
     if not u["calls"] and not u["errors"]:
         return "未调用"
     parts = [f"调用 {u['calls']} 次",
@@ -103,17 +87,6 @@ def usage_summary(cfg: dict) -> str:
         parts.append(f"JSON 重写 {u['json_repairs']} 次")
     if u["truncated"]:
         parts.append(f"输出被截断 {u['truncated']} 次")
-    if "cost" in u:
-        peak_calls = u["by_period"]["peak"]["prompt_tokens"]
-        off_calls = u["by_period"]["offpeak"]["prompt_tokens"]
-        split = ""
-        if peak_calls and off_calls:
-            split = "（高峰 + 空闲时段）"
-        elif off_calls:
-            split = "（空闲时段）"
-        elif peak_calls:
-            split = "（高峰时段）"
-        parts.append(f"估算费用 {u['cost']:.4f} {u['currency']}{split}".rstrip())
     return " · ".join(parts)
 
 
@@ -140,17 +113,14 @@ def budget_left() -> float:
 
 # 不值得重试的 HTTP 错误（key 错、无权限、地址错）：重试只会白白耗时间
 _LLM_FATAL_HTTP = {401, 403, 404}
-# 服务端繁忙 / 限流：按 Retry-After（若有）或指数退避等待
-_LLM_BUSY_HTTP = {429, 500, 502, 503, 504}
 
 
-def _llm_once(base_url: str, headers: dict, body: dict, timeout: int,
-              period: str = "peak") -> str:
+def _llm_once(base_url: str, headers: dict, body: dict, timeout: int) -> str:
     raw = http_post_json(f"{base_url}/chat/completions", body, timeout=timeout,
                          headers=headers)
     data = json.loads(raw.decode("utf-8"))
     choice = data["choices"][0]
-    USAGE.record(data.get("usage"), choice.get("finish_reason"), period)
+    USAGE.record(data.get("usage"), choice.get("finish_reason"))
     if choice.get("finish_reason") == "length":
         log(f"  ! LLM 输出达到 max_tokens={body.get('max_tokens')} 被截断")
     return choice["message"]["content"]
@@ -209,8 +179,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
         if json_mode and provider in ("deepseek", "openai"):
             body["response_format"] = {"type": "json_object"}
         try:
-            return _llm_once(base_url, headers, body, call_timeout,
-                                 pricing_period())
+            return _llm_once(base_url, headers, body, call_timeout)
         except HTTPError as e:
             USAGE.add("errors")
             if e.code in _LLM_FATAL_HTTP:
@@ -219,8 +188,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
                 body.pop("response_format", None)
                 log(f"  ! {e.code}，去掉 response_format 重试")
                 try:
-                    return _llm_once(base_url, headers, body, call_timeout,
-                                     pricing_period())
+                    return _llm_once(base_url, headers, body, call_timeout)
                 except Exception as inner:  # noqa: BLE001
                     USAGE.add("errors")
                     last_error = inner

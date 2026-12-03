@@ -84,8 +84,6 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
             block.append(f"- **启发**：{deep['takeaway']}")
         if p.get("venue"):
             block.append(f"- **发表**：{p['venue']}")
-        if p.get("signal_notes"):
-            block.append(f"- **信号**：{' · '.join(p['signal_notes'])}")
         if p.get("figure"):
             block.append(f"- **配图**：{p['figure'].get('url') or ''}")
         block.append(f"- **主题**：{p.get('pick_topic') or (p.get('topics') or [''])[0]}")

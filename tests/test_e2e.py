@@ -212,7 +212,6 @@ def run_scenarios() -> dict:
                     "subject": subject, "md": md,
                     "tg": [m.get("text") if isinstance(m, dict) else m for m in tg],
                     "html": _digest(kw.get("html_body") or ""),
-                    "tg_paper_meta": kw.get("tg_paper_meta"),
                     "inline_images": len(kw.get("inline_images") or []),
                 })
                 return ok
@@ -230,7 +229,6 @@ def run_scenarios() -> dict:
                     ("fetch_arxiv_figures", lambda pid: []),
                     # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，周报的运行耗时一行稳定出现
                     ("StageTimer", lambda timer=StageTimer: timer(clock=itertools.count().__next__)),
-                    ("refresh_pricing", lambda *a, **k: None),
                     ("pdf_parser_available", lambda: True),
                     ("deliver", fake_deliver),
                     ("notify_telegram", lambda cfg, text, sink=notes: sink.append(text)),
@@ -297,8 +295,6 @@ class EndToEndSnapshotTest(unittest.TestCase):
         self.assertEqual(snap["same_day_rerun"]["delivered"], [])
         self.assertEqual(snap["same_day_rerun"]["files"]["state/digests.json"],
                          snap["first_run"]["files"]["state/digests.json"])
-        self.assertEqual(snap["same_day_rerun"]["files"]["output/2026-12-03.md"],
-                         snap["first_run"]["files"]["output/2026-12-03.md"])
         self.assertEqual(snap["deliver_fails"]["rc"], 1)
         self.assertEqual(snap["all_fetch_fail"]["rc"], 1)
         self.assertTrue(snap["all_fetch_fail"]["notes"])              # 全部抓取失败要告警

@@ -34,11 +34,8 @@ class WeeklyTest(unittest.TestCase):
                 "must_read": ["MR"], "stats": {}}}
             (tmp_path / "state" / "digests.json").write_text(
                 json.dumps({"version": 1, "days": days}), encoding="utf-8")
-            (tmp_path / "state" / "feedback.json").write_text(
-                json.dumps({"version": 1, "items": [], "last_summary_count": 0}),
-                encoding="utf-8")
             cfg = {"settings": {"state_file": "state/seen.json", "utc_offset_hours": 8},
-                   "weekly": {"lookback_days": 7}, "feedback": {}}
+                   "weekly": {"lookback_days": 7}}
             with patch_all("ROOT", tmp_path):
                 report = build_weekly_report(cfg)
         self.assertIsNotNone(report)
@@ -48,7 +45,6 @@ class WeeklyTest(unittest.TestCase):
         self.assertIn("WEEKLY DIGEST", html)
         self.assertNotIn("width:640px", html)
         self.assertIn("自检与建议", md)
-        self.assertIn("反馈", md)
         self.assertIn("[P](https://arxiv.org/abs/2610.1)", md)  # 入选论文带链接
         self.assertIn("<code>8.2</code>", tg[0])
         self.assertIn('href="https://arxiv.org/abs/2610.1"', tg[0])
@@ -60,8 +56,7 @@ class WeeklyTest(unittest.TestCase):
               "## 🏆 本周最值得读\n\n- **gKSM**（8.2 分 · Agent Runtime）\n")
         html = render_weekly_html(
             "arXiv digest 周报", md,
-            {"range": "2026-10-19 ~ 2026-10-25", "days": 5, "picked": 4,
-             "feedback_positive": [], "feedback_negative": []})
+            {"range": "2026-10-19 ~ 2026-10-25", "days": 5, "picked": 4})
         for token in ("viewport", "@media only screen and (max-width:600px)",
                       "w-wrap", "max-width:100%", "本周最值得读", "gKSM"):
             self.assertIn(token, html)
@@ -126,7 +121,7 @@ class WeekOverWeekTest(unittest.TestCase):
             (tmp_path / "state" / "digests.json").write_text(
                 json.dumps({"version": 1, "days": days}), encoding="utf-8")
             cfg = {"settings": {"state_file": "state/seen.json", "utc_offset_hours": 8},
-                   "weekly": {"lookback_days": 7}, "feedback": {}}
+                   "weekly": {"lookback_days": 7}}
             with patch_all("ROOT", tmp_path):
                 _subject, md, tg, html = build_weekly_report(cfg)
         self.assertIn("## 📈 和上周对比", md)

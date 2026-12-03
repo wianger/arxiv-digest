@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import re
 
-from .feedback import feedback_prompt_block
 from .interests import _interests_for
 from .rubric import rubric_json_example, rubric_prompt_block
 
@@ -11,9 +10,6 @@ SYSTEM_PROMPT = """你是 AI 基础设施（AI Infra）方向的资深研究员�
 
 读者画像：
 __INTERESTS__
-
-最近用户反馈（用于进一步校准，可能为空）：
-__FEEDBACK__
 
 评分维度（0-10 分，可给小数）：
 - 系统机制洞察 40%：是否提出或验证了底层机制（推理调度/KV cache/显存、分布式训练与通信、编译器 IR 与 codegen、GPU/加速器架构、OS 隔离/沙箱、存储与网络），能否迁移到读者自己的系统设计
@@ -40,9 +36,6 @@ DEEP_READ_PROMPT = """你是 AI 基础设施（AI Infra）方向的资深审稿�
 读者画像：
 __INTERESTS__
 
-最近用户反馈（用于进一步校准，可能为空）：
-__FEEDBACK__
-
 __RUBRIC__
 
 读全文时重点看：机制设计是否具体、实验设置与关键数字、结论是否被数据支撑、有哪些局限。摘要里夸大的部分要在对应分项里扣分；读完全文后的分数允许比只看摘要时更低。
@@ -56,9 +49,6 @@ SYSTEM_PROMPT_AI = """你是人工智能（AI）研究方向的资深研究员�
 
 读者画像：
 __INTERESTS__
-
-最近用户反馈（用于进一步校准，可能为空）：
-__FEEDBACK__
 
 评分维度（0-10 分，可给小数）：
 - 核心洞察 40%：是否提出/验证了重要的新问题、新机制、新理解，是否有清晰可迁移的 insight（而不是工程组合）
@@ -83,9 +73,6 @@ DEEP_READ_PROMPT_AI = """你是 AI 研究方向的资深审稿人（LLM 与 agen
 
 读者画像：
 __INTERESTS__
-
-最近用户反馈（用于进一步校准，可能为空）：
-__FEEDBACK__
 
 __RUBRIC__
 
@@ -114,7 +101,6 @@ def _fill_prompt(template: str, cfg: dict, section: str) -> str:
             .replace("__RUBRIC_JSON__", rubric_json_example(section))
             .replace("__RUBRIC__", rubric_prompt_block(section))
             .replace("__INTERESTS__", _interests_for(cfg, section))
-            .replace("__FEEDBACK__", feedback_prompt_block(cfg) or "（暂无反馈）")
             + PAPER_DATA_GUARD)
 
 

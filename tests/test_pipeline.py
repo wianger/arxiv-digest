@@ -103,7 +103,6 @@ class SameDayRerunTest(unittest.TestCase):
             with patch_all("ROOT", tmp_path), \
                     patch_all("fetch_topic", return_value=[paper]), \
                     patch_all("fetch_hf_daily", return_value={}), \
-                    patch_all("auto_calibrate", return_value=None), \
                     patch_all("deliver") as deliver, \
                     patch_all("notify_telegram"), \
                     mock.patch.object(time, "sleep"):
@@ -207,7 +206,7 @@ class RunHealthTest(unittest.TestCase):
         self.assertEqual(health["deep_sources"], {"html": 13, "ar5iv": 1})
         self.assertEqual(health["deep_cached"], 2)
         check = weekly_self_check({"settings": {"run_budget_minutes": 12}},
-                                        records, [], [], [], [])
+                                        records, [])
         self.assertTrue(any("接近时间预算" in f for f in check["flags"]))
         self.assertTrue(any("取不到全文" in f for f in check["flags"]))
 
@@ -273,45 +272,3 @@ class RerunWithoutNewPicksTest(unittest.TestCase):
         self.assertFalse(rerun_without_new_picks(self._ctx({}), none))           # 今天还没推过
         self.assertFalse(rerun_without_new_picks(               # 今天推的是空日必读，有论文了照常推
             self._ctx({"last_run_local": "2026-12-03", "empty_day": True}), none))
-
-
-class KeepEmptyDayArchiveTest(unittest.TestCase):
-    def test_later_digest_is_put_before_the_earlier_one(self):
-        from types import SimpleNamespace
-
-        from arxiv_digest.pipeline import Selection, write_outputs
-        with tempfile.TemporaryDirectory() as tmp:
-            out_dir = Path(tmp)
-            path = out_dir / "2026-12-03.md"
-            for empty_day, expected in ((True, "new\n\n---\n\nold"), (False, "new")):
-                path.write_text("old", encoding="utf-8")
-                ctx = SimpleNamespace(cfg={}, stats={}, local_today="2026-12-03", out_dir=lambda: out_dir,
-                                      meta={"last_run_local": "2026-12-03", "empty_day": empty_day})
-                with patch_all("render_email_html", return_value=""):
-                    write_outputs(ctx, Selection([], [], [], []), 8.0, [], SimpleNamespace(md="new"))
-                self.assertEqual(path.read_text(encoding="utf-8"), expected)
-
-
-class CollectBeforeDailyTest(unittest.TestCase):
-    def _run(self, argv, token="t"):
-        from arxiv_digest.cli import parse_args
-        from arxiv_digest.pipeline import prepare_run
-        cfg = {"settings": {"state_file": "state/seen.json"},
-               "delivery": {"telegram": {"bot_token": token, "chat_id": "1"}}}
-        order = []
-        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)), \
-                patch_all("collect_feedback", side_effect=lambda *a: order.append("collect") or 2), \
-                patch_all("load_state", side_effect=lambda c: order.append("state") or ({}, {})), \
-                patch_all("auto_calibrate", return_value=None), \
-                patch_all("refresh_pricing"):
-            prepare_run(cfg, parse_args(["--config", str(Path(tmp) / "c.toml")] + argv))
-        return order
-
-    def test_daily_collects_feedback_first(self):
-        self.assertEqual(self._run([]), ["collect", "state"])
-        self.assertEqual(self._run(["--only-if-missed"]), ["collect", "state"])
-
-    def test_skipped_for_dry_run_weekly_or_no_telegram(self):
-        self.assertNotIn("collect", self._run(["--dry-run"]))
-        self.assertNotIn("collect", self._run(["--weekly"]))
-        self.assertNotIn("collect", self._run([], token=""))

@@ -4,7 +4,6 @@ from __future__ import annotations
 import html as html_lib
 import re
 
-from ..feedback import feedback_issue_url
 from ..prompts import _paper_section
 from ..rubric import red_flag_labels, rubric_rows
 from .common import (
@@ -93,17 +92,6 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         return (f'<a class="{cls}" href="{esc(url, quote=True)}" style="display:inline-block;'
                 f'margin:0 6px 8px 0;padding:8px 14px;border-radius:10px;{style};'
                 f'font-size:13px;font-weight:600;line-height:1.3;text-decoration:none">{esc(text)}</a>')
-
-    def feedback(paper: dict) -> str:
-        good = feedback_issue_url(cfg, paper, "good")
-        bad = feedback_issue_url(cfg, paper, "bad")
-        if not good:
-            return ""
-        style = (f"display:inline-block;margin:0 0 8px 6px;padding:7px 10px;border-radius:10px;"
-                 f"color:{t['muted']};font-size:12px;line-height:1.3;text-decoration:none;"
-                 f"border:1px dashed {t['line']}")
-        return (f'<a class="dm-muted dm-dash" href="{esc(good, quote=True)}" style="{style}">👍 值得读</a>'
-                f'<a class="dm-muted dm-dash" href="{esc(bad, quote=True)}" style="{style}">👎 不相关</a>')
 
     def rubric_table(rows: list[dict], flags: list[str], total) -> str:
         """分项条形：标签 · 进度条 · 分数，下一行是依据；命中红旗项时标出封顶。"""
@@ -223,7 +211,6 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         actions = button(f"{source_label(paper)} ↗", paper["url"], solid=True) + button("PDF", paper["pdf"])
         if paper.get("github"):
             actions += button("代码", paper["github"])
-        actions += feedback(paper)
         if not deep:
             parts.append(f'<div class="dm-muted" style="margin:12px 0 0;font-size:12px;'
                          f'color:{t["muted"]}">该篇未取到 HTML 全文，介绍基于摘要</div>')

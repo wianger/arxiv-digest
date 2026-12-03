@@ -12,12 +12,11 @@ class RenderTest(unittest.TestCase):
         paper = make_paper(title="Sandbox <script>alert(1)</script>")
         html = render_email_html(paper, [make_paper(id="2", title="B")],
                                       {"fresh": 10, "picked": 2, "deep_read_ok": 2},
-                                      {"feedback": {"repo": "me/repo"}}, "2026-10-20", 7.0)
+                                      {}, "2026-10-20", 7.0)
         self.assertIn("<!DOCTYPE html>", html)
         self.assertIn("arXiv digest", html)
         self.assertIn("今日首选", html)
         self.assertIn("实验 / 数据", html)
-        self.assertIn("issues/new", html)  # 邮件内反馈按钮
         self.assertNotIn("<script>alert", html)
 
     def test_email_html_must_read_card(self):
@@ -45,8 +44,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn("blockquote", texts[1])
         self.assertIsNone(messages[0]["photo"])
 
-    def test_telegram_card_order_matches_feedback_meta(self):
-        # 表情反馈按消息顺序对应 [首选] + rest，卡片顺序不能按板块重排
+    def test_telegram_card_order_and_overview_groups(self):
         ai = make_paper(id="a1", title="AI first")
         ai["section"] = "ai"
         infra = make_paper(id="i1", title="Infra second")

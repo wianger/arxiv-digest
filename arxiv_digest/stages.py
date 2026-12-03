@@ -7,7 +7,6 @@ from .archive import (
 from .context import RunContext, Selection, Thresholds
 from .core import log
 from .delivery import notify_telegram
-from .feedback import compute_feedback_weights, feedback_weight_for
 from .fulltext import (
     DEEP_FAIL_LABELS,
     choose_figures,
@@ -23,7 +22,6 @@ from .llm import budget_left, llm_ready
 from .prompts import _paper_section
 from .rubric import red_flag_labels
 from .scoring import rank_candidates, score_heuristic, score_with_llm
-from .signals import signal_boost
 from .store import (
     load_doc,
     save_doc,
@@ -181,31 +179,6 @@ def save_venue_state(ctx: RunContext) -> None:
         save_doc(ctx.cfg, "venues", ctx.venue_state)
 
 
-# ── 多源信号 + 反馈权重 ───────────────────────────────────────────────
-
-def apply_signals(ctx: RunContext, fresh: list[dict]) -> None:
-    """会议 / 反馈权重带来的可解释小幅加分。"""
-    cfg = ctx.cfg
-    weights = compute_feedback_weights(cfg)
-    if weights["topics"] or weights["tags"]:
-        log(f"[权重] 主题 {weights['topics']} · 标签 {weights['tags']}")
-    adjusted = 0
-    for paper in fresh:
-        boost, notes = signal_boost(cfg, paper)
-        if boost:
-            paper["score"] = round(min(10.0, paper["score"] + boost), 2)
-            paper["signal_notes"] = notes
-            adjusted += 1
-        weight = feedback_weight_for(paper, weights)
-        if weight:
-            paper["score"] = round(min(10.0, max(0.0, paper["score"] + weight)), 2)
-            paper.setdefault("signal_notes", []).append(f"反馈 {weight:+.2f}")
-            adjusted += 1
-    if adjusted:
-        log(f"[信号] {adjusted} 篇按会议/引用/反馈权重做了小幅校准")
-    ctx.timer.mark("signals")
-
-
 # ── 排序 + 选片 ────────────────────────────────────────────────────────
 
 def select_picks(ctx: RunContext, fresh: list[dict], th: Thresholds) -> Selection:
@@ -222,7 +195,7 @@ def select_picks(ctx: RunContext, fresh: list[dict], th: Thresholds) -> Selectio
         group = [p for p in fresh if _paper_section(p) == section]
         if not group:
             return [], False
-        ranked_group = rank_candidates(group, cfg, ctx.meta)
+        ranked_group = rank_candidates(group)
         pooled_group = selection_pool(ranked_group)
         eligible_group = [p for p in pooled_group
                           if not recently_pushed(cfg, p["id"], ctx.local_today)]

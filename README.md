@@ -24,12 +24,10 @@
 - [快速开始](#快速开始)
 - [配置](#配置)
 - [评分机制](#评分机制)
-- [反馈与自我校准](#反馈与自我校准)
 - [输出](#输出)
 - [部署](#部署)
 - [常见问题](#常见问题)
 - [开发](#开发)
-- [路线图](#路线图)
 - [参与贡献](#参与贡献)
 - [License](#license)
 - [致谢](#致谢)
@@ -59,7 +57,7 @@ arXiv digest 的目标是**每天只读几篇真正值得读的论文，每篇�
 | 🧪 **两阶段打分** | 摘要批量初筛 → 摘要分靠前和阈值附近的论文读全文，按分项细则打分；**必须读完全文才能入选** |
 | 📏 **分项细则** | 4 个分项各有分档锚点，总分由程序加权计算；命中红旗项（上层编排、只有框架没有机制等）总分封顶 5 分 |
 | ⚖️ **减少偏差** | 精读时隐去作者和机构；阈值附近多打两次取中位数；按论文 id 固定分批，避免批内邻居影响分数 |
-| ♾️ **阈值制选片** | 达到分数线的全部保留；没有达标论文时推当天最高分的 1 篇并注明原因 |
+| ♾️ **阈值制选片** | 只看全文得分；AI Infra、AI 前沿、会议论文达到分数线的各取前 3 篇；没有达标论文时推当天最高分的 1 篇并注明原因 |
 
 **内容与推送**
 
@@ -70,24 +68,22 @@ arXiv digest 的目标是**每天只读几篇真正值得读的论文，每篇�
 | 📬 **Telegram + 邮件** | TG 每篇一张可展开卡片（有架构图时发带图卡片）；邮件是移动端响应式 HTML，支持暗色模式 |
 | 🖼️ **自动配图** | 从 arXiv HTML 的 figure 里挑架构 / 概览图，压缩后内嵌进邮件 |
 | 🗂️ **论文库** | 每篇入选论文归档成 `papers/<id>.md`，索引按主题概览 + 按月归档 |
-| 🗓️ **周报** | 每周日汇总本周入选、和上周对比、分项均分、红旗核对、反馈和运行情况 |
+| 🗓️ **周报** | 每周日汇总本周入选、和上周对比、分项均分、红旗核对和运行情况 |
 | 🚫 **不重复推送** | 30 天内同一篇论文不会再推，`--force` 重跑也一样 |
 
-**反馈与运维**
+**运维**
 
 | | |
 |---|---|
-| 🔁 **文字回复反馈** | 在 TG 里回复某篇论文的卡片，模型判断态度并提取理由，参与后续打分和兴趣画像 |
-| 🧭 **自我校准** | 阈值按分数分布自动微调；反馈理由按分项汇总后调整打分提示词；每月金标准回归检测评分漂移 |
 | 🛡️ **失败可见** | LLM 失败重试 + 降级；推送全部失败、工作流异常都发 TG 告警；当天失败自动补跑 |
 | 🕗 **零服务器** | GitHub Actions 定时运行，LLM 费用约 ¥0.8/天（DeepSeek） |
 
 ## 工作方式
 
 ```
-  config.toml               ① 抓取                        ② 去重 + 热度
+  config.toml               ① 抓取                        ② 去重
   主题 / 分类 / 关键词  ───→  arXiv API（失败回退 RSS）  ───→  state/seen.json
-                              每天约 1000 篇                Hugging Face 赞数
+                              每天约 1000 篇
                                                                    │
                                                                    ▼
   interests.md              ③ 摘要初筛（LLM 批量打分）
@@ -100,7 +96,7 @@ arXiv digest 的目标是**每天只读几篇真正值得读的论文，每篇�
   [[venues.sources]]        ⑤ 会议新论文                    官方论文集 → arXiv 查重 → PDF 全文
                             （见下文）                      state/venues.json
                                                                    │
-  must_read.toml            ⑥ 选片 + 渲染 + 推送            Telegram / 邮件 / output/ / papers/
+  must_read.toml            ⑥ 选片 + 渲染 + 推送            Telegram / 邮件 / papers/
 ```
 
 **全文从哪来。** arXiv 从 2023 年起为绝大多数论文生成官方 HTML（LaTeXML），保留章节结构和公式。
@@ -160,16 +156,11 @@ python daily.py
 | `--force` | 忽略已读记录，重新评估全部候选（30 天内推送过的论文仍不会再推） |
 | `--min-score 7.5` | 临时覆盖分数线，不改配置 |
 | `--no-deep-read` | 跳过全文精读（调试用；没有精读就不会有论文入选） |
-| `--no-hf` / `--no-venues` | 不用 Hugging Face 热度 / 不处理会议论文 |
+| `--no-hf` / `--no-venues` | 不查 Hugging Face 点赞数和代码仓库 / 不处理会议论文 |
 | `--channels telegram` | 临时只推指定渠道（逗号分隔） |
 | `--only-if-missed` | 当天已成功运行就跳过（定时任务用） |
 | `--weekly` | 生成并发送周报（加 `--dry-run` 只预览） |
-| `--collect-feedback` | 拉取 TG 回复和 GitHub Issue 反馈 |
-| `--refresh-interests` | 立即根据反馈重写兴趣画像的自动区块 |
-| `--suggest-keywords` | 根据点赞反馈建议可补充的主题关键词（只建议，不改配置） |
 | `--refresh-must-read` | 立即用 LLM 补充一批领域必读，写入 `must_read_auto.toml` |
-| `--calibrate` / `--apply-calibration` | 查看不同阈值下的每日篇数和建议分数线 / 立即执行一次自动校准 |
-| `--regression` / `--update-baseline` | 跑金标准回归检测评分漂移 / 把当前分数写回基线 |
 | `--get-chat-id` | 从 bot 收到的消息里查出 Telegram chat_id |
 
 ## 配置
@@ -179,8 +170,8 @@ python daily.py
 ```toml
 [settings]
 lookback_hours = 96        # 抓取时间窗：容忍 arXiv API 索引延迟 1~3 天（已读记录去重）
-min_pick_score = 8.0       # AI Infra 分数线（自动校准会微调）
-max_daily_picks = 5        # 安全上限（0 = 不限）
+min_pick_score = 8.0       # AI Infra 分数线
+max_daily_picks = 3        # AI Infra 每天最多推几篇（0 = 不限）
 fallback_to_best = true    # 没有论文达标时推当天最高分的 1 篇
 push_dedup_days = 30       # 同一篇论文 30 天内不重复推送
 run_budget_minutes = 12    # 单次运行时间预算，快用完时跳过剩余精读和会议论文
@@ -214,7 +205,7 @@ max_picks = 3
 channels = ["telegram", "smtp"]
 ```
 
-反馈、周报、配图、阈值校准、领域必读等其余配置项在 `config.toml` 里都有逐项注释。
+周报、配图、领域必读等其余配置项在 `config.toml` 里都有逐项注释。
 
 ### 主题
 
@@ -277,73 +268,17 @@ why = "AI 编译器的起点：计算图与 schedule 分离。"
 
 1. 改兴趣画像：把你现在做什么、讨厌什么写进 `interests.md` / `interests_ai.md`，比改代码有效；
 2. 改提示词：`arxiv_digest/prompts.py`；
-3. 校准分数线：`python daily.py --calibrate` 看建议，或交给自动校准；
+3. 改分数线和每天篇数：`config.toml` 里的 `min_pick_score` 和 `max_daily_picks`；
 4. `--min-score` 临时试跑，不用改配置。
-
-### 阈值自动校准
-
-`[calibration]` 默认开启：每天运行前根据最近 14 天的精读分数分布，找平均篇数最接近 `target_per_day`（默认 3）的阈值，
-写回 `config.toml`（工作流提交，TG 收到「⚙️ 阈值自动校准」通知）。为避免每天抖动：
-
-| 参数 | 作用 |
-|---|---|
-| `min_days = 7` | 至少 7 天历史数据才允许调整 |
-| `min_interval_days = 3` | 两次调整至少间隔 3 天 |
-| `max_step = 0.3` | 单次最多调 0.3 |
-| `tolerance = 0.8` | 当前平均篇数与目标差距不超过 0.8 就不动 |
-| `hysteresis = 0.3` | 调整带来的改善必须大于该值 |
-| `min_threshold` / `max_threshold` | 阈值安全范围 6.5 ~ 8.8 |
-
-分数是离散的（大量论文正好落在 8.2 这类整档上），若目标落在两档之间，校准会保持不动，所以 `target_per_day` 应选在可达的档位附近。
-
-## 反馈与自我校准
-
-### 在 Telegram 里反馈
-
-TG 上每篇论文是一条独立消息，**直接回复这条消息**即可：
-
-| 回复内容 | 效果 |
-|---|---|
-| 任意文字，如「机制讲得很清楚」「只有仿真，没意思」 | 模型判断态度（喜欢 / 不喜欢 / 中性）并提取理由，原文保留 |
-| `/good`、`/more`、`+ 理由`、👍 | 记为喜欢（命令或 + 后面的文字作为理由） |
-| `/bad`、`/less`、`- 理由`、👎 | 记为不喜欢 |
-| `/read` | 记为已读 |
-| `/good 2610.26501`（不引用消息） | 按论文 id 反馈 |
-
-对消息加 👍 / 👎 表情也会记录，但以文字回复为主。收集后 bot 会逐条回复「记为 👍 / 👎 / 备注」，记错了回复 `/good` 或 `/bad` 更正。
-邮件卡片上的「👍 值得读 / 👎 不相关」按钮会生成一个 GitHub Issue，同样被收集。
-
-**什么时候收集**：每次跑日报前先收集一次（Telegram 只保留未拉取的消息 24 小时，日报的触发最稳），
-`feedback.yml` 另外每 6 小时收集一次。原始记录在 `state/feedback.json`。
-
-### 反馈怎么生效
-
-1. **参与打分**：最近 30 天的喜欢 / 不喜欢（含理由和原话）注入摘要初筛和全文精读的提示词；
-2. **分项校准**：理由按分项归类（「太浅」→ 机制 / 洞察，「仅模拟」「缺 baseline」→ 实验，「不相关」→ 契合，「没新意」→ 新意），
-   同一类理由 30 天内出现 2 次以上（`feedback.calibration_min_count`），提示词里就加一条该分项从严或可适当给高的说明；
-3. **主题 / 标签权重**：反馈攒够 3 条后，按主题和标签的点赞率做可解释的小幅加减分（单项上限 0.5 / 0.3）；
-4. **更新兴趣画像**：新增反馈达到 3 条后，LLM 把偏好总结进 `interests.md` 的 `<!-- AUTO-FEEDBACK -->` 自动区块，手写内容不受影响；
-5. **补充关键词**：从点赞论文的标题和标签学候选关键词，写入 `keywords_auto.toml`（每个主题每次最多 2 个），自动合并进检索。
-
-### 其他自动闭环
-
-| 闭环 | 触发 | 做什么 |
-|---|---|---|
-| **反馈 → 阈值** | 自动校准时（至少 3 条反馈） | 点赞多则阈值略降、差评多则略升（偏置不超过 `feedback_max_bias`） |
-| **周报自检** | 每周日 | 统计无达标天数、主题占比、反馈量、运行耗时和全文来源，LLM 给出审计建议，存档 `state/self_check.json` |
-| **金标准回归** | 每月 1 号 / 手动 | 固定 29 篇（20 篇历史入选 + 9 篇经典锚点）重跑精读评分，与 `golden_set.json` 基线对比：平均偏差 > 0.6 或单篇 > 1.2，或锚点低于下限 `floor`，就 TG 告警并让 Actions 失败 |
-
-确认提示词或模型的变化是有意的之后，更新回归基线：`python daily.py --regression --update-baseline`。
 
 ## 输出
 
 - **Telegram**：1 条目录式概览 + 每篇 1 张卡片。卡片有标题、一句话结论、分项条形，机制 / 实验 / 局限收在可展开引用块里，
   底部是论文页 / PDF / 代码链接；有架构图的论文发带图卡片；
-- **邮件**：每篇一张完整卡片（架构图、详细介绍、分项条形和依据、实验数据、局限、标签、反馈按钮），最后是领域必读和统计页脚。
+- **邮件**：每篇一张完整卡片（架构图、详细介绍、分项条形和依据、实验数据、局限、标签），最后是领域必读和统计页脚。
   移动端单列大字号，支持暗色模式；配图以 CID 内嵌；
 - **分节**：同一天有多个板块入选时，日报、邮件、TG 都按 🧱 AI Infra / 🧠 AI 前沿 / 📚 会议新论文 分节；
-- **日报存档**：`output/YYYY-MM-DD.md`，随工作流提交；
-- **周报**：每周日 10:00（北京时间）发送，包括本周方向、最值得读、和上周对比、分项均分、本周红旗、反馈分布、运行耗时和关键词建议。
+- **周报**：每周日 10:00（北京时间）发送，包括本周方向、最值得读、和上周对比、分项均分、本周红旗和运行耗时，同时存一份到 `output/weekly-*.md`。
 
 ### 论文库（papers/）
 
@@ -378,14 +313,11 @@ papers/
 
 | 工作流 | 时间 | 作用 |
 |---|---|---|
-| `daily.yml` | 08:30 / 10:30 / 12:30 | 日报；`--only-if-missed` 保证当天只成功跑一次，多个时间点是兜底 |
-| `retry.yml` | 13:30 | 当天还没成功运行时再补跑一次 |
-| `feedback.yml` | 每 6 小时 | 收集 TG 和 Issue 反馈 |
+| `daily.yml` | 08:30 / 10:30 / 12:30 / 13:30 | 日报；`--only-if-missed` 保证当天只成功跑一次，多个时间点是兜底 |
 | `weekly.yml` | 周日 10:00 | 周报 |
-| `regression.yml` | 每月 1 号 11:00 | 金标准回归 |
 | `ci.yml` | 推送和 PR | 代码检查 + 测试 |
 
-所有状态（`state/`、`output/`、`papers/`、自动补充的必读和关键词）由工作流提交回仓库；任何工作流失败都会发 TG 告警。
+所有状态（`state/`、`output/`、`papers/`、自动补充的必读）由工作流提交回仓库；任何工作流失败都会发 TG 告警。
 
 ### 外部定时器（cron-job.org）
 
@@ -434,7 +366,7 @@ PAT 过期后 job 会返回 401（cron-job.org 会发邮件提醒）。
 ## 常见问题
 
 **成本多少？**
-默认配置下每天约 1000 篇摘要初筛加 30 篇左右全文精读，DeepSeek 约 **¥0.8/天**（以 `[LLM]` 日志行的估算为准，按官方价格和分时段计价）。
+默认配置下每天约 1000 篇摘要初筛加 30 篇左右全文精读，DeepSeek 约 **¥0.8/天**（实际花费看 DeepSeek 后台，日志的 `[LLM]` 行有 token 用量）。
 会议论文队列积压消化期间每天另外约 ¥0.2~0.3。想省钱可以调小 `lookback_hours`、`max_results_per_topic`、
 `deep_read.top_n`、`deep_read.max_chars`，或收窄主题关键词。
 
@@ -443,8 +375,8 @@ API 请求之间至少间隔 3 秒，全文抓取间隔 1.2 秒，遇到 429 按
 所有主题都抓取失败时发 TG 告警并以非 0 退出。
 
 **同一篇论文的分数为什么会变？**
-温度 0 时同一输入的输出基本稳定，变化主要来自：摘要分和全文精读分不同（入选的一定是精读分）；兴趣画像或反馈注入变了；
-阈值被自动校准调整；RSS 回退时候选集不同。为减少抖动，阈值附近的论文都会补读全文，精读分接近阈值时再打两次取中位数，
+温度 0 时同一输入的输出基本稳定，变化主要来自：摘要分和全文精读分不同（入选的一定是精读分）；兴趣画像或提示词变了；
+RSS 回退时候选集不同。为减少抖动，阈值附近的论文都会补读全文，精读分接近阈值时再打两次取中位数，
 摘要打分按论文 id 固定分批。正常运行时每篇论文只评一次（`state/seen.json` 去重，保留 365 天）。
 
 **为什么没有达标论文也会收到推送？**
@@ -500,7 +432,7 @@ arxiv-digest/
 ├── daily.py                     # 命令行入口（Actions 都调用它；也可 python -m arxiv_digest）
 ├── arxiv_digest/
 │   ├── cli.py                   #   参数解析和子命令
-│   ├── pipeline.py              #   日报主流程：抓取 → 去重 → 打分 → 精读 → 信号 → 会议论文 → 选片 → 渲染 → 推送 → 记录
+│   ├── pipeline.py              #   日报主流程：抓取 → 去重 → 打分 → 精读 → 会议论文 → 选片 → 渲染 → 推送 → 记录
 │   ├── stages.py                #   主流程的各阶段：打分、精读、会议论文、选片、配图
 │   ├── context.py               #   一次运行共享的数据结构
 │   ├── config_check.py          #   config.toml 校验
@@ -509,71 +441,46 @@ arxiv-digest/
 │   ├── fetch.py                 #   arXiv API / RSS、Hugging Face Daily
 │   ├── venues.py                #   会议官方论文集：列表解析、队列、arXiv 查重
 │   ├── llm.py                   #   LLM 调用、重试、JSON 修复、时间预算、用量统计
-│   ├── pricing.py               #   DeepSeek 官方价格与分时段计价
 │   ├── prompts.py               #   打分和精读提示词
 │   ├── rubric.py                #   分项细则、加权总分、红旗项、论文卡片
 │   ├── scoring.py               #   摘要批量打分、关键词兜底、排序
 │   ├── fulltext.py              #   全文抽取（arXiv HTML / ar5iv / PDF）、配图、精读和缓存
-│   ├── signals.py               #   会议录用信号
+│   ├── signals.py               #   识别录用会议（只用于展示）
 │   ├── interests.py             #   兴趣画像、领域必读
-│   ├── feedback.py              #   TG / Issue 反馈、理由分类、反馈权重、画像更新
-│   ├── calibration.py           #   分数线自动校准
 │   ├── archive.py               #   推送记录、每日记录、论文库
 │   ├── render/                  #   渲染：common / digest_md / telegram / email_html
 │   ├── delivery.py              #   推送渠道
-│   ├── weekly.py                #   周报
-│   └── regression.py            #   金标准回归
+│   └── weekly.py                #   周报
 ├── config.toml                  # 主题、LLM、精读、会议论文、推送等配置
 ├── interests.md                 # AI Infra 兴趣画像
 ├── interests_ai.md              # AI 前沿兴趣画像
 ├── must_read.toml               # 领域必读（手写）
 ├── must_read_auto.toml          # 领域必读（LLM 补充，自动维护）
-├── keywords_auto.toml           # 反馈补充的关键词（自动维护）
-├── golden_set.json              # 金标准回归集
 ├── tests/                       # 测试（不联网）；公共工具在 tests/helpers.py
 ├── tools/
 │   ├── setup-cronjob.py         #   用 cron-job.org API 创建外部定时任务
 │   ├── trigger-daily.ps1        #   手动触发云端日报
 │   └── screenshot.mjs           #   按真实移动端视口截图邮件
 ├── docs/                        # README 里的邮件效果图
-├── .github/workflows/           # daily / retry / feedback / weekly / regression / ci
+├── .github/workflows/           # daily / weekly / ci
 ├── .env.example                 # 本地凭据模板（.env 不入库）
-├── output/                      # 每日日报 YYYY-MM-DD.md、周报 weekly-*.md
+├── output/                      # 周报 weekly-*.md
 ├── papers/                      # 论文库（index.md + 每篇一页）
 └── state/                       # 运行状态，由工作流自动提交
     ├── seen.json                #   已读记录
     ├── pushed.json              #   推送记录（30 天内不重复推送）
     ├── digests.json             #   每日入选记录（周报数据源）
-    ├── score_history.json       #   每日精读分数分布（阈值校准数据源）
-    ├── calibration.json         #   自动校准记录
-    ├── feedback.json            #   反馈原始记录
-    ├── tg_messages.json         #   TG 消息与论文的对应关系（定位回复）
     ├── deep_cache.json          #   精读缓存
     ├── red_flags.json           #   命中红旗的论文
     ├── venues.json              #   会议论文队列
-    ├── self_check.json          #   周报自检历史
-    ├── regression.json          #   金标准回归历史
-    ├── pricing.json             #   价格表缓存
-    └── profile_suggestions.json #   画像更新建议（审计用）
+    └── self_check.json          #   周报自检历史
 ```
-
-## 路线图
-
-- [x] TG 文字回复反馈，理由参与打分校准
-- [x] 邮件内反馈（GitHub Issue）
-- [x] 主题 / 标签反馈权重学习
-- [x] 精读分项细则、红旗项、阈值附近多次打分
-- [x] 周报：和上周对比、分项均分、红旗核对
-- [x] 会议官方论文集作为新来源
-- [x] PDF 抽取换成 pypdfium2
-- [ ] 论文库静态站点（GitHub Pages）
 
 ## 参与贡献
 
 欢迎 Issue 和 PR，尤其是：
 
-- 评分信号和提示词改进；
-- 新的推送渠道（现有 7 个，新增一个只需在 `delivery.CHANNELS` 里注册一个函数）；
+- 评分细则和提示词改进；
 - 新的论文来源（会议论文集解析器在 `arxiv_digest/venues.py`）；
 - 补充 `must_read.toml` 里的必读资源。
 
@@ -586,6 +493,6 @@ arxiv-digest/
 ## 致谢
 
 - [arXiv API](https://info.arxiv.org/help/api/index.html) 与 [arXiv HTML](https://info.arxiv.org/help/html/index.html)、[ar5iv](https://ar5iv.labs.arxiv.org/)
-- [Hugging Face Daily Papers](https://huggingface.co/papers)（社区热度信号）
+- [Hugging Face Daily Papers](https://huggingface.co/papers)（点赞数和代码仓库）
 - [USENIX](https://www.usenix.org/)、[MLSys](https://proceedings.mlsys.org/)、[NeurIPS](https://proceedings.neurips.cc/)、[PMLR](https://proceedings.mlr.press/) 的公开论文集
 - [DeepSeek](https://www.deepseek.com/)（默认评分模型）

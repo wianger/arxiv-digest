@@ -10,8 +10,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr
 
-from .core import DELIVERY_RETRIES, fatal, http_get, http_post_json, local_date, log
-from .feedback import save_tg_messages
+from .core import DELIVERY_RETRIES, fatal, http_get, http_post_json, log
 from .render import join_with_limit, md_to_html, md_to_plain
 
 
@@ -42,52 +41,38 @@ def _need(conf: dict, *keys: str) -> None:
         raise ValueError(f"缺少配置项：{', '.join(missing)}")
 
 
-def send_telegram(conf: dict, subject: str, text: str | list,
-                  paper_meta: list[dict | None] | None = None) -> tuple[bool, str, list[dict]]:
+def send_telegram(conf: dict, text: str | list) -> tuple[bool, str]:
     _need(conf, "bot_token", "chat_id")
     api = f"https://api.telegram.org/bot{conf['bot_token']}"
     messages = text if isinstance(text, list) else [text]
-    paper_meta = paper_meta or []
-    today = local_date().isoformat()
-    sent: list[dict] = []
-    for idx, item in enumerate(messages):
+    for item in messages:
         if isinstance(item, dict):
             body_text = str(item.get("text") or "")
             photo = item.get("photo")
         else:
             body_text, photo = str(item), None
         body = join_with_limit(body_text.splitlines(), 3900)
-        mid = None
+        delivered = False
         if photo:
             try:
                 resp = json.loads(http_post_json(
                     f"{api}/sendPhoto",
                     {"chat_id": conf["chat_id"], "photo": str(photo),
                      "caption": body[:1000], "parse_mode": "HTML"}, timeout=60))
-                if resp.get("ok"):
-                    mid = (resp.get("result") or {}).get("message_id")
-                else:
+                delivered = bool(resp.get("ok"))
+                if not delivered:
                     log(f"    ! sendPhoto 返回错误，回退纯文本：{resp.get('description')}")
             except Exception as e:  # noqa: BLE001
                 log(f"    ! sendPhoto 失败（回退纯文本）：{e}")
-                mid = None  # 图片发送失败则退回纯文本
-        if mid is None:
+        if not delivered:
             resp = json.loads(http_post_json(
                 f"{api}/sendMessage",
                 {"chat_id": conf["chat_id"], "text": body, "parse_mode": "HTML",
                  "disable_web_page_preview": True}, timeout=30))
             if not resp.get("ok"):
                 raise RuntimeError(f"Telegram 返回错误：{resp}")
-            mid = (resp.get("result") or {}).get("message_id")
-        meta = paper_meta[idx] if idx < len(paper_meta) else None
-        if mid is not None:
-            sent.append({"message_id": mid, "date": today,
-                         "paper_id": (meta or {}).get("id"),
-                         "title": (meta or {}).get("title"),
-                         "topic": (meta or {}).get("topic"),
-                         "tags": (meta or {}).get("tags") or []})
         time.sleep(1.0)
-    return True, f"{len(messages)} 条消息", sent
+    return True, f"{len(messages)} 条消息"
 
 
 def send_smtp(conf: dict, subject: str, md: str,
@@ -183,7 +168,6 @@ def _with_retry(fn, label: str, attempts: int = DELIVERY_RETRIES, backoff: float
 
 def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = None,
             html_body: str | None = None,
-            tg_paper_meta: list[dict | None] | None = None,
             inline_images: list[dict] | None = None) -> bool:
     delivery = cfg.get("delivery") or {}
     channels = delivery.get("channels") or []
@@ -203,11 +187,7 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
                                       inline_images=inline_images),
                     label="smtp")
             else:
-                ok, detail, sent = send_telegram(delivery.get("telegram") or {}, subject,
-                                                 md_tg if md_tg else md,
-                                                 paper_meta=tg_paper_meta)
-                if sent:
-                    save_tg_messages(cfg, sent)
+                ok, detail = send_telegram(delivery.get("telegram") or {}, md_tg if md_tg else md)
             log(f"  ✓ 已推送到 {name}（{detail}）")
             ok_any = ok_any or ok
         except Exception as e:  # noqa: BLE001

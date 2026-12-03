@@ -12,7 +12,7 @@ from unittest import mock
 from arxiv_digest.delivery import send_smtp
 from arxiv_digest.fulltext import (
     _cacheable_figures,
-    choose_figure,
+    choose_figures,
     deep_read_candidates,
     extract_figures,
     fetch_fulltext,
@@ -104,7 +104,7 @@ class FigureTest(unittest.TestCase):
             {"width": 400, "height": 200, "url": "u2",
              "caption": "Figure 2: Ablation results."},
         ]}
-        self.assertEqual(choose_figure(paper)["url"], "u1")
+        self.assertEqual(choose_figures(paper)[0]["url"], "u1")
 
     def test_image_dimensions_png(self):
         data = (b"\x89PNG\r\n\x1a\n" + b"\x00" * 8

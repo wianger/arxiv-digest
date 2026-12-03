@@ -8,7 +8,6 @@ from arxiv_digest import rubric
 from arxiv_digest.archive import _paper_page_markdown, read_paper_card
 from arxiv_digest.fulltext import parse_deep, select_deep_read_pool
 from arxiv_digest.prompts import _deep_prompt, _paper_section, _system_prompt, wrap_paper_data
-from arxiv_digest.regression import regression_violations
 from arxiv_digest.render import _inline_html, render_digest, render_email_html, render_telegram
 from arxiv_digest.rubric import weighted_score
 from arxiv_digest.scoring import parse_picks
@@ -160,8 +159,7 @@ class InjectionHardeningTest(unittest.TestCase):
 
     def test_system_prompts_carry_guard(self):
 
-        with patch_all("_interests_for", return_value="i"), \
-                patch_all("feedback_prompt_block", return_value=""):
+        with patch_all("_interests_for", return_value="i"):
             for section in ("infra", "ai"):
                 self.assertIn("<paper>", _system_prompt({}, section))
                 self.assertIn("<paper>", _deep_prompt({}, section))
@@ -219,12 +217,3 @@ class SectionSplitTest(unittest.TestCase):
         html = render_email_html(infra, [ai], stats, {}, "2026-11-28", 8.0)
         self.assertIn("AI 前沿精选", html)
         self.assertIn("AI Infra精选", html)
-
-    def test_regression_violations_floor(self):
-        rows = [
-            {"id": "a", "score": 9.0, "floor": 8.5},
-            {"id": "b", "score": 6.5, "floor": 8.0},
-            {"id": "c", "score": 8.0, "floor": None},
-        ]
-        violations = regression_violations(rows)
-        self.assertEqual([v["id"] for v in violations], ["b"])

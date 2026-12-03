@@ -111,7 +111,6 @@ def render_telegram(primary: dict | None, rest: list[dict], stats: dict,
         header += ["", "<i>逐篇卡片见下方 · 完整版（机制 / 实验 / 局限）见邮件</i>"]
     messages: list[dict] = [{"text": join_with_limit(header), "photo": None}]
 
-    # 卡片顺序必须与 tg_paper_meta（首选 + 其余）一致，表情反馈按消息顺序对应论文
     total = len(papers)
     for idx, paper in enumerate(papers, 1):
         deep = paper.get("deep") or {}

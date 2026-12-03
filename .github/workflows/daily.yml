@@ -4,10 +4,11 @@ on:
   schedule:
     # GitHub 免费/私有仓库的 schedule 可能被延迟数小时，多设几个时间点兜底；
     # 脚本用 --only-if-missed 保证"当天只要成功跑过一次，后续触发都跳过"
-    # 00:30 / 02:30 / 04:30 UTC = 北京 08:30 / 10:30 / 12:30
+    # 00:30 / 02:30 / 04:30 / 05:30 UTC = 北京 08:30 / 10:30 / 12:30 / 13:30
     - cron: "30 0 * * *"
     - cron: "30 2 * * *"
     - cron: "30 4 * * *"
+    - cron: "30 5 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -24,7 +25,7 @@ on:
         default: false
 
 permissions:
-  contents: write          # 需要写回 state/ 和 output/
+  contents: write          # 需要写回 state/ 和 papers/
 
 concurrency:
   group: arxiv-digest
@@ -92,7 +93,7 @@ jobs:
           git config user.name "arxiv-digest-bot"
           git config user.email "arxiv-digest-bot@users.noreply.github.com"
           # 只 add 存在的路径；git add 本身出错（权限、损坏等）要让步骤失败，而不是静默吞掉
-          for p in state output papers config.toml must_read_auto.toml keywords_auto.toml; do
+          for p in state output papers must_read_auto.toml; do
             if [ -e "$p" ]; then git add -- "$p"; fi
           done
           if git diff --cached --quiet; then

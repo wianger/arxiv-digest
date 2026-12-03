@@ -42,16 +42,16 @@ class StateStoreTest(unittest.TestCase):
 
     def test_missing_keys_filled_and_version_stamped(self):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
-            path = Path(tmp) / "state" / "tg_messages.json"
+            path = Path(tmp) / "state" / "venues.json"
             path.parent.mkdir()
-            path.write_text(json.dumps({"messages": {"1": {}}}), encoding="utf-8")
-            data = load_doc(self._cfg(tmp), "tg_messages")
-            self.assertEqual(data["offset"], 0)
-            self.assertEqual(data["messages"], {"1": {}})
-            save_doc(self._cfg(tmp), "tg_messages", {"messages": {}, "offset": 5})
+            path.write_text(json.dumps({"pending": {"1": {}}}), encoding="utf-8")
+            data = load_doc(self._cfg(tmp), "venues")
+            self.assertEqual(data["done"], {})
+            self.assertEqual(data["pending"], {"1": {}})
+            save_doc(self._cfg(tmp), "venues", {"pending": {}, "done": {"2": {}}})
             saved = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(saved["version"], 1)
-        self.assertEqual(saved["offset"], 5)
+        self.assertEqual(saved["done"], {"2": {}})
 
     def test_migration_runs_in_order(self):
         doc = StateDoc("x.json", {"items": []}, version=3, migrations=(
@@ -102,10 +102,10 @@ class AtomicStateTest(unittest.TestCase):
     def test_corrupt_noncritical_backs_up_and_defaults(self):
 
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "feedback.json"
+            path = Path(tmp) / "x.json"
             path.write_text('{"items": [', encoding="utf-8")
             self.assertEqual(_load_json(path, {"items": []}), {"items": []})
-            backups = list(Path(tmp).glob("feedback.json.corrupt-*"))
+            backups = list(Path(tmp).glob("x.json.corrupt-*"))
             self.assertEqual(len(backups), 1)
             self.assertEqual(backups[0].read_text(encoding="utf-8"), '{"items": [')
 

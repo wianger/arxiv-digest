@@ -18,12 +18,10 @@ max_results_per_topic = 200
 # 宽主题一页装不下时继续翻页，最多翻几页（每页间隔 3 秒，遵守 arXiv API 限速）
 max_pages_per_topic = 5
 arxiv_timeout_seconds = 30  # 单次 arXiv API 请求超时；偶尔卡住的请求尽快放弃重试，不拖垮整次运行
-# ── 选片策略：达到分数线的论文全部保留，另设安全上限 ──
-# 覆盖整个 AI Infra 后候选池约 400~600 篇/天（深读 12~18 篇）；
-# 分数分布是离散的（大量论文正好 8.2），8.0 阈值约 2~3 篇/天，是目标 3 篇/天附近的可达点
+# ── 选片策略：达到分数线的论文按分数取前几篇 ──
 min_pick_score = 8.0
-# 每天最多保留几篇（安全上限；避免某天突然推送过多）
-max_daily_picks = 5
+# AI Infra 每天最多推几篇
+max_daily_picks = 3
 # 没有论文达标时，仍推送当天最高分的 1 篇，并在日报里说明
 fallback_to_best = true
 # 整次日报的时间预算（分钟），需小于 daily.yml 的 timeout-minutes（15）：
@@ -35,10 +33,6 @@ seen_retention_days = 365
 rss_include_replace = false
 # 同一篇论文 N 天内绝不重复推送（--force/手动重跑也生效；0 = 关闭该保护）
 push_dedup_days = 30
-# Hugging Face Daily Papers 的 upvotes 作为"社区热度"信号
-hf_boost = true
-# 主推主题多样性：如果今天第一名和昨天的主题一样，且备选差距小于该值，则换一篇
-topic_diversity_gap = 0.8
 # 抓取时的 UA，arXiv 建议带上联系方式
 contact_email = "you@example.com"
 state_file = "state/seen.json"
@@ -79,16 +73,6 @@ max_consecutive_batch_failures = 2  # 摘要打分连续失败几批后，剩余
 concurrency = 8                      # 摘要打分同时发出的批数（并行时熔断按「波」生效，一波最多白跑这么多批）
 thinking = "disabled"                # DeepSeek 思考模式（模型默认开启），这里是全局设置（摘要粗筛等）：disabled 更快更省、温度 0 生效；enabled 时可加 reasoning_effort = "high"
 json_repair_attempts = 1             # 输出不是合法 JSON 时，把原输出回传给模型要求重写的次数
-
-# 用量与费用统计：每次运行结束在日志里打印 token 用量与估算费用，写进每日记录，周报汇总。
-# 单价不写死：每天运行时从 DeepSeek 官方价格页查询当前模型的分时段价格（缓存到 state/pricing.json），
-# 高峰时段（北京时间工作日若干时段，法定节假日除外）也从价格页脚注解析；
-# 法定节假日从 holiday-cn（整理自国务院放假通知）查询当年数据。
-# 查询失败沿用上次结果；从未成功则只统计 token。只对 provider = "deepseek" 生效。
-[llm.pricing]
-enabled = true
-source = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
-holidays_source = "https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/{year}.json"
 
 # ------------------------------------------------------------
 # 全文深读：摘要初筛后，把分数最高的前 N 篇抓 arXiv HTML 全文再评一次
@@ -140,36 +124,7 @@ refresh_batch = 6          # exhausted 模式：轮完后一次补充几条
 refresh_daily_count = 1    # daily 模式：每天新增几条
 
 # ------------------------------------------------------------
-# 读完反馈闭环：在 TG 里对论文消息回复 / 加表情，用来调整后续评分和兴趣画像
-# 支持：直接回复某篇论文消息发送 + / - / 👍 / 👎 / /good /bad /more /less /read，
-#       也可以 /good 2610.26501 这样带 arXiv id；表情回应（👍👎 等）同样记录
-# 由 .github/workflows/feedback.yml 每 6 小时收集一次
-# ------------------------------------------------------------
-[feedback]
-enabled = true
-ack = true                       # 记录后回一条确认消息
-update_interests = true          # 反馈攒够后自动更新 interests.md 的「自动反馈」区块
-min_feedback_for_summary = 3     # 新增几条反馈后触发画像更新
-lookback_days = 30               # 反馈影响评分的回溯天数
-repo = "wianger/arxiv-digest"    # 邮件里「👍/👎」按钮创建的 GitHub Issue 仓库
-weight_learning = true           # 按 topic/tag 统计点赞率，给显式分数微调
-min_feedback_for_weights = 3     # 至少几条反馈后才启用权重
-max_topic_weight = 0.5           # 单个主题最大加减分
-max_tag_weight = 0.3             # 单个标签最大加减分
-# 反馈学习：自动补充关键词（写入 keywords_auto.toml，不改 config.toml）
-auto_profile = true
-auto_keywords_max_per_topic = 2  # 每个主题每次最多补充几个新关键词
-
-# ------------------------------------------------------------
-# 会议录用信号（comment 字段）
-# 只做小幅加分（总上限可配），不改变"全文深读为主"的排序
-# ------------------------------------------------------------
-[signals]
-venue_boost = true
-max_total_boost = 0.6
-
-# ------------------------------------------------------------
-# 周日周报：把最近 7 天的每日记录 + 反馈汇总成趋势周报
+# 周日周报：把最近 7 天的每日记录汇总成趋势周报
 # 调度在 .github/workflows/weekly.yml（每周日 10:00 北京时间）
 # ------------------------------------------------------------
 [weekly]
@@ -263,26 +218,6 @@ min_figure_width = 260     # 最小可用图片宽度（避免糊图）
 min_figure_height = 90
 max_figure_width = 1100    # 压缩后最大宽度（有 Pillow 时生效，邮件更轻）
 jpeg_quality = 82
-
-# ------------------------------------------------------------
-# 阈值自动校准：按最近窗口的分数分布自动微调 min_pick_score
-# 保护措施：至少 min_days 天数据、每 min_interval_days 天才调一次、
-#          单次最多调 max_step、调整收益要大于 hysteresis、限制在 [min_threshold, max_threshold]
-# 调整结果会写回本文件（工作流自动提交），并可在 TG 收到通知
-# ------------------------------------------------------------
-[calibration]
-auto = true
-window_days = 14
-min_days = 7
-target_per_day = 3.0     # 期望每天约 3 篇（分数离散：8.0 阈值对应约 2~3 篇/天，目标可达）
-tolerance = 0.5          # 当前平均篇数与目标差 <= 该值时不调
-hysteresis = 0.3         # 调整收益（更接近目标的程度）必须大于该值
-max_step = 0.3           # 单次最多调整 0.3
-min_threshold = 7.0      # 阈值不自动低于 7.0
-max_threshold = 8.8
-min_interval_days = 3    # 两次调整至少间隔几天
-notify = true            # 调整后在 TG 发一条说明
-feedback_max_bias = 0.2  # 反馈学习的阈值偏置上限（好评多降门槛/差评多升门槛）
 
 # ------------------------------------------------------------
 # 推送渠道（可多选）

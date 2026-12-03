@@ -31,17 +31,17 @@ class ConfigCheckTest(unittest.TestCase):
     def test_type_and_choice_errors(self):
         errors, _ = self._check({
             "settings": {"min_pick_score": "8", "lookback_hours": True, "run_budget_minutes": 12},
-            "llm": {"provider": "deepsek", "thinking": "on", "concurrency": 0,
-                    "pricing": {"enabled": "yes"}},
+            "llm": {"provider": "deepsek", "thinking": "on", "concurrency": 0},
             "deep_read": "oops",
-            "delivery": {"channels": ["telegarm", "smtp"], "smtp": {"port": 465, "to": "a@b"}},
+            "delivery": {"channels": ["telegarm", "smtp"], "smtp": {"port": 465, "to": "a@b"},
+                         "telegram": {"photo_cards": "yes"}},
             "topics": [{"name": "A", "section": "systems", "keywords": ["x"]},
                        {"name": "A", "arxiv_categories": ["cs.DC"]}, {"keywords": ["y"]}],
         })
         text = "\n".join(errors)
         for needle in ("settings.min_pick_score 应该是数字", "settings.lookback_hours 应该是整数",
                        "deepsek", "llm.thinking", "llm.concurrency 至少为 1",
-                       "llm.pricing.enabled 应该是true/false", "deep_read 应该是一个表",
+                       "delivery.telegram.photo_cards 应该是true/false", "deep_read 应该是一个表",
                        "「telegarm」不是支持的渠道", "是不是想写 telegram",
                        "section 只能是 infra 或 ai", "name「A」重复", "第 3 个 缺少 name"):
             self.assertIn(needle, text)

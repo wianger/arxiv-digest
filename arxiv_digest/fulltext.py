@@ -385,12 +385,6 @@ def fetch_image(url: str, max_bytes: int = 2_600_000,
     return raw, ctype
 
 
-def choose_figure(paper: dict) -> dict | None:
-    """从深读时抓到的候选图里挑一张最像"系统架构/概览图"的。"""
-    candidates = choose_figures(paper, 1)
-    return candidates[0] if candidates else None
-
-
 def choose_figures(paper: dict, limit: int = 3) -> list[dict]:
     """按打分返回前几张候选图（下载失败时可依次尝试下一张）。"""
     candidates = [f for f in (paper.get("figures") or []) if figure_score(f) > 0]

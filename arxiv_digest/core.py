@@ -57,8 +57,8 @@ def fatal(msg: str) -> None:
     sys.exit(1)
 
 
-STAGE_LABELS = {"fetch": "抓取", "hf": "热度", "score": "打分", "deep": "精读",
-                "signals": "信号", "venues": "会议论文", "select": "选片配图", "render": "渲染",
+STAGE_LABELS = {"fetch": "抓取", "hf": "补充信息", "score": "打分", "deep": "精读",
+                "venues": "会议论文", "select": "选片配图", "render": "渲染",
                 "deliver": "推送", "archive": "记录归档"}
 
 
@@ -105,17 +105,14 @@ def load_dotenv() -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
-KEYWORDS_AUTO_FILE = "keywords_auto.toml"
-
-
 _UTC_OFFSET_HOURS = 8  # 由 load_config 按 settings.utc_offset_hours 更新
 
 
 def local_date(cfg: dict | None = None, now: datetime | None = None) -> date:
     """项目统一的“今天”：按 settings.utc_offset_hours（默认北京时间）计算。
 
-    反馈日期、消息日期、各类清理阈值都用它，避免 UTC 与北京时间混用导致
-    北京时间 00:00~08:00 的反馈被记到前一天。"""
+    各类日期和清理阈值都用它，避免 UTC 与北京时间混用导致
+    北京时间 00:00~08:00 的记录被记到前一天。"""
     hours = _UTC_OFFSET_HOURS
     if cfg is not None:
         hours = int((cfg.get("settings") or {}).get("utc_offset_hours", hours))
@@ -130,33 +127,8 @@ def load_config(path: Path) -> dict:
     with open(path, "rb") as f:
         cfg = tomllib.load(f)
     cfg = _expand_env(cfg)
-    _merge_extra_keywords(cfg)
     _UTC_OFFSET_HOURS = int((cfg.get("settings") or {}).get("utc_offset_hours", 8))
     return cfg
-
-
-def _merge_extra_keywords(cfg: dict) -> None:
-    """把反馈自动学习的补充关键词（keywords_auto.toml）合并进 topics。"""
-    path = ROOT / KEYWORDS_AUTO_FILE
-    if not path.exists():
-        return
-    try:
-        with open(path, "rb") as f:
-            extra = tomllib.load(f)
-    except (OSError, tomllib.TOMLDecodeError):
-        return
-    by_name = {str(t.get("name") or ""): t for t in (cfg.get("topics") or [])}
-    for item in extra.get("topics") or []:
-        topic = by_name.get(str(item.get("name") or ""))
-        if not topic:
-            continue
-        words = topic.setdefault("keywords", [])
-        seen = {str(w).lower() for w in words}
-        for word in item.get("keywords") or []:
-            word = str(word).strip()
-            if word and word.lower() not in seen:
-                words.append(word)
-                seen.add(word.lower())
 
 
 def _expand_env(obj):
@@ -211,16 +183,5 @@ def http_post_json(url: str, payload: dict, timeout: int = 30, headers: dict | N
     hdrs = {"Content-Type": "application/json; charset=utf-8", "User-Agent": "arxiv-daily-digest/1.0"}
     hdrs.update(headers or {})
     req = request.Request(url, data=data, headers=hdrs, method="POST")
-    with request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
-
-
-def http_json(url: str, method: str = "GET", payload: dict | None = None,
-              headers: dict | None = None, timeout: int = 30) -> bytes:
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
-    hdrs = {"Content-Type": "application/json; charset=utf-8",
-            "User-Agent": "arxiv-daily-digest/1.0", "Accept": "application/json"}
-    hdrs.update(headers or {})
-    req = request.Request(url, data=data, headers=hdrs, method=method)
     with request.urlopen(req, timeout=timeout) as resp:
         return resp.read()

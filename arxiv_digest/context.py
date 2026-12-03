@@ -74,4 +74,3 @@ class Rendered:
     tg_messages: list
     email_html: str
     inline_images: list[dict] = field(default_factory=list)
-    tg_paper_meta: list = field(default_factory=list)

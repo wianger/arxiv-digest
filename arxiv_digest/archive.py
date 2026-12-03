@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import core
 from .core import http_get
-from .fulltext import choose_figures, extract_figures, fetch_image, shrink_image
+from .fulltext import choose_figures, extract_figures
 from .llm import USAGE
 from .prompts import source_label
 from .rubric import paper_card
@@ -49,7 +49,7 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
                   "deep_fail_reasons": stats.get("deep_fail_reasons") or {},
                   "timings": stats.get("timings") or {},
                   "venues": stats.get("venues") or {},
-                  "llm": USAGE.snapshot(cfg)},
+                  "llm": USAGE.snapshot()},
     }
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
               - timedelta(days=60)).strftime("%Y-%m-%d")
@@ -207,37 +207,6 @@ def fetch_arxiv_figures(paper_id: str) -> list[dict]:
         if figures:
             return figures
     return []
-
-
-def _figure_bytes_for(fig: dict, cfg: dict) -> tuple[bytes, str] | None:
-    """把候选 figure 转成可保存的 (bytes, ext)：支持内联/外链 SVG 与位图。"""
-    conf = cfg.get("email") or {}
-    if fig.get("kind") == "inline_svg" and fig.get("svg_markup"):
-        data = str(fig["svg_markup"]).encode("utf-8")
-        return (data, "svg") if 0 < len(data) <= 2_000_000 else None
-    url = str(fig.get("url") or "")
-    if not url:
-        return None
-    if url.lower().split("?")[0].endswith(".svg"):
-        try:
-            raw = http_get(url, timeout=60, retries=2, ua="arxiv-daily-digest/1.0")
-        except Exception:  # noqa: BLE001
-            return None
-        head = raw[:2000].lstrip().lower()
-        if not raw or len(raw) > 1_500_000:
-            return None
-        if b"<svg" not in head and not head.startswith(b"<?xml"):
-            return None
-        return raw, "svg"
-    image = fetch_image(url, int(conf.get("max_image_bytes", 2_600_000)),
-                        int(conf.get("min_figure_width", 260)),
-                        int(conf.get("min_figure_height", 90)))
-    if not image:
-        return None
-    data, ctype = shrink_image(image[0], image[1],
-                               int(conf.get("max_figure_width", 1100)),
-                               int(conf.get("jpeg_quality", 82)))
-    return data, ("png" if ctype.endswith("png") else "jpg")
 
 
 def paper_figure_url(cfg: dict, paper: dict) -> str | None:

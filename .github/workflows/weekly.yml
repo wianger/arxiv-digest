@@ -52,7 +52,7 @@ jobs:
           git config user.name "arxiv-digest-bot"
           git config user.email "arxiv-digest-bot@users.noreply.github.com"
           # 只 add 存在的路径；git add 本身出错（权限、损坏等）要让步骤失败，而不是静默吞掉
-          for p in state output config.toml; do
+          for p in state output; do
             if [ -e "$p" ]; then git add -- "$p"; fi
           done
           if git diff --cached --quiet; then

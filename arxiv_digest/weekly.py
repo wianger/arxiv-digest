@@ -7,7 +7,6 @@ import re
 from datetime import UTC, datetime, timedelta, timezone
 
 from .core import STAGE_LABELS, log
-from .feedback import load_feedback, suggest_topic_keywords
 from .fulltext import DEEP_FAIL_LABELS, FULLTEXT_SOURCE_LABELS
 from .llm import llm_chat, llm_ready
 from .render import (
@@ -60,8 +59,6 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
     esc = html_lib.escape
     t = EMAIL_THEME
     data = data or {}
-    pos = len(data.get("feedback_positive") or [])
-    neg = len(data.get("feedback_negative") or [])
 
     def label(text: str) -> str:
         return (f'<div class="dm-muted" style="font-size:12px;font-weight:700;letter-spacing:.04em;'
@@ -125,7 +122,7 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
   </td></tr>""")
 
     def stat(value, name: str) -> str:
-        return (f'<td class="dm-soft dm-border" width="33%" style="padding:12px 14px;border-radius:12px;'
+        return (f'<td class="dm-soft dm-border" width="50%" style="padding:12px 14px;border-radius:12px;'
                 f'background:{t["soft"]};border:1px solid {t["line"]}">'
                 f'<div class="dm-ink" style="font-family:{_EMAIL_MONO};font-size:20px;font-weight:600;'
                 f'line-height:1.2;color:{t["ink"]}">{esc(str(value))}</div>'
@@ -134,7 +131,7 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
     gap = '<td width="8" style="width:8px;font-size:0">&nbsp;</td>'
     stats_row = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
                  f'style="margin:20px 0 0"><tr>{stat(data.get("picked", 0), "入选论文")}{gap}'
-                 f'{stat(data.get("days", 0), "运行天数")}{gap}{stat(f"{pos}/{neg}", "👍 / 👎 反馈")}'
+                 f'{stat(data.get("days", 0), "运行天数")}'
                  f'</tr></table>')
     picked = data.get("picked", 0)
     return f"""<!DOCTYPE html>
@@ -178,7 +175,7 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
   </td></tr>
   {''.join(cards)}
   <tr><td class="w-pad dm-muted" style="padding:8px 24px 32px;font-size:11.5px;line-height:1.8;color:{t['faint']}">
-    由 <b>arxiv-digest</b> 自动生成 · 每周日 10:00 投递 · 数据来自最近一周的入选论文与反馈
+    由 <b>arxiv-digest</b> 自动生成 · 每周日 10:00 投递 · 数据来自最近一周的入选论文
   </td></tr>
 </table></td></tr></table></body></html>"""
 
@@ -187,16 +184,10 @@ def weekly_llm_usage(records: list) -> dict:
     """汇总一周每日记录里的 LLM 用量（stats.llm）。"""
     keys = ("calls", "errors", "prompt_tokens", "cached_tokens", "completion_tokens")
     total: dict = {k: 0 for k in keys}
-    cost, currency = None, ""
     for _, rec in records:
         usage = (rec.get("stats") or {}).get("llm") or {}
         for k in keys:
             total[k] += int(usage.get(k) or 0)
-        if usage.get("cost") is not None:
-            cost = (cost or 0.0) + float(usage["cost"])
-            currency = usage.get("currency") or currency
-    total["cost"] = round(cost, 4) if cost is not None else None
-    total["currency"] = currency
     return total
 
 
@@ -287,10 +278,8 @@ def weekly_venues(records: list) -> dict:
     return {**out, "pending": int(days[-1].get("pending") or 0)}
 
 
-def weekly_self_check(cfg: dict, records: list, picks: list[dict],
-                      pos: list, neg: list,
-                      threshold_changes: list) -> dict:
-    """周报自检：评分松紧、主题分布、反馈闭环是否在工作。"""
+def weekly_self_check(cfg: dict, records: list, picks: list[dict]) -> dict:
+    """周报自检：评分松紧、主题分布、运行情况。"""
     fallback_days = sum(1 for _, rec in records
                         if (rec.get("stats") or {}).get("low_score"))
     scores = [p.get("score") for p in picks if p.get("score")]
@@ -302,12 +291,9 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict],
     dominant_topic, dominant_count = ("", 0)
     if by_topic:
         dominant_topic, dominant_count = max(by_topic.items(), key=lambda kv: kv[1])
-    feedback_total = len(pos) + len(neg)
     flags: list[str] = []
     if fallback_days >= 3:
         flags.append(f"{fallback_days} 天无达标论文 → 阈值可能偏严")
-    if feedback_total == 0:
-        flags.append("本周 0 条反馈 → 反馈学习/权重未生效")
     if total >= 5 and dominant_count / total >= 0.6:
         flags.append(f"主题偏科：{dominant_topic} 占 {dominant_count}/{total}")
     health = weekly_run_health(records)
@@ -325,11 +311,9 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict],
         "top_score": max(scores) if scores else None,
         "picks": len(picks),
         "days": len(records),
-        "feedback_total": feedback_total,
         "dominant_topic": dominant_topic,
         "dominant_share": round(dominant_count / total, 2) if total else 0,
         "threshold": float((cfg.get("settings") or {}).get("min_pick_score") or 0),
-        "threshold_changes": [[d, v, pv] for d, v, pv in threshold_changes],
         "run": health,
         "flags": flags,
     }
@@ -353,10 +337,6 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
                   if prev_start <= d <= prev_end for t in (rec.get("titles") or [])]
     wow = week_over_week(picks, prev_picks)
     rubric_avg = rubric_averages(picks)
-    feedback = [i for i in (load_feedback(cfg).get("items") or [])
-                if start <= str(i.get("date") or "") <= end]
-    pos = [i for i in feedback if i.get("action") == "positive"]
-    neg = [i for i in feedback if i.get("action") == "negative"]
     must = [m for _, rec in records for m in (rec.get("must_read") or [])]
     summary = {
         "range": f"{start} ~ {end}",
@@ -365,8 +345,6 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         "by_topic": {},
         "picks": [{"title": p["title"], "score": p.get("score"), "topic": p.get("topic", "")}
                   for p in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:10]],
-        "feedback_positive": [i.get("title") for i in pos][:8],
-        "feedback_negative": [i.get("title") for i in neg][:8],
         "must_read": must[:7],
     }
     for paper in picks:
@@ -374,30 +352,13 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         summary["by_topic"][key] = summary["by_topic"].get(key, 0) + 1
 
     top_pick = max(picks, key=lambda p: p.get("score") or 0) if picks else None
-    history = load_doc(cfg, "score_history")
-    history_days = history.get("days") or {}
-    thresholds = [(day, float(history_days[day]["min_pick"])) for day in days
-                  if day in history_days and history_days[day].get("min_pick") is not None]
-    threshold_changes = []
-    for idx, (day, value) in enumerate(thresholds):
-        prev = thresholds[idx - 1][1] if idx else None
-        if prev is None or abs(value - prev) >= 0.05:
-            threshold_changes.append((day, value, prev))
-    feedback_by_topic: dict[str, list[int]] = {}
-    for item in feedback:
-        key = str(item.get("topic") or "其他")
-        entry = feedback_by_topic.setdefault(key, [0, 0])
-        entry[0 if item.get("action") == "positive" else 1] += 1
     summary.update({
         "top": {"title": top_pick.get("title"), "score": top_pick.get("score"),
                 "topic": top_pick.get("topic", "")} if top_pick else None,
-        "threshold_changes": [[day, value, prev] for day, value, prev in threshold_changes],
-        "feedback_by_topic": feedback_by_topic,
-        "keyword_hints": suggest_topic_keywords(cfg),
         "week_over_week": wow,
         "rubric_averages": {s: dict(v["items"]) for s, v in rubric_avg.items()},
     })
-    self_check = weekly_self_check(cfg, records, picks, pos, neg, threshold_changes)
+    self_check = weekly_self_check(cfg, records, picks)
     summary["self_check"] = self_check
 
     narrative: dict = {"trends": [], "highlights": [], "watch": [], "audit": []}
@@ -408,7 +369,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
                   '{"trends":["本周值得关注的 2-3 个方向/趋势（每条 <=50 字，要具体）"],'
                   '"highlights":["本周最值得回看的 1-3 篇（标题 + 一句理由）"],'
                   '"watch":["下周值得留意的 1-2 个点"],'
-                  '"audit":["评分机制自检 2-3 条：阈值偏严/偏松、主题是否失衡、反馈闭环是否有效，'
+                  '"audit":["评分机制自检 2-3 条：阈值偏严/偏松、主题是否失衡，'
                   '各给一句具体建议"]}\n\n'
                   f"数据：\n{json.dumps(summary, ensure_ascii=False)}")
         try:
@@ -426,8 +387,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
 
     subject = f"arXiv digest 周报 · {start} ~ {end}"
     lines = [f"# arXiv digest 周报 · {start} ~ {end}", "",
-             f"> 本周运行 {len(records)} 天 · 入选 {len(picks)} 篇 · "
-             f"反馈 👍{len(pos)} / 👎{len(neg)}", ""]
+             f"> 本周运行 {len(records)} 天 · 入选 {len(picks)} 篇", ""]
     if narrative["trends"]:
         lines += ["## 🔭 本周方向", ""] + [f"- {t}" for t in narrative["trends"]] + [""]
     if narrative["highlights"]:
@@ -468,24 +428,6 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
                      if paper.get("id") else paper["title"])
             lines.append(f"- **{title}**{meta}")
         lines.append("")
-    if pos or neg:
-        lines += ["## 🔁 反馈", ""]
-        if pos:
-            lines.append("- 👍 " + "; ".join(str(i.get("title") or "") for i in pos[:6]))
-        if neg:
-            lines.append("- 👎 " + "; ".join(str(i.get("title") or "") for i in neg[:6]))
-        lines.append("")
-    if feedback_by_topic:
-        lines += ["## 📊 反馈分布", ""]
-        for topic, (pos_n, neg_n) in sorted(feedback_by_topic.items()):
-            lines.append(f"- {topic}: 👍{pos_n} / 👎{neg_n}")
-        lines.append("")
-    if threshold_changes:
-        lines += ["## 🎚 阈值变化", ""]
-        for day, value, prev in threshold_changes:
-            change = "首次" if prev is None else f"{prev:.1f} → {value:.1f}"
-            lines.append(f"- {day}: {change}")
-        lines.append("")
     red = weekly_red_flags(cfg, start, end)
     if red:
         lines += ["## 🚩 本周红旗（命中后总分封顶 5 分，请核对判得准不准）", ""]
@@ -494,24 +436,15 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
                                                str(item.get("section") or "infra")))
             lines.append(f"- {item.get('date')} [{item.get('title')}]({paper_url(item)})"
                          f"：{flags}（{item.get('uncapped_score')} → {item.get('score')}）")
-        lines += ["", "> 判错了就在 TG 回复该论文 /good，或在 interests.md 里补充说明，后续打分会参考。", ""]
-    hints = summary.get("keyword_hints") or {}
-    if hints:
-        lines += ["## 🔧 关键词建议（来自点赞反馈，可手动加进 config.toml）", ""]
-        for topic, words in hints.items():
-            lines.append(f"- {topic}: {' / '.join(words[:6])}")
-        lines.append("")
+        lines += ["", "> 判错了就在 interests.md 里补充说明，后续打分会参考。", ""]
     lines += ["## 🩺 自检与建议", ""]
     lines.append(f"- 入选 {self_check['picks']} 篇 · 平均 {self_check['avg_score']} 分 · "
                  f"最高 {self_check['top_score']} · 无达标 {self_check['fallback_days']} 天 · "
                  f"当前阈值 {self_check['threshold']:.1f}")
     llm_week = weekly_llm_usage(records)
     if llm_week["calls"]:
-        cost = (f" · 估算费用 {llm_week['cost']:.2f} {llm_week['currency']}".rstrip()
-                if llm_week.get("cost") is not None else "")
         lines.append(f"- LLM：调用 {llm_week['calls']} 次 · 输入 {llm_week['prompt_tokens']:,} tokens"
-                     f"（缓存命中 {llm_week['cached_tokens']:,}）· 输出 {llm_week['completion_tokens']:,}"
-                     f"{cost}")
+                     f"（缓存命中 {llm_week['cached_tokens']:,}）· 输出 {llm_week['completion_tokens']:,}")
     run = self_check.get("run") or {}
     if run.get("runs"):
         slow = run.get("slowest")
@@ -544,7 +477,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
 
     esc = html_lib.escape
     tg = [f"<b>arXiv digest 周报</b> · {start} ~ {end}",
-          f"本周 <b>{len(picks)}</b> 篇入选 · 运行 {len(records)} 天 · 👍{len(pos)} / 👎{len(neg)}"]
+          f"本周 <b>{len(picks)}</b> 篇入选 · 运行 {len(records)} 天"]
     if wow["prev_picked"]:
         rising = [r for r in wow["topics"] if r["now"] > r["prev"]][:2]
         compare = f"较上周 {_signed(wow['picked'] - wow['prev_picked'])} 篇"
@@ -563,12 +496,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     folded: list[str] = []
     if narrative["highlights"]:
         folded += ["<b>值得回看</b>"] + [f"• {esc(h)}" for h in narrative["highlights"][:3]]
-    check: list[str] = []
-    if threshold_changes:
-        last_day, last_value, last_prev = threshold_changes[-1]
-        if last_prev is not None:
-            check.append(f"🎚 阈值 {last_prev:.1f} → {last_value:.1f}")
-    check += [f"⚠️ {esc(flag)}" for flag in (self_check.get("flags") or [])[:2]]
+    check: list[str] = [f"⚠️ {esc(flag)}" for flag in (self_check.get("flags") or [])[:2]]
     if red:
         check.append(f"🚩 红旗 {len(red)} 篇（详见邮件，请核对）")
     if check:

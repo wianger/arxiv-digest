@@ -134,22 +134,5 @@ def score_with_llm(candidates: list[dict], cfg: dict,
     return results
 
 
-def rank_candidates(candidates: list[dict], cfg: dict, state_meta: dict) -> list[dict]:
-    gap = float(cfg.get("settings", {}).get("topic_diversity_gap", 0.8))
-    for p in candidates:
-        # 统一的社区/代码加权（LLM 打分和兜底分都适用）
-        p["score"] = round(min(p["score"] + min(int(p.get("hf_upvotes") or 0), 10) * 0.1, 10.0), 2)
-    ranked = sorted(candidates, key=lambda x: (x["score"], x.get("published", "")), reverse=True)
-
-    # 主题多样性：避免连续两天主推同一个主题
-    last_topic = state_meta.get("last_primary_topic")
-    if ranked and last_topic:
-        head = ranked[0]
-        if head.get("pick_topic") == last_topic:
-            for cand in ranked[1:]:
-                if cand["score"] >= head["score"] - gap and cand.get("pick_topic") != last_topic:
-                    log(f"  · 主题多样性：主推从「{head.get('pick_topic')}」换到「{cand.get('pick_topic')}」")
-                    ranked.remove(cand)
-                    ranked.insert(0, cand)
-                    break
-    return ranked
+def rank_candidates(candidates: list[dict]) -> list[dict]:
+    return sorted(candidates, key=lambda x: (x["score"], x.get("published", "")), reverse=True)

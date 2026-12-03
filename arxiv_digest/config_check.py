@@ -17,9 +17,9 @@ SCHEMA: dict = {
         "weekend_lookback_hours": int, "max_results_per_topic": int,
         "max_pages_per_topic": int, "min_pick_score": NUM, "max_daily_picks": int,
         "fallback_to_best": bool, "run_budget_minutes": NUM, "seen_retention_days": int,
-        "rss_include_replace": bool, "push_dedup_days": int, "hf_boost": bool,
-        "topic_diversity_gap": NUM, "contact_email": str, "state_file": str,
-        "output_dir": str, "interests_file": str, "calibration_target_per_day": NUM,
+        "rss_include_replace": bool, "push_dedup_days": int,
+        "contact_email": str, "state_file": str,
+        "output_dir": str, "interests_file": str,
         "arxiv_timeout_seconds": NUM,
     },
     "ai": {
@@ -33,7 +33,6 @@ SCHEMA: dict = {
         "retry_backoff_seconds": NUM, "max_consecutive_batch_failures": int,
         "concurrency": int, "thinking": str, "reasoning_effort": str,
         "json_repair_attempts": int,
-        "pricing": {"enabled": bool, "source": str, "holidays_source": str},
     },
     "deep_read": {
         "enabled": bool, "top_n": int, "boundary_band": NUM, "boundary_extra": int,
@@ -47,16 +46,6 @@ SCHEMA: dict = {
         "enabled": bool, "per_digest": int, "file": str, "auto_file": str,
         "refresh_mode": str, "refresh_batch": int, "refresh_daily_count": int,
     },
-    "feedback": {
-        "enabled": bool, "ack": bool, "update_interests": bool,
-        "min_feedback_for_summary": int, "lookback_days": int, "repo": str,
-        "weight_learning": bool, "min_feedback_for_weights": int,
-        "max_topic_weight": NUM, "max_tag_weight": NUM, "auto_profile": bool,
-        "auto_keywords_max_per_topic": int, "classify_notes": bool, "calibration_min_count": int,
-    },
-    "signals": {
-        "venue_boost": bool, "max_total_boost": NUM,
-    },
     "weekly": {"enabled": bool, "lookback_days": int},
     "venues": {
         "enabled": bool, "recheck_days": int, "years_back": int, "max_score_per_day": int,
@@ -69,12 +58,6 @@ SCHEMA: dict = {
         "figures": bool, "max_figures": int, "max_image_bytes": int,
         "min_figure_width": int, "min_figure_height": int, "max_figure_width": int,
         "jpeg_quality": int,
-    },
-    "calibration": {
-        "auto": bool, "window_days": int, "min_days": int, "target_per_day": NUM,
-        "tolerance": NUM, "hysteresis": NUM, "max_step": NUM, "min_threshold": NUM,
-        "max_threshold": NUM, "min_interval_days": int, "notify": bool,
-        "feedback_max_bias": NUM,
     },
     "delivery": {
         "channels": list, "send_when_empty": bool,
