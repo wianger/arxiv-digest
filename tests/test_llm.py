@@ -12,7 +12,6 @@ from arxiv_digest.fulltext import (
 )
 from arxiv_digest.llm import USAGE, _retry_wait, llm_chat, llm_json, set_run_budget
 from arxiv_digest.scoring import score_with_llm
-from arxiv_digest.weekly import weekly_llm_usage
 from helpers import make_paper, patch_all
 
 
@@ -113,13 +112,6 @@ class LLMLayerTest(unittest.TestCase):
         self.assertEqual(_retry_wait(3, 0, TimeoutError()), 0.0)
         w0, w2 = _retry_wait(0, 2, TimeoutError()), _retry_wait(2, 2, TimeoutError())
         self.assertTrue(1.5 <= w0 <= 2.5 and 6 <= w2 <= 10)
-
-    def test_weekly_llm_usage_sums_days(self):
-        records = [("d1", {"stats": {"llm": {"calls": 3, "prompt_tokens": 10}}}),
-                   ("d2", {"stats": {"llm": {"calls": 2, "prompt_tokens": 5}}}),
-                   ("d3", {"stats": {}})]
-        total = weekly_llm_usage(records)
-        self.assertEqual((total["calls"], total["prompt_tokens"]), (5, 15))
 
 
 class ConcurrencyTest(unittest.TestCase):

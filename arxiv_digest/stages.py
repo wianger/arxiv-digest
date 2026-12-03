@@ -70,53 +70,48 @@ def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds) -> N
     """AI Infra / AI 前沿各自独立选池、独立阈值、独立深读。"""
     cfg, args, stats = ctx.cfg, ctx.args, ctx.stats
     deep_cfg = cfg.get("deep_read") or {}
-    deep_enabled = bool(deep_cfg.get("enabled", True) and not args.no_deep_read)
-    if not deep_enabled:
-        log("[深读] 未启用（deep_read.enabled=false / --no-deep-read）："
-            "必须读完全文才能入选，今天不会有论文入选，只推送「领域必读」")
-    if deep_enabled:
-        if not pdf_parser_available():
-            log("[深读] 未安装 PDF 解析库：官方 HTML 取不到时无法用 PDF 回退"
-                "（pip install pypdfium2）")
-        shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
-        band = float(deep_cfg.get("boundary_band", 0.4))
-        extra = max(0, int(deep_cfg.get("boundary_extra", 4)))
-        deep_total = deep_ok = 0
-        for section, threshold in (("infra", th.min_pick), ("ai", th.ai_min_pick)):
-            group = [p for p in scored if _paper_section(p) == section]
-            if not group or (section == "ai" and not th.ai_enabled):
-                continue
-            if section == "ai":
-                n = max(1, int(th.ai_conf.get("deep_read_top_n", 8)))
-                b = float(th.ai_conf.get("boundary_band", band))
-                e = max(0, int(th.ai_conf.get("boundary_extra", 3)))
-            else:
-                n, b, e = shortlist_n, band, extra
-            shortlist = select_deep_read_pool(group, n, threshold, b, e)
-            deep_total += len(shortlist)
-            if shortlist:
-                label = "AI 前沿" if section == "ai" else "AI Infra"
-                log(f"[深读·{label}] 读全文 {len(shortlist)} 篇"
-                    f"（摘要前 {n} 名 + 阈值 {threshold}±{b} 边界复评）…")
-                ok = deep_read_candidates(cfg, shortlist, section, today=ctx.local_today,
-                                          save_cache=not args.dry_run, stats=stats,
-                                          threshold=threshold)
-                deep_ok += ok
-                log(f"[深读·{label}] 完成 {ok}/{len(shortlist)} 篇，分数已按全文校准")
-        stats["deep_read_total"] = deep_total
-        stats["deep_read_ok"] = deep_ok
-        if stats.get("deep_fail_reasons"):
-            reasons = " · ".join(f"{DEEP_FAIL_LABELS.get(k, k)} {v}"
-                                 for k, v in stats["deep_fail_reasons"].items())
-            log(f"[深读] 未完成：{reasons}")
-        if stats.get("deep_cached"):
-            log(f"[深读] 命中缓存 {stats['deep_cached']} 篇")
-        if stats.get("deep_revoted"):
-            log(f"[深读] 阈值附近 {stats['deep_revoted']} 篇多次打分取中位数")
-        for item in stats.get("red_flags") or []:
-            labels = " / ".join(red_flag_labels({"red_flags": item["flags"]}, item["section"]))
-            log(f"[红旗] {item['id']} {item['title'][:60]}：{labels}"
-                f"（{item.get('uncapped_score')} → 封顶 {item['score']}）")
+    if not pdf_parser_available():
+        log("[深读] 未安装 PDF 解析库：官方 HTML 取不到时无法用 PDF 回退"
+            "（pip install pypdfium2）")
+    shortlist_n = max(1, int(deep_cfg.get("top_n", 12)))
+    band = float(deep_cfg.get("boundary_band", 0.4))
+    extra = max(0, int(deep_cfg.get("boundary_extra", 6)))
+    deep_total = deep_ok = 0
+    for section, threshold in (("infra", th.min_pick), ("ai", th.ai_min_pick)):
+        group = [p for p in scored if _paper_section(p) == section]
+        if not group or (section == "ai" and not th.ai_enabled):
+            continue
+        if section == "ai":
+            n = max(1, int(th.ai_conf.get("deep_read_top_n", 8)))
+            b = float(th.ai_conf.get("boundary_band", band))
+            e = max(0, int(th.ai_conf.get("boundary_extra", 3)))
+        else:
+            n, b, e = shortlist_n, band, extra
+        shortlist = select_deep_read_pool(group, n, threshold, b, e)
+        deep_total += len(shortlist)
+        if shortlist:
+            label = "AI 前沿" if section == "ai" else "AI Infra"
+            log(f"[深读·{label}] 读全文 {len(shortlist)} 篇"
+                f"（摘要前 {n} 名 + 阈值 {threshold}±{b} 边界复评）…")
+            ok = deep_read_candidates(cfg, shortlist, section, today=ctx.local_today,
+                                      save_cache=not args.dry_run, stats=stats,
+                                      threshold=threshold)
+            deep_ok += ok
+            log(f"[深读·{label}] 完成 {ok}/{len(shortlist)} 篇，分数已按全文校准")
+    stats["deep_read_total"] = deep_total
+    stats["deep_read_ok"] = deep_ok
+    if stats.get("deep_fail_reasons"):
+        reasons = " · ".join(f"{DEEP_FAIL_LABELS.get(k, k)} {v}"
+                             for k, v in stats["deep_fail_reasons"].items())
+        log(f"[深读] 未完成：{reasons}")
+    if stats.get("deep_cached"):
+        log(f"[深读] 命中缓存 {stats['deep_cached']} 篇")
+    if stats.get("deep_revoted"):
+        log(f"[深读] 阈值附近 {stats['deep_revoted']} 篇多次打分取中位数")
+    for item in stats.get("red_flags") or []:
+        labels = " / ".join(red_flag_labels({"red_flags": item["flags"]}, item["section"]))
+        log(f"[红旗] {item['id']} {item['title'][:60]}：{labels}"
+            f"（{item.get('uncapped_score')} → 封顶 {item['score']}）")
     ctx.timer.mark("deep")
 
 
@@ -127,9 +122,6 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
     cfg, args = ctx.cfg, ctx.args
     conf = cfg.get("venues") or {}
     if not conf.get("enabled") or not conf.get("sources") or args.no_venues:
-        return []
-    if args.no_deep_read or not (cfg.get("deep_read") or {}).get("enabled", True):
-        log("[会议] 未启用全文深读，跳过会议论文")
         return []
     min_budget = float(conf.get("min_budget_seconds", 240))
     if budget_left() < min_budget:

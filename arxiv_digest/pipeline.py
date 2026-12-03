@@ -87,7 +87,7 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
         notify_telegram(cfg, f"⚠️ arXiv digest：{e}。本次已停止运行，请检查 state/ 目录。")
         return 1
     lookback_hours = compute_lookback_hours(
-        int(settings.get("lookback_hours", 36)),
+        int(settings.get("lookback_hours", 96)),
         now.astimezone(tz).weekday(),
         meta.get("last_run"),
         now,
@@ -124,7 +124,9 @@ def run_weekly(ctx: RunContext) -> int:
     if ctx.args.dry_run:
         log("\n" + week_md)
         return 0
-    deliver(ctx.cfg, subject, week_md, md_tg=week_tg, html_body=week_html)
+    if not deliver(ctx.cfg, subject, week_md, md_tg=week_tg, html_body=week_html):
+        notify_telegram(ctx.cfg, "⚠️ arXiv digest：周报推送失败，请检查 Actions 日志。")
+        return 1
     return 0
 
 
@@ -350,7 +352,7 @@ def _mark_seen(ctx: RunContext, candidates: dict[str, dict], picks: list[dict]) 
     if retry_later:
         log(f"[状态] {retry_later} 篇本次没能完成评分（LLM 失败或全文深读失败），"
             f"不标记已读，下次运行重试")
-    return prune_seen(seen, int(ctx.settings.get("seen_retention_days", 120)), local_today)
+    return prune_seen(seen, int(ctx.settings.get("seen_retention_days", 365)), local_today)
 
 
 def rerun_without_new_picks(ctx: RunContext, sel: Selection) -> bool:
@@ -432,6 +434,12 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
         return 1
     th = thresholds(ctx)
     deep_read_sections(ctx, scored, th)
+    # 正常的日子要读 20 篇左右；只剩几篇前几天读不到的（比如周日）不算故障，照常出日报
+    if (ctx.stats["deep_read_total"] >= 10 and not ctx.stats["deep_read_ok"]
+            and not already_ran_today(ctx.meta, ctx.local_today)):
+        log("[告警] 所有论文都没读成全文，不记录状态，留给后续时间点重试")
+        notify_telegram(cfg, "⚠️ arXiv digest：所有论文都没读成全文，今天的日报还没生成，后面会自动重试。")
+        return 1
     sel = select_picks(ctx, scored, th)
     add_venue_picks(ctx, sel, venue_section(ctx, th, candidates))
     must_read = choose_must_read(ctx)

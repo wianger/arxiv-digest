@@ -47,7 +47,7 @@ def score_with_llm(candidates: list[dict], cfg: dict,
     ordered = sorted(candidates, key=lambda p: str(p["id"]))
     total = len(ordered)
     max_fail = max(1, int(llm.get("max_consecutive_batch_failures", 2)))
-    workers = max(1, int(llm.get("concurrency", 4)))
+    workers = max(1, int(llm.get("concurrency", 8)))
     batches = [ordered[i:i + batch_size] for i in range(0, total, batch_size)]
 
     def score_batch(batch: list[dict]) -> dict[str, dict]:

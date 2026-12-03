@@ -208,24 +208,15 @@ def _refresh_must_read(cfg: dict, meta: dict, reason: str, count: int,
 
 
 def pick_must_read(cfg: dict, meta: dict, local_today: str = "") -> list[dict]:
-    """轮播「领域必读」；轮完或按每日模式时可自动刷新清单（需配置 LLM）。"""
+    """轮播「领域必读」；轮完自动补充一批。"""
     conf = _must_read_conf(cfg)
     if not conf.get("enabled", True):
         return []
     per = max(1, int(conf.get("per_digest", 1)))
-    mode = str(conf.get("refresh_mode") or "exhausted").lower()
     cycle = int(meta.get("must_read_cycle") or 0)
-
-    if mode == "daily" and llm_ready(cfg) and meta.get("must_read_refreshed_on") != local_today:
-        _refresh_must_read(cfg, meta, "每日更新", max(1, int(conf.get("refresh_daily_count", 1))),
-                           local_today)
-    elif mode == "exhausted" and llm_ready(cfg):
-        items_now = load_must_read_items(cfg)
-        seen_now = set(meta.get("must_read_seen") or [])
-        remaining = [i for i in items_now if i["url"] not in seen_now]
-        if len(remaining) < per:
-            _refresh_must_read(cfg, meta, f"第 {cycle + 1} 轮轮播完",
-                               max(1, int(conf.get("refresh_batch", 6))), local_today)
+    seen_now = set(meta.get("must_read_seen") or [])
+    if llm_ready(cfg) and sum(i["url"] not in seen_now for i in load_must_read_items(cfg)) < per:
+        _refresh_must_read(cfg, meta, f"第 {cycle + 1} 轮轮播完", max(1, int(conf.get("refresh_batch", 6))), local_today)
 
     items = load_must_read_items(cfg)
     if not items:

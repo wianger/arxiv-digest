@@ -16,7 +16,6 @@ from arxiv_digest.fulltext import deep_read_candidates
 from arxiv_digest.llm import BudgetExceeded, llm_chat, set_run_budget
 from arxiv_digest.render import render_email_html, render_telegram
 from arxiv_digest.scoring import score_with_llm
-from arxiv_digest.weekly import weekly_run_health, weekly_self_check
 from helpers import ROOT, make_paper, patch_all
 
 
@@ -179,27 +178,6 @@ class RunHealthTest(unittest.TestCase):
         self.assertEqual(snap["stages"], {"fetch": 2.5, "score": 3.5})
         self.assertEqual(snap["total"], 9.0)
 
-    def test_weekly_run_health_and_flags(self):
-        records = [
-            ("2026-12-01", {"stats": {"timings": {"total": 300, "stages": {"deep": 200, "fetch": 50}},
-                                      "deep_sources": {"html": 8, "pdf": 1},
-                                      "deep_fail_reasons": {"no_fulltext": 2}}}),
-            ("2026-12-02", {"stats": {"timings": {"total": 650, "stages": {"deep": 500, "fetch": 60}},
-                                      "deep_sources": {"html": 5}, "deep_cached": 2,
-                                      "deep_fail_reasons": {"no_fulltext": 2}}}),
-            ("2026-12-03", {"stats": {}}),  # 旧记录没有这些字段
-        ]
-        health = weekly_run_health(records)
-        self.assertEqual(health["runs"], 2)
-        self.assertEqual(health["avg_seconds"], 475.0)
-        self.assertEqual(health["slowest"], ["deep", 350.0])
-        self.assertEqual(health["deep_sources"], {"html": 13, "pdf": 1})
-        self.assertEqual(health["deep_cached"], 2)
-        check = weekly_self_check({"settings": {"run_budget_minutes": 12}},
-                                        records, [])
-        self.assertTrue(any("接近时间预算" in f for f in check["flags"]))
-        self.assertTrue(any("取不到全文" in f for f in check["flags"]))
-
 
 class DigestRecordTest(unittest.TestCase):
     def test_save_digest_record(self):
@@ -284,3 +262,45 @@ class AllScoringFailedTest(unittest.TestCase):
             deliver.assert_not_called()
             notify.assert_called_once()
             self.assertFalse((tmp_path / "state" / "seen.json").exists())
+
+
+class NoFulltextAtAllTest(unittest.TestCase):
+    def _run(self, count):
+        papers = [make_paper(id=f"2612.{i:05d}", section="infra") for i in range(count)]
+        picks = json.dumps({"picks": [{"id": p["id"], "score": 8.5} for p in papers]})
+        for p in papers:
+            p.pop("deep")
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)), \
+                mock.patch.dict("os.environ", {"DEEPSEEK_API_KEY": "k"}), patch_all("fetch_topic", return_value=papers), \
+                patch_all("fetch_code_links", return_value={}), patch_all("llm_chat", return_value=picks), \
+                patch_all("fetch_fulltext", return_value=None), patch_all("process_venues", side_effect=OSError), \
+                patch_all("pick_must_read", return_value=[{"title": "K", "url": "https://arxiv.org/abs/1"}]), \
+                patch_all("deliver", return_value=True) as deliver, patch_all("notify_telegram"), \
+                mock.patch.object(time, "sleep"):
+            rc = main(["--config", str(ROOT / "config.toml")])
+        return rc, deliver.call_count
+
+    def test_retries_later_unless_only_a_few_papers(self):
+        self.assertEqual(self._run(12), (1, 0))
+        self.assertEqual(self._run(3), (0, 1))   # 只有几篇读不到时照常出日报
+
+
+class SecondDigestSameDayTest(unittest.TestCase):
+    def test_must_read_of_the_first_digest_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
+            save_digest_record({}, "2026-12-03", [], {}, [{"title": "MR"}])
+            save_digest_record({}, "2026-12-03", [make_paper(id="1")], {}, [])
+            day = json.loads((Path(tmp) / "state" / "digests.json").read_text(encoding="utf-8"))["days"]["2026-12-03"]
+        self.assertEqual((day["must_read"], day["picked"]), (["MR"], 1))
+
+
+class WeeklyDeliveryTest(unittest.TestCase):
+    def test_failed_delivery_alerts_and_fails(self):
+        from types import SimpleNamespace
+
+        from arxiv_digest.pipeline import run_weekly
+        with tempfile.TemporaryDirectory() as tmp, patch_all("deliver", return_value=False), \
+                patch_all("build_weekly_report", return_value=("s", "m", ["t"], "h")), patch_all("notify_telegram") as notify:
+            ctx = SimpleNamespace(cfg={}, args=SimpleNamespace(dry_run=False), local_today="x", out_dir=lambda: Path(tmp))
+            self.assertEqual(run_weekly(ctx), 1)
+        notify.assert_called_once()

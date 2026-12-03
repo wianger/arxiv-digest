@@ -31,6 +31,22 @@ def build_query(topic: dict, start: datetime, end: datetime) -> str:
     return " AND ".join(parts)
 
 
+_TEX_SYMBOLS = {"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "varepsilon": "ε", "eta": "η",
+                "theta": "θ", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν", "pi": "π", "rho": "ρ",
+                "sigma": "σ", "tau": "τ", "phi": "φ", "varphi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω",
+                "Delta": "Δ", "Sigma": "Σ", "Phi": "Φ", "Omega": "Ω", "infty": "∞", "times": "×", "to": "→",
+                "rightarrow": "→", "leq": "≤", "geq": "≥", "approx": "≈", "sim": "~", "cdot": "·", "pm": "±"}
+
+
+def plain_title(title: str) -> str:
+    """标题里的 LaTeX 换成普通字符：$\\mu$Smith → μSmith，\\textbf{X} → X。"""
+    text = re.sub(r"\\(?:text|math)\w*\s*\{([^{}]*)\}|\\(?:emph|operatorname)\{([^{}]*)\}",
+                  lambda m: m.group(1) or m.group(2) or "", title)
+    text = re.sub(r"\\([A-Za-z]+) ?", lambda m: _TEX_SYMBOLS.get(m.group(1), m.group(0)), text)
+    # $…$ 里有空格又以数字开头的多半是金额（$5 to $10），不动
+    return re.sub(r"\$(?!\d[^$]*\s)([^$]+)\$", lambda m: re.sub(r"[{}]", "", m.group(1)), text)
+
+
 def parse_feed(raw: bytes) -> list[dict]:
     root = ET.fromstring(raw)
     papers = []
@@ -48,7 +64,7 @@ def parse_feed(raw: bytes) -> list[dict]:
         primary_el = entry.find(ARXIV + "primary_category")
         papers.append({
             "id": base_id,
-            "title": clean(entry.findtext(ATOM + "title")),
+            "title": plain_title(clean(entry.findtext(ATOM + "title"))),
             "abstract": clean(entry.findtext(ATOM + "summary")),
             "authors": [clean(a.findtext(ATOM + "name")) for a in entry.findall(ATOM + "author")],
             "published": entry.findtext(ATOM + "published") or "",
@@ -117,7 +133,7 @@ def fetch_topic_rss(topic: dict, start: datetime, end: datetime,
             if not match:
                 continue
             pid = match.group(1)
-            title = html_lib.unescape(clean(item.findtext("title")))
+            title = plain_title(html_lib.unescape(clean(item.findtext("title"))))
             desc = clean(item.findtext("description"))
             announce_match = re.search(r"Announce Type:\s*(\w+)", desc)
             announce = (announce_match.group(1) if announce_match else "").lower()
@@ -158,7 +174,6 @@ def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> 
     query = build_query(topic, start, end)
     page_size = int(settings.get("max_results_per_topic", 200))
     max_pages = max(1, int(settings.get("max_pages_per_topic", 5)))
-    ua = f"arxiv-daily-digest/1.0 (contact: {settings.get('contact_email', 'you@example.com')})"
     window: dict[str, dict] = {}
     timeout = int(settings.get("arxiv_timeout_seconds", 30))
     for page in range(max_pages):
@@ -170,7 +185,7 @@ def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> 
             "sortBy": "submittedDate",
             "sortOrder": "descending",
         })
-        raw = http_get(f"{ARXIV_API}?{params}", ua=ua, retries=2, timeout=timeout)
+        raw = http_get(f"{ARXIV_API}?{params}", retries=2, timeout=timeout)
         papers = parse_feed(raw)
         for p in papers:
             dt = parse_dt(p["published"])

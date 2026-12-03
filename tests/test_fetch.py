@@ -10,7 +10,14 @@ from pathlib import Path
 from unittest import mock
 
 from arxiv_digest.archive import save_digest_record
-from arxiv_digest.fetch import _keyword_match, build_query, fetch_topic, fetch_topic_rss, parse_rss_date
+from arxiv_digest.fetch import (
+    _keyword_match,
+    build_query,
+    fetch_topic,
+    fetch_topic_rss,
+    parse_rss_date,
+    plain_title,
+)
 from arxiv_digest.pipeline import compute_lookback_hours
 from helpers import patch_all
 
@@ -33,6 +40,15 @@ class BuildQueryTest(unittest.TestCase):
         query = build_query(topic, start, end)
         self.assertNotIn("abs:", query)
         self.assertIn("cat:cs.PL", query)
+
+
+class PlainTitleTest(unittest.TestCase):
+    def test_latex_becomes_plain_text(self):
+        for raw, expected in ((r"$\mu$Smith: An Agentic Factory", "μSmith: An Agentic Factory"),
+                              ("$μ$Smith", "μSmith"), (r"\textbf{Fast} $O(n^{2})$ Attention", "Fast O(n^2) Attention"),
+                              (r"$\alpha$-$\beta$ Search", "α-β Search"), ("From $5 to $10 per Token", "From $5 to $10 per Token"),
+                              ("Plain Title", "Plain Title")):
+            self.assertEqual(plain_title(raw), expected)
 
 
 class KeywordMatchTest(unittest.TestCase):

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 import smtplib
 import tempfile
 import unittest
@@ -14,6 +13,8 @@ from arxiv_digest.fulltext import (
     cacheable_figures,
     choose_figures,
     deep_read_candidates,
+    drop_pdf_references,
+    drop_references,
     extract_figures,
     fetch_fulltext,
     figure_score,
@@ -44,11 +45,23 @@ class HtmlTextTest(unittest.TestCase):
         self.assertIn("2x speedup", text)
         self.assertNotIn("evil", text)
 
-    def test_fetch_fulltext_truncation_points(self):
-        text = html_to_text(self.SAMPLE)
-        cut = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text,
-                             maxsplit=1, flags=re.I)[0]
-        self.assertNotIn("ref", cut)
+    def test_references_dropped_but_appendix_kept(self):
+        html = "".join(f"<h2>{h}</h2><p>{t}</p>" for h, t in (
+            ("1 Intro", "body"), ("Acknowledgments", "thanks"), ("References", "[1] ref"), ("Appendix A Proofs", "proof"),
+            ("", "footer")))
+        text = drop_references(html_to_text(html))
+        for kept in ("body", "proof"):
+            self.assertIn(kept, text)
+        for dropped in ("thanks", "[1] ref", "footer"):
+            self.assertNotIn(dropped, text)
+
+    def test_pdf_references(self):
+        body = "Intro text\nReferences\n[1] A. Smith. Paper.\n"
+        self.assertEqual(drop_pdf_references(body), "Intro text")
+        for head in ("Appendix", "A Proofs of Theorems", "A. Additional Results"):
+            text = drop_pdf_references(body + head + "\nproof here")
+            self.assertNotIn("Smith", text)
+            self.assertIn("proof here", text)
 
 
 class FigureTest(unittest.TestCase):

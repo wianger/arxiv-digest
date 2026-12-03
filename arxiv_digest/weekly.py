@@ -6,8 +6,7 @@ import json
 import re
 from datetime import UTC, datetime, timedelta, timezone
 
-from .core import STAGE_LABELS, log
-from .fulltext import DEEP_FAIL_LABELS, FULLTEXT_SOURCE_LABELS
+from .core import log
 from .llm import llm_chat, llm_ready
 from .render import (
     _EMAIL_DARK_CSS,
@@ -180,17 +179,6 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
 </table></td></tr></table></body></html>"""
 
 
-def weekly_llm_usage(records: list) -> dict:
-    """汇总一周每日记录里的 LLM 用量（stats.llm）。"""
-    keys = ("calls", "errors", "prompt_tokens", "cached_tokens", "completion_tokens")
-    total: dict = {k: 0 for k in keys}
-    for _, rec in records:
-        usage = (rec.get("stats") or {}).get("llm") or {}
-        for k in keys:
-            total[k] += int(usage.get(k) or 0)
-    return total
-
-
 def week_over_week(picks: list[dict], prev_picks: list[dict]) -> dict:
     """本周与上周对比：入选数、平均分、各主题篇数（按本周篇数排序，含上周有、本周没有的主题）。"""
     def avg(items: list[dict]) -> float | None:
@@ -239,47 +227,8 @@ def weekly_red_flags(cfg: dict, start: str, end: str) -> list[dict]:
                   key=lambda i: (str(i.get("date")), str(i.get("id"))))
 
 
-def weekly_run_health(records: list) -> dict:
-    """汇总一周的运行耗时（stats.timings）和精读情况（全文来源、缓存命中、未完成原因）。"""
-    totals, stage_sum, stage_days = [], {}, {}
-    sources: dict[str, int] = {}
-    fails: dict[str, int] = {}
-    cached = 0
-    for _, rec in records:
-        st = rec.get("stats") or {}
-        timings = st.get("timings") or {}
-        if timings.get("total"):
-            totals.append(float(timings["total"]))
-            for k, v in (timings.get("stages") or {}).items():
-                stage_sum[k] = stage_sum.get(k, 0.0) + float(v)
-                stage_days[k] = stage_days.get(k, 0) + 1
-        for k, v in (st.get("deep_sources") or {}).items():
-            sources[k] = sources.get(k, 0) + int(v)
-        for k, v in (st.get("deep_fail_reasons") or {}).items():
-            fails[k] = fails.get(k, 0) + int(v)
-        cached += int(st.get("deep_cached") or 0)
-    stage_avg = {k: round(stage_sum[k] / stage_days[k], 1) for k in stage_sum}
-    slowest = max(stage_avg.items(), key=lambda kv: kv[1]) if stage_avg else None
-    return {"runs": len(totals),
-            "avg_seconds": round(sum(totals) / len(totals), 1) if totals else None,
-            "max_seconds": max(totals) if totals else None,
-            "stage_avg": stage_avg, "slowest": list(slowest) if slowest else None,
-            "deep_sources": sources, "deep_cached": cached, "deep_fail_reasons": fails,
-            "venues": weekly_venues(records)}
-
-
-def weekly_venues(records: list) -> dict:
-    """会议论文一周的处理量；队列剩余取最后一天的值。"""
-    days = [v for _, rec in sorted(records, key=lambda r: r[0])
-            if (v := (rec.get("stats") or {}).get("venues"))]
-    if not days:
-        return {}
-    out = {k: sum(int(d.get(k) or 0) for d in days) for k in ("scored", "deep_ok", "picked")}
-    return {**out, "pending": int(days[-1].get("pending") or 0)}
-
-
 def weekly_self_check(cfg: dict, records: list, picks: list[dict]) -> dict:
-    """周报自检：评分松紧、主题分布、运行情况。"""
+    """周报自检：评分松紧、主题分布。"""
     no_pick_days = sum(1 for _, rec in records
                         if (rec.get("stats") or {}).get("fresh") and not rec.get("titles"))
     scores = [p.get("score") for p in picks if p.get("score")]
@@ -296,15 +245,6 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict]) -> dict:
         flags.append(f"{no_pick_days} 天无达标论文 → 阈值可能偏严")
     if total >= 5 and dominant_count / total >= 0.6:
         flags.append(f"主题偏科：{dominant_topic} 占 {dominant_count}/{total}")
-    health = weekly_run_health(records)
-    budget = float((cfg.get("settings") or {}).get("run_budget_minutes", 12)) * 60
-    if health["max_seconds"] and budget > 0 and health["max_seconds"] >= 0.8 * budget:
-        flags.append(f"最长一次运行 {health['max_seconds']:.0f}s，接近时间预算 {budget:.0f}s"
-                     " → 考虑减少精读篇数或提高并发")
-    no_text = health["deep_fail_reasons"].get("no_fulltext", 0)
-    read = sum(health["deep_sources"].values())
-    if no_text >= 3 and no_text >= 0.15 * (read + no_text):
-        flags.append(f"{no_text} 篇取不到全文（共尝试 {read + no_text} 篇）→ 检查网络或安装 pypdfium2")
     return {
         "no_pick_days": no_pick_days,
         "avg_score": round(sum(scores) / len(scores), 2) if scores else None,
@@ -313,8 +253,7 @@ def weekly_self_check(cfg: dict, records: list, picks: list[dict]) -> dict:
         "days": len(records),
         "dominant_topic": dominant_topic,
         "dominant_share": round(dominant_count / total, 2) if total else 0,
-        "threshold": float((cfg.get("settings") or {}).get("min_pick_score") or 0),
-        "run": health,
+        "threshold": float((cfg.get("settings") or {}).get("min_pick_score", 8.0)),
         "flags": flags,
     }
 
@@ -441,29 +380,6 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
     lines.append(f"- 入选 {self_check['picks']} 篇 · 平均 {self_check['avg_score']} 分 · "
                  f"最高 {self_check['top_score']} · 无达标 {self_check['no_pick_days']} 天 · "
                  f"当前阈值 {self_check['threshold']:.1f}")
-    llm_week = weekly_llm_usage(records)
-    if llm_week["calls"]:
-        lines.append(f"- LLM：调用 {llm_week['calls']} 次 · 输入 {llm_week['prompt_tokens']:,} tokens"
-                     f"（缓存命中 {llm_week['cached_tokens']:,}）· 输出 {llm_week['completion_tokens']:,}")
-    run = self_check.get("run") or {}
-    if run.get("runs"):
-        slow = run.get("slowest")
-        slow_txt = (f"（最慢：{STAGE_LABELS.get(slow[0], slow[0])} 平均 {slow[1]:.0f}s）"
-                    if slow else "")
-        lines.append(f"- 运行：平均耗时 {run['avg_seconds']:.0f}s · 最长 {run['max_seconds']:.0f}s"
-                     f"{slow_txt}")
-    if run.get("deep_sources") or run.get("deep_fail_reasons"):
-        src = " / ".join(f"{FULLTEXT_SOURCE_LABELS.get(k, k)} {v}"
-                         for k, v in run["deep_sources"].items())
-        extra = f" · 缓存命中 {run['deep_cached']}" if run.get("deep_cached") else ""
-        fails = " / ".join(f"{DEEP_FAIL_LABELS.get(k, k)} {v}"
-                           for k, v in run["deep_fail_reasons"].items())
-        lines.append(f"- 精读：全文来源 {src or '无'}{extra}"
-                     + (f" · 未完成 {fails}" if fails else ""))
-    venues = run.get("venues") or {}
-    if venues:
-        lines.append(f"- 会议论文：摘要打分 {venues['scored']} 篇 · 读全文 {venues['deep_ok']} 篇 · "
-                     f"入选 {venues['picked']} 篇 · 队列剩余 {venues['pending']} 篇")
     if self_check.get("flags"):
         lines += [f"- ⚠️ {flag}" for flag in self_check["flags"]]
     if narrative["audit"]:

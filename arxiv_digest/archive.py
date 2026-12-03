@@ -9,7 +9,6 @@ from pathlib import Path
 from . import core
 from .core import http_get
 from .fulltext import choose_figures, extract_figures
-from .llm import USAGE
 from .prompts import source_label
 from .rubric import paper_card
 from .store import _atomic_write_text, load_doc, save_doc
@@ -21,7 +20,8 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
     days = data.get("days") or {}
     # 同一天推了两次（先推了空日日报，后来 arXiv 又更新）时，保留先推的
     new_ids = {p["id"] for p in picks}
-    kept = [t for t in (days.get(local_today) or {}).get("titles") or []
+    before = days.get(local_today) or {}
+    kept = [t for t in before.get("titles") or []
             if t.get("id") not in new_ids]
     days[local_today] = {
         "picked": len(picks) + len(kept),
@@ -35,20 +35,14 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict], stats: di
                     "rubric": {k: v.get("score") for k, v in
                                ((p.get("deep") or {}).get("rubric") or {}).items()},
                     "why": p.get("pick_why") or ""} for p in picks],
-        "must_read": [m.get("title") for m in (must_read or [])],
+        "must_read": [m.get("title") for m in (must_read or [])] or before.get("must_read") or [],
         "stats": {"fresh": stats.get("fresh", 0),
                   "fresh_ai": stats.get("fresh_ai", 0),
                   "deep_read_ok": stats.get("deep_read_ok", 0),
                   "min_pick": stats.get("min_pick"),
                   "ai_min_pick": stats.get("ai_min_pick"),
                   "picked_infra": stats.get("picked_infra", 0),
-                  "picked_ai": stats.get("picked_ai", 0),
-                  "deep_sources": stats.get("deep_sources") or {},
-                  "deep_cached": stats.get("deep_cached", 0),
-                  "deep_fail_reasons": stats.get("deep_fail_reasons") or {},
-                  "timings": stats.get("timings") or {},
-                  "venues": stats.get("venues") or {},
-                  "llm": USAGE.snapshot()},
+                  "picked_ai": stats.get("picked_ai", 0)},
     }
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
               - timedelta(days=60)).strftime("%Y-%m-%d")

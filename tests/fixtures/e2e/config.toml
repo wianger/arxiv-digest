@@ -30,7 +30,6 @@ rss_include_replace = false
 # 同一篇论文 N 天内绝不重复推送（--force/手动重跑也生效；0 = 关闭该保护）
 push_dedup_days = 30
 # 抓取时的 UA，arXiv 建议带上联系方式
-contact_email = "you@example.com"
 state_file = "state/seen.json"
 output_dir = "output"
 # 供 LLM 参考的"兴趣画像"文件
@@ -72,7 +71,6 @@ json_repair_attempts = 1             # 输出不是合法 JSON 时，把原输�
 # 全文完整交给模型，都取不到的论文当天不入选
 # ------------------------------------------------------------
 [deep_read]
-enabled = true
 top_n = 12           # 深读前几篇（越多越准，也越慢/越贵）
 # 阈值附近的论文也读全文（边界复评）：避免"摘要粗分刚好在线上/线下"导致达标判定抖动
 boundary_band = 0.4  # 摘要分在 |score - min_pick| <= 0.4 内的候选
@@ -98,16 +96,13 @@ auto_file = "must_read_auto.toml" # LLM 自动补充的清单（每次刷新整�
 #   exhausted = 轮播完一轮后自动补充（推荐，约每 27 天一次）
 #   daily     = 每天自动补充 refresh_daily_count 条（想天天有新内容时用）
 #   off       = 不自动刷新，轮完后循环重复
-refresh_mode = "exhausted"
 refresh_batch = 6          # exhausted 模式：轮完后一次补充几条
-refresh_daily_count = 1    # daily 模式：每天新增几条
 
 # ------------------------------------------------------------
 # 周日周报：把最近 7 天的每日记录汇总成趋势周报
 # 调度在 .github/workflows/weekly.yml（每周日 10:00 北京时间）
 # ------------------------------------------------------------
 [weekly]
-enabled = true
 lookback_days = 7
 
 # ------------------------------------------------------------

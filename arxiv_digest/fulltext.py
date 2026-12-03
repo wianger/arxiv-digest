@@ -161,7 +161,7 @@ def fetch_pdf_text(paper_id: str, reasons: list[str] | None = None, url: str = "
     if not text:
         note(f"PDF：解析失败（{error or '没有文字'}）")
         return None
-    text = re.split(r"\n\s*(?:References|REFERENCES)\s*\n", text, maxsplit=1)[0]
+    text = drop_pdf_references(text)
     if len(text) < MIN_FULLTEXT_CHARS:
         note(f"PDF：正文太短（{len(text)} 字符，可能是扫描件）")
         return None
@@ -394,13 +394,26 @@ def _short_error(e: Exception) -> str:
     return type(e).__name__
 
 
+def drop_references(text: str) -> str:
+    """去掉参考文献、致谢和页脚（HTML 抽取结果，标题以 ## 开头），正文和附录都保留。"""
+    sections = re.split(r"\n(?=##)", text)
+    skip = re.compile(r"##\s*(?:[\dIVX]+\.?\s+)?(?:References|Bibliography|Acknowledge?ments?\b.*)?\s*(?:\n|$)", re.I)
+    return "\n".join(sec for sec in sections if not skip.match(sec))
+
+
+def drop_pdf_references(text: str) -> str:
+    """PDF 文本没有标题标记：去掉从 References 到附录开头的部分；没有附录就去到末尾。"""
+    parts = re.split(r"\n\s*(?:References|REFERENCES)\s*\n", text, maxsplit=1)
+    if len(parts) < 2:
+        return text
+    appendix = re.search(r"\n\s*(?:(?:Appendix|APPENDIX|Appendices|Supplementary Material)\b|A\.?[ ]+[A-Z][\w ,&-]{3,60}\n)",
+                         parts[1])
+    return parts[0] + (parts[1][appendix.start():] if appendix else "")
+
+
 def _html_fulltext(raw: bytes) -> tuple[str, list[dict]]:
     html = raw.decode("utf-8", errors="ignore")
-    figures = extract_figures(html)
-    text = html_to_text(html)
-    text = re.split(r"\n#+\s*(?:References|Bibliography|Acknowledg)", text, maxsplit=1,
-                    flags=re.I)[0]
-    return text, figures
+    return drop_references(html_to_text(html)), extract_figures(html)
 
 
 def fetch_fulltext(paper_id: str, timeout: int = 60,
@@ -605,7 +618,7 @@ def _revote_if_boundary(cfg: dict, deep_cfg: dict, deep: dict, messages: list[di
 
 def deep_cache_key(cfg: dict, paper: dict, system: str) -> str:
     deep_cfg = cfg.get("deep_read") or {}
-    parts = [system, str((cfg.get("llm") or {}).get("model") or ""), "whole-paper",
+    parts = [system, str((cfg.get("llm") or {}).get("model") or ""), "with-appendix",
              f"blind={bool(deep_cfg.get('blind_authors', True))}",
              str(paper.get("updated") or ""), paper.get("title") or "",
              (paper.get("abstract") or "")[:1200]]

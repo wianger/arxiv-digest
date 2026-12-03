@@ -1,8 +1,10 @@
 """推送渠道：Telegram / 邮件"""
 from __future__ import annotations
 
+import html
 import json
 import os
+import re
 import smtplib
 import time
 from email.mime.image import MIMEImage
@@ -41,40 +43,46 @@ def _need(conf: dict, *keys: str) -> None:
         raise ValueError(f"缺少配置项：{', '.join(missing)}")
 
 
+def _telegram_post(conf: dict, method: str, payload: dict) -> None:
+    resp = json.loads(http_post_json(f"https://api.telegram.org/bot{conf['bot_token']}/{method}",
+                                     {"chat_id": conf["chat_id"], **payload}, timeout=30))
+    if not resp.get("ok"):
+        raise RuntimeError(str(resp.get("description") or resp))
+
+
 def send_telegram(conf: dict, text: str | list) -> tuple[bool, str]:
+    """逐条发送；一条发不出去就跳过，继续发后面的。返回 (是否全部发出, 说明)，一条都没发出时抛异常。"""
     _need(conf, "bot_token", "chat_id")
-    api = f"https://api.telegram.org/bot{conf['bot_token']}"
     messages = text if isinstance(text, list) else [text]
+    failed = streak = 0
     for i, item in enumerate(messages):
-        quiet = i > 0  # 只让第一条（概览）响铃
-        if isinstance(item, dict):
-            body_text = str(item.get("text") or "")
-            photo = item.get("photo")
-        else:
-            body_text, photo = str(item), None
-        body = join_with_limit(body_text.splitlines(), 3900)
-        delivered = False
-        if photo:
+        item = item if isinstance(item, dict) else {"text": str(item)}
+        body = join_with_limit(str(item.get("text") or "").splitlines(), 3900)
+        quiet = {"disable_notification": i > 0}  # 只让第一条（概览）响铃
+        # 依次尝试：带图 → 文字 → 去掉格式的文字（HTML 格式有误时 Telegram 会拒收）
+        plain = html.unescape(re.sub(r"<[^>]+>", "", body))
+        ways = [("sendMessage", {"text": body, "parse_mode": "HTML", "disable_web_page_preview": True}),
+                ("sendMessage", {"text": plain, "disable_web_page_preview": True})]
+        if item.get("photo"):
+            ways.insert(0, ("sendPhoto", {"photo": str(item["photo"]), "caption": body, "parse_mode": "HTML"}))
+        for method, payload in ways:
             try:
-                resp = json.loads(http_post_json(
-                    f"{api}/sendPhoto",
-                    {"chat_id": conf["chat_id"], "photo": str(photo),
-                     "caption": body, "parse_mode": "HTML",
-                     "disable_notification": quiet}, timeout=60))
-                delivered = bool(resp.get("ok"))
-                if not delivered:
-                    log(f"    ! sendPhoto 返回错误，回退纯文本：{resp.get('description')}")
+                _telegram_post(conf, method, {**payload, **quiet})
+                streak = 0
+                break
             except Exception as e:  # noqa: BLE001
-                log(f"    ! sendPhoto 失败（回退纯文本）：{e}")
-        if not delivered:
-            resp = json.loads(http_post_json(
-                f"{api}/sendMessage",
-                {"chat_id": conf["chat_id"], "text": body, "parse_mode": "HTML",
-                 "disable_web_page_preview": True, "disable_notification": quiet}, timeout=30))
-            if not resp.get("ok"):
-                raise RuntimeError(f"Telegram 返回错误：{resp}")
+                log(f"    ! 第 {i + 1} 条 {method} 失败：{e}")
+                time.sleep(3.0)
+        else:
+            failed += 1
+            streak += 1
+            if streak >= 2:  # 连续两条都发不出去：多半是 Telegram 连不上，不再逐条等超时
+                failed += len(messages) - i - 1
+                break
         time.sleep(1.0)
-    return True, f"{len(messages)} 条消息"
+    if failed == len(messages):
+        raise RuntimeError("所有消息都没发出去")
+    return not failed, f"{len(messages) - failed}/{len(messages)} 条消息"
 
 
 def send_smtp(conf: dict, subject: str, md: str,
@@ -176,24 +184,38 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
     if not channels:
         log("  ! delivery.channels 为空，未推送")
         return False
-    ok_any = False
+    sent: list[str] = []
+    problems: list[str] = []
     for name in channels:
-        if name not in CHANNELS:
-            log(f"  ! 未知渠道 {name}（可选：{', '.join(CHANNELS)}）")
-            continue
         try:
             if name == "smtp":
                 ok, detail = _with_retry(
                     lambda: send_smtp(delivery.get("smtp") or {}, subject, md,
-                                      html_body=html_body,
-                                      inline_images=inline_images),
+                                      html_body=html_body, inline_images=inline_images),
                     label="smtp")
             else:
                 ok, detail = send_telegram(delivery.get("telegram") or {}, md_tg if md_tg else md)
-            log(f"  ✓ 已推送到 {name}（{detail}）")
-            ok_any = ok_any or ok
+            log(f"  {'✓' if ok else '!'} 已推送到 {name}（{detail}）")
+            sent.append(name)
+            if not ok:
+                problems.append(f"{name} 只发出 {detail}")
         except Exception as e:  # noqa: BLE001
             log(f"  ✗ 推送到 {name} 失败：{e}")
-    if not ok_any:
+            problems.append(f"{name} 推送失败：{e}")
+    if not sent:
         log("  ! 所有推送渠道均失败")
-    return ok_any
+    elif problems:
+        _report_problems(cfg, subject, problems, sent)
+    return bool(sent)
+
+
+def _report_problems(cfg: dict, subject: str, problems: list[str], sent: list[str]) -> None:
+    """部分渠道失败：用发得出去的渠道告诉用户。"""
+    text = f"⚠️ arXiv digest：「{subject}」有内容没送达\n" + "\n".join(problems)
+    if "telegram" in sent:
+        notify_telegram(cfg, text, is_failure=False)
+        return
+    try:
+        send_smtp((cfg.get("delivery") or {}).get("smtp") or {}, "arXiv digest 推送异常", text)
+    except Exception as e:  # noqa: BLE001
+        log(f"  ! 告警邮件也没发出去：{e}")

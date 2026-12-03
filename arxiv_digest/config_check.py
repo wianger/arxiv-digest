@@ -1,4 +1,4 @@
-"""config.toml 校验：类型不对、取值不合法 → 错误（启动即退出）；不认识的字段 → 警告（附最接近的字段名）。
+"""config.toml 校验：类型不对 → 错误（启动即退出）；不认识的字段 → 警告（附最接近的字段名）。
 
 没写的字段用代码里的默认值，所以这里只检查写了的字段。新增配置项时把它加进 SCHEMA。
 """
@@ -18,7 +18,7 @@ SCHEMA: dict = {
         "max_pages_per_topic": int, "min_pick_score": NUM, "max_daily_picks": int,
         "run_budget_minutes": NUM, "seen_retention_days": int,
         "rss_include_replace": bool, "push_dedup_days": int,
-        "contact_email": str, "state_file": str,
+        "state_file": str,
         "output_dir": str, "interests_file": str,
         "arxiv_timeout_seconds": NUM,
     },
@@ -35,7 +35,7 @@ SCHEMA: dict = {
         "json_repair_attempts": int,
     },
     "deep_read": {
-        "enabled": bool, "top_n": int, "boundary_band": NUM, "boundary_extra": int,
+        "top_n": int, "boundary_band": NUM, "boundary_extra": int,
         "timeout_seconds": NUM, "concurrency": int,
         "fetch_interval_seconds": NUM, "cache": bool, "cache_days": int,
         "jump_warn": NUM,
@@ -44,9 +44,9 @@ SCHEMA: dict = {
     },
     "must_read": {
         "enabled": bool, "per_digest": int, "file": str, "auto_file": str,
-        "refresh_mode": str, "refresh_batch": int, "refresh_daily_count": int,
+        "refresh_batch": int,
     },
-    "weekly": {"enabled": bool, "lookback_days": int},
+    "weekly": {"lookback_days": int},
     "venues": {
         "enabled": bool, "recheck_days": int, "years_back": int, "max_score_per_day": int,
         "deep_read_top_n": int, "shortlist_band": NUM, "max_picks": int, "retry_days": int,
@@ -72,10 +72,6 @@ TOPIC_SCHEMA = {"name": str, "section": str, "arxiv_categories": list, "keywords
 VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "section": str,
                        "filter": str, "enabled": bool}
 
-
-CHOICES = {
-    ("must_read", "refresh_mode"): {"exhausted", "daily", "off"},
-}
 
 _TYPE_NAMES = {int: "整数", float: "数字", bool: "true/false", str: "字符串", list: "列表",
                dict: "表"}
@@ -118,11 +114,6 @@ def _check_table(table: dict, schema: dict, path: str,
             continue
         if not _type_ok(value, expected):
             errors.append(f"{where} 应该是{_type_name(expected)}，实际是 {value!r}")
-            continue
-        section = path.split(".")[0] if path else ""
-        choices = CHOICES.get((section, key))
-        if choices and value not in choices:
-            errors.append(f"{where} = {value!r} 不是可选值（{' / '.join(sorted(choices))}）")
 
 
 def validate_config(cfg: dict, channels: set[str] | None = None) -> tuple[list[str], list[str]]:

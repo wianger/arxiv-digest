@@ -62,6 +62,46 @@ class TelegramSendTest(unittest.TestCase):
         self.assertEqual(calls, ["sendMessage", "sendPhoto", "sendPhoto", "sendMessage"])
 
 
+class PartialDeliveryTest(unittest.TestCase):
+    CFG = {"delivery": {"channels": ["telegram", "smtp"], "telegram": {"bot_token": "t", "chat_id": "c"}, "smtp": {}}}
+
+    def _send(self, messages, post):
+        with patch_all("http_post_json", side_effect=post), patch_all("send_smtp", return_value=(True, "ok")) as smtp, \
+                patch_all("notify_telegram") as notify, mock.patch.object(time, "sleep"):
+            return deliver(self.CFG, "s", "md", md_tg=messages), smtp.call_count, notify.call_count
+
+    def test_bad_html_is_resent_as_plain_text(self):
+        sent = []
+
+        def post(url, payload, **kw):
+            if payload.get("parse_mode") and "bad" in payload["text"]:
+                raise OSError("can't parse entities")
+            sent.append(payload["text"])
+            return b'{"ok": true}'
+        self.assertEqual(self._send(["a", "<b>bad &amp; x", "c"], post), (True, 1, 0))
+        self.assertEqual(sent, ["a", "bad & x", "c"])
+
+    def test_one_unsendable_message_is_skipped_and_reported(self):
+        sent = []
+
+        def post(url, payload, **kw):
+            if payload["text"] == "bad":
+                raise OSError("x")
+            sent.append(payload["text"])
+            return b'{"ok": true}'
+        self.assertEqual(self._send(["a", "bad", "c"], post), (True, 1, 1))
+        self.assertEqual(sent, ["a", "c"])
+
+    def test_telegram_down_is_reported_by_email(self):
+        self.assertEqual(self._send(["a", "b", "c"], OSError("down")), (True, 2, 0))
+
+    def test_email_down_is_reported_on_telegram(self):
+        with patch_all("http_post_json", return_value=b'{"ok": true}'), patch_all("send_smtp", side_effect=OSError("x")), \
+                patch_all("notify_telegram") as notify, mock.patch.object(time, "sleep"):
+            self.assertTrue(deliver(self.CFG, "s", "md", md_tg=["a"]))
+        notify.assert_called_once()
+
+
 class AlertMarkerTest(unittest.TestCase):
     def test_notify_marks_github_env(self):
         from unittest import mock
