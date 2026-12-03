@@ -1,7 +1,6 @@
 """论文库归档"""
 from __future__ import annotations
 
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,40 +8,13 @@ from pathlib import Path
 from arxiv_digest.archive import (
     archive_picks,
     paper_figure_url,
-    parse_digest_md_papers,
     rebuild_papers_index,
     save_digest_record,
 )
-from helpers import ROOT, patch_all
+from helpers import patch_all
 
 
 class PaperLibraryTest(unittest.TestCase):
-    def test_parse_digest_md_papers(self):
-        md = (
-            "# arXiv digest · 2026-10-21\n\n"
-            "## ⭐ 今日首选\n\n"
-            "> summary here\n\n"
-            "- **一句话**：值得读\n"
-            "- **机制要点**：\n"
-            "  · 机制1\n"
-            "  · 机制2\n"
-            "- **实验/数据**：数据\n"
-            "- **局限**：局限\n"
-            "- **作者**：A, B\n"
-            "- **链接**：https://arxiv.org/abs/2610.12345\n"
-            "- **PDF**：https://arxiv.org/pdf/2610.12345\n\n"
-            "## 📄 值得读（1 篇）\n\n"
-            "### 1. Second Paper（7.8 分）\n\n"
-            "> summary2\n\n"
-            "- **链接**：https://arxiv.org/abs/2610.54321\n"
-        )
-        parsed = parse_digest_md_papers(md)
-        self.assertIn("2610.12345", parsed)
-        self.assertIn("2610.54321", parsed)
-        self.assertEqual(parsed["2610.12345"]["summary"], "summary here")
-        self.assertEqual(parsed["2610.12345"]["highlights"], ["机制1", "机制2"])
-        self.assertEqual(parsed["2610.12345"]["evidence"], "数据")
-
     def test_archive_picks_and_index(self):
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -138,20 +110,6 @@ class RepoGrowthTest(unittest.TestCase):
         # 非 arXiv 域名的图片地址不用
         self.assertIsNone(paper_figure_url(
             {}, {"figure": {"url": "https://evil.example/x.png"}, "id": ""}))
-
-    def test_backfill_set_figure_ref(self):
-        sys.path.insert(0, str(ROOT / "tools"))
-        import backfill_figures as bf
-
-        page = "# T\n\n> meta\n\n![架构图](figures/1.png)\n\n[arXiv](u)\n"
-        url = "https://arxiv.org/html/1v1/x1.png"
-        self.assertIn(f"![架构图]({url})", bf.set_figure_ref(page, url))
-        removed = bf.set_figure_ref(page, None)
-        self.assertNotIn("![", removed)
-        self.assertIn("[arXiv](u)", removed)
-        self.assertIn(f"![架构图]({url})\n\n[arXiv](u)",
-                      bf.set_figure_ref("# T\n\n[arXiv](u)\n", url))
-        self.assertIsNone(bf.set_figure_ref(f"![架构图]({url})\n", url))
 
 
 class IndexLayoutTest(unittest.TestCase):

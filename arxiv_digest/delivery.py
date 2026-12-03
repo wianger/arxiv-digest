@@ -1,4 +1,4 @@
-"""推送渠道：Telegram / 邮件 / 飞书 / 企业微信 / 钉钉等"""
+"""推送渠道：Telegram / 邮件"""
 from __future__ import annotations
 
 import json
@@ -40,40 +40,6 @@ def _need(conf: dict, *keys: str) -> None:
     missing = [k for k in keys if not conf.get(k)]
     if missing:
         raise ValueError(f"缺少配置项：{', '.join(missing)}")
-
-
-def truncate_bytes(text: str, limit: int) -> str:
-    raw = text.encode("utf-8")
-    if len(raw) <= limit:
-        return text
-    return raw[: limit - 30].decode("utf-8", errors="ignore") + "\n…（内容过长已截断）"
-
-
-def send_feishu(conf: dict, subject: str, md: str) -> tuple[bool, str]:
-    _need(conf, "webhook")
-    body = f"**{subject}**\n\n{md_to_plain(md)}"
-    http_post_json(conf["webhook"], {"msg_type": "text", "content": {"text": truncate_bytes(body, 28000)}})
-    return True, "ok"
-
-
-def send_wecom(conf: dict, subject: str, md: str) -> tuple[bool, str]:
-    _need(conf, "webhook")
-    content = truncate_bytes(f"## {subject}\n\n{md}", 3900)
-    resp = json.loads(http_post_json(conf["webhook"], {"msgtype": "markdown", "markdown": {"content": content}}))
-    if resp.get("errcode", 0) != 0:
-        raise RuntimeError(f"企业微信返回错误：{resp}")
-    return True, "ok"
-
-
-def send_dingtalk(conf: dict, subject: str, md: str) -> tuple[bool, str]:
-    _need(conf, "webhook")
-    url = conf["webhook"]
-    content = truncate_bytes(f"### {subject}\n\n{md}", 18000)
-    resp = json.loads(http_post_json(url, {"msgtype": "markdown",
-                                           "markdown": {"title": subject, "text": content}}))
-    if resp.get("errcode", 0) != 0:
-        raise RuntimeError(f"钉钉返回错误：{resp}")
-    return True, "ok"
 
 
 def send_telegram(conf: dict, subject: str, text: str | list,
@@ -170,33 +136,7 @@ def send_smtp(conf: dict, subject: str, md: str,
     return True, "ok"
 
 
-def send_pushplus(conf: dict, subject: str, md: str) -> tuple[bool, str]:
-    _need(conf, "token")
-    resp = json.loads(http_post_json("https://www.pushplus.plus/send", {
-        "token": conf["token"], "title": subject, "content": md, "template": "markdown"}))
-    if resp.get("code") != 200:
-        raise RuntimeError(f"PushPlus 返回错误：{resp}")
-    return True, "ok"
-
-
-def send_serverchan(conf: dict, subject: str, md: str) -> tuple[bool, str]:
-    _need(conf, "sendkey")
-    resp = json.loads(http_post_json(f"https://sctapi.ftqq.com/{conf['sendkey']}.send",
-                                     {"title": subject, "desp": md}))
-    if resp.get("code") != 0:
-        raise RuntimeError(f"Server 酱返回错误：{resp}")
-    return True, "ok"
-
-
-CHANNELS = {
-    "feishu": send_feishu,
-    "wecom": send_wecom,
-    "dingtalk": send_dingtalk,
-    "telegram": send_telegram,
-    "smtp": send_smtp,
-    "pushplus": send_pushplus,
-    "serverchan": send_serverchan,
-}
+CHANNELS = ("telegram", "smtp")
 
 
 def print_chat_ids(cfg: dict) -> None:
@@ -252,8 +192,7 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
         return False
     ok_any = False
     for name in channels:
-        fn = CHANNELS.get(name)
-        if fn is None:
+        if name not in CHANNELS:
             log(f"  ! 未知渠道 {name}（可选：{', '.join(CHANNELS)}）")
             continue
         try:
@@ -263,15 +202,12 @@ def deliver(cfg: dict, subject: str, md: str, md_tg: str | list[str] | None = No
                                       html_body=html_body,
                                       inline_images=inline_images),
                     label="smtp")
-            elif name == "telegram":
+            else:
                 ok, detail, sent = send_telegram(delivery.get("telegram") or {}, subject,
                                                  md_tg if md_tg else md,
                                                  paper_meta=tg_paper_meta)
                 if sent:
                     save_tg_messages(cfg, sent)
-            else:
-                # 其他渠道发完整日报
-                ok, detail = fn(delivery.get(name) or {}, subject, md)
             log(f"  ✓ 已推送到 {name}（{detail}）")
             ok_any = ok_any or ok
         except Exception as e:  # noqa: BLE001

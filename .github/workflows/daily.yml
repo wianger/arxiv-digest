@@ -58,14 +58,9 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           # ── 按需打开你使用的渠道 ──
-          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
-          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
-          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
           FORCE: ${{ inputs.force }}
           MIN_SCORE: ${{ inputs.min_score }}
           DRY_RUN: ${{ inputs.dry_run }}

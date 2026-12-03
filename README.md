@@ -162,7 +162,6 @@ python daily.py
 | `--no-deep-read` | 跳过全文精读（调试用；没有精读就不会有论文入选） |
 | `--no-hf` / `--no-venues` | 不用 Hugging Face 热度 / 不处理会议论文 |
 | `--channels telegram` | 临时只推指定渠道（逗号分隔） |
-| `--dump candidates.json` | 导出全部候选的分数和精读结论，用来校准提示词 |
 | `--only-if-missed` | 当天已成功运行就跳过（定时任务用） |
 | `--weekly` | 生成并发送周报（加 `--dry-run` 只预览） |
 | `--collect-feedback` | 拉取 TG 回复和 GitHub Issue 反馈 |
@@ -197,7 +196,7 @@ interests_file = "interests_ai.md"
 provider = "deepseek"
 model = "deepseek-flash"
 concurrency = 8            # 摘要打分并发批数
-thinking = "disabled"      # DeepSeek 思考模式（可用 tools/compare_thinking.py 对比后再开）
+thinking = "disabled"      # DeepSeek 思考模式
 
 [deep_read]                # 全文精读
 top_n = 12                 # 精读摘要分前 12 名，另加阈值 ±0.4 内的边界候选
@@ -212,7 +211,7 @@ deep_read_top_n = 8
 max_picks = 3
 
 [delivery]
-channels = ["telegram", "smtp"]   # 另支持 pushplus / serverchan / feishu / wecom / dingtalk
+channels = ["telegram", "smtp"]
 ```
 
 反馈、周报、配图、阈值校准、领域必读等其余配置项在 `config.toml` 里都有逐项注释。
@@ -359,7 +358,6 @@ papers/
 
 - 每次推送成功后自动生成并随工作流提交；配图直接引用 arXiv 上的图片地址，不存图片文件和 PDF；
 - 页尾有一段结构化卡片（HTML 注释里的 JSON），供程序读取；
-- 历史日报可用 `python tools/backfill_papers.py` 回填。
 
 ## 部署
 
@@ -516,7 +514,7 @@ arxiv-digest/
 │   ├── rubric.py                #   分项细则、加权总分、红旗项、论文卡片
 │   ├── scoring.py               #   摘要批量打分、关键词兜底、排序
 │   ├── fulltext.py              #   全文抽取（arXiv HTML / ar5iv / PDF）、配图、精读和缓存
-│   ├── signals.py               #   会议录用、Semantic Scholar 信号
+│   ├── signals.py               #   会议录用信号
 │   ├── interests.py             #   兴趣画像、领域必读
 │   ├── feedback.py              #   TG / Issue 反馈、理由分类、反馈权重、画像更新
 │   ├── calibration.py           #   分数线自动校准
@@ -534,9 +532,6 @@ arxiv-digest/
 ├── golden_set.json              # 金标准回归集
 ├── tests/                       # 测试（不联网）；公共工具在 tests/helpers.py
 ├── tools/
-│   ├── compare_thinking.py      #   回归集上对比精读开 / 关思考模式
-│   ├── backfill_papers.py       #   从历史日报回填论文库
-│   ├── backfill_figures.py      #   把归档页配图改为 arXiv 图片地址
 │   ├── setup-cronjob.py         #   用 cron-job.org API 创建外部定时任务
 │   ├── trigger-daily.ps1        #   手动触发云端日报
 │   └── screenshot.mjs           #   按真实移动端视口截图邮件
@@ -559,7 +554,6 @@ arxiv-digest/
     ├── self_check.json          #   周报自检历史
     ├── regression.json          #   金标准回归历史
     ├── pricing.json             #   价格表缓存
-    ├── s2_cache.json            #   Semantic Scholar 缓存
     └── profile_suggestions.json #   画像更新建议（审计用）
 ```
 

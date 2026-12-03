@@ -34,7 +34,6 @@ from .stages import (
     attach_figures,
     choose_must_read,
     deep_read_sections,
-    dump_scores,
     save_venue_state,
     score_papers,
     select_picks,
@@ -504,8 +503,6 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     must_read = choose_must_read(ctx)
     attach_figures(cfg, sel.picks)
     ctx.timer.mark("select")
-    if args.dump:
-        dump_scores(args.dump, fresh)
 
     out = render_outputs(ctx, sel, th.min_pick, must_read)
     if args.dry_run:

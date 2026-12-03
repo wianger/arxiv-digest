@@ -26,7 +26,7 @@ from arxiv_digest.pricing import (
 )
 from arxiv_digest.scoring import score_with_llm
 from arxiv_digest.weekly import weekly_llm_usage
-from helpers import ROOT, make_paper, patch_all
+from helpers import make_paper, patch_all
 
 
 class LlmRetryTest(unittest.TestCase):
@@ -252,30 +252,6 @@ class LLMLayerTest(unittest.TestCase):
             deep_read_candidates({"deep_read": {"thinking": "enabled"}}, [paper])
         self.assertEqual(seen[0]["thinking"], "enabled")
         self.assertEqual(seen[0]["max_tokens"], DEEP_THINKING_MAX_TOKENS)
-
-    def test_compare_thinking_summarize(self):
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location(
-            "compare_thinking", ROOT / "tools" / "compare_thinking.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        rows = [
-            {"id": "a", "baseline": 8.0, "floor": 7.0,
-             "scores": {"disabled": [8.0, 8.0], "enabled": [7.0, 6.0]}},
-            {"id": "b", "baseline": 5.0, "floor": None,
-             "scores": {"disabled": [None, 5.5], "enabled": [5.0, 5.0]}},
-            {"id": "c", "baseline": 6.0, "floor": None,
-             "scores": {"disabled": [], "enabled": []}},  # 取不到全文
-        ]
-        off = mod.summarize(rows, "disabled")
-        self.assertEqual((off["scored"], off["failed_calls"]), (2, 1))
-        self.assertEqual(off["mean_abs_diff"], 0.25)
-        self.assertEqual(off["mean_spread"], 0.0)
-        on = mod.summarize(rows, "enabled")
-        self.assertEqual(on["floor_violations"], ["a"])  # 均分 6.5 < 7
-        self.assertEqual(on["max_abs_diff"], 1.5)
-        self.assertEqual(on["mean_spread"], 0.5)
 
     def test_errors_counted_on_retry(self):
         replies = [TimeoutError("t"), self._resp("{}")]

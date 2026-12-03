@@ -110,7 +110,7 @@ fetch_interval_seconds = 1.2  # 各线程共用的 arXiv 全文请求最小间�
 cache = true
 cache_days = 14          # 缓存保留天数（state/deep_cache.json）
 # 精读（含回归集）单独的思考模式开关；不写则沿用 [llm] thinking。
-# 开启后思维链按输出价计费、temperature 不生效；先用 python tools/compare_thinking.py 对比再决定
+# 开启后思维链按输出价计费、temperature 不生效
 thinking = "disabled"
 # reasoning_effort = "high"    # low | high | max（DeepSeek 默认 high）
 # thinking_max_tokens = 8192   # 思考模式下 max_tokens 要容纳思维链
@@ -154,15 +154,11 @@ auto_profile = true
 auto_keywords_max_per_topic = 2  # 每个主题每次最多补充几个新关键词
 
 # ------------------------------------------------------------
-# 多源信号：会议接收（comment 字段）+ Semantic Scholar 引用数
+# 会议录用信号（comment 字段）
 # 只做小幅加分（总上限可配），不改变"全文深读为主"的排序
 # ------------------------------------------------------------
 [signals]
 venue_boost = true
-# Semantic Scholar 引用数：对"当天新论文"几乎都是 0，且未认证接口频繁 429，默认关闭；
-# 想查历史论文引用时再打开
-s2_enabled = false
-s2_timeout_seconds = 15
 max_total_boost = 0.6
 
 # ------------------------------------------------------------
@@ -219,7 +215,7 @@ feedback_max_bias = 0.2  # 反馈学习的阈值偏置上限（好评多降门�
 
 # ------------------------------------------------------------
 # 推送渠道（可多选）
-# 可选：feishu / wecom / dingtalk / telegram / smtp / pushplus / serverchan
+# 可选：telegram / smtp
 # ------------------------------------------------------------
 [delivery]
 # TG 发短版提醒（手机一眼看完）+ 邮件发完整日报（HTML 排版，方便细读和存档）
@@ -227,19 +223,6 @@ feedback_max_bias = 0.2  # 反馈学习的阈值偏置上限（好评多降门�
 channels = ["telegram", "smtp"]
 # 当天没有新论文时也发一份「领域必读」日报（保证必读资料每天都有）
 send_when_empty = true
-
-# 飞书群自定义机器人（最简单，免费，国内可用）
-# 群设置 → 群机器人 → 添加"自定义机器人" → 复制 Webhook 地址
-# [delivery.feishu]
-# webhook = "${FEISHU_WEBHOOK}"
-
-# 企业微信群机器人
-# [delivery.wecom]
-# webhook = "${WECOM_WEBHOOK}"
-
-# 钉钉群自定义机器人（安全设置建议用"加签"，这里用"自定义关键词"最简单）
-# [delivery.dingtalk]
-# webhook = "${DINGTALK_WEBHOOK}"
 
 # Telegram Bot（已启用：即时提醒 + 短版；完整日报走邮件）
 [delivery.telegram]
@@ -257,15 +240,6 @@ password = "${SMTP_PASSWORD}"
 from = "2692807124@qq.com"
 to = ["2692807124@qq.com"]
 subject_prefix = ""
-
-# PushPlus（备选渠道：想加回微信推送就在 channels 里加 "pushplus"）
-# 注册 https://www.pushplus.plus → 微信扫码登录 → 实名认证 → 复制 token
-[delivery.pushplus]
-token = "${PUSHPLUS_TOKEN}"
-
-# Server 酱（微信推送）
-# [delivery.serverchan]
-# sendkey = "${SERVERCHAN_SENDKEY}"
 
 # ============================================================
 #  跟踪主题：整个 AI Infra（推理/训练系统、编译器与内核、GPU/加速器、

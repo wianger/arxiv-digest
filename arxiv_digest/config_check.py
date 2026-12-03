@@ -55,8 +55,7 @@ SCHEMA: dict = {
         "auto_keywords_max_per_topic": int, "classify_notes": bool, "calibration_min_count": int,
     },
     "signals": {
-        "venue_boost": bool, "s2_enabled": bool, "s2_timeout_seconds": NUM,
-        "max_total_boost": NUM,
+        "venue_boost": bool, "max_total_boost": NUM,
     },
     "weekly": {"enabled": bool, "lookback_days": int},
     "venues": {
@@ -82,11 +81,6 @@ SCHEMA: dict = {
         "telegram": {"bot_token": str, "chat_id": (str, int), "photo_cards": bool},
         "smtp": {"host": str, "port": int, "ssl": bool, "username": str, "password": str,
                  "from": str, "to": (list, str), "subject_prefix": str},
-        "pushplus": {"token": str},
-        "serverchan": {"sendkey": str},
-        "feishu": {"webhook": str},
-        "wecom": {"webhook": str},
-        "dingtalk": {"webhook": str},
     },
     "topics": list,
 }

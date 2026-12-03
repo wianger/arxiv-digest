@@ -225,7 +225,6 @@ def run_scenarios() -> dict:
                     ("fetch_hf_daily", lambda: {"2612.10001": {"upvotes": 12,
                                                                "github": "https://github.com/x/y"}}),
                     ("llm_chat", fake_llm), ("fetch_fulltext", fake_fulltext),
-                    ("fetch_s2_signals", lambda cfg, papers: 0),
                     ("http_get", fake_http_get), ("fetch_pdf_text", fake_pdf_text),
                     ("fetch_image", lambda *a, **k: None),
                     ("fetch_arxiv_figures", lambda pid: []),

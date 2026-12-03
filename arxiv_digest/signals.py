@@ -1,12 +1,7 @@
-"""多源信号：会议录用、Semantic Scholar 引用"""
+"""会议录用信号（arXiv comment 字段）"""
 from __future__ import annotations
 
-import json
 import re
-import time
-
-from .core import clean, http_get, log
-from .store import load_doc, save_doc
 
 VENUE_ALIASES = {
     "OSDI": ("osdi",), "SOSP": ("sosp",), "ASPLOS": ("asplos",),
@@ -63,52 +58,6 @@ def venue_signal(comment: str, cfg: dict) -> tuple[float, str]:
     return 0.0, ""
 
 
-def load_s2_cache(cfg: dict) -> dict:
-    return load_doc(cfg, "s2_cache")
-
-
-def fetch_s2_signals(cfg: dict, papers: list[dict]) -> int:
-    """从 Semantic Scholar 取引用数/venue（带本地缓存，失败静默跳过）。"""
-    conf = cfg.get("signals") or {}
-    if not conf.get("s2_enabled", True):
-        return 0
-    cache = load_s2_cache(cfg)
-    items = cache.get("papers") or {}
-    updated = 0
-    failures = 0
-    for paper in papers:
-        pid = paper["id"]
-        if pid in items:
-            paper["s2"] = items[pid]
-            continue
-        try:
-            raw = http_get(
-                f"https://api.semanticscholar.org/graph/v1/paper/arXiv:{pid}"
-                "?fields=citationCount,influentialCitationCount,venue,year",
-                timeout=int(conf.get("s2_timeout_seconds", 15)), retries=1,
-                headers={"Accept": "application/json"})
-            data = json.loads(raw.decode("utf-8"))
-            entry = {"citations": int(data.get("citationCount") or 0),
-                     "influential": int(data.get("influentialCitationCount") or 0),
-                     "venue": clean(str(data.get("venue") or "")),
-                     "year": data.get("year")}
-            items[pid] = entry
-            paper["s2"] = entry
-            updated += 1
-            failures = 0
-            time.sleep(1.0)  # 未认证 API 约 1 req/s
-        except Exception:  # noqa: BLE001
-            paper["s2"] = None
-            failures += 1
-            if failures >= 2:
-                log("  ! Semantic Scholar 不可用（限流/网络），跳过剩余请求")
-                break
-    if updated:
-        cache["papers"] = dict(list(items.items())[-800:])
-        save_doc(cfg, "s2_cache", cache)
-    return updated
-
-
 def signal_boost(cfg: dict, paper: dict) -> tuple[float, list[str]]:
     conf = cfg.get("signals") or {}
     max_total = float(conf.get("max_total_boost", 0.6))
@@ -119,13 +68,4 @@ def signal_boost(cfg: dict, paper: dict) -> tuple[float, list[str]]:
         boost += vb
         paper["venue"] = venue
         notes.append(f"顶会 {venue}")
-    s2 = paper.get("s2") or {}
-    if s2.get("venue") and not paper.get("venue"):
-        label = str(s2["venue"]).strip()
-        if label and label.lower() not in ("arxiv", "corr"):
-            paper["venue"] = label
-    cites = int(s2.get("citations") or 0)
-    if cites:
-        boost += min(cites / 200.0, 0.2)
-        notes.append(f"引用 {cites}")
     return round(min(boost, max_total), 2), notes

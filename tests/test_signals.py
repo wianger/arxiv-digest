@@ -5,7 +5,7 @@ import unittest
 
 from arxiv_digest.feedback import feedback_issue_url, parse_feedback_issue
 from arxiv_digest.render import render_digest, render_email_html, render_telegram
-from arxiv_digest.signals import signal_boost, venue_signal
+from arxiv_digest.signals import venue_signal
 from helpers import make_paper
 
 
@@ -46,12 +46,6 @@ class SignalsTest(unittest.TestCase):
         self.assertIn("🎓 ATC 2026", messages[1]["text"])
         html = render_email_html(paper, [], {"fresh": 3}, {}, "2026-10-21", 8.0)
         self.assertIn("ATC 2026", html)
-
-    def test_signal_boost_citations(self):
-        cfg = {"signals": {"venue_boost": False, "max_total_boost": 0.6}}
-        boost, notes = signal_boost(cfg, {"comment": "", "s2": {"citations": 100}})
-        self.assertAlmostEqual(boost, 0.2, places=2)
-        self.assertTrue(notes)
 
     def test_parse_feedback_issue(self):
         self.assertEqual(parse_feedback_issue("feedback: good 2610.25219"),

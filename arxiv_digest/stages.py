@@ -1,9 +1,6 @@
 """日报的打分、精读、会议论文、选片、配图各阶段，由 pipeline 依次调用"""
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from .archive import (
     recently_pushed,
 )
@@ -25,7 +22,7 @@ from .llm import budget_left, llm_ready
 from .prompts import _paper_section
 from .rubric import red_flag_labels
 from .scoring import rank_candidates, score_heuristic, score_with_llm
-from .signals import fetch_s2_signals, signal_boost
+from .signals import signal_boost
 from .store import (
     load_doc,
     save_doc,
@@ -183,13 +180,8 @@ def save_venue_state(ctx: RunContext) -> None:
 # ── 多源信号 + 反馈权重 ───────────────────────────────────────────────
 
 def apply_signals(ctx: RunContext, fresh: list[dict]) -> None:
-    """会议 / 引用 / 反馈权重带来的可解释小幅加分。"""
+    """会议 / 反馈权重带来的可解释小幅加分。"""
     cfg = ctx.cfg
-    sig_conf = cfg.get("signals") or {}
-    if sig_conf.get("s2_enabled", True):
-        s2_top = sorted(fresh, key=lambda p: p["score"], reverse=True)[:15]
-        s2_updated = fetch_s2_signals(cfg, s2_top)
-        log(f"[信号] Semantic Scholar 更新 {s2_updated} 篇")
     weights = compute_feedback_weights(cfg)
     if weights["topics"] or weights["tags"]:
         log(f"[权重] 主题 {weights['topics']} · 标签 {weights['tags']}")
@@ -317,16 +309,3 @@ def attach_figures(cfg: dict, picks: list[dict]) -> None:
         total_kb = sum(len(p["figure"]["data"]) for p in picks
                        if p.get("figure")) // 1024
         log(f"[配图] 为 {attached} 篇论文选了架构/概览图（共 {total_kb}KB）")
-
-
-def dump_scores(path: str, fresh: list[dict]) -> None:
-    """--dump：把全部候选的评分写成 JSON，方便调试。"""
-    dump_path = Path(path)
-    dump_path.parent.mkdir(parents=True, exist_ok=True)
-    dump_path.write_text(json.dumps([{
-        "id": p["id"], "title": p["title"], "score": p["score"],
-        "topic": p.get("pick_topic"), "why": p.get("pick_why"),
-        "deep": p.get("deep"), "published": p.get("published"), "url": p["url"],
-    } for p in sorted(fresh, key=lambda x: x["score"], reverse=True)],
-        ensure_ascii=False, indent=2), encoding="utf-8")
-    log(f"[debug] 候选评分已写入 {dump_path}")
