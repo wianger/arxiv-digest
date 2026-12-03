@@ -44,7 +44,7 @@ DEFAULTS = {
     "recheck_days": 7,          # 列表页多久重新抓一次（论文集发布后基本不变）
     "years_back": 1,            # 除了今年，再看前几年的论文集
     "max_score_per_day": 40,    # 每天最多给多少篇补摘要 + 摘要打分
-    "deep_read_top_n": 4,       # 每天最多读几篇全文
+    "deep_read_top_n": 8,       # 每天最多读几篇全文
     "shortlist_band": 0.5,      # 摘要分低于「阈值 - band」的不再读全文，直接结束
     "queue_days": 14,           # 摘要分够高但一直排不上读全文的，超过这么多天就放弃
     "title_lookups_per_day": 15,  # 没有 arXiv 编号的 ACM 论文，每天最多按标题查几篇（每次约 3 秒）

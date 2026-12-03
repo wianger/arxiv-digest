@@ -126,7 +126,7 @@ arXiv digest 的目标是**每天只读几篇真正值得读的论文，每篇�
    | [csconf-papers](https://github.com/RealZST/csconf-papers)（每月从 DBLP 同步） | SOSP / EuroSys / ASPLOS / SIGCOMM | 对应的 arXiv 版本；ACM 的 PDF 程序下载不了，没有 arXiv 版本的读不了 |
 
 2. 每天最多给 60 篇补摘要、做摘要打分，各会议轮流取；低于「阈值 - 0.5」的直接结束；
-3. 摘要分最高的 4 篇读全文打分（同样必须读完全文才能入选）。arXiv 流程已经评过的不重复评；读不到全文的隔 7 天再试，最多 4 次；
+3. 摘要分最高的 8 篇读全文打分（同样必须读完全文才能入选）。arXiv 流程已经评过的不重复评；读不到全文的隔 7 天再试，最多 4 次；
    排队超过 14 天的放弃；
 4. 达到所在板块阈值的进日报「📚 会议新论文」一节，每天最多 3 篇；
 5. 周末等没有新 arXiv 论文的日子，处理量放大 3 倍，用来消化首次启用时的积压。
@@ -208,7 +208,7 @@ revote_runs = 3            # 精读分离阈值 ≤ 0.3 时共打 3 次取中位
 [venues]                   # 会议新论文（见「工作方式」）
 enabled = true
 max_score_per_day = 60
-deep_read_top_n = 4
+deep_read_top_n = 8
 max_picks = 3
 
 [delivery]
