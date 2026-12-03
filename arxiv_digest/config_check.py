@@ -17,7 +17,7 @@ SCHEMA: dict = {
         "weekend_lookback_hours": int, "max_results_per_topic": int,
         "max_pages_per_topic": int, "min_pick_score": NUM, "max_daily_picks": int,
         "run_budget_minutes": NUM, "seen_retention_days": int,
-        "rss_include_replace": bool, "push_dedup_days": int,
+        "push_dedup_days": int,
         "state_file": str,
         "output_dir": str, "interests_file": str,
         "arxiv_timeout_seconds": NUM,

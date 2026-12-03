@@ -245,15 +245,6 @@ class PdfTextTest(unittest.TestCase):
         self.assertEqual(clean_pdf_text("step-level cache. A step\ufffelevel plan, step-\nlevel and sched\ufffeuler"),
                          "step-level cache. A step-level plan, step-level and scheduler")
 
-    def test_falls_back_to_pypdf(self):
-        from arxiv_digest.fulltext import fetch_pdf_text
-        with patch_all("http_get", return_value=b"%PDF"), \
-                patch_all("pdf_parser_available", return_value=True), \
-                patch_all("_pypdf_text", return_value="body " * 2000):
-            for broken in (ImportError("no pdfium"), RuntimeError("bad pdf")):
-                with patch_all("_pdfium_text", side_effect=broken):
-                    self.assertTrue(fetch_pdf_text("2610.00001").startswith("body"))
-
 
 class DeepCacheTest(unittest.TestCase):
     DEEP = json.dumps({"score": 8.5, "verdict": "v", "highlights": [], "evidence": "",

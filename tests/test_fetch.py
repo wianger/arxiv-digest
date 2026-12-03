@@ -1,4 +1,4 @@
-"""抓取：查询构造、关键词匹配、RSS 回退、翻页、抓取窗口"""
+"""抓取：查询构造、关键词匹配、翻页、抓取窗口"""
 from __future__ import annotations
 
 import json
@@ -14,8 +14,6 @@ from arxiv_digest.fetch import (
     _keyword_match,
     build_query,
     fetch_topic,
-    fetch_topic_rss,
-    parse_rss_date,
     plain_title,
 )
 from arxiv_digest.pipeline import compute_lookback_hours
@@ -58,35 +56,6 @@ class KeywordMatchTest(unittest.TestCase):
         self.assertTrue(_keyword_match("a microVM sandbox", ["microVM"]))
         self.assertTrue(_keyword_match("agent runtime for tools", ["agent runtime"]))
         self.assertFalse(_keyword_match("runtime environment only", ["agent runtime"]))
-
-
-class RssTest(unittest.TestCase):
-    def test_parse_rss_date(self):
-        dt = parse_rss_date("Tue, 20 Oct 2026 00:00:00 -0400")
-        self.assertIsNotNone(dt)
-        self.assertEqual(dt.isoformat(), "2026-10-20T04:00:00+00:00")
-
-    def test_parse_rss_date_invalid(self):
-        self.assertIsNone(parse_rss_date("not a date"))
-
-    def test_rss_fallback_skips_replace(self):
-
-        xml = """<rss><channel>
-          <item><title>New Kernel Work</title><link>https://arxiv.org/abs/2610.11111</link>
-            <description>arXiv:2610.11111v1 Announce Type: new Abstract: kernel optimization for GPU.</description>
-            <pubDate>Tue, 21 Oct 2026 00:00:00 +0000</pubDate></item>
-          <item><title>Old Kernel Work</title><link>https://arxiv.org/abs/2310.22222</link>
-            <description>arXiv:2310.22222v3 Announce Type: replace Abstract: kernel optimization for GPU.</description>
-            <pubDate>Tue, 21 Oct 2026 00:00:00 +0000</pubDate></item>
-        </channel></rss>"""
-        topic = {"arxiv_categories": ["cs.OS"], "keywords": ["kernel"]}
-        start = datetime(2026, 10, 19, tzinfo=UTC)
-        end = datetime(2026, 10, 22, tzinfo=UTC)
-        with patch_all("http_get", return_value=xml.encode()):
-            papers = fetch_topic_rss(topic, start, end)
-            with_replace = fetch_topic_rss(topic, start, end, include_replace=True)
-        self.assertEqual([p["id"] for p in papers], ["2610.11111"])
-        self.assertEqual(len(with_replace), 2)
 
 
 class FetchPagingTest(unittest.TestCase):

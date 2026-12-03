@@ -71,7 +71,7 @@ def html_to_text(raw_html: str) -> str:
 
 
 def pdf_parser_available() -> bool:
-    return any(importlib.util.find_spec(name) for name in ("pypdfium2", "pypdf"))
+    return importlib.util.find_spec("pypdfium2") is not None
 
 
 _PDFIUM_LOCK = threading.Lock()  # PDFium 不是线程安全的，精读是多线程跑的
@@ -95,21 +95,6 @@ def _pdfium_text(raw: bytes) -> str:
     return "\n".join(parts)
 
 
-def _pypdf_text(raw: bytes) -> str:
-    import io
-
-    from pypdf import PdfReader
-
-    parts: list[str] = []
-    for page in PdfReader(io.BytesIO(raw)).pages:
-        try:
-            chunk = page.extract_text() or ""
-        except Exception:  # noqa: BLE001
-            continue
-        parts.append(chunk)
-    return "\n".join(parts)
-
-
 _LIGATURES = {"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl"}
 
 
@@ -124,7 +109,7 @@ def _join_line_breaks(text: str) -> str:
 
 
 def clean_pdf_text(text: str) -> str:
-    """统一换行、合并行尾断词（PDFium 用 U+FFFE 标记，pypdf 保留「-」加换行）、展开连字。"""
+    """统一换行、合并行尾断词（PDFium 用 U+FFFE 标记）、展开连字。"""
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = _join_line_breaks(text).replace("\ufffe", "")
     for lig, plain in _LIGATURES.items():
@@ -134,7 +119,7 @@ def clean_pdf_text(text: str) -> str:
 
 
 def fetch_pdf_text(paper_id: str, reasons: list[str] | None = None, url: str = "") -> str | None:
-    """下载 PDF 抽正文：优先 pypdfium2，没装或解析失败时用 pypdf（都是可选依赖）。
+    """下载 PDF 抽正文（需要 pypdfium2）。
     url 为空时下载 arXiv 的 PDF；会议论文传入论文集里的 PDF 地址。
     失败原因追加到 reasons（如果传入）。"""
     note = reasons.append if reasons is not None else (lambda _msg: None)
@@ -147,19 +132,10 @@ def fetch_pdf_text(paper_id: str, reasons: list[str] | None = None, url: str = "
     except Exception as e:  # noqa: BLE001
         note(f"PDF：下载失败（{_short_error(e)}）")
         return None
-    text, error = "", ""
-    for extract in (_pdfium_text, _pypdf_text):
-        try:
-            text = clean_pdf_text(extract(raw))
-        except ImportError:
-            continue
-        except Exception as e:  # noqa: BLE001
-            error = _short_error(e)
-            continue
-        if len(text) >= MIN_FULLTEXT_CHARS:
-            break
-    if not text:
-        note(f"PDF：解析失败（{error or '没有文字'}）")
+    try:
+        text = clean_pdf_text(_pdfium_text(raw))
+    except Exception as e:  # noqa: BLE001
+        note(f"PDF：解析失败（{_short_error(e)}）")
         return None
     text = drop_pdf_references(text)
     if len(text) < MIN_FULLTEXT_CHARS:
@@ -421,19 +397,14 @@ def fetch_fulltext(paper_id: str, timeout: int = 60,
     """先取 arXiv 官方 HTML，取不到再解析 PDF。返回 (正文, 来源, 配图)，来源为 html / pdf。
     都失败时返回 None，各来源的失败原因追加到 reasons（如果传入）。"""
     note = reasons.append if reasons is not None else (lambda _msg: None)
-    for version in ("", "v1"):  # v1 只是同一来源的补充地址，失败原因不重复记
-        try:
-            raw = http_get(f"https://arxiv.org/html/{paper_id}{version}", timeout=timeout, retries=2,
-                           ua="arxiv-daily-digest/1.0")
-        except Exception as e:  # noqa: BLE001
-            if not version:
-                note(f"arXiv HTML：{_short_error(e)}")
-            continue
+    try:
+        raw = http_get(f"https://arxiv.org/html/{paper_id}", timeout=timeout, retries=2, ua="arxiv-daily-digest/1.0")
         text, figures = _html_fulltext(raw)
         if len(text) >= MIN_FULLTEXT_CHARS:
             return text, "html", figures
-        if not version:
-            note(f"arXiv HTML：正文太短（{len(text)} 字符）")
+        note(f"arXiv HTML：正文太短（{len(text)} 字符）")
+    except Exception as e:  # noqa: BLE001
+        note(f"arXiv HTML：{_short_error(e)}")
     pdf_text = fetch_pdf_text(paper_id, reasons=reasons)
     return (pdf_text, "pdf", []) if pdf_text else None
 

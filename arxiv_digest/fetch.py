@@ -1,13 +1,10 @@
-"""抓取 arXiv（API / RSS）与 Hugging Face Daily"""
+"""抓取 arXiv 论文和 Hugging Face 上的代码链接"""
 from __future__ import annotations
 
-import html as html_lib
 import json
 import re
-import time
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
-from email.utils import parsedate_to_datetime
 from urllib import parse
 
 from .core import ARXIV, ARXIV_API, ATOM, HF_DAILY_API, RateLimiter, clean, http_get, log
@@ -86,18 +83,6 @@ def parse_dt(s: str) -> datetime | None:
         return None
 
 
-def parse_rss_date(value: str) -> datetime | None:
-    try:
-        dt = parsedate_to_datetime(value)
-    except (TypeError, ValueError):
-        return None
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=UTC)
-    return dt.astimezone(UTC)
-
-
 def _keyword_match(text: str, keywords: list[str]) -> bool:
     """按词边界匹配关键词，避免 "IR" 命中 "their"/"first" 这类子串误判。"""
     low = text.lower()
@@ -108,61 +93,6 @@ def _keyword_match(text: str, keywords: list[str]) -> bool:
         if re.search(rf"(?<![a-z0-9]){re.escape(probe)}(?![a-z0-9])", low):
             return True
     return False
-
-
-def fetch_topic_rss(topic: dict, start: datetime, end: datetime,
-                    limit: int = 200, include_replace: bool = False) -> list[dict]:
-    """arXiv API 被限流时的回退：抓官方分类 RSS，再在本地按关键词过滤。
-
-    arXiv RSS 同时包含 new / cross / replace 三类公告；replace 是旧论文的修订版，
-    默认丢弃（避免把几年前的论文当成今日新论文）。
-    """
-    keywords = [str(k) for k in (topic.get("keywords") or [])]
-    papers: dict[str, dict] = {}
-    for idx, cat in enumerate(topic.get("arxiv_categories") or []):
-        if idx:
-            time.sleep(1.5)
-        try:
-            raw = http_get(f"https://rss.arxiv.org/rss/{cat}", timeout=60, retries=2)
-            root = ET.fromstring(raw)
-        except Exception as e:  # noqa: BLE001
-            log(f"    ! RSS {cat} 获取失败：{e}")
-            continue
-        for item in root.iter("item"):
-            match = re.search(r"abs/(\d{4}\.\d{4,5})", (item.findtext("link") or ""))
-            if not match:
-                continue
-            pid = match.group(1)
-            title = plain_title(html_lib.unescape(clean(item.findtext("title"))))
-            desc = clean(item.findtext("description"))
-            announce_match = re.search(r"Announce Type:\s*(\w+)", desc)
-            announce = (announce_match.group(1) if announce_match else "").lower()
-            if announce == "replace" and not include_replace:
-                continue
-            abstract = desc.split("Abstract:", 1)[1].strip() if "Abstract:" in desc else desc
-            abstract = re.sub(r"^arXiv:\S+\s+Announce Type:\s*\w+\s*", "", abstract).strip()
-            abstract = html_lib.unescape(abstract)
-            published = parse_rss_date(item.findtext("pubDate") or "")
-            if published is None or not (start <= published <= end):
-                continue
-            if keywords and not _keyword_match(title + " " + abstract, keywords):
-                continue
-            if pid in papers:
-                if cat not in papers[pid]["categories"]:
-                    papers[pid]["categories"].append(cat)
-                continue
-            iso = published.strftime("%Y-%m-%dT%H:%M:%SZ")
-            papers[pid] = {
-                "id": pid, "title": title, "abstract": abstract, "authors": [],
-                "published": iso, "updated": iso, "primary_category": "",
-                "categories": [cat], "comment": "", "journal_ref": "",
-                "pdf": f"https://arxiv.org/pdf/{pid}",
-                "url": f"https://arxiv.org/abs/{pid}",
-                "rss_fallback": True,
-            }
-            if len(papers) >= limit:
-                return list(papers.values())
-    return list(papers.values())
 
 
 def fetch_topic(topic: dict, start: datetime, end: datetime, settings: dict) -> list[dict]:

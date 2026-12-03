@@ -220,7 +220,6 @@ def run_scenarios() -> dict:
                 for name, new in [
                     ("ROOT", tmp), ("datetime", FrozenDatetime),
                     ("fetch_topic", fetcher),
-                    ("fetch_topic_rss", mock.MagicMock(side_effect=OSError("rss down"))),
                     ("fetch_code_links", lambda: {"2612.10001": "https://github.com/x/y"}),
                     ("llm_chat", fake_llm), ("fetch_fulltext", fake_fulltext),
                     ("http_get", fake_http_get), ("fetch_pdf_text", fake_pdf_text),

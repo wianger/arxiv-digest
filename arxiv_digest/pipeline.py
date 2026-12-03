@@ -19,7 +19,7 @@ from .archive import (
 from .context import Rendered, RunContext, Selection
 from .core import StageTimer, fatal, log
 from .delivery import deliver, notify_telegram
-from .fetch import fetch_code_links, fetch_topic, fetch_topic_rss
+from .fetch import fetch_code_links, fetch_topic
 from .interests import pick_must_read
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .prompts import _paper_section
@@ -145,17 +145,10 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
         try:
             papers = fetch_topic(topic, ctx.start, ctx.now, settings)
         except Exception as e:  # noqa: BLE001
-            log(f"[抓取] {name}：API 失败（{e}），尝试 RSS 回退…")
-            try:
-                papers = fetch_topic_rss(topic, ctx.start, ctx.now,
-                                         include_replace=bool(settings.get("rss_include_replace", False)))
-            except Exception as e2:  # noqa: BLE001
-                log(f"[抓取] {name}：RSS 回退也失败（{e2}）")
-                fetch_errors += 1
-                continue
-            log(f"[抓取] {name}：RSS 回退得到 {len(papers)} 篇")
-        else:
-            log(f"[抓取] {name}：{len(papers)} 篇")
+            log(f"[抓取] {name}：失败（{e}），这个主题的论文下次再抓")
+            fetch_errors += 1
+            continue
+        log(f"[抓取] {name}：{len(papers)} 篇")
         stats["fetched"] += len(papers)
         section = "ai" if str(topic.get("section") or "infra") == "ai" else "infra"
         for paper in papers:
