@@ -30,14 +30,17 @@ from urllib import parse
 
 from .core import ARXIV_API, RateLimiter, clean, http_get, log
 from .fetch import ARXIV_API_LIMITER, _keyword_match, parse_feed
-from .fulltext import deep_read_candidates
+from .fulltext import deep_read_candidates, fetch_pdf_text
+from .llm import budget_left
 from .scoring import score_with_llm
 
 UA = "arxiv-daily-digest/1.0"
 USENIX = "https://www.usenix.org"
 MLSYS = "https://proceedings.mlsys.org"
 NEURIPS = "https://proceedings.neurips.cc"
+ICLR = "https://proceedings.iclr.cc"
 PMLR = "https://proceedings.mlr.press"
+CROSSREF = "https://api.crossref.org/works"
 CSCONF = "https://raw.githubusercontent.com/RealZST/csconf-papers/main/data"
 
 DEFAULTS = {
@@ -47,7 +50,6 @@ DEFAULTS = {
     "deep_read_top_n": 8,       # 每天最多读几篇全文
     "shortlist_band": 0.5,      # 摘要分低于「阈值 - band」的不再读全文，直接结束
     "queue_days": 14,           # 摘要分够高但一直排不上读全文的，超过这么多天就放弃
-    "title_lookups_per_day": 15,  # 没有 arXiv 编号的 ACM 论文，每天最多按标题查几篇（每次约 3 秒）
     "empty_day_factor": 3,      # 没有新 arXiv 论文的日子，处理量放大几倍（消化积压）
     "max_picks": 3,             # 每天最多推几篇
     "retry_days": 7,            # 全文读不到时隔几天再试
@@ -56,7 +58,7 @@ DEFAULTS = {
     "fetch_interval_seconds": 1.0,
 }
 
-KINDS = ("usenix", "mlsys", "neurips", "pmlr", "csconf")
+KINDS = ("usenix", "mlsys", "neurips", "iclr", "pmlr", "csconf", "crossref")
 
 
 ALERT_AFTER_FAILURES = 3  # 列表连续抓取失败几次后发提醒（失败的列表每天重试）
@@ -172,6 +174,25 @@ def parse_csconf(data: dict, name: str, year: int) -> list[dict]:
             "authors": [str(a.get("display_name") or a.get("name") or "") for a in p.get("authors") or []],
             "url": url if url.startswith("https://") else (f"https://arxiv.org/abs/{m.group(1)}" if m else ""),
             "pdf": "", "abstract": "", "arxiv_id": m.group(1) if m else "", "via_arxiv": True})
+        pdf = str(p.get("pdf_url") or "")
+        if pdf.startswith("https://www.vldb.org/"):  # VLDB 的 PDF 能直接下载，不用等 arXiv 版本
+            out[pid].update({"pdf": pdf, "via_arxiv": False})
+    return list(out.values())
+
+
+def parse_crossref(data: dict, label: str, name: str, year: int) -> list[dict]:
+    """Crossref 搜索结果 → 指定会议（论文集名称以 label 结尾，可带「(ISCA)」这样的简称）的论文；没有摘要和 PDF。"""
+    proceedings = re.compile(rf"{re.escape(label)}(?: \(\w+\))?$", re.I)
+    out: dict[str, dict] = {}
+    for p in (data.get("message") or {}).get("items") or []:
+        title, doi = _text(" ".join(p.get("title") or [])), str(p.get("DOI") or "")
+        if not title or not doi or not any(proceedings.search(str(c)) for c in p.get("container-title") or []):
+            continue
+        pid = f"{name.lower()}{year % 100:02d}-{re.sub(r'[^a-z0-9]+', '-', doi.split('/', 1)[-1].lower())}"
+        out.setdefault(pid, {
+            "id": pid, "title": title,
+            "authors": [" ".join(filter(None, (a.get("given"), a.get("family")))) for a in p.get("author") or []],
+            "url": f"https://doi.org/{doi}", "pdf": "", "abstract": "", "arxiv_id": "", "via_arxiv": True})
     return list(out.values())
 
 
@@ -222,12 +243,13 @@ def fetch_listing(source: dict, year: int, limiter: RateLimiter | None = None) -
         elif kind == "mlsys":
             page = _get(f"{MLSYS}/paper_files/paper/{year}", limiter)
             items = parse_papers_site(page, MLSYS, "mlsys", year)
-        elif kind == "neurips":
-            page = _get(f"{NEURIPS}/paper_files/paper/{year}", limiter)
+        elif kind in ("neurips", "iclr"):
+            base = NEURIPS if kind == "neurips" else ICLR
+            page = _get(f"{base}/paper_files/paper/{year}", limiter)
             main = re.search(rf'href="(/paper_files/paper/{year}/vol\d+-main-conference)"', page)
             if main:  # 主会单独一卷，年份页只放了附属 track
-                page = _get(NEURIPS + main.group(1), limiter)
-            items = parse_papers_site(page, NEURIPS, "neurips", year)
+                page = _get(base + main.group(1), limiter)
+            items = parse_papers_site(page, base, kind, year)
         elif kind == "pmlr":
             label = str(source.get("label") or name)
             volume = pmlr_volume_for(_get(f"{PMLR}/", limiter), label, year)
@@ -237,6 +259,12 @@ def fetch_listing(source: dict, year: int, limiter: RateLimiter | None = None) -
             items = parse_pmlr_volume(page, label.lower(), year)
         elif kind == "csconf":
             items = parse_csconf(json.loads(_get(f"{CSCONF}/{year}/{name}.json", limiter)), name, year)
+        elif kind == "crossref":
+            label = str(source.get("label") or name)
+            query = parse.urlencode({"query.container-title": label, "rows": 1000,
+                                     "filter": f"from-pub-date:{year},until-pub-date:{year},type:proceedings-article",
+                                     "select": "DOI,title,container-title,author"})
+            items = parse_crossref(json.loads(_get(f"{CROSSREF}?{query}", limiter, timeout=90)), label, name, year)
         else:
             return None
     except Exception as e:  # noqa: BLE001
@@ -272,20 +300,25 @@ def norm_title(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
 
 
+def find_many_on_arxiv(titles: list[str]) -> dict[str, dict]:
+    """按标题在 arXiv 上查同名论文，一次请求最多查 10 个。返回 {norm_title(标题): 论文}；查询失败抛异常。"""
+    out: dict[str, dict] = {}
+    for i in range(0, len(titles), 10):
+        wanted = {t for t in map(norm_title, titles[i:i + 10]) if t}
+        if not wanted:
+            continue
+        query = " OR ".join(f'ti:"{" ".join(t.split()[:20])}"' for t in sorted(wanted))
+        ARXIV_API_LIMITER.wait()
+        raw = http_get(f"{ARXIV_API}?{parse.urlencode({'search_query': query, 'max_results': 50})}",
+                       retries=2, timeout=30, ua=UA)
+        for paper in parse_feed(raw):
+            if norm_title(paper["title"]) in wanted:
+                out.setdefault(norm_title(paper["title"]), paper)
+    return out
+
+
 def find_on_arxiv(title: str) -> dict | None:
-    """按标题在 arXiv 上查同名论文，返回论文信息（含 id 和摘要）；查不到返回 None。查询失败抛异常。"""
-    words = norm_title(title).split()
-    if not words:
-        return None
-    query = "ti:\"" + " ".join(words[:20]) + "\""
-    ARXIV_API_LIMITER.wait()
-    raw = http_get(f"{ARXIV_API}?{parse.urlencode({'search_query': query, 'max_results': 5})}",
-                   retries=2, timeout=30, ua=UA)
-    target = norm_title(title)
-    for paper in parse_feed(raw):
-        if norm_title(paper["title"]) == target:
-            return paper
-    return None
+    return find_many_on_arxiv([title]).get(norm_title(title))
 
 
 def arxiv_abstracts(ids: list[str]) -> dict[str, str]:
@@ -320,6 +353,9 @@ def refresh_listings(cfg: dict, state: dict, today: str,
             info = listings.get(key) or {}
             if str(info.get("checked") or "") > cutoff:
                 continue
+            if budget_left() < 240:  # 第一次要抓很多列表：时间不够就留到明天，不耽误日报
+                log("[会议] 时间不够，剩下的论文列表明天再抓")
+                return added
             try:
                 items = fetch_listing(source, y, limiter)
             except Exception as e:  # noqa: BLE001  单个会议失败不影响其他会议
@@ -378,6 +414,12 @@ def to_paper(entry: dict) -> dict:
     }
 
 
+def pdf_abstract(text: str) -> str:
+    """从论文全文里取摘要：ABSTRACT 之后的一段；找不到标题就取开头。"""
+    m = re.search(r"\bAbstract\b[\s.:—-]*", text[:6000], re.I)
+    return clean(text[m.end() if m else 0:][:1500])
+
+
 def fill_details(entries: list[dict], interval: float = 1.0) -> None:
     """缺摘要或 PDF 的条目抓详情页补上：不同网站并行，同一网站内保持请求间隔。"""
     by_host: dict[str, list[dict]] = {}
@@ -389,6 +431,10 @@ def fill_details(entries: list[dict], interval: float = 1.0) -> None:
         limiter = RateLimiter(interval)
         for entry in group:
             try:
+                if entry["url"].endswith(".pdf"):  # 没有详情页（VLDB）
+                    limiter.wait()
+                    entry["abstract"] = pdf_abstract(fetch_pdf_text(entry["id"], url=entry["pdf"]) or "")
+                    continue
                 abstract, pdf = parse_detail_page(_get(entry["url"], limiter))
             except Exception as e:  # noqa: BLE001
                 log(f"    ! {entry['id']} 详情页抓取失败：{e}")
@@ -440,29 +486,20 @@ def _prepare_abstracts(cfg: dict, state: dict, batch: list[dict], today: str, co
                        is_known, stats: dict) -> list[dict]:
     """给这一批论文补摘要，返回可以打分的。arXiv 流程已经评过的直接结束。"""
     interval = float(conf["fetch_interval_seconds"])
-    # 没有 arXiv 编号的 ACM 论文按标题查；每次约 3 秒，超出当天额度的留到以后
-    lookups = int(conf["title_lookups_per_day"])
-    skipped: set[str] = set()
-    for entry in batch:
-        if not entry.get("via_arxiv") or entry.get("arxiv_id"):
-            continue
-        if lookups <= 0:
-            skipped.add(entry["id"])
-            continue
-        lookups -= 1
-        try:
-            found = find_on_arxiv(entry["title"])
-        except Exception as e:  # noqa: BLE001
-            log(f"[会议] 按标题查 arXiv 失败（{e}），剩下的下次再查")
-            lookups = 0
-            skipped.add(entry["id"])
-            continue
-        if found:
-            entry["arxiv_id"], entry["abstract"] = found["id"], found["abstract"]
-        else:
-            _retry_later(state, entry, today, conf, "no_fulltext")
-            skipped.add(entry["id"])
-    batch = [e for e in batch if e["id"] not in skipped]
+    # ACM / IEEE 的论文要靠 arXiv 版本读全文：没有编号的按标题查，查不到的过几天再试
+    unknown = [e for e in batch if e.get("via_arxiv") and not e.get("arxiv_id")]
+    batch = [e for e in batch if e not in unknown]
+    try:
+        found = find_many_on_arxiv([e["title"] for e in unknown])
+        for entry in unknown:
+            paper = found.get(norm_title(entry["title"]))
+            if paper:
+                entry["arxiv_id"], entry["abstract"] = paper["id"], paper["abstract"]
+                batch.append(entry)
+            else:
+                _retry_later(state, entry, today, conf, "no_fulltext")
+    except Exception as e:  # noqa: BLE001
+        log(f"[会议] 按标题查 arXiv 失败（{e}），这些论文下次再查")
     for entry in [e for e in batch if e.get("arxiv_id") and is_known(e["arxiv_id"])]:
         stats["on_arxiv"] += 1
         finish(state, entry["id"], today, "on_arxiv", arxiv=entry["arxiv_id"])

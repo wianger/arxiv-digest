@@ -272,6 +272,27 @@ class SourceAlertTest(unittest.TestCase):
             self.assertEqual(self._refresh(state, "2026-12-20", return_value=empty), [])
 
 
+class ListingBudgetTest(unittest.TestCase):
+    def test_listings_wait_until_tomorrow_when_time_is_short(self):
+        with patch_all("budget_left", return_value=100), patch_all("fetch_listing") as fetch:
+            self.assertEqual(venues.refresh_listings(SourceAlertTest.CFG, {}, "2026-12-03"), 0)
+        fetch.assert_not_called()
+
+
+class CrossrefTest(unittest.TestCase):
+    def test_keeps_only_the_named_conference(self):
+        def item(doi, container, title="KV <i>Cache</i> Accelerator"):
+            return {"DOI": doi, "title": [title], "container-title": [container], "author": [{"given": "A", "family": "B"}]}
+        data = {"message": {"items": [
+            item("10.1145/3695053.1", "Proceedings of the 52nd Annual International Symposium on Computer Architecture"),
+            item("10.1109/isca2", "2026 ACM/IEEE 53rd Annual International Symposium on Computer Architecture (ISCA)"),
+            item("10.1109/sbac", "International Symposium on Computer Architecture and High Performance Computing (SBAC-PAD)"),
+            item("10.1109/hpca", "2026 IEEE International Symposium on High Performance Computer Architecture (HPCA)")]}}
+        items = venues.parse_crossref(data, "International Symposium on Computer Architecture", "ISCA", 2026)
+        self.assertEqual([i["id"] for i in items], ["isca26-3695053-1", "isca26-isca2"])
+        self.assertEqual((items[0]["title"], items[0]["authors"]), ("KV Cache Accelerator", ["A B"]))
+
+
 class CsconfTest(unittest.TestCase):
     DATA = {"papers": [
         {"title": "Fast KV cache", "authors": [{"name": "A B 0001", "display_name": "A B"}],
@@ -286,6 +307,14 @@ class CsconfTest(unittest.TestCase):
         paper = venues.to_paper({**items[0], "venue": "SOSP 2025", "source_name": "SOSP"})
         self.assertEqual((paper["arxiv_id"], paper["pdf"]), ("2601.00001", "https://arxiv.org/pdf/2601.00001"))
         self.assertEqual(paper["url"], "https://doi.org/10.1145/3731569.3764849")
+
+    def test_vldb_pdf_is_read_directly(self):
+        pdf = "https://www.vldb.org/pvldb/vol19/p1-x.pdf"
+        entry = venues.parse_csconf({"papers": [{"title": "GPU KV store", "url": pdf, "pdf_url": pdf}]}, "VLDB", 2026)[0]
+        self.assertEqual((entry["pdf"], entry["via_arxiv"]), (pdf, False))
+        with patch_all("fetch_pdf_text", return_value="Title\nAuthor\nABSTRACT\nWe build\na store."):
+            venues.fill_details([entry], 0)
+        self.assertEqual(entry["abstract"], "We build a store.")
 
     def test_prepare_abstracts(self):
         """有编号的批量取摘要；没编号的按标题查，查不到过几天再试；评过的结束。"""

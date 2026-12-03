@@ -37,7 +37,7 @@ enabled = true
 max_picks = 3               # 每天最多推几篇
 
 # kind：usenix（slug 是会议在 usenix.org 上的路径名）/ mlsys / neurips / pmlr（label 是 PMLR 卷名里的会议名）
-#       / csconf（name 是 csconf-papers 里的会议名）
+#       / iclr / csconf（name 是 csconf-papers 里的会议名）/ crossref（label 是论文集名称的结尾部分）
 # filter：keywords（默认，按 AI Infra 主题关键词初筛标题和摘要）/ none（全部论文都打分）
 [[venues.sources]]
 name = "OSDI"
@@ -76,6 +76,29 @@ name = "SIGCOMM"
 kind = "csconf"
 
 [[venues.sources]]
+name = "SIGMOD"
+kind = "csconf"
+
+[[venues.sources]]
+name = "VLDB"
+kind = "csconf"
+
+[[venues.sources]]
+name = "ISCA"
+kind = "crossref"
+label = "International Symposium on Computer Architecture"
+
+[[venues.sources]]
+name = "MICRO"
+kind = "crossref"
+label = "International Symposium on Microarchitecture"
+
+[[venues.sources]]
+name = "HPCA"
+kind = "crossref"
+label = "International Symposium on High Performance Computer Architecture"
+
+[[venues.sources]]
 name = "MLSys"
 kind = "mlsys"
 filter = "none"
@@ -83,6 +106,10 @@ filter = "none"
 [[venues.sources]]
 name = "NeurIPS"
 kind = "neurips"
+
+[[venues.sources]]
+name = "ICLR"
+kind = "iclr"
 
 [[venues.sources]]
 name = "ICML"

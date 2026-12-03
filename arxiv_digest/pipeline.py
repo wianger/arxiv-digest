@@ -74,7 +74,7 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
 
     now = datetime.now(UTC)
     local_today = now.astimezone(tz).date().isoformat()
-    # 整次日报的时间预算：要明显小于 workflow 的 timeout-minutes（daily.yml 为 15），
+    # 整次日报的时间预算：要明显小于 workflow 的 timeout-minutes（daily.yml 为 20），
     # 预算用完就跳过剩余 LLM 打分/深读，用已有结果照常出日报，而不是被 Actions 直接杀掉
     set_run_budget(float(settings.get("run_budget_minutes", 12)))
     USAGE.reset()

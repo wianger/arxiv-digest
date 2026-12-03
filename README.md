@@ -15,7 +15,7 @@
 3. AI Infra、AI 前沿、会议论文各推最多 3 篇达到 8.0 分的。arXiv 论文超出的顺延，最多 4 天；
 4. 推送到 Telegram 和邮箱，附 1 条领域必读，并归档到 [`papers/`](papers/index.md)。每周日另发周报。
 
-会议论文来自 OSDI、NSDI、FAST、ATC、SOSP、EuroSys、ASPLOS、SIGCOMM、MLSys、NeurIPS、ICML。
+会议论文来自 OSDI、NSDI、FAST、ATC、SOSP、EuroSys、ASPLOS、SIGCOMM、SIGMOD、VLDB、ISCA、MICRO、HPCA、MLSys、NeurIPS、ICLR、ICML。
 
 ## 快速开始
 
