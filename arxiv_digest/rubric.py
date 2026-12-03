@@ -197,7 +197,7 @@ def rubric_inline(deep: dict | None, section: str) -> str:
 
 
 def paper_card(paper: dict) -> dict:
-    """论文卡片：日报、周报、论文库和以后的静态站点共用的结构化结果。"""
+    """论文卡片：论文库页面里保存的结构化结果。"""
     deep = paper.get("deep") or {}
     section = "ai" if str(paper.get("section") or "infra") == "ai" else "infra"
     pid = str(paper.get("id") or "")

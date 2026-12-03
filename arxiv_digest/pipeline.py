@@ -426,6 +426,9 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
         log("[告警] 所有论文都没读成全文，不记录状态，留给后续时间点重试")
         notify_telegram(cfg, "⚠️ arXiv digest：所有论文都没读成全文，今天的日报还没生成，后面会自动重试。")
         return 1
+    if not ctx.stats["deep_read_ok"] and not args.force:
+        # 只有几篇，而且都读不到全文（多半是前几天剩下的）：当作没有新论文，后面的时间点会再查
+        return run_empty_day(ctx)
     sel = select_picks(ctx, scored, th)
     add_venue_picks(ctx, sel, venue_section(ctx, th, candidates))
     must_read = choose_must_read(ctx)

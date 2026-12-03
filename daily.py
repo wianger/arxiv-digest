@@ -5,7 +5,7 @@
     python daily.py --dry-run          # 只抓取 + 打分 + 打印，不推送、不写状态
     python daily.py                    # 正式运行：推送并记录已读
     python daily.py --force            # 忽略"已读"记录，重新评估今天的候选
-    python daily.py --no-hf            # 不请求 Hugging Face 热度信号
+    python daily.py --weekly           # 生成并发送周报
     python daily.py --help             # 全部参数
 
 实现位于 arxiv_digest/ 包（也可以用 python -m arxiv_digest 运行）。

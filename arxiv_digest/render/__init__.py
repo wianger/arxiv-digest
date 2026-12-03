@@ -1,4 +1,4 @@
-"""渲染：Markdown 存档（digest_md）、Telegram 消息（telegram）、邮件 HTML（email_html）。
+"""渲染：Markdown（digest_md）、Telegram 消息（telegram）、邮件 HTML（email_html）。
 
 包外统一从 arxiv_digest.render 引用，下面是对外提供的名字。
 """

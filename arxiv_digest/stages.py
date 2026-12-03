@@ -97,7 +97,7 @@ def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds) -> N
                                       save_cache=not args.dry_run, stats=stats,
                                       threshold=threshold)
             deep_ok += ok
-            log(f"[深读·{label}] 完成 {ok}/{len(shortlist)} 篇，分数已按全文校准")
+            log(f"[深读·{label}] 完成 {ok}/{len(shortlist)} 篇，分数已换成全文分")
     stats["deep_read_total"] = deep_total
     stats["deep_read_ok"] = deep_ok
     if stats.get("deep_fail_reasons"):

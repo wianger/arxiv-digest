@@ -148,7 +148,7 @@ def _paper_page_markdown(paper: dict, local_today: str,
     if info:
         lines += ["## 元信息", ""] + info + [""]
     lines += ["---", "", "> 由 arxiv-digest 自动生成 · 返回 [论文库索引](index.md)", ""]
-    # 结构化卡片（静态站点等程序读取用；HTML 注释，Markdown 渲染时不可见）
+    # 结构化卡片（生成论文库索引时读取；HTML 注释，Markdown 渲染时不可见）
     card_json = json.dumps({**card, "date": local_today}, ensure_ascii=False)
     lines.append(f"{CARD_MARKER}{card_json.replace('-->', '--&gt;')} -->")
     return "\n".join(lines) + "\n"

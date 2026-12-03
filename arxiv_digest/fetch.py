@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from urllib import parse
@@ -31,17 +32,23 @@ def build_query(topic: dict, start: datetime, end: datetime) -> str:
 _TEX_SYMBOLS = {"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "varepsilon": "ε", "eta": "η",
                 "theta": "θ", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν", "pi": "π", "rho": "ρ",
                 "sigma": "σ", "tau": "τ", "phi": "φ", "varphi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω",
-                "Delta": "Δ", "Sigma": "Σ", "Phi": "Φ", "Omega": "Ω", "infty": "∞", "times": "×", "to": "→",
+                "Delta": "Δ", "Sigma": "Σ", "Phi": "Φ", "Omega": "Ω", "infty": "∞", "ell": "ℓ", "times": "×", "to": "→",
                 "rightarrow": "→", "leq": "≤", "geq": "≥", "approx": "≈", "sim": "~", "cdot": "·", "pm": "±"}
 
 
+_TEX_ACCENTS = {'"': "\u0308", "'": "\u0301", "`": "\u0300", "^": "\u0302", "~": "\u0303", "c": "\u0327", "v": "\u030c"}
+
+
 def plain_title(title: str) -> str:
-    """标题里的 LaTeX 换成普通字符：$\\mu$Smith → μSmith，\\textbf{X} → X。"""
+    """标题里的 LaTeX 换成普通字符：$\\mu$Smith → μSmith，\\textbf{X} → X，H\\"older → Hölder，100\\% → 100%。"""
+    text = re.sub(r"""\\(?:(["'`^~])\s*\{?([A-Za-z])\}?|([cv])\{([A-Za-z])\})""",
+                  lambda m: unicodedata.normalize("NFC", (m[2] or m[4]) + _TEX_ACCENTS[m[1] or m[3]]), title)
     text = re.sub(r"\\(?:text|math)\w*\s*\{([^{}]*)\}|\\(?:emph|operatorname)\{([^{}]*)\}",
-                  lambda m: m.group(1) or m.group(2) or "", title)
+                  lambda m: m.group(1) or m.group(2) or "", text)
     text = re.sub(r"\\([A-Za-z]+) ?", lambda m: _TEX_SYMBOLS.get(m.group(1), m.group(0)), text)
     # $…$ 里有空格又以数字开头的多半是金额（$5 to $10），不动
-    return re.sub(r"\$(?!\d[^$]*\s)([^$]+)\$", lambda m: re.sub(r"[{}]", "", m.group(1)), text)
+    text = re.sub(r"(?<!\\)\$(?!\d[^$]*\s)([^$]+)(?<!\\)\$", lambda m: re.sub(r"[{}]", "", m.group(1)), text)
+    return re.sub(r"\\([%&#_$])", r"\1", text)
 
 
 def parse_feed(raw: bytes) -> list[dict]:

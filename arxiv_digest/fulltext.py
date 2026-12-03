@@ -359,7 +359,6 @@ def choose_figures(paper: dict, limit: int = 3) -> list[dict]:
 
 
 MIN_FULLTEXT_CHARS = 4000
-FULLTEXT_SOURCE_LABELS = {"html": "arXiv HTML", "pdf": "PDF"}
 DEEP_FAIL_LABELS = {"no_fulltext": "取不到全文", "llm": "模型调用失败", "budget": "时间预算不足"}
 
 

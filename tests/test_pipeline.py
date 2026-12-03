@@ -290,6 +290,11 @@ class NoFulltextAtAllTest(unittest.TestCase):
         self.assertEqual(self._run(12), (1, 0))
         self.assertEqual(self._run(3), (0, 1))   # 只有几篇读不到时照常出日报
 
+    def test_few_unreadable_leftovers_count_as_a_day_without_new_papers(self):
+        with patch_all("run_empty_day", return_value=0) as empty:
+            self._run(2)
+        empty.assert_called_once()
+
 
 class SecondDigestSameDayTest(unittest.TestCase):
     def test_must_read_of_the_first_digest_is_kept(self):

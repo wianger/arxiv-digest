@@ -1,4 +1,4 @@
-"""Markdown 存档日报，以及 Markdown → 纯文本 / 安全 HTML 的转换"""
+"""Markdown 日报（邮件的纯文本版），以及 Markdown → 纯文本 / 安全 HTML 的转换"""
 from __future__ import annotations
 
 import html as html_lib

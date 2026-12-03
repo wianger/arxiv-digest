@@ -45,7 +45,8 @@ class PlainTitleTest(unittest.TestCase):
         for raw, expected in ((r"$\mu$Smith: An Agentic Factory", "μSmith: An Agentic Factory"),
                               ("$μ$Smith", "μSmith"), (r"\textbf{Fast} $O(n^{2})$ Attention", "Fast O(n^2) Attention"),
                               (r"$\alpha$-$\beta$ Search", "α-β Search"), ("From $5 to $10 per Token", "From $5 to $10 per Token"),
-                              ("Plain Title", "Plain Title")):
+                              (r'H\"older and Schr\"{o}dinger', "Hölder and Schrödinger"), (r"Pok\'emon, 100\% AT\&T", "Pokémon, 100% AT&T"),
+                              (r"$\ell_2$ Norms", "ℓ_2 Norms"), ("Plain Title", "Plain Title")):
             self.assertEqual(plain_title(raw), expected)
 
 

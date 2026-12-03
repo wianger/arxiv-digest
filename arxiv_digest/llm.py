@@ -1,4 +1,4 @@
-"""LLM 调用层：OpenAI 兼容接口、重试与退避、JSON 输出校验、运行时间预算、用量统计。"""
+"""LLM 调用层：DeepSeek 接口、重试与退避、JSON 输出校验、运行时间预算、用量统计。"""
 from __future__ import annotations
 
 import json
