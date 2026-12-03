@@ -428,7 +428,8 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
 
     # 3) 选片：全文分达标、最近没推过；超出每日上限的留到明天
     for paper in papers:
-        if not paper.get("deep"):
+        # 只有确实取不到全文才算一次失败；LLM 出错或时间预算用完的留在队列里，明天接着读
+        if not paper.get("deep") and paper.get("deep_fail_reason"):
             entry = pending.get(paper["id"])
             if entry is not None:
                 gave_up = _retry_later(state, entry, today, conf, "no_fulltext")

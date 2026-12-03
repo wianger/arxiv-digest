@@ -115,7 +115,7 @@ class ProcessTest(unittest.TestCase):
             + '<h2><a href="/conference/osdi26/presentation/mu">Serving Without PDF</a></h2>'
               '<div class="field-name-field-paper-description-long"><p>Serving.</p></div>')
 
-    def run_day(self, state: dict, today: str = "2026-12-03", pushed=()):
+    def run_day(self, state: dict, today: str = "2026-12-03", pushed=(), deep=None):
         def fake_get(url, **kw):
             if "technical-sessions" in url:
                 if "osdi26" in url:
@@ -146,7 +146,7 @@ class ProcessTest(unittest.TestCase):
             return ok
 
         with patch_all("http_get", fake_get), patch_all("score_with_llm", fake_score), \
-                patch_all("deep_read_candidates", fake_deep), \
+                patch_all("deep_read_candidates", deep or fake_deep), \
                 patch_all("log", lambda *a, **k: None), \
                 patch_all("ARXIV_API_LIMITER", RateLimiter(0)):
             return venues.process_venues(self.CFG, state, today, {"infra": 8.0, "ai": 8.0},
@@ -182,6 +182,20 @@ class ProcessTest(unittest.TestCase):
             self.run_day(state, day)
         self.assertEqual(state["done"]["osdi26-mu"]["outcome"], "no_fulltext")
         self.assertNotIn("osdi26-mu", state["pending"])
+
+    def test_budget_or_llm_failure_is_not_an_attempt(self):
+        """时间预算用完 / LLM 出错不是论文的问题：不计失败次数，第二天继续。"""
+        def out_of_budget(cfg, papers, section, **kw):
+            for p in papers:
+                p["deep"], p["deep_failed"] = None, True
+            return 0
+        state: dict = {}
+        self.run_day(state, deep=out_of_budget)
+        entry = state["pending"]["osdi26-lee"]
+        self.assertNotIn("attempts", entry)
+        self.assertNotIn("next_try", entry)
+        picks, _ = self.run_day(state, "2026-12-04")
+        self.assertEqual([p["id"] for p in picks], ["osdi26-lee"])
 
     def test_recently_pushed_not_picked_again(self):
         picks, _ = self.run_day({}, pushed=("osdi26-lee",))
