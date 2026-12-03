@@ -35,13 +35,13 @@ __EXISTING__
 
 请推荐 __N__ 条新的必读资源，要求：
 - 优先：系统会议（OSDI/SOSP/ASPLOS/MLSys/PLDI/CGO/NSDI）的经典或高影响力论文、官方文档、长期有价值的工程博客、权威信息源
-- 与 Agent Runtime / Sandbox（OS 隔离、虚拟化、执行环境、工具运行时）或 AI Compiler（IR、codegen、kernel、autotuning）直接相关
+- 属于这些方向之一：__TOPICS__。优先补现有清单里条目少的方向
 - **同一系统 / 同一资源只推荐一次**：如果某主题已在现有清单里，请换一个子方向（宁缺毋滥）
 - **URL 必须是真实存在、可公开访问的**；不确定的不要写。arXiv 论文统一用 https://arxiv.org/abs/<id> 形式
 - 每条给一句中文「为什么必读」（<=60 字），reading 给预计阅读时间（如 "~30 min" / "持续追"）
 
 只输出 JSON，不要任何解释：
-{"items":[{"title":"...","url":"https://...","kind":"paper|blog|news|tool","topic":"Agent Runtime / Sandbox 或 AI Compiler","reading":"~30 min","why":"..."}]}"""
+{"items":[{"title":"...","url":"https://...","kind":"paper|blog|news|tool","topic":"上面的方向之一","reading":"~30 min","why":"..."}]}"""
 
 
 MUST_READ_AUTO_FILE = "must_read_auto.toml"
@@ -141,11 +141,13 @@ def generate_must_read_items(cfg: dict, existing: list[dict], count: int) -> lis
     """用 LLM 生成候选必读条目，并逐条校验 URL 可访问、去重。"""
     if not llm_ready(cfg) or count <= 0:
         return []
-    listing = "\n".join(f"- {i.get('title')} | {i.get('url')}" for i in existing[-40:])
+    listing = "\n".join(f"- {i.get('title')} | {i.get('topic')} | {i.get('url')}" for i in existing[-40:])
     ask_count = max(count * 2, count + 2)  # 多要一些，过滤重复后再取前 count 条
     system = (MUST_READ_PROMPT
               .replace("__INTERESTS__", load_interests(cfg))
               .replace("__EXISTING__", listing or "（空）")
+              .replace("__TOPICS__", "、".join(t["name"] for t in cfg.get("topics") or []
+                                               if t.get("name") and t.get("section") != "ai"))
               .replace("__N__", str(ask_count)))
     content = llm_chat(cfg, [{"role": "system", "content": system},
                              {"role": "user", "content": "请按要求生成新的必读条目，只输出 JSON。"}],

@@ -10,10 +10,23 @@ from arxiv_digest.interests import (
     _is_topic_duplicate,
     _title_tokens,
     _write_auto_items,
+    generate_must_read_items,
     load_must_read_items,
     pick_must_read,
 )
 from helpers import ROOT, patch_all
+
+
+class MustReadPromptTest(unittest.TestCase):
+    def test_prompt_lists_every_infra_topic(self):
+        cfg = load_config()
+        with patch_all("llm_ready", return_value=True), \
+                patch_all("llm_chat", return_value='{"items": []}') as chat:
+            generate_must_read_items(cfg, [{"title": "vLLM", "topic": "LLM Serving & Inference", "url": "u"}], 1)
+        prompt = chat.call_args[0][1][0]["content"]
+        for topic in cfg["topics"]:
+            self.assertEqual(f"{topic['name']}、" in prompt or f"、{topic['name']}。" in prompt, topic.get("section") != "ai")
+        self.assertIn("vLLM | LLM Serving & Inference | u", prompt)
 
 
 class MustReadDedupeTest(unittest.TestCase):

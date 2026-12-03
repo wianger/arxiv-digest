@@ -160,7 +160,7 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
     ctx.timer.mark("fetch")
     if fetch_errors * 2 > len(topics):
         log(f"[告警] {fetch_errors}/{len(topics)} 个主题抓取失败（可能是 arXiv 限流），不记录状态，留给后续时间点重试")
-        notify_telegram(cfg, f"⚠️ arXiv digest：{fetch_errors}/{len(topics)} 个主题抓取失败，今天的日报还没生成，后面会自动重试。")
+        notify_telegram(cfg, f"⚠️ arXiv digest：{fetch_errors}/{len(topics)} 个主题抓取失败，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
         return None
     if fetch_errors:
         log(f"[抓取] {fetch_errors}/{len(topics)} 个主题抓取失败；其余主题正常")
@@ -416,7 +416,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     scored = score_papers(ctx, fresh)
     if not scored:
         log("[告警] 所有论文都没打上分（DeepSeek 出错），不记录状态，留给后续时间点重试")
-        notify_telegram(cfg, "⚠️ arXiv digest：DeepSeek 打分全部失败，今天的日报还没生成，后面会自动重试。")
+        notify_telegram(cfg, "⚠️ arXiv digest：DeepSeek 打分全部失败，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
         return 1
     th = thresholds(ctx)
     deep_read_sections(ctx, scored, th)
@@ -424,7 +424,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     if (ctx.stats["deep_read_total"] >= 10 and not ctx.stats["deep_read_ok"]
             and not already_ran_today(ctx.meta, ctx.local_today)):
         log("[告警] 所有论文都没读成全文，不记录状态，留给后续时间点重试")
-        notify_telegram(cfg, "⚠️ arXiv digest：所有论文都没读成全文，今天的日报还没生成，后面会自动重试。")
+        notify_telegram(cfg, "⚠️ arXiv digest：所有论文都没读成全文，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
         return 1
     if not ctx.stats["deep_read_ok"] and not args.force:
         # 只有几篇，而且都读不到全文（多半是前几天剩下的）：当作没有新论文，后面的时间点会再查
