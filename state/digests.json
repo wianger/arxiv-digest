@@ -8,7 +8,7 @@
           "id": "2610.25219",
           "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
           "score": 8.2,
-          "topic": "Agent Runtime / Sandbox",
+          "topic": "Agent Runtime & Sandbox",
           "tags": [
             "gpu-memory",
             "deduplication",
@@ -37,7 +37,7 @@
           "score": 7.1,
           "score_source": "deep",
           "venue": "NeurIPS 2026",
-          "topic": "AI Compiler",
+          "topic": "AI Compiler & Kernels",
           "tags": [
             "quantization",
             "speculative-decoding",
@@ -64,7 +64,7 @@
           "score": 6.8,
           "score_source": "deep",
           "venue": "",
-          "topic": "Agent Runtime / Sandbox",
+          "topic": "Agent Runtime & Sandbox",
           "tags": [
             "kv-cache",
             "heterogeneous",
@@ -92,7 +92,7 @@
           "score": 7.5,
           "score_source": "deep",
           "venue": "NeurIPS 2026",
-          "topic": "AI Compiler",
+          "topic": "AI Compiler & Kernels",
           "tags": [
             "inference",
             "apple-silicon",
@@ -133,7 +133,7 @@
           "score": 7.8,
           "score_source": "deep",
           "venue": "",
-          "topic": "Agent Runtime / Sandbox",
+          "topic": "Agent Runtime & Sandbox",
           "tags": [
             "gds",
             "nvme",
@@ -162,7 +162,7 @@
           "score": 7.2,
           "score_source": "deep",
           "venue": "",
-          "topic": "AI Compiler",
+          "topic": "AI Compiler & Kernels",
           "tags": [
             "compiler",
             "GPU",
@@ -189,7 +189,7 @@
           "score": 8.2,
           "score_source": "deep",
           "venue": "",
-          "topic": "Agent Runtime / Sandbox",
+          "topic": "Agent Runtime & Sandbox",
           "tags": [
             "CVM",
             "storage",
@@ -204,7 +204,7 @@
           "score": 7.8,
           "score_source": "deep",
           "venue": "",
-          "topic": "Agent Runtime / Sandbox",
+          "topic": "Agent Runtime & Sandbox",
           "tags": [
             "hitl",
             "trust-boundary",
@@ -218,7 +218,7 @@
           "score": 7.6,
           "score_source": "deep",
           "venue": "",
-          "topic": "Agent Runtime / Sandbox",
+          "topic": "Agent Runtime & Sandbox",
           "tags": [
             "heterogeneous-soc",
             "kv-state",
