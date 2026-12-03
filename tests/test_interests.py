@@ -19,7 +19,7 @@ from helpers import ROOT, patch_all
 
 class MustReadPromptTest(unittest.TestCase):
     def test_prompt_lists_every_infra_topic(self):
-        cfg = load_config()
+        cfg = load_config(ROOT / "config.toml")
         with patch_all("llm_ready", return_value=True), \
                 patch_all("llm_chat", return_value='{"items": []}') as chat:
             generate_must_read_items(cfg, [{"title": "vLLM", "topic": "LLM Serving & Inference", "url": "u"}], 1)
