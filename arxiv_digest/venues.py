@@ -59,6 +59,9 @@ DEFAULTS = {
 KINDS = ("usenix", "mlsys", "neurips", "pmlr", "csconf")
 
 
+ALERT_AFTER_FAILURES = 3  # 列表连续抓取失败几次后发提醒（失败的列表每天重试）
+
+
 def venue_conf(cfg: dict) -> dict:
     conf = dict(DEFAULTS)
     conf.update({k: v for k, v in (cfg.get("venues") or {}).items() if k != "sources"})
@@ -298,8 +301,8 @@ def arxiv_abstracts(ids: list[str]) -> dict[str, str]:
 # ── 状态 ─────────────────────────────────────────────────────────────────
 
 def refresh_listings(cfg: dict, state: dict, today: str,
-                     limiter: RateLimiter | None = None) -> int:
-    """到期的列表页重新抓取，新论文进待处理队列。返回新入队篇数。"""
+                     limiter: RateLimiter | None = None, warnings: list[str] | None = None) -> int:
+    """到期的列表页重新抓取，新论文进待处理队列。返回新入队篇数；来源疑似失效时写进 warnings。"""
     conf = venue_conf(cfg)
     listings = state.setdefault("listings", {})
     pending = state.setdefault("pending", {})
@@ -307,6 +310,7 @@ def refresh_listings(cfg: dict, state: dict, today: str,
     year = int(today[:4])
     cutoff = (date.fromisoformat(today) - timedelta(days=int(conf["recheck_days"]))).isoformat()
     added = 0
+    warnings = warnings if warnings is not None else []
     for source in (cfg.get("venues") or {}).get("sources") or []:
         if source.get("kind") not in KINDS or source.get("enabled") is False:
             continue
@@ -320,7 +324,13 @@ def refresh_listings(cfg: dict, state: dict, today: str,
                 items = fetch_listing(source, y, limiter)
             except Exception as e:  # noqa: BLE001  单个会议失败不影响其他会议
                 log(f"[会议] {key}：列表抓取失败（{e}），下次再试")
+                failures = int(info.get("failures") or 0) + 1
+                listings[key] = {**info, "failures": failures}
+                if failures == ALERT_AFTER_FAILURES:
+                    warnings.append(f"{key} 的论文列表连续 {failures} 次抓取失败（{e}）")
                 continue
+            if not items and info.get("papers"):
+                warnings.append(f"{key} 的论文列表变空了（原来 {info['papers']} 篇），可能是网站改版")
             if items is None:
                 listings[key] = {"checked": today, "papers": 0}
                 continue
@@ -512,8 +522,9 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
         clock = now
 
     limiter = RateLimiter(float(conf["fetch_interval_seconds"]))
-    stats: dict = {"new": refresh_listings(cfg, state, today, limiter), "scored": 0,
-                   "on_arxiv": 0, "deep_ok": 0, "picked": 0, "seconds": seconds}
+    warnings: list[str] = []
+    stats: dict = {"new": refresh_listings(cfg, state, today, limiter, warnings), "scored": 0,
+                   "on_arxiv": 0, "deep_ok": 0, "picked": 0, "seconds": seconds, "warnings": warnings}
     lap("列表")
     pending: dict = state.setdefault("pending", {})
     order = {str(s.get("name") or s.get("kind")): i

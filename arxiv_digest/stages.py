@@ -6,6 +6,7 @@ from .archive import (
 )
 from .context import RunContext, Selection, Thresholds
 from .core import log
+from .delivery import notify_telegram
 from .feedback import compute_feedback_weights, feedback_weight_for
 from .fulltext import (
     DEEP_FAIL_LABELS,
@@ -160,6 +161,9 @@ def venue_section(ctx: RunContext, use_llm: bool, th: Thresholds,
     state["last_run"] = ctx.local_today
     ctx.venue_state = slim_state(state)
     ctx.stats.setdefault("red_flags", []).extend(vstats.pop("red_flags", []))
+    warnings = vstats.pop("warnings", [])
+    if warnings and not args.dry_run:
+        notify_telegram(cfg, "⚠️ 会议论文来源可能失效：\n" + "\n".join(warnings), is_failure=False)
     ctx.stats["venues"] = vstats
     log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
         f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "

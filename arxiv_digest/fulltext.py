@@ -121,10 +121,20 @@ def _pypdf_text(raw: bytes, max_chars: int) -> str:
 _LIGATURES = {"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl"}
 
 
+def _join_line_breaks(text: str) -> str:
+    """合并行尾断词。step-level 这类本来就带连字符的词，同一篇里别处也这么写时保留连字符。"""
+    hyphenated = set(re.findall(r"[a-z]+-[a-z]+", text.lower()))
+
+    def join(m: re.Match) -> str:
+        left, right = m.groups()
+        return f"{left}-{right}" if f"{left}-{right}".lower() in hyphenated else left + right
+    return re.sub(r"([A-Za-z]*[a-z])(?:\ufffe|-\n)([a-z]+)", join, text)
+
+
 def clean_pdf_text(text: str) -> str:
     """统一换行、合并行尾断词（PDFium 用 U+FFFE 标记，pypdf 保留「-」加换行）、展开连字。"""
-    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\ufffe", "")
-    text = re.sub(r"(?<=[a-z])-\n(?=[a-z])", "", text)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = _join_line_breaks(text).replace("\ufffe", "")
     for lig, plain in _LIGATURES.items():
         text = text.replace(lig, plain)
     text = re.sub(r"[ \t\u00a0]+", " ", text)

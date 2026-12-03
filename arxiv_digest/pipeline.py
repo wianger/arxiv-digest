@@ -353,7 +353,12 @@ def write_outputs(ctx: RunContext, sel: Selection, min_pick: float, must_read: l
                   out: Rendered) -> None:
     """正式运行：写当天 Markdown 存档和最近一封邮件的外链图版本。"""
     out_dir = ctx.out_dir()
-    (out_dir / f"{ctx.local_today}.md").write_text(out.md, encoding="utf-8")
+    md_path = out_dir / f"{ctx.local_today}.md"
+    md = out.md
+    if is_empty_day_recheck(ctx.meta, ctx.local_today) and md_path.exists():
+        # 早些时候按「没有新 arXiv 论文」推过一份（可能有会议论文），接在后面，不覆盖
+        md = f"{md.rstrip()}\n\n---\n\n{md_path.read_text(encoding='utf-8')}"
+    md_path.write_text(md, encoding="utf-8")
     last_html = render_email_html(sel.primary, sel.rest, ctx.stats, ctx.cfg, ctx.local_today,
                                   min_pick, low_score=sel.low_score, must_read=must_read,
                                   figure_mode="remote")

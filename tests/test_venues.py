@@ -251,6 +251,27 @@ class ProcessTest(unittest.TestCase):
         self.assertEqual(seen, ["https://www.usenix.org/system/files/osdi26-lee.pdf"])
 
 
+class SourceAlertTest(unittest.TestCase):
+    CFG = {"venues": {"years_back": 0, "sources": [{"name": "OSDI", "kind": "usenix"}]}}
+
+    def _refresh(self, state, day, **listing):
+        warnings: list[str] = []
+        with patch_all("fetch_listing", **listing):
+            venues.refresh_listings(self.CFG, state, day, warnings=warnings)
+        return warnings
+
+    def test_warns_once_after_repeated_failures(self):
+        state: dict = {}
+        counts = [len(self._refresh(state, f"2026-12-0{d}", side_effect=OSError("down"))) for d in range(1, 6)]
+        self.assertEqual(counts, [0, 0, 1, 0, 0])
+
+    def test_warns_when_listing_becomes_empty(self):
+        for empty in ([], None):
+            state = {"listings": {"osdi-2026": {"checked": "2026-11-01", "papers": 50}}}
+            self.assertEqual(len(self._refresh(state, "2026-12-01", return_value=empty)), 1)
+            self.assertEqual(self._refresh(state, "2026-12-20", return_value=empty), [])
+
+
 class CsconfTest(unittest.TestCase):
     DATA = {"papers": [
         {"title": "Fast KV cache", "authors": [{"name": "A B 0001", "display_name": "A B"}],

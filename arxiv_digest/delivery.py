@@ -15,8 +15,8 @@ from .feedback import save_tg_messages
 from .render import join_with_limit, md_to_html, md_to_plain
 
 
-def notify_telegram(cfg: dict, text: str) -> None:
-    """给用户发一条运维告警（抓取失败等），失败不影响主流程。"""
+def notify_telegram(cfg: dict, text: str, is_failure: bool = True) -> None:
+    """给用户发一条运维告警（抓取失败等），失败不影响主流程。is_failure=False：只是提醒，运行没有失败。"""
     tg = (cfg.get("delivery") or {}).get("telegram") or {}
     token, chat_id = tg.get("bot_token"), tg.get("chat_id")
     if not (token and chat_id):
@@ -28,7 +28,7 @@ def notify_telegram(cfg: dict, text: str) -> None:
         return
     # 告诉 workflow 的兜底告警步骤：脚本已经发过具体告警，不必再发一条笼统的
     env_file = os.environ.get("GITHUB_ENV")
-    if env_file:
+    if env_file and is_failure:
         try:
             with open(env_file, "a", encoding="utf-8") as f:
                 f.write("ALERT_SENT=1\n")

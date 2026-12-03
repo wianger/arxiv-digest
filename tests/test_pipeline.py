@@ -275,6 +275,23 @@ class RerunWithoutNewPicksTest(unittest.TestCase):
             self._ctx({"last_run_local": "2026-12-03", "empty_day": True}), none))
 
 
+class KeepEmptyDayArchiveTest(unittest.TestCase):
+    def test_later_digest_is_put_before_the_earlier_one(self):
+        from types import SimpleNamespace
+
+        from arxiv_digest.pipeline import Selection, write_outputs
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            path = out_dir / "2026-12-03.md"
+            for empty_day, expected in ((True, "new\n\n---\n\nold"), (False, "new")):
+                path.write_text("old", encoding="utf-8")
+                ctx = SimpleNamespace(cfg={}, stats={}, local_today="2026-12-03", out_dir=lambda: out_dir,
+                                      meta={"last_run_local": "2026-12-03", "empty_day": empty_day})
+                with patch_all("render_email_html", return_value=""):
+                    write_outputs(ctx, Selection([], [], [], []), 8.0, [], SimpleNamespace(md="new"))
+                self.assertEqual(path.read_text(encoding="utf-8"), expected)
+
+
 class CollectBeforeDailyTest(unittest.TestCase):
     def _run(self, argv, token="t"):
         from arxiv_digest.cli import parse_args

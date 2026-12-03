@@ -250,6 +250,11 @@ class PdfTextTest(unittest.TestCase):
         self.assertEqual(clean_pdf_text("Nowa\ufffedays, e\ufb03cient\r\nperfor-\nmance GPU-\nCPU"),
                          "Nowadays, efficient\nperformance GPU-\nCPU")
 
+    def test_clean_keeps_real_hyphens(self):
+        from arxiv_digest.fulltext import clean_pdf_text
+        self.assertEqual(clean_pdf_text("step-level cache. A step\ufffelevel plan, step-\nlevel and sched\ufffeuler"),
+                         "step-level cache. A step-level plan, step-level and scheduler")
+
     def test_falls_back_to_pypdf(self):
         from arxiv_digest.fulltext import fetch_pdf_text
         with patch_all("http_get", return_value=b"%PDF"), \
