@@ -312,6 +312,5 @@ class MostTopicsFailedTest(unittest.TestCase):
         for bad, gives_up in ((3, True), (2, False)):
             ctx = SimpleNamespace(cfg={"topics": [{"name": str(i), "bad": i < bad} for i in range(4)]}, settings={},
                                   stats={"fetched": 0}, timer=StageTimer(), start=None, now=None)
-            with patch_all("fetch_topic", side_effect=fetch), patch_all("notify") as notify:
+            with patch_all("fetch_topic", side_effect=fetch):
                 self.assertEqual(fetch_candidates(ctx) is None, gives_up)
-            self.assertEqual(notify.call_count, int(gives_up))

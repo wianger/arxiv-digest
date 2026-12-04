@@ -25,7 +25,13 @@ class RunContext:
     recheck_run: bool
     stats: dict = field(default_factory=dict)
     timer: StageTimer | None = None
+    incomplete: bool = False         # 有主题没抓到，或会议论文没处理完：当天后面的时间点补抓
     venue_state: dict | None = None  # 会议论文队列（state/venues.json），正式运行结束时保存
+
+    @property
+    def supplement_run(self) -> bool:
+        """今天已经发过日报但没抓全，这次是来补的：有新入选的论文才再发一封。"""
+        return self.recheck_run and bool(self.meta.get("incomplete"))
 
     def out_dir(self) -> Path:
         path = core.ROOT / ("output")

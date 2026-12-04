@@ -69,6 +69,13 @@ def fetch_empty(topic, start, end):
     return []
 
 
+def fetch_limited(topic, start, end):
+    """arXiv 限流：AI 前沿的主题抓不到。"""
+    if topic.get("section") == "ai":
+        raise OSError("HTTP Error 429")
+    return fake_fetch_topic(topic, start, end)
+
+
 def fetch_fail(topic, start, end):
     raise OSError("arXiv down")
 
@@ -129,6 +136,12 @@ def fake_http_get(url, **kw):
     raise OSError(f"HTTP Error 404: Not Found（{url}）")
 
 
+def http_get_limited(url, **kw):
+    if "export.arxiv.org" in url:
+        raise OSError("HTTP Error 429")
+    return fake_http_get(url, **kw)
+
+
 def fake_pdf_text(pid, reasons=None, url=""):
     if pid.endswith("p3"):  # PDF 还没放出
         if reasons is not None:
@@ -150,7 +163,12 @@ SCENARIOS = [
     ("empty_dry", ["--dry-run"], fetch_empty, True),
     ("empty_day", [], fetch_empty, True),
     ("empty_recheck", [], fetch_empty, True),
+    ("reset", None, None, True),
     ("all_fetch_fail", [], fetch_fail, True),
+    ("partial", [], fetch_limited, True),
+    ("partial_still_failing", ["--only-if-missed"], fetch_fail, True),
+    ("partial_retry", ["--only-if-missed"], fake_fetch_topic, True),
+    ("partial_done", ["--only-if-missed"], fetch_fail, True),
 ]
 
 
@@ -222,7 +240,7 @@ def run_scenarios() -> dict:
                     ("fetch_code_links", lambda: {"2612.10001": "https://github.com/x/y"}),
                     ("llm_chat", fake_llm), ("fetch_fulltext", fake_fulltext),
                     ("SCORE_WORKERS", 1), ("DEEP_WORKERS", 1),
-                    ("http_get", fake_http_get), ("fetch_pdf_text", fake_pdf_text),
+                    ("http_get", http_get_limited if fetcher is fetch_limited else fake_http_get), ("fetch_pdf_text", fake_pdf_text),
                     ("fetch_image", lambda *a, **k: None),
                     ("fetch_arxiv_figures", lambda pid: []),
                     # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，周报的运行耗时一行稳定出现
@@ -297,6 +315,14 @@ class EndToEndSnapshotTest(unittest.TestCase):
         self.assertEqual(snap["deliver_fails"]["rc"], 1)
         self.assertEqual(snap["all_fetch_fail"]["rc"], 1)
         self.assertTrue(snap["all_fetch_fail"]["notes"])              # 全部抓取失败要告警
+        # 限流时先发抓到的部分；后面的时间点补抓，有新入选的再发一封，抓全以后就跳过
+        sections = [{t["section"] + ("/会议" if t.get("source") else "") for t in json.loads(
+            snap[s]["files"]["state/digests.json"])["days"]["2026-12-03"]["titles"]} for s in ("partial", "partial_retry")]
+        self.assertEqual(sections, [{"infra"}, {"infra", "ai", "infra/会议"}])
+        self.assertEqual([len(snap[s]["delivered"]) for s in (
+            "partial", "partial_still_failing", "partial_retry", "partial_done")], [1, 0, 1, 0])
+        self.assertEqual(snap["partial_still_failing"]["notes"], [])
+        self.assertIn("已经成功运行过", "".join(snap["partial_done"]["logs"]))
         self.assertEqual(len(snap["empty_day"]["delivered"]), 1)      # 无新论文：推「领域必读」
         self.assertEqual(snap["empty_recheck"]["delivered"], [])      # 空日重查不重复推送
         seen = json.loads(snap["first_run"]["files"]["state/seen.json"])["papers"]

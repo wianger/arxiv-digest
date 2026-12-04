@@ -108,6 +108,11 @@ def already_ran_today(meta: dict, local_today: str) -> bool:
     return str(meta.get("last_run_local") or "") == local_today
 
 
+def needs_recheck(meta: dict, local_today: str) -> bool:
+    """今天发过日报，但当时没有新论文或没抓全：后续时间点再查一次。"""
+    return already_ran_today(meta, local_today) and bool(meta.get("empty_day") or meta.get("incomplete"))
+
+
 def is_empty_day_recheck(meta: dict, local_today: str) -> bool:
     """今天发过「无新论文」的必读日报：后续时间点应重查 arXiv，而不是直接跳过。"""
     return (str(meta.get("last_run_local") or "") == local_today

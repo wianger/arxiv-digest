@@ -41,6 +41,7 @@ from .store import (
     already_ran_today,
     is_empty_day_recheck,
     load_state,
+    needs_recheck,
     prune_seen,
     save_state,
 )
@@ -81,19 +82,28 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
     lookback_hours = compute_lookback_hours(meta.get("last_run"), now)
     start = now - timedelta(hours=lookback_hours)
 
-    recheck_run = is_empty_day_recheck(meta, local_today)
+    recheck_run = needs_recheck(meta, local_today)
     if args.only_if_missed and not args.dry_run:
         if already_ran_today(meta, local_today) and not recheck_run:
             log(f"[补跑] 今天（{local_today}）已经成功运行过，跳过")
             return 0
         if recheck_run:
-            log("[重查] 今天已发过必读日报（当时无新论文），重查 arXiv 是否已更新…")
+            log("[重查] 今天已发过日报，但当时没有新论文或没抓全，再查一次…")
         else:
             log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
 
     return RunContext(cfg=cfg, args=args, settings=settings, now=now,
                       local_today=local_today, seen=seen, meta=meta, start=start,
                       lookback_hours=lookback_hours, recheck_run=recheck_run)
+
+
+def retry_later(ctx: RunContext, reason: str) -> int:
+    """这次没法出日报：不记录状态，留给后面的时间点。返回退出码。"""
+    log(f"[告警] {reason}，不记录状态，留给后续时间点重试")
+    if already_ran_today(ctx.meta, ctx.local_today):
+        return 0  # 今天的日报已经发过，这次只是补抓，不用告警
+    notify(ctx.cfg, f"{reason}，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
+    return 1
 
 
 # ── 周报 ─────────────────────────────────────────────────────────────────
@@ -127,6 +137,8 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
         except Exception as e:  # noqa: BLE001
             log(f"[抓取] {name}：失败（{e}），这个主题的论文下次再抓")
             fetch_errors += 1
+            if fetch_errors * 2 > len(topics):
+                break
             continue
         log(f"[抓取] {name}：{len(papers)} 篇")
         stats["fetched"] += len(papers)
@@ -143,11 +155,11 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
 
     ctx.timer.mark("fetch")
     if fetch_errors * 2 > len(topics):
-        log(f"[告警] {fetch_errors}/{len(topics)} 个主题抓取失败（可能是 arXiv 限流），不记录状态，留给后续时间点重试")
-        notify(cfg, f"{fetch_errors}/{len(topics)} 个主题抓取失败，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
+        ctx.stats["fetch_errors"] = fetch_errors
         return None
     if fetch_errors:
-        log(f"[抓取] {fetch_errors}/{len(topics)} 个主题抓取失败；其余主题正常")
+        ctx.incomplete = True
+        log(f"[抓取] {fetch_errors}/{len(topics)} 个主题抓取失败；其余主题正常，失败的晚点再抓")
     if stats["fetched"] == 0:
         # arXiv 周末/节假日不公告：这是正常情况，发一封「领域必读」日报而不是报错
         log("[抓取] 今天没有新论文（arXiv 周末/节假日不公告），发送「领域必读」日报")
@@ -222,6 +234,7 @@ def run_empty_day(ctx: RunContext) -> int:
     meta["last_run_local"] = local_today
     meta["last_run"] = ctx.now.isoformat()
     meta["empty_day"] = True
+    meta["incomplete"] = ctx.incomplete
     save_state(cfg, ctx.seen, meta)
     save_venue_state(ctx)
     log(f"[LLM] {usage_summary(cfg)}")
@@ -311,14 +324,16 @@ def _mark_seen(ctx: RunContext, candidates: dict[str, dict], picks: list[dict]) 
 
 
 def rerun_without_new_picks(ctx: RunContext, sel: Selection) -> bool:
-    """今天已经推送过完整日报，这次重跑又没有新的达标论文。"""
-    return already_ran_today(ctx.meta, ctx.local_today) and not ctx.meta.get("empty_day") and not sel.picks
+    """今天已经推送过日报，这次重跑又没有新的达标论文。"""
+    return (already_ran_today(ctx.meta, ctx.local_today) and not sel.picks
+            and (ctx.supplement_run or not ctx.meta.get("empty_day")))
 
 
 def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict], sel: Selection) -> int:
     """当天重跑且没有新的达标论文：不推送、不改写当天的日报记录，只记已读。"""
     log(f"今天（{ctx.local_today}）已推送过日报，这次重跑没有新的达标论文，不再推送")
     seen = _mark_seen(ctx, candidates, [])
+    ctx.meta["incomplete"] = ctx.incomplete
     save_state(ctx.cfg, seen, ctx.meta)
     save_venue_state(ctx)
     save_held(ctx, sel.overflow)
@@ -335,6 +350,7 @@ def record_run(ctx: RunContext, candidates: dict[str, dict], sel: Selection,
     meta["last_run"] = ctx.now.isoformat()
     meta["last_run_local"] = local_today
     meta["empty_day"] = False
+    meta["incomplete"] = ctx.incomplete
     save_state(cfg, seen, meta)
     save_venue_state(ctx)
     save_held(ctx, sel.overflow)
@@ -372,26 +388,22 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
 
     candidates = fetch_candidates(ctx)
     if candidates is None:
-        return 1
+        return retry_later(ctx, f"{ctx.stats['fetch_errors']} 个主题抓取失败（可能是 arXiv 限流）")
     add_paper_info(ctx, candidates)
     fresh = dedup(ctx, candidates)
-    if not fresh:
+    if not fresh and not ctx.supplement_run:
         return run_empty_day(ctx)
 
     scored = score_papers(ctx, fresh)
-    if not scored:
-        log("[告警] 所有论文都没打上分（DeepSeek 出错），不记录状态，留给后续时间点重试")
-        notify(cfg, "DeepSeek 打分全部失败，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
-        return 1
+    if fresh and not scored:
+        return retry_later(ctx, "DeepSeek 打分全部失败")
     th = thresholds(ctx)
     deep_read_sections(ctx, scored, th)
     # 正常的日子要读 20 篇左右；只剩几篇前几天读不到的（比如周日）不算故障，照常出日报
     if (ctx.stats["deep_read_total"] >= 10 and not ctx.stats["deep_read_ok"]
             and not already_ran_today(ctx.meta, ctx.local_today)):
-        log("[告警] 所有论文都没读成全文，不记录状态，留给后续时间点重试")
-        notify(cfg, "所有论文都没读成全文，今天的日报还没生成，会自动重试；今天都没成功的话，明天补上。")
-        return 1
-    if not ctx.stats["deep_read_ok"] and not args.force:
+        return retry_later(ctx, "所有论文都没读成全文")
+    if not ctx.stats["deep_read_ok"] and not args.force and not ctx.supplement_run:
         # 只有几篇，而且都读不到全文（多半是前几天剩下的）：当作没有新论文，后面的时间点会再查
         return run_empty_day(ctx)
     sel = select_picks(ctx, scored, th)

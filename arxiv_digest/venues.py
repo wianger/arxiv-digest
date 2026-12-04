@@ -598,7 +598,8 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
             try:
                 found = find_on_arxiv(entry["title"])
             except Exception as e:  # noqa: BLE001  查不了就先不读，免得和 arXiv 流程重复推
-                log(f"[会议] arXiv 查重失败（{e}），今天先不读全文")
+                log(f"[会议] arXiv 查重失败（{e}），先不读全文，晚点再试")
+                stats["incomplete"] = True
                 break
             if found:
                 entry["arxiv_id"] = found["id"]

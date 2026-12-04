@@ -123,7 +123,7 @@ def fetch_topic(topic: dict, start: datetime, end: datetime) -> list[dict]:
             "sortBy": "submittedDate",
             "sortOrder": "descending",
         })
-        raw = http_get(f"{ARXIV_API}?{params}", retries=2, timeout=30)
+        raw = http_get(f"{ARXIV_API}?{params}", retries=3, timeout=30)
         papers = parse_feed(raw)
         for p in papers:
             dt = parse_dt(p["published"])

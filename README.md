@@ -47,7 +47,7 @@ python daily.py                # 正式运行
 2. 在 `Settings → Secrets and variables → Actions` 添加 `DEEPSEEK_API_KEY`、`SMTP_PASSWORD`；
 3. 在 `Actions → arXiv daily digest → Run workflow` 勾选 `dry_run` 试跑一次。
 
-之后每天北京时间 08:30 自动运行，失败会在当天自动重试，并发邮件告警。
+之后每天北京时间 08:30 自动运行，失败会在当天自动重试，并发邮件告警。只抓到一部分时先发已有的，当天晚些时候再补发一封。
 
 <details>
 <summary>GitHub 定时不准时怎么办</summary>

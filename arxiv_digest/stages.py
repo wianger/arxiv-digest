@@ -118,7 +118,8 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
         return []
     min_budget = 240
     if budget_left() < min_budget:
-        log(f"[会议] 运行时间预算剩余不足 {min_budget}s，今天跳过会议论文")
+        log(f"[会议] 运行时间预算剩余不足 {min_budget}s，先跳过会议论文")
+        ctx.incomplete = True
         return []
     state = load_doc(cfg, "venues")
     if state.get("last_run") == ctx.local_today and not args.dry_run:
@@ -131,9 +132,13 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
             is_pushed=lambda pid: recently_pushed(cfg, pid, ctx.local_today),
             is_known=lambda pid: pid in ctx.seen or pid in candidates, factor=factor)
     except Exception as e:  # noqa: BLE001  会议论文是附加内容，失败不影响 arXiv 日报
-        log(f"[会议] 处理失败（{e}），今天跳过")
+        log(f"[会议] 处理失败（{e}），先跳过")
+        ctx.incomplete = True
         return []
-    state["last_run"] = ctx.local_today
+    if vstats.pop("incomplete", False):
+        ctx.incomplete = True
+    else:
+        state["last_run"] = ctx.local_today
     ctx.venue_state = slim_state(state)
     warnings = vstats.pop("warnings", [])
     if warnings and not args.dry_run:
