@@ -1,12 +1,12 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **98** 篇 · 最近更新 2026-12-03
+> 由 arxiv-digest 自动维护 · 共 **101** 篇 · 最近更新 2026-12-04
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 43 | 2026-12-03 | 8.7 · [Evolving Infra: Agent-Adaptive LLM Serving at S…](2611.12304.md) |
+| LLM Serving & Inference | 46 | 2026-12-04 | 8.78 · [Cadence: Regulating the Speculation Externality…](2612.04294.md) |
 | AI Compiler & Kernels | 15 | 2026-12-02 | 9.2 · [FLAMIA: FLAsh MIcroscaling Attention for Fast a…](2611.03344.md) |
 | Training & Distributed Systems | 15 | 2026-12-03 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
 | Agent Runtime & Sandbox | 8 | 2026-11-07 | 8.7 · [Octopus: One Brain, Many Branches for Latent-KV…](2611.06956.md) |
@@ -15,10 +15,13 @@
 | Storage, Network & Data Infra | 3 | 2026-12-03 | 8.55 · [UltraSim: Simulating Large-Scale AI Clusters at…](2612.00096.md) |
 | ML Models & Methods | 2 | 2026-12-02 | 8.6 · [Are AI Watermarks Valid?](2611.41706.md) |
 
-## 2026 年 12 月（21 篇）
+## 2026 年 12 月（24 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-04 | 8.78 | 机 8.5 · 契 9.5 · 实 9 · 新 8 | LLM Serving & Inference | [Cadence: Regulating the Speculation Externality in LLM Serving](https://arxiv.org/abs/2612.04294) · [详情](2612.04294.md) | 值得读：把SD的批内公平性问题讲成可证明的延迟约束机制，真实硬件测量扎实，可直接迁移到serving调度 |
+| 2026-12-04 | 8.78 | 机 8.5 · 契 9.5 · 实 9 · 新 8 | LLM Serving & Inference | [Far, Not Just Long: What Limits Long-Context Speculative Decoding](https://arxiv.org/abs/2612.03576) · [详情](2612.03576.md) | 机制清晰、测量扎实、有真实 serving 加速，长上下文推理方向值得精读 |
+| 2026-12-04 | 8.65 | 机 8.5 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Lightning Context Parallel](https://arxiv.org/abs/2612.04363) · [详情](2612.04363.md) | 值得读：机制清晰、真实B200测量充分、可直接借鉴到长上下文推理的kernel内通信融合 |
 | 2026-12-03 | 8.65 | 洞 9 · 重 9 · 证 8 · 新 8 | LLM, Agents & Reasoning | [Taught Alike, Graded Alike: Why Better Models Make the Same Mistakes](https://arxiv.org/abs/2612.02380) · [详情](2612.02380.md) | 值得读：对评估方法论是实质性一击，统一机制清晰且给出可操作修正。 |
 | 2026-12-03 | 8.55 | 机 8.5 · 契 9 · 实 8.5 · 新 8 | LLM Serving & Inference | [SealKV: Accurate Low-Bit KV Compression for Faster LLM Inference](https://arxiv.org/abs/2612.02036) · [详情](2612.02036.md) | 值得读：机制具体、有真实硬件端到端加速，是 KV cache 低比特压缩少见的精度-内存-速度三赢工作 |
 | 2026-12-03 | 8.55 | 机 8.5 · 契 9 · 实 8.5 · 新 8 | Storage, Network & Data Infra | [UltraSim: Simulating Large-Scale AI Clusters at Packet Level on GPUs](https://arxiv.org/abs/2612.00096) · [详情](2612.00096.md) | 值得读：把'通信调度可预知'转化为GPU并行仿真的机制清晰，真实硬件测量与强baseline齐全，对集群配置探索直接可用 |

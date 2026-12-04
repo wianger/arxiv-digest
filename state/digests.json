@@ -1,5 +1,4 @@
 {
-  "version": 1,
   "days": {
     "2026-10-21": {
       "picked": 1,
@@ -2157,6 +2156,54 @@
           "priced_model": "deepseek-flash"
         }
       }
+    },
+    "2026-12-04": {
+      "picked": 3,
+      "titles": [
+        {
+          "id": "2612.04294",
+          "title": "Cadence: Regulating the Speculation Externality in LLM Serving",
+          "score": 8.78,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.03576",
+          "title": "Far, Not Just Long: What Limits Long-Context Speculative Decoding",
+          "score": 8.78,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.04363",
+          "title": "Lightning Context Parallel",
+          "score": 8.65,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "Polyhedral Compilation — Pluto/Polly scheduling and tiling foundations"
+      ]
     }
-  }
+  },
+  "version": 1
 }

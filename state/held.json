@@ -1,0 +1,492 @@
+{
+  "papers": {
+    "2612.02985": {
+      "id": "2612.02985",
+      "title": "LinearSpec: Drafting from the Target's Memory for Long-Context Speculative Decoding in Hybrid Vision-Language Models",
+      "abstract": "Speculative decoding speeds up vision-language models (VLMs) without changing their outputs, but block drafters such as DFlash scale poorly with context: each keeps its own key-value (KV) cache of the prompt, which costs GPU memory and prefill, and its acceptance falls as documents grow. Hybrid VLMs already hold a memory of the context: the fixed-size states of their Gated DeltaNet (GDN) layers and the KV caches of a few full-attention layers. We propose LinearSpec, a drafter that reads this memory in place instead of building its own. Its four layers start from the target VLM's top four (three GDN layers and the last attention layer), continue the target's GDN states and attend to that attention layer's KV cache, so LinearSpec needs no KV cache or prefill of its own. An entry projection estimates the input to these layers, and a sequential GDN head conditions each draft on the earlier ones. Trained on the same data as DFlash and DSpark (DFlash's backbone with a sequential head) and run in SGLang on Qwen3.5-4B, LinearSpec matches DFlash on short prompts. On 128K-token documents given as page images, it decodes 17% faster than DFlash and 9% faster than DSpark. The gain holds for document questions about tables, charts and figures, and is small on videos without subtitles. Without a draft KV cache, more concurrent requests fit in GPU memory. The gains carry over to Qwen3.5-2B and 9B.",
+      "authors": [
+        "Haiyu Wang",
+        "Sai Qian Zhang",
+        "Steven Li"
+      ],
+      "published": "2026-12-02T01:48:45Z",
+      "updated": "2026-12-02T01:48:45Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG",
+        "cs.CV"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.02985",
+      "url": "https://arxiv.org/abs/2612.02985",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "section": "infra",
+      "score": 8.58,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、真实硬件测量充分，是长上下文speculative decoding可借鉴的memory复用设计",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "speculative-decoding",
+        "kv-cache",
+        "vlm"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.02985v1/teaser_v2.png",
+          "caption": "Figure 1 : LinearSpec drafts from the memory a hybrid VLM already keeps, and decodes long page-image documents faster. (a) The drafter inherits the target’s top four layers (blue box) and reads its GDN states and the KV cache of its last attention layer. (b) Relative decode speed of LinearSpec over each baseline on 128K-token page-image documents. (c) Acceptance length (AL) on multi-page documents, whose prompts ask to quote the relevant text ( Sec. C.4 ): DSpark has the highest AL at 8K and LinearSpec from 32K on; labels give LinearSpec’s relative AL at 128K. Qwen3.5-4B, drafters after the multimodal phase ( Sec. 5.1 ).",
+          "width": 685,
+          "height": 359,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02985v1/analysis_v2_wide.png",
+          "caption": "Figure 3 : The gain concentrates on far-dependent tokens, and inherited layer 31 attends to the far answer page. (a) Relative AL of LinearSpec over DFlash on far-dependent and other tokens, drafters before the multimodal phase; Video-MME + subs.: 128-frame quote-summary set. (b) Attention on a 97K-token prompt of the 128K document-QA set, drafters after the multimodal phase. Top: attention per page, averaged over heads and the six far-dependent answer tokens; red frame: answer page. Bottom: attention per patch around the answer line, each map scaled to its own maximum (LinearSpec’s maximum is about 40 times DFlash’s).",
+          "width": 685,
+          "height": 179,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02985v1/curves.svg",
+          "caption": "Figure 4 : LinearSpec’s gain over each baseline is larger at 128K than at 8K. Relative decode speed (%) of LinearSpec, Qwen3.5-4B unless noted. (a) Long text, 105-prompt subset, vs. DFlash and DSpark (4B) and DFlash (2B). (b) Multi-page documents, vs. DFlash before and after the multimodal phase.",
+          "width": 357,
+          "height": 165,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02985v1/pos_decay.svg",
+          "caption": "Figure 5 : LinearSpec’s lead opens at the early draft positions, and its AL holds up better as context grows. (a) Cumulative acceptance at each draft position, 216 long multimodal prompts; LinearSpec, DFlash and DSpark after the multimodal phase, and DFlash (released). (b) AL relative to each drafter’s AL at 8K, long text without synthetic retrieval. (c) The same for page-image documents, drafters after the multimodal phase.",
+          "width": 685,
+          "height": 189,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02985v1/qual_accept.svg",
+          "caption": "Figure 6 : On text copied from far back in the prompt, LinearSpec commits more tokens per round than DFlash. The same 107-token output span for both drafters on one Video-MME long video. Gaps inside words mark token boundaries; a token’s leading space is drawn inside its box.",
+          "width": 685,
+          "height": 168,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02985v1/tgt_attn.png",
+          "caption": "Figure 7 : On this prompt, inherited layer 31 attends to the same page and line as the target’s layer 31. Attention averaged over heads and the six far-dependent answer tokens of the 97K-token prompt of Fig. 3 b. (a) Attention mass per page image; gray lines: document boundaries; gray band: last 4,096 positions. (b) Attention per image patch around the answer line (“October 7, 2003”).",
+          "width": 685,
+          "height": 240,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.58,
+        "uncapped_score": null,
+        "model_score": 8.3,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "复用目标模型顶部4层(GDN状态+layer31 KV)原地读取，entry projection估计layer28输入，无draft KV cache，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving speculative decoding + KV cache管理 + 长上下文推理，SGLang实测"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "A100/SGLang 0.5.21真实测量，2B/4B/9B三规模，DFlash/DSpark/EAGLE-3/MTP多baseline，含消融与置信区间"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "在hybrid VLM上原地读目标memory并推进GDN状态是明确增量，但H-Spec/DLite/Gemma4 MTP已有类似思路"
+          }
+        },
+        "red_flags": [],
+        "problem": "块式draft在长上下文VLM中需自建KV cache且接受率随上下文下降",
+        "summary": "LinearSpec让drafter直接复用hybrid VLM(Qwen3.5)顶部4层的GDN状态与layer31 KV cache，用rank-256 entry projection估计layer28输入，加顺序GDN head和精确上下文查找，无需draft KV cache或prefill。在SGLang/A100上128K页面图像文档比DFlash快17.1%、比DSpark快8.6%，短文本持平，且KV池多容纳72% token。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是长上下文speculative decoding可借鉴的memory复用设计",
+        "highlights": [
+          "原地读目标GDN状态与layer31 KV，零draft KV cache与prefill",
+          "entry projection rank-256估计layer28输入，继承权重微调",
+          "successor read+bigram context pointer补固定状态对精确span的召回"
+        ],
+        "evidence": "A100 80GB/SGLang 0.5.21，Qwen3.5-4B 128K文档+17.1% vs DFlash，长文本128K +28.7%，KV池950K vs 552K token",
+        "limitations": "仅Qwen3.5(2B-9B)、batch size 1为主，短文本比DSpark慢7.8%，依赖目标含全注意力顶层",
+        "takeaway": "让drafter复用目标模型已有的recurrent state与KV，而非自建cache，可同时省显存并缓解长上下文接受率衰减",
+        "topic": "LLM Serving & Inference"
+      },
+      "held_on": "2026-12-04"
+    },
+    "2612.03021": {
+      "id": "2612.03021",
+      "title": "Multi-Signal Internal-State Online Quality Monitoring for LLM Serving",
+      "abstract": "Internal-state probes can flag hallucinations, unsafe outputs, and prompt injections while an LLM is still generating, at a fraction of the cost of text judges. Production deployments need many such probes at once, chosen per request and reading different layers and tokens. Yet serving engines replay CUDA graphs over continuously batched requests, leaving no clean way to reach activations: host hooks give up graph replay, in-graph probe kernels slow every decoding step, and data-collection layers copy fixed layers whether or not any monitor needs them. We present MISO (\\emph{Multi-Signal Internal-State Online} monitoring), a system for LLM serving built on one idea: integrate monitoring per \\emph{observation}, one request's activation at one layer and step, rather than per probe. Because probe demand is sparse and overlapping, MISO compiles all active monitors into a per-step capture plan, captures each planned observation once inside an unchanged CUDA graph, and shares it across monitors outside the graph. On vLLM, MISO adds at most 0.4\\% median TPOT by default and 1.4--3.8\\% under 16-monitor stress, versus 8.6--13.4\\% for in-graph kernels that support only 9 of the 16 monitors. It exports $67\\times$ fewer bytes than static capture and powers a multi-agent guard that cuts hijacking propagation in AutoGen from 52\\% to 8\\%.",
+      "authors": [
+        "Yibo Zhao",
+        "Nengneng Yu",
+        "Sixian Xiong",
+        "Yunze Zhao",
+        "Zaoxing Liu"
+      ],
+      "published": "2026-12-02T02:39:49Z",
+      "updated": "2026-12-02T02:39:49Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG",
+        "cs.DC"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.03021",
+      "url": "https://arxiv.org/abs/2612.03021",
+      "topics": [
+        "LLM Serving & Inference",
+        "AI Compiler & Kernels"
+      ],
+      "section": "infra",
+      "score": 8.55,
+      "score_source": "deep",
+      "pick_why": "值得读：把 CUDA graph 下稀疏、重叠的激活捕获做成可规划的一等系统问题，机制与数字都扎实",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "serving",
+        "cuda-graph",
+        "monitoring"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.03021v1/intro.png",
+          "caption": "Figure 1: MISO exports selected internal states from a live serving engine and scores them with concurrent probes during generation.",
+          "width": 505,
+          "height": 155,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.03021v1/monitor_registration.svg",
+          "caption": "Figure 2: Registering an entity monitor: a declaration of what it reads plus a delivery policy.",
+          "width": 565,
+          "height": 210,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.03021v1/architecture.png",
+          "caption": "Figure 3: MISO architecture. The controller compiles monitor declarations and per-request selections into per-step capture plans; the exporter applies them in-graph, and the host executor scores shared observations.",
+          "width": 673,
+          "height": 149,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.03021v1/dmi_capture_profile.svg",
+          "caption": "(a) Capture and export cost.",
+          "width": 310,
+          "height": 249,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.03021v1/dmi_ring_profile.svg",
+          "caption": "(b) Ring reservation cost.",
+          "width": 310,
+          "height": 249,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.03021v1/two_level_batching.svg",
+          "caption": "Figure 5: Batched host execution: (a) vectorized state updates across requests; (b) linear probes merged into one matrix multiplication.",
+          "width": 660,
+          "height": 401,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "model_score": 8.4,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "以 observation 为集成单元，用 cudaGraphNodeSetEnabled 切换预装 HookPoint、per-HookPoint gather 表选行、图内线性投影降带宽，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving 与推理系统：vLLM CUDA graph 下的在线探针、KV cache 显存权衡、PCIe 带宽过载控制"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "H100 上 vLLM 0.17.1 实测，对比 vanilla/xMIx/DMI/MIA，含消融与过载注入，但仅单卡、探针多为未训练"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "把探针集成粒度从 probe 改为 observation 并做每步捕获规划，相对 DMI/xMIx 是明确实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "生产 LLM serving 需同时跑多个内部状态探针，但 CUDA graph 重放使激活不可达，现有方案牺牲通用性或拖慢解码",
+        "summary": "MISO 解决连续批处理 + CUDA graph 重放下多探针在线监测的接入问题。核心是把集成单元从探针改为 observation（某请求某层某步的激活），每步把所有活跃 monitor 声明编译成捕获计划，在不变的 graph 内用节点开关与 gather 表只拷贝所需行到 GPU ring，异步 D2H 后在 host 共享打分并做重载降级。在 vLLM 上默认仅增 0.4% 中位 TPOT，16 探针压力下 1.4–3.8%，而 xMIx 为 8.6–13.4% 且只支持 9/16 探针。",
+        "verdict": "值得读：把 CUDA graph 下稀疏、重叠的激活捕获做成可规划的一等系统问题，机制与数字都扎实",
+        "highlights": [
+          "observation 为集成单元，每步编译捕获计划，图内开销随观测数而非探针数增长",
+          "预装 HookPoint + cudaGraphNodeSetEnabled 切换节点，per-HookPoint gather 表按行选请求，无需重捕获",
+          "过载时图内线性投影把 8KiB 行压成 4B 分数，导出字节降 67×"
+        ],
+        "evidence": "H100/vLLM 0.17.1，Llama-3.1-8B 与 Qwen3-32B-FP8，16 探针库；默认 TPOT +0.4%，压力 +1.4–3.8% vs xMIx 8.6–13.4%；host CPU 32 探针降 7.6×；过载下关键 monitor 98.4% 准时",
+        "limitations": "单卡单 H100 评测，多数探针未训练仅测成本；张量并行与投机解码仅讨论未实测",
+        "takeaway": "把监测需求抽象成可编译的稀疏观测计划，在固定 CUDA graph 内只做最小拷贝、重活全部移出关键路径",
+        "topic": "LLM Serving & Inference"
+      },
+      "held_on": "2026-12-04"
+    },
+    "2612.03145": {
+      "id": "2612.03145",
+      "title": "TensorRace: Verifying Data-Race Freedom of Modern GPU Kernels",
+      "abstract": "GPU kernels are the computational core of modern AI, yet a single data race can silently violate the integrity of training and inference. Formal verification promises data-race freedom, but no existing automated verifier handles asynchronous operations across general kernel inputs. We present TensorRace, the first automated framework to verify data-race freedom of modern GPU kernels. TensorRace builds a happens-before graph of the kernel to capture both synchronous and asynchronous operations as nodes and their orderings as edges. To build the graph soundly and efficiently, TensorRace proposes five well-formedness conditions for kernels. When a kernel satisfies them, TensorRace can soundly order asynchronous operations by comparing their static occurrence counts, without directly reasoning about runtime barrier phases and thread interleavings. TensorRace then proves a kernel race-free by checking with SMT solvers that the happens-before graph orders every pair of conflicting memory operations. We also introduce a series of optimizations for SMT solving precision and efficiency. We mechanize soundness proofs in Rocq and evaluate TensorRace on 345 real-world GPU kernels from four libraries, including components of frontier models such as DeepSeek V4 and Kimi Linear, and common machine learning operators. TensorRace verifies each GPU kernel for NVIDIA Hopper and Blackwell architectures. In verification, we find 12 new harmful races, all confirmed by developers and fixed.",
+      "authors": [
+        "Ganxiang Yang",
+        "Yi Rong",
+        "Wei Qiang",
+        "Ronghui Gu"
+      ],
+      "published": "2026-12-02T04:45:55Z",
+      "updated": "2026-12-02T04:45:55Z",
+      "primary_category": "cs.PL",
+      "categories": [
+        "cs.PL"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.03145",
+      "url": "https://arxiv.org/abs/2612.03145",
+      "topics": [
+        "AI Compiler & Kernels"
+      ],
+      "section": "infra",
+      "score": 8.35,
+      "score_source": "deep",
+      "pick_why": "值得读：把异步 GPU 同步的 phase 推理降为静态计数，机制清晰且有真实 kernel 大规模验证",
+      "pick_topic": "AI Compiler & Kernels",
+      "pick_tags": [
+        "gpu",
+        "verification",
+        "data-race"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.03145v1/example_hb.svg",
+          "caption": "Figure 2 : The happens-before relation of Figure 1 ’s kernel. Nodes are the producer/consumer operations’ executions. The black arrows mark the happens-before orderings. The red dashed line marks the write–write data race.",
+          "width": 698,
+          "height": 448,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.03145v1/overview.svg",
+          "caption": "Figure 3 : TensorRace Overview.",
+          "width": 698,
+          "height": 141,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.03145v1/impl_revise.svg",
+          "caption": "Figure 6 : Implementation Overview.",
+          "width": 698,
+          "height": 338,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.03145v1/ablation_345_lower.png",
+          "caption": "Figure 8 : End-to-end verification time of kernels targeting NVIDIA Blackwell, normalized to all-optimizations baseline ( = 1.0 =1.0 ).",
+          "width": 698,
+          "height": 239,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.35,
+        "uncapped_score": null,
+        "model_score": 8.3,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "用静态 occurrence count 估计 mbarrier phase，符号化 HB 图+SMT，机制具体且可迁移"
+          },
+          "fit": {
+            "score": 7.5,
+            "reason": "GPU kernel 形式化验证，属编译/kernel 与 GPU 体系结构栈，但偏 PL 方法"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "345 个真实 kernel、Hopper/Blackwell、4372 配置，发现 12 个新有害 race 全部被修复"
+          },
+          "novelty": {
+            "score": 8.5,
+            "reason": "首个跨通用输入自动验证含 TMA/mbarrier 异步操作的 GPU kernel 无数据竞争"
+          }
+        },
+        "red_flags": [],
+        "problem": "现代 GPU kernel 含 TMA/mbarrier 等异步操作，现有自动验证器无法在通用输入下证明无数据竞争",
+        "summary": "TensorRace 针对含异步拷贝与 mbarrier 的现代 GPU kernel 自动证明无数据竞争。核心是用五条良构条件保证 occurrence count 与线程交织无关，从而用静态计数估计运行时 barrier phase，构建符号化 happens-before 图并编码为 SMT 查询，配合别名分析与功能约束优化。在 345 个真实 kernel（含 DeepSeek V4、Kimi Linear）上验证，发现 12 个新有害竞争，全部被开发者确认修复。",
+        "verdict": "值得读：把异步 GPU 同步的 phase 推理降为静态计数，机制清晰且有真实 kernel 大规模验证",
+        "highlights": [
+          "用静态 occurrence count 估计 mbarrier phase，避免枚举交织与循环展开",
+          "五条良构条件+taint 分析，保证计数与交织无关，Rocq 机械化证明",
+          "别名分析先判地址不相交，跳过大部分 SMT 路径搜索，总加速 20×"
+        ],
+        "evidence": "345 kernel/4372 配置，Hopper/Blackwell，3 小时总验证时间，12 有害+13 良性竞争，对比 GPUVerify/FaialAA/Weft 全检出 24 例",
+        "limitations": "仅支持块内同步，不支持 grid-wide/cluster 屏障与持久化动态调度 kernel；不完备，可能报伪竞争",
+        "takeaway": "把运行时同步 phase 用静态计数上界估计，是可迁移到其他异步系统验证的通用技巧",
+        "topic": "AI Compiler & Kernels",
+        "votes": [
+          8.25,
+          8.5,
+          8.35
+        ]
+      },
+      "held_on": "2026-12-04"
+    },
+    "2612.02898": {
+      "id": "2612.02898",
+      "title": "μSmith: An Agentic Factory for the Fastest Specialized LLM Serving Engines",
+      "abstract": "Software engineering has long been organized around the scarcity of human expert effort, which leads to generality and modularity that split systems into abstraction layers. As a prime example, general-purpose LLM serving engines such as vLLM and SGLang are split into reusable components to support many models, hardware and use cases from the same codebase. Yet peak performance requires specialization across the boundaries, and general-purpose engines leave much performance on the table. We show that coding agents resolve this tension by circumventing the underlying scarcity of human expert effort. Provided the right guidance, agents can build a specialized serving engine from scratch for a given model, hardware and use case, applying optimizations exhausting to humans, such as sophisticated kernel fusion and overlap. We propose $μ$Smith, a serving engine factory that contains the engine building blocks and optimization methodology for the agents. In $μ$Smith, each serving step is an explicit graph of kernels compiled from source, such that the agents control how each kernel is implemented, which kernels are fused and how they overlap. In our experiments with six models on NVIDIA GB300, the agent-built specialized engines outperform the best published vLLM, SGLang and TensorRT-LLM results along the whole Pareto frontier. They deliver up to 16.0x as much throughput per GPU at equal per-user speed and serve a single user up to 1.70x faster. $μ$Smith also covers deployments that general-purpose engines do not support. For DeepSeek-V4.1-Flash on the older NVIDIA A100, within 3 days, the agents built an engine that delivers up to 1.72x the throughput per GPU of the best published vLLM results on the newer NVIDIA H100. These results herald an agentic future where specialized serving engines are \"made-to-order\" with astonishing performance compared to today's general-purpose engines.",
+      "authors": [
+        "Yaoyao Ding",
+        "Qidong Su",
+        "Baorun Mu",
+        "Yang Hu",
+        "Zihao Ye",
+        "Caitlin Wang",
+        "Junru Shao",
+        "Shang Wang",
+        "Gennady Pekhimenko"
+      ],
+      "published": "2026-12-01T23:37:33Z",
+      "updated": "2026-12-01T23:37:33Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC",
+        "cs.SE"
+      ],
+      "comment": "23 pages, 13 figures, 7 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.02898",
+      "url": "https://arxiv.org/abs/2612.02898",
+      "topics": [
+        "LLM Serving & Inference",
+        "AI Compiler & Kernels"
+      ],
+      "section": "infra",
+      "score": 8.05,
+      "score_source": "deep",
+      "pick_why": "值得读：把'专用引擎'的系统机制讲清了（融合/PDL/通信融进 kernel），但需警惕模拟接受长度与 agent 成本",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "serving",
+        "codegen",
+        "kernel-fusion"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.02898v1/overview.svg",
+          "caption": "Figure 1: µSmith overview. Agents pursue a human’s goal in a loop (top left, § 3.1 ): they propose a direction, edit the engine, and keep the change only if it passes the correctness gates and makes the engine faster. An optimization log records every direction they try, so later proposals reuse what worked and avoid what failed. Kept changes push out the whole Pareto frontier over time (bottom left). The serving engine (right) is built for one model and hardware. In its upper half (§ 3.2 ), agents write prefill and decode as programs in a graph IR, whose nodes are kernels written from source. The program shown is a speculative decode step: the target model verifies the drafted tokens, and an MTP drafter proposes new ones. Each edge decides when the next kernel may start. In the lower half (§ 3.3 ), the runtime builds CUDA graphs from each program, one for each number of requests (B) and prefill tokens (C), each holding a whole serving step with no host synchronization. With them, it serves the engine aggregated or disaggregated (P/D), and it reports node timings to the loop.",
+          "width": 673,
+          "height": 338,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02898v1/c1.svg",
+          "caption": "Figure 2: Single-user p90 interactivity on GB300: µSmith’s most interactive run against the InferenceX record, both on the same number of GPUs. Bold numbers give our speedup.",
+          "width": 673,
+          "height": 431,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02898v1/found.svg",
+          "caption": "Figure 3: Optimization categories. Each bar splits one model’s optimizations on Blackwell GPUs into classes (colors) and their subclasses (shades of each color); the number after it counts them.",
+          "width": 673,
+          "height": 363,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02898v1/dsv_case.svg",
+          "caption": "Figure 4: DeepSeek-V4.1-Flash’s two campaigns on GB300. (a) Decode-step time of each version in the ultra-low-latency, single-user campaign, on four decode GPUs. A segment’s color shows where its version saved time; gray dotted segments only changed the measurement. (b) µSmith’s frontier at the end of each labeled day, with its own prefill; circles mark the first configurations with the labeled changes. Gray: the best published results.",
+          "width": 673,
+          "height": 703,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02898v1/fusion.svg",
+          "caption": "Figure 5: One DeepSeek-V4.1-Flash layer serving a single user, vLLM (top) against µSmith (bottom). Bars are kernels; curves join each fused kernel to the vLLM kernels it replaces; strips plot HBM utilization. µSmith runs 17 kernels instead of 30 and keeps HBM at 30 % mean utilization instead of 24 %.",
+          "width": 673,
+          "height": 516,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02898v1/frontier.svg",
+          "caption": "Figure 6: Throughput per GPU against p90 interactivity on AgentX, GB300; up and to the right is better. Blue: the Pareto front of µSmith’s runs. Gray: the Pareto front of every InferenceX record of the model, from any engine and deployment (for GLM-5.3, of GLM-5.2’s records). Throughput counts every GPU of a deployment, prefill GPUs included. The inset in (a) magnifies the boxed region.",
+          "width": 673,
+          "height": 320,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "model_score": 7.8,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "graph IR 显式节点+typed edge(completion/programmatic)、kernel 从源码编译、通信融进计算 kernel、每步整图 CUDA graph 无 host 同步，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving：prefill/decode 分离、KV cache 路由、speculative decoding、kernel 融合与 PDL 重叠"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "GB300/H100/A100 真实测量，83 条 InferenceX 记录做 baseline，有 GSM8K 与数值门；但接受长度用模拟、部分对比跨模型(GLM-5.2)"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 VibeServe/InferenceBench 等 agent 调优，首次让 agent 从零写多卡专用引擎并整条 Pareto 前沿超越 vLLM/SGLang/TRT-LLM"
+          }
+        },
+        "red_flags": [],
+        "problem": "通用 serving 引擎为复用牺牲性能，难以针对单一模型/硬件做跨层特化优化",
+        "summary": "论文提出 μSmith：一个由 coding agent 从零构建专用 LLM serving 引擎的工厂。核心是显式 graph IR（节点为从源码编译的 kernel，边类型决定完成或 PDL 重叠）+ runtime 把整步（含 drafter）编成 CUDA graph，agent 在带正确性门与 TACTICS.md 日志的循环里迭代优化。结果在 GB300 六个 MoE 模型上整条 Pareto 前沿超过已发布 vLLM/SGLang/TRT-LLM，单用户快 1.42–1.70×，H100 上 3.3–5.6× 吞吐。",
+        "verdict": "值得读：把'专用引擎'的系统机制讲清了（融合/PDL/通信融进 kernel），但需警惕模拟接受长度与 agent 成本",
+        "highlights": [
+          "graph IR：kernel 全从源码编译，typed edge 支持 PDL 提前启动与跨 GPU 轮询",
+          "通信融进计算 kernel，替代 NCCL all-reduce，MoE 第二 GEMM 按 tile 计数器提前启动省 30.3µs",
+          "每 (B,C) 一张整步 CUDA graph，无 host 同步，节点计时反馈给优化循环"
+        ],
+        "evidence": "DeepSeek-V4.1-Flash 单步 1576 kernel/5.57ms(vLLM) vs 603/3.71ms；每层 30→17 kernel，HBM 利用率 24%→30%；16 天 7971 GPU-h",
+        "limitations": "接受长度用模拟而非真实 drafter；GLM-5.3 对比 GLM-5.2；每模型需数天至数周 GPU 与强 coding agent",
+        "takeaway": "把 serving step 显式化为可编辑的 kernel 图（含边类型与内存规划），是让自动搜索/agent 做跨层特化的关键抽象",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.15,
+          7.7,
+          8.05
+        ]
+      },
+      "held_on": "2026-12-04"
+    }
+  }
+}
