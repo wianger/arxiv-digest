@@ -2203,6 +2203,137 @@
       "must_read": [
         "Polyhedral Compilation — Pluto/Polly scheduling and tiling foundations"
       ]
+    },
+    "2026-12-05": {
+      "picked": 9,
+      "titles": [
+        {
+          "id": "2612.05654",
+          "title": "TensorLean: Formal Verification of Production GPU Kernels",
+          "score": 9.25,
+          "section": "infra",
+          "topic": "AI Compiler & Kernels",
+          "rubric": {
+            "mechanism": 9.5,
+            "fit": 8.5,
+            "experiments": 9.5,
+            "novelty": 9.5
+          }
+        },
+        {
+          "id": "2612.05815",
+          "title": "RSInfer: Re-architecting LLM Serving Engines for Fast, Safe, and Accountable Self-Improvement",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.04869",
+          "title": "The Budget Decides the Drafter: Cross-Entropy Rates for Speculative Decoding",
+          "score": 8.63,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 8.5,
+            "novelty": 8.5
+          }
+        },
+        {
+          "id": "2612.04570",
+          "title": "Does Multi-Agent Debate Beat Sampling? Correction, Dependence and Measurement Error",
+          "score": 8.35,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.5,
+            "importance": 8.5,
+            "experiments": 8.5,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "2612.03544",
+          "title": "One Token Flips the Verdict: Hypergraph Propagation and State Readout Dissociate in Selective Belief Revision",
+          "score": 8.3,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.5,
+            "importance": 8.0,
+            "experiments": 8.5,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.03353",
+          "title": "Looking Is Not Grounding: Better-Localized Attention Does Not Ensure Grounded VLM Behavior",
+          "score": 8.23,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.5,
+            "importance": 8.0,
+            "experiments": 8.5,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "asplos26-3762221",
+          "title": "Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using F_2",
+          "score": 9.23,
+          "url": "https://doi.org/10.1145/3760250.3762221",
+          "source": "venue",
+          "section": "infra",
+          "topic": "AI Compiler & Kernels",
+          "rubric": {
+            "mechanism": 9.5,
+            "fit": 9.5,
+            "experiments": 8.5,
+            "novelty": 9.0
+          }
+        },
+        {
+          "id": "nsdi26-gandhi",
+          "title": "Sparse Checkpointing for Fast and Reliable MoE Training",
+          "score": 8.55,
+          "url": "https://www.usenix.org/conference/nsdi26/presentation/gandhi",
+          "source": "venue",
+          "section": "infra",
+          "topic": "Training & Distributed Systems",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 8.5,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "osdi26-chen-guanyi",
+          "title": "CoPilotIO: CPU as a Co-Pilot for GPU I/O to Free GPU Compute",
+          "score": 8.55,
+          "url": "https://www.usenix.org/conference/osdi26/presentation/chen-guanyi",
+          "source": "venue",
+          "section": "infra",
+          "topic": "Storage, Network & Data Infra",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 8.5,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "Efficiently Scaling Transformer Inference (GPT Inference at Scale)"
+      ]
     }
   },
   "version": 1

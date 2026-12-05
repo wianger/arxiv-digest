@@ -1,49 +1,49 @@
 # 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）
 
 [[items]]
-title = "The True Cost of Containing: A gVisor Case Study (HotCloud'19)"
-url = "https://www.usenix.org/conference/hotcloud19/presentation/young"
+title = "Efficiently Scaling Transformer Inference (GPT Inference at Scale)"
+url = "https://arxiv.org/abs/2211.05102"
 kind = "paper"
-topic = "Agent Runtime / Sandbox"
-reading = "~25 min"
-why = "用真实负载量化 gVisor 相对 runc 的 syscall/IO 开销，是评估沙箱隔离代价的必读实测。"
-
-[[items]]
-title = "My VM is Lighter (and Safer) than your Container (SOSP'17)"
-url = "https://dl.acm.org/doi/10.1145/3132747.3132763"
-kind = "paper"
-topic = "Agent Runtime / Sandbox"
+topic = "LLM Serving & Inference"
 reading = "~40 min"
-why = "提出轻量 microVM 快照/恢复机制，是 agent 长时运行与冷启动优化的经典系统设计。"
+why = "系统分析大模型推理的并行切分、KV cache 与 batch 权衡，给出真实硬件测量与 roofline 推导。"
 
 [[items]]
-title = "Catalyzer: Sub-millisecond Startup for Serverless Computing with Initialization-less Booting (ASPLOS'20)"
-url = "https://dl.acm.org/doi/10.1145/3373376.3378512"
+title = "Sarathi-Serve: Taming Throughput-Latency Tradeoff in LLM Inference with Chunked Prefill"
+url = "https://arxiv.org/abs/2403.02310"
 kind = "paper"
-topic = "Agent Runtime / Sandbox"
+topic = "LLM Serving & Inference"
 reading = "~35 min"
-why = "用快照与预初始化把函数冷启动压到亚毫秒，直接对应 agent 沙箱的启动与恢复问题。"
+why = "chunked prefill + stall-free batching 的机制与 SLO 权衡讲得清楚，有真实 GPU 端到端数据。"
 
 [[items]]
-title = "Replayable Execution Optimized for Page Sharing in Virtualized Environments (EuroSys'19)"
-url = "https://dl.acm.org/doi/10.1145/3302424.3303976"
+title = "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving"
+url = "https://arxiv.org/abs/2401.09670"
 kind = "paper"
-topic = "Agent Runtime / Sandbox"
+topic = "LLM Serving & Inference"
 reading = "~35 min"
-why = "讲清 VM 快照/回放中的页共享与确定性执行机制，对 agent 会话持久化与崩溃恢复有迁移价值。"
+why = "PD 分离的经典系统论文，给出 goodput 建模与放置策略，实验可复现。"
 
 [[items]]
-title = "seccomp(2) — Linux manual page"
-url = "https://man7.org/linux/man-pages/man2/seccomp.2.html"
-kind = "tool"
-topic = "Agent Runtime / Sandbox"
-reading = "~30 min"
-why = "系统调用过滤的权威语义与 BPF 规则细节，是 agent 工具沙箱做最小权限隔离的基础。"
+title = "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning"
+url = "https://arxiv.org/abs/2201.12086"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~40 min"
+why = "把并行策略搜索形式化为编译问题，跨算子切分与自动调优思路可迁移。"
 
 [[items]]
-title = "Polyhedral Compilation — Pluto/Polly scheduling and tiling foundations"
-url = "https://polly.llvm.org/"
-kind = "tool"
-topic = "AI Compiler"
-reading = "~30 min"
-why = "LLVM Polly 官方文档展示多面体模型做循环变换与 tiling，是理解自动调度与内存局部性优化的权威入口。"
+title = "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs"
+url = "https://arxiv.org/abs/2402.15627"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~40 min"
+why = "万卡集群真实运维与故障/通信瓶颈分析，含大量生产测量与失败经验。"
+
+[[items]]
+title = "TVM Unity / Relax — End-to-end ML compilation with dynamic shapes"
+url = "https://arxiv.org/abs/2311.18188"
+kind = "paper"
+topic = "AI Compiler & Kernels"
+reading = "~35 min"
+why = "面向动态 shape 与 LLM 的编译栈设计，讲清 IR 分层与运行时集成。"

@@ -1,24 +1,33 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **101** 篇 · 最近更新 2026-12-04
+> 由 arxiv-digest 自动维护 · 共 **110** 篇 · 最近更新 2026-12-05
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 46 | 2026-12-04 | 8.78 · [Cadence: Regulating the Speculation Externality…](2612.04294.md) |
-| AI Compiler & Kernels | 15 | 2026-12-02 | 9.2 · [FLAMIA: FLAsh MIcroscaling Attention for Fast a…](2611.03344.md) |
-| Training & Distributed Systems | 15 | 2026-12-03 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
+| LLM Serving & Inference | 48 | 2026-12-05 | 8.85 · [RSInfer: Re-architecting LLM Serving Engines fo…](2612.05815.md) |
+| AI Compiler & Kernels | 17 | 2026-12-05 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
+| Training & Distributed Systems | 16 | 2026-12-05 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
+| LLM, Agents & Reasoning | 11 | 2026-12-05 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
 | Agent Runtime & Sandbox | 8 | 2026-11-07 | 8.7 · [Octopus: One Brain, Many Branches for Latent-KV…](2611.06956.md) |
-| LLM, Agents & Reasoning | 8 | 2026-12-03 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
 | GPU & Accelerator Systems | 4 | 2026-11-20 | 8.7 · [Dissecting an Unexplored SASS Control-Code Fiel…](2611.24437.md) |
-| Storage, Network & Data Infra | 3 | 2026-12-03 | 8.55 · [UltraSim: Simulating Large-Scale AI Clusters at…](2612.00096.md) |
+| Storage, Network & Data Infra | 4 | 2026-12-05 | 8.55 · [CoPilotIO: CPU as a Co-Pilot for GPU I/O to Fre…](osdi26-chen-guanyi.md) |
 | ML Models & Methods | 2 | 2026-12-02 | 8.6 · [Are AI Watermarks Valid?](2611.41706.md) |
 
-## 2026 年 12 月（24 篇）
+## 2026 年 12 月（33 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-05 | 9.25 | 机 9.5 · 契 8.5 · 实 9.5 · 新 9.5 | AI Compiler & Kernels | [TensorLean: Formal Verification of Production GPU Kernels](https://arxiv.org/abs/2612.05654) · [详情](2612.05654.md) | 值得读：首个把形式化验证做到生产GPU kernel的工作，机制与bug案例对kernel开发者极有参考价值 |
+| 2026-12-05 | 9.23 | 机 9.5 · 契 9.5 · 实 8.5 · 新 9 | AI Compiler & Kernels · ASPLOS 2026 | [Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using F_2](https://doi.org/10.1145/3760250.3762221) · [详情](asplos26-3762221.md) | 强烈值得读：把layout问题彻底形式化并落地到Triton，机制清晰、有真实硬件数据，可直接迁移到自己的codegen系统 |
+| 2026-12-05 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [RSInfer: Re-architecting LLM Serving Engines for Fast, Safe, and Accountable Self-Improvement](https://arxiv.org/abs/2612.05815) · [详情](2612.05815.md) | 值得精读：把 GPU 早绑定与多 rank 事务做成可检查契约，是 serving 引擎可变更性的少见系统性工作 |
+| 2026-12-05 | 8.63 | 机 8.5 · 契 9 · 实 8.5 · 新 8.5 | LLM Serving & Inference | [The Budget Decides the Drafter: Cross-Entropy Rates for Speculative Decoding](https://arxiv.org/abs/2612.04869) · [详情](2612.04869.md) | 值得读：给出可迁移的预算-协议-锐度理论并配真实serving测量，直接可用于drafter训练与调参 |
+| 2026-12-05 | 8.55 | 机 8.5 · 契 9 · 实 8.5 · 新 8 | Storage, Network & Data Infra · OSDI 2026 | [CoPilotIO: CPU as a Co-Pilot for GPU I/O to Free GPU Compute](https://www.usenix.org/conference/osdi26/presentation/chen-guanyi) · [详情](osdi26-chen-guanyi.md) | 值得读：机制清晰、真实硬件测量充分，是 GPU 存储 I/O 栈少见的 CPU-GPU 协同设计，对 KV offload/MoE 推理有… |
+| 2026-12-05 | 8.55 | 机 8.5 · 契 9 · 实 8.5 · 新 8 | Training & Distributed Systems · NSDI 2026 | [Sparse Checkpointing for Fast and Reliable MoE Training](https://www.usenix.org/conference/nsdi26/presentation/gandhi) · [详情](nsdi26-gandhi.md) | 值得读：机制清晰、真实集群测量充分，是MoE训练容错的可复现系统设计 |
+| 2026-12-05 | 8.35 | 洞 8.5 · 重 8.5 · 证 8.5 · 新 7.5 | LLM, Agents & Reasoning | [Does Multi-Agent Debate Beat Sampling? Correction, Dependence and Measurement Error](https://arxiv.org/abs/2612.04570) · [详情](2612.04570.md) | 值得读：对MAD评估方法学的严格纠偏与清晰分解框架，是理解辩论收益来源的重要负面/条件性结果 |
+| 2026-12-05 | 8.3 | 洞 8.5 · 重 8 · 证 8.5 · 新 8 | LLM, Agents & Reasoning | [One Token Flips the Verdict: Hypergraph Propagation and State Readout Dissociate in Selective Belief Revision](https://arxiv.org/abs/2612.03544) · [详情](2612.03544.md) | 值得读：用干净因果干预把'证据传播'与'标签读出'拆开，是理解LLM多跳推理失败模式的可迁移范式 |
+| 2026-12-05 | 8.23 | 洞 8.5 · 重 8 · 证 8.5 · 新 7.5 | LLM, Agents & Reasoning · NeurIPS 2026 | [Looking Is Not Grounding: Better-Localized Attention Does Not Ensure Grounded VLM Behavior](https://arxiv.org/abs/2612.03353) · [详情](2612.03353.md) | 值得读：一个干净、诚实的负面结果，直接动摇用注意力图评估grounding的常见做法。 |
 | 2026-12-04 | 8.78 | 机 8.5 · 契 9.5 · 实 9 · 新 8 | LLM Serving & Inference | [Cadence: Regulating the Speculation Externality in LLM Serving](https://arxiv.org/abs/2612.04294) · [详情](2612.04294.md) | 值得读：把SD的批内公平性问题讲成可证明的延迟约束机制，真实硬件测量扎实，可直接迁移到serving调度 |
 | 2026-12-04 | 8.78 | 机 8.5 · 契 9.5 · 实 9 · 新 8 | LLM Serving & Inference | [Far, Not Just Long: What Limits Long-Context Speculative Decoding](https://arxiv.org/abs/2612.03576) · [详情](2612.03576.md) | 机制清晰、测量扎实、有真实 serving 加速，长上下文推理方向值得精读 |
 | 2026-12-04 | 8.65 | 机 8.5 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Lightning Context Parallel](https://arxiv.org/abs/2612.04363) · [详情](2612.04363.md) | 值得读：机制清晰、真实B200测量充分、可直接借鉴到长上下文推理的kernel内通信融合 |
