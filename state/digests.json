@@ -2334,6 +2334,111 @@
       "must_read": [
         "Efficiently Scaling Transformer Inference (GPT Inference at Scale)"
       ]
+    },
+    "2026-12-06": {
+      "picked": 7,
+      "titles": [
+        {
+          "id": "2612.05921",
+          "title": "XPool: A Zero-Redundancy, Near-Zero-Overhead Multi-Tier KV Pool for Sparse-Attention LLM Serving",
+          "score": 8.6,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 8.5,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "2612.05716",
+          "title": "SiblingAttention: Efficient Prefill-Decode Attention Parallelism via Tensor-Vector Specialization",
+          "score": 8.6,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 8.5,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "2612.02985",
+          "title": "LinearSpec: Drafting from the Target's Memory for Long-Context Speculative Decoding in Hybrid Vision-Language Models",
+          "score": 8.58,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "2612.03329",
+          "title": "Fantastic ML Discoveries and Where to Find Them: Expert-Verified Evaluation of Agents at the Frontier of ML Research",
+          "score": 8.0,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "osdi26-cheng",
+          "title": "MPK: A Compiler and Runtime for Mega-Kernelizing Tensor Programs",
+          "score": 9.1,
+          "url": "https://www.usenix.org/conference/osdi26/presentation/cheng",
+          "source": "venue",
+          "section": "infra",
+          "topic": "AI Compiler & Kernels",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 10.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "nsdi26-guan-yu",
+          "title": "EROICA: Online Performance Troubleshooting for Large-scale Model Training",
+          "score": 8.65,
+          "url": "https://www.usenix.org/conference/nsdi26/presentation/guan-yu",
+          "source": "venue",
+          "section": "infra",
+          "topic": "Training & Distributed Systems",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "mlsys26-1367d85602",
+          "title": "TiDAR: Think in Diffusion, Talk in Autoregression",
+          "score": 8.45,
+          "url": "https://proceedings.mlsys.org/paper_files/paper/2026/hash/1367d856028f65a9555b0274db09e608-Abstract-Conference.html",
+          "source": "venue",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 8.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "Sarathi-Serve: Taming Throughput-Latency Tradeoff in LLM Inference with Chunked Prefill"
+      ]
     }
   },
   "version": 1
