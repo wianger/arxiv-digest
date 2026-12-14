@@ -45,7 +45,13 @@ class MustReadDedupeTest(unittest.TestCase):
         self.assertFalse(_is_topic_duplicate("Apache TVM 官方文档", existing))
         self.assertFalse(_is_topic_duplicate(
             "My VM is Lighter than your Container", existing))
-        existing = load_must_read_items()
+        # 固定的已有条目（不读每天被机器人改写的 must_read_auto.toml）：只共享 large language model 这类泛词不算重复
+        existing = [{"title": t} for t in (
+            "Triton — Language and Compiler for Tiled Neural Network Computations",
+            "Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation (PLDI'13)",
+            "Efficient Memory Management for Large Language Model Serving with PagedAttention (SOSP'23)",
+            "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism",
+        )]
         self.assertTrue(_is_topic_duplicate("Triton: An Intermediate Language and Compiler for Tiled Neural "
                                             "Network Computations", existing))
         for title in ("MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs",
