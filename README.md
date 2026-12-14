@@ -47,12 +47,12 @@ python daily.py                # 正式运行
 2. 在 `Settings → Secrets and variables → Actions` 添加 `DEEPSEEK_API_KEY`、`SMTP_PASSWORD`；
 3. 在 `Actions → arXiv daily digest → Run workflow` 勾选 `dry_run` 试跑一次。
 
-之后每天北京时间 12:10 自动运行（避开 arXiv 冬令时 09:00 才公布、DeepSeek 工作日 09:00-12:00 高峰价），失败会在当天自动重试，并发邮件告警。只抓到一部分时先发已有的，当天晚些时候再补发一封。
+之后每天北京时间 12:10 自动运行（避开 arXiv 冬令时 09:00 才公布；DeepSeek 工作日北京 09:00-12:00、14:00-18:00 是高峰价），失败会在当天自动重试，并发邮件告警。只抓到一部分时先发已有的，当天晚些时候再补发一封。
 
 <details>
 <summary>GitHub 定时不准时怎么办</summary>
 
-GitHub 的定时任务可能晚几个小时。可以在 [cron-job.org](https://cron-job.org/) 建一个每天 12:10（Asia/Shanghai）的任务来触发，当天已经跑过会自动跳过：
+GitHub 的定时任务可能晚几个小时。可以在 [cron-job.org](https://cron-job.org/) 建每天 12:10 和 13:30（Asia/Shanghai）的两个任务来触发（第二个用来补跑），当天已经跑过会自动跳过：
 
 - URL：`https://api.github.com/repos/<用户名>/arxiv-digest/actions/workflows/daily.yml/dispatches`
 - 方法：`POST`，内容：`{"ref":"main"}`
