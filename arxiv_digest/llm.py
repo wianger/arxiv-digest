@@ -6,12 +6,9 @@ import random
 import threading
 import time
 from collections.abc import Callable
-from typing import TypeVar
 from urllib.error import HTTPError
 
 from .core import http_post_json, log
-
-T = TypeVar("T")
 
 
 def llm_ready(cfg: dict) -> bool:
@@ -172,7 +169,7 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
     raise RuntimeError(f"LLM 调用失败（已重试 {attempts} 次）：{last_error}")
 
 
-def llm_json(cfg: dict, messages: list[dict], parse: Callable[[str], T],
+def llm_json[T](cfg: dict, messages: list[dict], parse: Callable[[str], T],
              max_tokens: int = 4096, temperature: float = 0) -> T:
     """调用 LLM 并用 parse 解析输出；输出不是合法 JSON / 缺字段时，把原输出和错误
     反馈给模型要求重写一次。"""

@@ -19,7 +19,7 @@
 
 ## 快速开始
 
-需要 Python 3.11+ 和 [DeepSeek](https://platform.deepseek.com/) 的 API key。
+需要 Python 3.12+ 和 [DeepSeek](https://platform.deepseek.com/) 的 API key。
 
 ```bash
 git clone https://github.com/wianger/arxiv-digest.git

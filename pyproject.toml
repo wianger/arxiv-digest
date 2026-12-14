@@ -4,7 +4,7 @@ version = "0.2.0"
 description = "arXiv 每日精选：抓取 → LLM 打分 → 全文深读 → 邮件推送"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.11"   # tomllib
+requires-python = ">=3.12"   # 和日报 workflow、CI 一致
 dependencies = []             # 主流程只用标准库
 
 [project.optional-dependencies]
@@ -17,7 +17,7 @@ packages = ["arxiv_digest"]
 
 [tool.ruff]
 line-length = 110
-target-version = "py311"
+target-version = "py312"
 extend-exclude = ["output", "papers", "state"]
 
 [tool.ruff.lint]
