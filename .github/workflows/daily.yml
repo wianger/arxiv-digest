@@ -38,36 +38,60 @@ jobs:
           # 否则会读到过期的 state/seen.json，重复推送
           ref: ${{ github.ref }}
 
+      # 不用跑时在装 Python 和依赖之前就结束（私有仓库按分钟计费）：
+      # 1) GitHub 定时被延迟到北京 23:00-06:59 就跳过，免得半夜推送（跨零点会被当成新的一天）；
+      # 2) 今天已经成功跑过、也不需要重查（没有新论文或没抓全）就跳过。
+      #    和 daily.py --only-if-missed 的判断一致，daily.py 里还会再判断一次。
+      - name: Decide whether to run
+        id: decide
+        env:
+          FORCE: ${{ inputs.force }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          run=true
+          sh_hour=$(TZ=Asia/Shanghai date +%-H)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && { [ "$sh_hour" -ge 23 ] || [ "$sh_hour" -lt 7 ]; }; then
+            echo "::notice::GitHub 定时任务延迟到北京时间 ${sh_hour} 点，跳过（避免深夜推送）"
+            run=false
+          elif [ "$FORCE" != "true" ] && [ "$DRY_RUN" != "true" ]; then
+            run=$(python3 - <<'PY'
+          import json
+          from datetime import datetime, timedelta, timezone
+          try:
+              meta = json.load(open("state/seen.json", encoding="utf-8")).get("meta") or {}
+          except (OSError, ValueError):
+              meta = {}  # 读不了就照常运行，由 daily.py 报告
+          today = datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+          done = meta.get("last_run_local") == today and not (meta.get("empty_day") or meta.get("incomplete"))
+          print("false" if done else "true")
+          PY
+            )
+            if [ "$run" = false ]; then echo "今天已经成功运行过，跳过"; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
       - name: Set up Python
+        if: steps.decide.outputs.run == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Optional PDF parsers
+        if: steps.decide.outputs.run == 'true'
         run: pip install --quiet "pypdfium2==5.15.2" || echo "PDF 解析库安装失败，会议论文读不了"
 
       - name: Optional image shrinker (Pillow)
+        if: steps.decide.outputs.run == 'true'
         run: pip install --quiet "pillow==13.0.0" || echo "Pillow 安装失败，配图保持原图"
 
       - name: Run digest
-        working-directory: .
+        if: steps.decide.outputs.run == 'true'
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           FORCE: ${{ inputs.force }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          # 深夜防打扰：GitHub schedule 可能延迟数小时，若被延迟到北京时间 23:00-06:59
-          # 就跳过（否则跨过本地零点会被当成新一天，半夜补发日报）。
-          # cron-job.org 的 workflow_dispatch 不受影响。
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            sh_hour=$(TZ=Asia/Shanghai date +%-H)
-            sh_min=$(TZ=Asia/Shanghai date +%-M)
-            if [ "$sh_hour" -ge 23 ] || [ "$sh_hour" -lt 7 ]; then
-              echo "::notice::GitHub 定时任务延迟到北京时间 ${sh_hour}:${sh_min}，跳过（避免深夜推送）"
-              exit 0
-            fi
-          fi
           args=()
           if [ "$FORCE" = "true" ]; then
             args+=(--force)
@@ -78,7 +102,7 @@ jobs:
           python daily.py "${args[@]}"
 
       - name: Persist state and archive
-        if: always()
+        if: always() && steps.decide.outputs.run == 'true'
         run: |
           git config user.name "arxiv-digest-bot"
           git config user.email "arxiv-digest-bot@users.noreply.github.com"
