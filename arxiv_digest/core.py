@@ -163,11 +163,13 @@ def http_get(url: str, timeout: int = 60, retries: int = 3,
                 raise
             last_err = e
             log(f"  ! 请求失败（{i + 1}/{retries}）：{e}")
-            time.sleep(5 * (i + 1))
+            if i < retries - 1:  # 最后一次失败直接报错，不再白等
+                time.sleep(5 * (i + 1))
         except (URLError, TimeoutError, OSError) as e:
             last_err = e
             log(f"  ! 请求失败（{i + 1}/{retries}）：{e}")
-            time.sleep(5 * (i + 1))
+            if i < retries - 1:  # 最后一次失败直接报错，不再白等
+                time.sleep(5 * (i + 1))
     raise RuntimeError(str(last_err))
 
 

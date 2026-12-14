@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
+from arxiv_digest import core
 from arxiv_digest.archive import save_digest_record
 from arxiv_digest.fetch import (
     _keyword_match,
@@ -18,6 +19,32 @@ from arxiv_digest.fetch import (
 )
 from arxiv_digest.pipeline import compute_lookback_hours
 from helpers import patch_all
+
+
+class HttpGetRetryTest(unittest.TestCase):
+    def _run(self, error):
+        sleeps = []
+        with mock.patch.object(core.request, "urlopen", side_effect=error), \
+                mock.patch.object(core.time, "sleep", side_effect=sleeps.append), \
+                mock.patch.object(core, "log"):
+            with self.assertRaises(RuntimeError):
+                core.http_get("https://example.org", retries=3)
+        return sleeps
+
+    def test_network_errors_retry_without_waiting_after_last(self):
+        self.assertEqual(self._run(core.URLError("down")), [5, 10])
+
+    def test_rate_limit_waits_then_gives_up(self):
+        err = core.HTTPError("https://example.org", 429, "slow down", {"Retry-After": "30"}, None)
+        self.assertEqual(self._run(err), [30, 30])
+
+    def test_client_error_not_retried(self):
+        err = core.HTTPError("https://example.org", 404, "missing", {}, None)
+        with mock.patch.object(core.request, "urlopen", side_effect=err) as urlopen, \
+                mock.patch.object(core.time, "sleep") as sleep:
+            with self.assertRaises(core.HTTPError):
+                core.http_get("https://example.org")
+        self.assertEqual((urlopen.call_count, sleep.call_count), (1, 0))
 
 
 class BuildQueryTest(unittest.TestCase):
