@@ -4,11 +4,11 @@ on:
   schedule:
     # GitHub 免费/私有仓库的 schedule 可能被延迟数小时，多设几个时间点兜底；
     # 脚本用 --only-if-missed 保证"当天只要成功跑过一次，后续触发都跳过"
-    # 00:30 / 02:30 / 04:30 / 05:30 UTC = 北京 08:30 / 10:30 / 12:30 / 13:30
-    - cron: "30 0 * * *"
-    - cron: "30 2 * * *"
-    - cron: "30 4 * * *"
+    # arXiv 美东 20:00 公布（冬令时 = UTC 01:00）；DeepSeek 工作日 UTC 01:00-04:00 高峰价翻倍，
+    # 所以 UTC 04:10 之后再跑：04:10 / 05:30 / 07:30 UTC = 北京 12:10 / 13:30 / 15:30
+    - cron: "10 4 * * *"
     - cron: "30 5 * * *"
+    - cron: "30 7 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -60,7 +60,7 @@ jobs:
         run: |
           # 深夜防打扰：GitHub schedule 可能延迟数小时，若被延迟到北京时间 23:00-06:59
           # 就跳过（否则跨过本地零点会被当成新一天，半夜补发日报）。
-          # cron-job.org 的 08:30 / 10:30 workflow_dispatch 不受影响。
+          # cron-job.org 的 workflow_dispatch 不受影响。
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             sh_hour=$(TZ=Asia/Shanghai date +%-H)
             sh_min=$(TZ=Asia/Shanghai date +%-M)
