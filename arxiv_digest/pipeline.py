@@ -407,6 +407,9 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
         # 只有几篇，而且都读不到全文（多半是前几天剩下的）：当作没有新论文，后面的时间点会再查
         return run_empty_day(ctx)
     sel = select_picks(ctx, scored + venue_section(ctx, th, candidates), th)
+    # 要在选领域必读之前判断：不推送的重跑不能消耗必读轮播
+    if not args.dry_run and rerun_without_new_picks(ctx, sel):
+        return record_rerun_without_push(ctx, candidates, sel)
     must_read = choose_must_read(ctx)
     attach_figures(sel.picks)
     ctx.timer.mark("select")
@@ -414,8 +417,6 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     out = render_outputs(ctx, sel, th.min_pick, must_read)
     if args.dry_run:
         return preview_dry_run(ctx, sel, th.min_pick, must_read, out)
-    if rerun_without_new_picks(ctx, sel):
-        return record_rerun_without_push(ctx, candidates, sel)
     if not sel.picks and not must_read:
         log("没有达标论文，也没有领域必读，本次不推送")
     elif not deliver_digest(ctx, sel, out):

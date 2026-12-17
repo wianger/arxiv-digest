@@ -314,6 +314,10 @@ class EndToEndSnapshotTest(unittest.TestCase):
         self.assertNotIn("state/seen.json", snap["deliver_fails"]["files"])  # 推送失败不记状态
         # 同日重跑：上次没评完的论文重新评估，但没有新的达标论文 → 不推送、不改写当天记录
         self.assertEqual(snap["same_day_rerun"]["delivered"], [])
+        # 当天强制重跑、没有新论文不推送：领域必读轮播不能被消耗
+        seen_meta = [json.loads(snap[s]["files"]["state/seen.json"])["meta"]["must_read_seen"]
+                     for s in ("same_day_rerun", "force")]
+        self.assertEqual((snap["force"]["delivered"], seen_meta[1]), ([], seen_meta[0]))
         self.assertEqual(snap["same_day_rerun"]["files"]["state/digests.json"],
                          snap["first_run"]["files"]["state/digests.json"])
         self.assertEqual(snap["deliver_fails"]["rc"], 1)
