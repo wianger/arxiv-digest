@@ -16,6 +16,7 @@ def authors_str(p: dict, limit: int = 3) -> str:
 
 
 SECTION_INFO = {"infra": ("🧱", "AI Infra"), "ai": ("🧠", "AI 前沿")}
+MUST_READ_KINDS = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}  # 领域必读条目的类型
 
 
 def _section_groups(papers: list[dict]) -> list[tuple[str, list[dict]]]:

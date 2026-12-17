@@ -13,14 +13,15 @@ from .llm import llm_chat, llm_ready
 from .store import _atomic_write_text
 
 
-def load_interests() -> str:
-    path = core.ROOT / "interests_ai_infra.md"
+def load_interests(section: str = "infra") -> str:
+    """兴趣画像：AI Infra 用 interests_ai_infra.md，AI 前沿用 interests_ai.md。"""
+    path = core.ROOT / ("interests_ai.md" if section == "ai" else "interests_ai_infra.md")
     if not path.exists():
-        return "（未提供兴趣画像）"
+        return f"（未提供兴趣画像 {path.name}）"
     try:
         return path.read_text(encoding="utf-8")[:6000]
     except OSError:
-        return "（读取兴趣画像失败）"
+        return f"（读取兴趣画像 {path.name} 失败）"
 
 
 MUST_READ_PROMPT = """你是 AI infra 领域的资深研究者，负责维护一份「领域必读」清单（经典论文 / 官方文档 / 高质量博客 / 权威信息源）。
@@ -209,16 +210,3 @@ def pick_must_read(cfg: dict, meta: dict) -> list[dict]:
     meta["must_read_seen"] = list(dict.fromkeys(seen + [i["url"] for i in chosen]))
     return chosen
 
-
-def load_interests_ai() -> str:
-    path = core.ROOT / "interests_ai.md"
-    if not path.exists():
-        return "（未提供 AI 兴趣画像）"
-    try:
-        return path.read_text(encoding="utf-8")[:6000]
-    except OSError:
-        return "（读取 AI 兴趣画像失败）"
-
-
-def _interests_for(section: str) -> str:
-    return load_interests_ai() if section == "ai" else load_interests()

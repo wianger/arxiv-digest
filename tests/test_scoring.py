@@ -143,7 +143,7 @@ class InjectionHardeningTest(unittest.TestCase):
 
     def test_system_prompts_carry_guard(self):
 
-        with patch_all("_interests_for", return_value="i"):
+        with patch_all("load_interests", return_value="i"):
             for section in ("infra", "ai"):
                 self.assertIn("<paper>", _system_prompt({}, section))
                 self.assertIn("<paper>", _deep_prompt({}, section))

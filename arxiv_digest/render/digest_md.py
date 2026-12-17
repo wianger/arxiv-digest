@@ -7,6 +7,7 @@ import re
 from ..prompts import _paper_section
 from ..rubric import red_flag_labels, rubric_inline
 from .common import (
+    MUST_READ_KINDS,
     SECTION_INFO,
     _section_emoji,
     _section_groups,
@@ -113,9 +114,8 @@ def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict
                 lines += full_block(paper, f"### {idx}. {paper['title']}（{paper['score']} 分）")
     if must_read:
         lines += ["## 🎓 领域必读", ""]
-        kind_map = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}
         for item in must_read:
-            kind = kind_map.get(str(item.get("kind") or "paper"), "推荐")
+            kind = MUST_READ_KINDS.get(str(item.get("kind") or "paper"), "推荐")
             reading = item.get("reading") or ""
             meta = f"{kind}" + (f" · {reading}" if reading else "")
             lines.append(f"- **《{item['title']}》**（{meta}）：{item.get('why') or ''}")

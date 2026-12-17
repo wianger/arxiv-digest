@@ -20,7 +20,6 @@ from .context import Rendered, RunContext, Selection
 from .core import StageTimer, fatal, local_date, log
 from .delivery import deliver, notify
 from .fetch import fetch_code_links, fetch_topic
-from .interests import pick_must_read
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .prompts import _paper_section
 from .render import render_digest, render_email_html
@@ -39,7 +38,6 @@ from .stages import (
 from .store import (
     StateCorruptError,
     already_ran_today,
-    is_empty_day_recheck,
     load_state,
     needs_recheck,
     prune_seen,
@@ -196,54 +194,24 @@ def dedup(ctx: RunContext, candidates: dict[str, dict]) -> list[dict]:
 # ── 没有新论文：只推「领域必读」 ────────────────────────────────────────────
 
 def run_empty_day(ctx: RunContext) -> int:
-    cfg, meta, stats, local_today = ctx.cfg, ctx.meta, ctx.stats, ctx.local_today
-    if already_ran_today(meta, local_today) and not meta.get("empty_day"):
-        # 今天已经推过完整日报，再跑一次（本地 / 手动 dispatch 未加 --force）时所有候选都在 seen 里。
-        # 不能进入空日分支：那会覆盖今天的日报记录并误发「今天没有新论文」
-        log(f"今天（{local_today}）已推送过日报，没有新的论文，本次不推送、不改写记录")
-        return 0
-    if is_empty_day_recheck(meta, local_today):
-        log("[重查] 今天已发过「无新论文」必读日报，arXiv 仍无新论文，本次不重复推送")
-        # 不写状态：只更新 last_run 时间戳会产生一个无意义的提交（每天可能好几个）
+    if already_ran_today(ctx.meta, ctx.local_today):
+        # 今天已经推过日报（完整日报或「领域必读」日报），arXiv 仍没有新论文：不重复推送，
+        # 也不写状态（只更新 last_run 会产生无意义的提交，还可能覆盖今天的日报记录）
+        log(f"今天（{ctx.local_today}）已推送过日报，没有新的论文，本次不推送、不改写记录")
         return 0
     log("今天没有新论文，发送「领域必读」日报。")
     th = thresholds(ctx)
-    min_pick = th.min_pick
     # 没有新论文的日子正好消化会议论文的积压
     sel = select_picks(ctx, venue_section(ctx, th, {}, factor=3), th)  # 加上前几天顺延下来的
+    must_read = choose_must_read(ctx)
     attach_figures(sel.picks)
-    must_read = pick_must_read(cfg, meta)
-    if must_read:
-        log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
-    stats["empty_day"] = True
-    out = render_outputs(ctx, sel, min_pick, must_read)
-    ctx.timer.mark("render")
+    ctx.stats["empty_day"] = True
+    out = render_outputs(ctx, sel, th.min_pick, must_read)
     if ctx.args.dry_run:
-        log("\n" + "─" * 70 + "\n" + out.md + "\n" + "─" * 70)
-        log(f"[LLM] {usage_summary(cfg)}")
-        log(f"[耗时] {ctx.timer.summary()}")
-        log("（dry-run：未推送、未写状态）")
-        return 0
-    if sel.picks or must_read:
-        if not deliver(cfg, out.subject, out.md, html_body=out.email_html,
-                       inline_images=out.inline_images):
-            return 1
-    ctx.timer.mark("deliver")
-    meta["last_run_local"] = local_today
-    meta["last_run"] = ctx.now.isoformat()
-    meta["empty_day"] = True
-    meta["incomplete"] = ctx.incomplete
-    save_state(cfg, ctx.seen, meta)
-    save_venue_state(ctx, sel.picks)
-    log(f"[LLM] {usage_summary(cfg)}")
-    if sel.picks:
-        record_pushed(cfg, sel.picks, local_today)
-        save_held(ctx, sel.overflow)
-        archive_picks(cfg, sel.picks, local_today)
-        rebuild_papers_index(cfg)
-    ctx.timer.mark("archive")
-    log(f"[耗时] {ctx.timer.summary()}")
-    save_digest_record(cfg, local_today, sel.picks, must_read)
+        return preview_dry_run(ctx, sel, th.min_pick, must_read, out)
+    if (sel.picks or must_read) and not deliver_digest(ctx, sel, out):
+        return 1
+    record_run(ctx, {}, sel, must_read, empty_day=True)
     return 0
 
 
@@ -342,13 +310,13 @@ def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict], sel:
 
 
 def record_run(ctx: RunContext, candidates: dict[str, dict], sel: Selection,
-               must_read: list[dict]) -> None:
+               must_read: list[dict], empty_day: bool = False) -> None:
     """记录状态：所有候选都记已读（没评完的除外，下次重试），并归档论文库、写每日记录。"""
     cfg, local_today, meta = ctx.cfg, ctx.local_today, ctx.meta
     seen = _mark_seen(ctx, candidates, sel.picks)
     meta["last_run"] = ctx.now.isoformat()
     meta["last_run_local"] = local_today
-    meta["empty_day"] = False
+    meta["empty_day"] = empty_day
     meta["incomplete"] = ctx.incomplete
     save_state(cfg, seen, meta)
     save_venue_state(ctx, sel.picks)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from .interests import _interests_for
+from .interests import load_interests
 from .rubric import rubric_json_example, rubric_prompt_block
 
 SYSTEM_PROMPT = """你是 AI 基础设施（AI Infra）方向的资深研究员（覆盖 LLM 推理/服务系统、分布式训练、编译器与 kernel、GPU/加速器体系结构、agent 运行时/沙箱、存储与网络），正在给一位 **AI infra 方向的 PhD** 挑选「今天所有值得读的 arXiv 论文」并排序。
@@ -100,7 +100,7 @@ def _fill_prompt(template: str, cfg: dict, section: str) -> str:
     return (template
             .replace("__RUBRIC_JSON__", rubric_json_example(section))
             .replace("__RUBRIC__", rubric_prompt_block(section))
-            .replace("__INTERESTS__", _interests_for(section))
+            .replace("__INTERESTS__", load_interests(section))
             + PAPER_DATA_GUARD)
 
 

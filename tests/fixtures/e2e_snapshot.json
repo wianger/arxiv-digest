@@ -2,7 +2,7 @@
  "all_fetch_fail": {
   "delivered": [],
   "files": {
-   "output/preview-email.html": "263f8abb208e0e60",
+   "output/preview-email.html": "a6483e401a07bfee",
    "papers/2612.10012.md": "8fc84ef0f5936038",
    "papers/2612.10021.md": "ce7d45eafabd62cd",
    "papers/2612.10031.md": "5ba3182929a23f94",
@@ -205,7 +205,7 @@
    }
   ],
   "files": {
-   "output/preview-email.html": "263f8abb208e0e60",
+   "output/preview-email.html": "a6483e401a07bfee",
    "papers/2612.10012.md": "8fc84ef0f5936038",
    "papers/2612.10021.md": "ce7d45eafabd62cd",
    "papers/2612.10031.md": "5ba3182929a23f94",
@@ -253,7 +253,9 @@
    "  https://www.usenix.org/conference/osdi26/presentation/p1",
    "入选 1 篇（阈值 8.0 分；每篇都读完了全文）",
    "[LLM] 未调用",
-   "[耗时] 抓取 Ns · 代码链接 Ns · 会议论文 Ns · 渲染 Ns · 推送 Ns · 记录归档 Ns · 总计 Ns"
+   "[论文库] 归档 1 篇 · 索引共 7 篇（papers/）",
+   "[耗时] 抓取 Ns · 代码链接 Ns · 会议论文 Ns · 渲染 Ns · 推送 Ns · 记录归档 Ns · 总计 Ns",
+   "[状态] 已记录 0 篇"
   ],
   "notes": [],
   "rc": 0
@@ -261,7 +263,7 @@
  "empty_dry": {
   "delivered": [],
   "files": {
-   "output/preview-email.html": "263f8abb208e0e60",
+   "output/preview-email.html": "a6483e401a07bfee",
    "papers/2612.10012.md": "8fc84ef0f5936038",
    "papers/2612.10021.md": "ce7d45eafabd62cd",
    "papers/2612.10031.md": "5ba3182929a23f94",
@@ -303,6 +305,7 @@
    "今日首选：Disaggregated Prefill Serving on CXL（8.72 分）",
    "  https://www.usenix.org/conference/osdi26/presentation/p1",
    "入选 1 篇（阈值 8.0 分；每篇都读完了全文）",
+   "[预览] 邮件 HTML 已写入 <TMP>/output/preview-email.html",
    "\n──────────────────────────────────────────────────────────────────────\n# arXiv digest · 2026-12-03\n\n> 今天 arXiv 还没有新论文，以下是之前没排上的论文和会议论文。\n\n## ⭐ 今日首选\n\n> s Disaggregated Prefill Serving on CXL\n\n- **一句话**：v Disaggregated Prefill Serving on CXL\n- **分项**：机制 8.6 · 契合 9.1 · 实验 8.5 · 新意 8.7（加权 8.72）\n- **机制要点**：\n  · h1\n  · h2\n- **实验/数据**：e\n- **局限**：l\n- **启发**：t\n- **发表**：OSDI 2026\n- **主题**：LLM Serving & Inference\n- **作者**：Author1\n- **链接**：https://www.usenix.org/conference/osdi26/presentation/p1\n- **PDF**：https://www.usenix.org/system/files/osdi26-p1.pdf\n- **标签**：kv-cache / t1\n\n## 🎓 领域必读\n\n- **《Firecracker: Lightweight Virtualization for Serverless Applications (NSDI'20)》**（论文 · ~40 min）：microVM 隔离与启动延迟的经典工程答案（125ms 启动、5MiB 内存开销），agent 沙箱设计的必读基线。\n  https://www.usenix.org/conference/nsdi20/presentation/agache\n\n---\n> 抓取 0 篇 · 去重 0 篇 · 新论文 0 篇 · 达标 1 篇（阈值 8.0 分）\n> 全文深读 0 篇 · 已读记录 0 篇\n──────────────────────────────────────────────────────────────────────",
    "[LLM] 未调用",
    "[耗时] 抓取 Ns · 代码链接 Ns · 会议论文 Ns · 渲染 Ns · 总计 Ns",
@@ -314,7 +317,7 @@
  "empty_recheck": {
   "delivered": [],
   "files": {
-   "output/preview-email.html": "263f8abb208e0e60",
+   "output/preview-email.html": "a6483e401a07bfee",
    "papers/2612.10012.md": "8fc84ef0f5936038",
    "papers/2612.10021.md": "ce7d45eafabd62cd",
    "papers/2612.10031.md": "5ba3182929a23f94",
@@ -342,7 +345,7 @@
    "[抓取] ML Models & Methods：0 篇",
    "[抓取] 今天没有新论文（arXiv 周末/节假日不公告），发送「领域必读」日报",
    "[去重] 候选 0 篇 → 新论文 0 篇（AI Infra 0 · AI 前沿 0）",
-   "[重查] 今天已发过「无新论文」必读日报，arXiv 仍无新论文，本次不重复推送"
+   "今天（2026-12-03）已推送过日报，没有新的论文，本次不推送、不改写记录"
   ],
   "notes": [],
   "rc": 0
@@ -586,7 +589,7 @@
    }
   ],
   "files": {
-   "output/preview-email.html": "263f8abb208e0e60",
+   "output/preview-email.html": "a6483e401a07bfee",
    "papers/2612.10012.md": "8fc84ef0f5936038",
    "papers/2612.10021.md": "ce7d45eafabd62cd",
    "papers/2612.10031.md": "5ba3182929a23f94",
@@ -660,7 +663,7 @@
  "partial_done": {
   "delivered": [],
   "files": {
-   "output/preview-email.html": "263f8abb208e0e60",
+   "output/preview-email.html": "a6483e401a07bfee",
    "papers/2612.10012.md": "8fc84ef0f5936038",
    "papers/2612.10021.md": "ce7d45eafabd62cd",
    "papers/2612.10031.md": "5ba3182929a23f94",
@@ -691,7 +694,7 @@
    }
   ],
   "files": {
-   "output/preview-email.html": "263f8abb208e0e60",
+   "output/preview-email.html": "a6483e401a07bfee",
    "papers/2612.10012.md": "8fc84ef0f5936038",
    "papers/2612.10021.md": "ce7d45eafabd62cd",
    "papers/2612.10031.md": "5ba3182929a23f94",
@@ -771,7 +774,7 @@
  "partial_still_failing": {
   "delivered": [],
   "files": {
-   "output/preview-email.html": "263f8abb208e0e60",
+   "output/preview-email.html": "a6483e401a07bfee",
    "papers/2612.10012.md": "8fc84ef0f5936038",
    "papers/2612.10021.md": "ce7d45eafabd62cd",
    "papers/2612.10031.md": "5ba3182929a23f94",

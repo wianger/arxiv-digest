@@ -7,6 +7,7 @@ import re
 from ..prompts import _paper_section
 from ..rubric import red_flag_labels, rubric_rows
 from .common import (
+    MUST_READ_KINDS,
     SECTION_INFO,
     _date_label,
     _section_emoji,
@@ -293,10 +294,9 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
 
     must_html = ""
     if must_read:
-        kind_map = {"paper": "论文", "blog": "博客", "news": "新闻源", "tool": "工具"}
         rows = ""
         for i, item in enumerate(must_read):
-            kind = kind_map.get(str(item.get("kind") or "paper"), "推荐")
+            kind = MUST_READ_KINDS.get(str(item.get("kind") or "paper"), "推荐")
             reading = item.get("reading") or ""
             meta = kind + (f" · {reading}" if reading else "")
             sep = f"margin-top:14px;padding-top:14px;border-top:1px solid {t['line']};" if i else ""
