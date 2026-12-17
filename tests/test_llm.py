@@ -51,11 +51,11 @@ class LLMLayerTest(unittest.TestCase):
         return json.dumps({"choices": [{"message": {"content": content}, "finish_reason": finish}],
                            "usage": usage or {}}).encode()
 
-    def test_usage_counts_deepseek_and_openai_cache_fields(self):
+    def test_usage_counts_tokens_cache_hits_and_truncation(self):
         replies = [self._resp("{}", {"prompt_tokens": 1000, "completion_tokens": 200,
                                      "prompt_cache_hit_tokens": 600}),
                    self._resp("{}", {"prompt_tokens": 500, "completion_tokens": 50,
-                                     "prompt_tokens_details": {"cached_tokens": 100}},
+                                     "prompt_cache_hit_tokens": 100},
                               finish="length")]
         with patch_all("http_post_json", side_effect=replies):
             llm_chat(self.CFG, [{"role": "user", "content": "a"}])

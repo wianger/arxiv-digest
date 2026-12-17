@@ -36,9 +36,7 @@ class LLMUsage:
 
     def record(self, usage: dict | None, finish_reason: str | None) -> None:
         usage = usage or {}
-        cached = usage.get("prompt_cache_hit_tokens")
-        if cached is None:
-            cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0)
+        cached = usage.get("prompt_cache_hit_tokens")  # DeepSeek 的缓存命中字段
         with self._lock:
             self.calls += 1
             self.tokens["prompt_tokens"] += int(usage.get("prompt_tokens") or 0)

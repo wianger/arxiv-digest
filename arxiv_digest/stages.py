@@ -170,7 +170,7 @@ def load_held(ctx: RunContext) -> list[dict]:
     if ctx.args.dry_run:
         return []
     cutoff = (date.fromisoformat(ctx.local_today) - timedelta(days=HOLD_DAYS)).isoformat()
-    held = load_doc(ctx.cfg, "held").get("papers") or {}
+    held = load_doc(ctx.cfg, "held")["papers"]
     return [p for p in held.values() if cutoff <= p["held_on"] < ctx.local_today]
 
 
@@ -178,7 +178,7 @@ def save_held(ctx: RunContext, overflow: list[dict]) -> None:
     """记下今天超出篇数的论文；已推送和过期的清掉。要在 record_pushed 之后调用。"""
     cutoff = (date.fromisoformat(ctx.local_today) - timedelta(days=HOLD_DAYS)).isoformat()
     doc = load_doc(ctx.cfg, "held")
-    papers = dict(doc.get("papers") or {})
+    papers = dict(doc["papers"])
     for paper in overflow:
         if paper.get("source") == "venue":
             continue  # 会议论文留在会议队列里（见 venues.mark_picked），不进顺延
@@ -186,7 +186,7 @@ def save_held(ctx: RunContext, overflow: list[dict]) -> None:
                                         "held_on": ctx.local_today})
     kept = {pid: p for pid, p in papers.items()
             if p["held_on"] > cutoff and not recently_pushed(ctx.cfg, pid, ctx.local_today)}
-    if kept != (doc.get("papers") or {}):
+    if kept != doc["papers"]:
         save_doc(ctx.cfg, "held", {**doc, "papers": kept})
 
 
@@ -200,7 +200,7 @@ def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selecti
             paper["pick_topic"] = (paper.get("topics") or [""])[0]
     ids = {p["id"] for p in scored}
     held = [p for p in load_held(ctx) if p["id"] not in ids]
-    days = {} if ctx.args.dry_run else load_doc(cfg, "digests").get("days") or {}
+    days = {} if ctx.args.dry_run else load_doc(cfg, "digests")["days"]
     today = days.get(ctx.local_today) or {}
     # 会议论文推过以后又挂到 arXiv：编号不同，按标题认出来
     pushed_titles = {norm_title(t["title"]) for day in days.values() for t in day.get("titles") or []}

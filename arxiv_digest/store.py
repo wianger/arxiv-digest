@@ -91,7 +91,7 @@ def save_doc(cfg: dict, name: str, data: dict) -> None:
 
 def load_state(cfg: dict) -> tuple[dict, dict]:
     data = load_doc(cfg, "seen")
-    return data.get("papers") or {}, data.get("meta") or {}
+    return data["papers"], data["meta"]
 
 
 def save_state(cfg: dict, papers: dict, meta: dict) -> None:

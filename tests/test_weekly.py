@@ -28,11 +28,11 @@ class WeeklyTest(unittest.TestCase):
             (tmp_path / "state").mkdir()
             days = {today: {
                 "picked": 1,
-                "titles": [{"id": "2610.1", "title": "P", "score": 8.2,
-                            "topic": "AI Compiler", "tags": []}],
+                "titles": [{"id": "2610.1", "title": "P", "score": 8.2, "section": "infra",
+                            "topic": "AI Compiler", "rubric": {}}],
                 "must_read": ["MR"], "stats": {}}}
             (tmp_path / "state" / "digests.json").write_text(
-                json.dumps({"version": 1, "days": days}), encoding="utf-8")
+                json.dumps({"days": days}), encoding="utf-8")
             cfg = {}
             with patch_all("ROOT", tmp_path):
                 report = build_weekly_report(cfg)
@@ -65,7 +65,8 @@ class WeekOverWeekTest(unittest.TestCase):
                 "rubric": {"mechanism": 8, "fit": 9, "experiments": 7, "novelty": 8}},
                {"topic": "A", "score": 9.0, "section": "infra",
                 "rubric": {"mechanism": 9, "fit": 9, "experiments": 8, "novelty": 7}},
-               {"topic": "C", "score": 8.5, "section": "ai"}]           # 旧记录没有分项
+               {"topic": "C", "score": 8.5, "section": "ai",
+                "rubric": {"insight": 9, "importance": 8, "experiments": 7, "novelty": 9}}]
         prev = [{"topic": "B", "score": 8.0}, {"topic": "A", "score": 8.0}]
         wow = week_over_week(now, prev)
         self.assertEqual((wow["picked"], wow["prev_picked"], wow["avg"], wow["prev_avg"]),
@@ -73,7 +74,7 @@ class WeekOverWeekTest(unittest.TestCase):
         self.assertEqual([(r["topic"], r["now"], r["prev"]) for r in wow["topics"]],
                          [("A", 2, 1), ("C", 1, 0), ("B", 0, 1)])
         avg = rubric_averages(now)
-        self.assertEqual(list(avg), ["infra"])
+        self.assertEqual(list(avg), ["infra", "ai"])
         self.assertEqual(avg["infra"]["n"], 2)
         self.assertEqual(avg["infra"]["items"],
                          [("机制", 8.5), ("契合", 9.0), ("实验", 7.5), ("新意", 7.5)])
@@ -96,7 +97,7 @@ class WeekOverWeekTest(unittest.TestCase):
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
             (tmp_path / "state" / "digests.json").write_text(
-                json.dumps({"version": 1, "days": days}), encoding="utf-8")
+                json.dumps({"days": days}), encoding="utf-8")
             cfg = {}
             with patch_all("ROOT", tmp_path):
                 _subject, md, html = build_weekly_report(cfg)

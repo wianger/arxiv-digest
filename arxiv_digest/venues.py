@@ -405,7 +405,7 @@ def mark_picked(state: dict, picks: list[dict], today: str) -> None:
 
 def prune_done(state: dict, today: str, days: int) -> None:
     cutoff = (datetime.strptime(today, "%Y-%m-%d") - timedelta(days=days)).strftime("%Y-%m-%d")
-    state["done"] = {k: v for k, v in (state.get("done") or {}).items()
+    state["done"] = {k: v for k, v in state["done"].items()
                      if str((v or {}).get("date") or "") >= cutoff}
 
 
@@ -475,7 +475,7 @@ def slim_state(state: dict) -> dict:
         if isinstance(out.get("authors"), list):
             out["authors"] = "; ".join(out["authors"])
         return out
-    return {**state, "pending": {pid: slim(e) for pid, e in (state.get("pending") or {}).items()}}
+    return {**state, "pending": {pid: slim(e) for pid, e in state["pending"].items()}}
 
 
 # ── 每日处理 ─────────────────────────────────────────────────────────────

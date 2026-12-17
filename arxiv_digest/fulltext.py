@@ -585,7 +585,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     system = _deep_prompt(cfg, section)
     use_cache = bool(today)
     cache_doc = load_doc(cfg, "deep_cache") if use_cache else {"papers": {}}
-    cache: dict = dict(cache_doc.get("papers") or {})
+    cache: dict = dict(cache_doc["papers"])
     keys = {p["id"]: deep_cache_key(cfg, p, system) for p in candidates} if use_cache else {}
     cache_dirty = False
     stats = stats if stats is not None else {}

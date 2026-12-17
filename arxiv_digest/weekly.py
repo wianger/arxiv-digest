@@ -201,7 +201,7 @@ def rubric_averages(picks: list[dict]) -> dict[str, dict]:
     """本周入选论文的分项均分，按分区：{section: {"n": 篇数, "items": [(短名, 均分)]}}。"""
     out: dict[str, dict] = {}
     for section in ("infra", "ai"):
-        group = [p for p in picks if (p.get("section") or "infra") == section and p.get("rubric")]
+        group = [p for p in picks if p["section"] == section]
         if not group:
             continue
         items = []
@@ -224,14 +224,14 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, str] | None:
     start = (today - timedelta(days=days_back)).isoformat()
     end = today.isoformat()
     data = load_doc(cfg, "digests")
-    days = sorted(k for k in (data.get("days") or {}) if start <= k <= end)
+    days = sorted(k for k in data["days"] if start <= k <= end)
     if not days:
         return None
     records = [(d, data["days"][d]) for d in days]
     picks = [t for _, rec in records for t in (rec.get("titles") or [])]
     prev_start = (today - timedelta(days=days_back * 2 + 1)).isoformat()
     prev_end = (today - timedelta(days=days_back + 1)).isoformat()
-    prev_picks = [t for d, rec in sorted((data.get("days") or {}).items())
+    prev_picks = [t for d, rec in sorted(data["days"].items())
                   if prev_start <= d <= prev_end for t in (rec.get("titles") or [])]
     wow = week_over_week(picks, prev_picks)
     rubric_avg = rubric_averages(picks)

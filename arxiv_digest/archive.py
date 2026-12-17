@@ -17,7 +17,7 @@ from .store import _atomic_write_text, load_doc, save_doc
 def save_digest_record(cfg: dict, local_today: str, picks: list[dict],
                        must_read: list[dict] | None = None) -> None:
     data = load_doc(cfg, "digests")
-    days = data.get("days") or {}
+    days = data["days"]
     # 同一天推了两次（先推了空日日报，后来 arXiv 又更新）时，保留先推的
     new_ids = {p["id"] for p in picks}
     before = days.get(local_today) or {}
@@ -45,21 +45,17 @@ def load_pushed(cfg: dict) -> dict:
 
 def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
     """同一篇论文是否在 30 天内推送过（--force 也不能绕过）。"""
-    pushed_date = (load_pushed(cfg).get("papers") or {}).get(str(paper_id))
+    pushed_date = load_pushed(cfg)["papers"].get(str(paper_id))
     if not pushed_date:
         return False
-    try:
-        delta = (datetime.strptime(local_today, "%Y-%m-%d")
-                 - datetime.strptime(str(pushed_date), "%Y-%m-%d")).days
-    except ValueError:
-        return False
+    delta = (datetime.strptime(local_today, "%Y-%m-%d") - datetime.strptime(pushed_date, "%Y-%m-%d")).days
     return 0 <= delta <= 30
 
 
 def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
     """记录已推送的论文，避免 --force / 手动重跑造成重复推送。"""
     data = load_doc(cfg, "pushed")
-    papers_map = data.get("papers") or {}
+    papers_map = data["papers"]
     for paper in papers:
         papers_map[str(paper["id"])] = local_today
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")

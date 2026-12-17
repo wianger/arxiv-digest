@@ -15,7 +15,7 @@ def parse_picks(content: str) -> dict[str, dict]:
     if not match:
         raise ValueError("模型输出里找不到 JSON")
     obj = json.loads(match.group(0))
-    picks = obj.get("picks") or obj.get("results") or obj.get("papers") or []
+    picks = obj.get("picks") or []
     out: dict[str, dict] = {}
     for item in picks if isinstance(picks, list) else []:
         pid = str(item.get("id") or "").strip()

@@ -73,7 +73,7 @@ class SameDayRerunTest(unittest.TestCase):
             (tmp_path / "state").mkdir()
             seen_file = tmp_path / "state" / "seen.json"
             seen_file.write_text(json.dumps({
-                "version": 1, "papers": {"2610.11111": today},
+                "papers": {"2610.11111": today},
                 "meta": {"last_run_local": today, "empty_day": False}}), encoding="utf-8")
             before = seen_file.read_text(encoding="utf-8")
             paper = make_paper(id="2610.11111")
