@@ -43,7 +43,7 @@ python daily.py                # 正式运行
 
 ### 专题
 
-想临时盯住某个细分方向（比如 AI Infra 里的 KV cache）时，在 `config.toml` 里加一段 `[[focus]]`（文件末尾有注释掉的示例）：
+想临时盯住某个细分方向（比如 AI Infra 里的 KV cache）时，在 `config.toml` 末尾加一段 `[[focus]]`（现在跟踪的两个专题就在那里，不需要时删掉那一段或把 until 改早）：
 
 ```toml
 [[focus]]

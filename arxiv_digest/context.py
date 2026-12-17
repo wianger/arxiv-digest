@@ -1,4 +1,4 @@
-"""一次日报运行共享的数据结构"""
+"""一次运行（日报或一个专题）共享的数据结构"""
 from __future__ import annotations
 
 import argparse

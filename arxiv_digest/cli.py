@@ -1,4 +1,4 @@
-"""命令行入口与每日主流程"""
+"""命令行入口：解析参数、校验配置，分派到日报 / 周报（pipeline）或专题（focus）"""
 from __future__ import annotations
 
 import argparse

@@ -1,4 +1,4 @@
-"""日报的打分、精读、会议论文、选片、配图各阶段，由 pipeline 依次调用"""
+"""打分、精读、会议论文、选片、配图各阶段：pipeline（日报）依次调用，focus（专题）复用其中一部分"""
 from __future__ import annotations
 
 from datetime import date, timedelta
