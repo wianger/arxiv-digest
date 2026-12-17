@@ -24,7 +24,6 @@ import hashlib
 import html
 import json
 import re
-import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from urllib import parse
@@ -569,20 +568,10 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
     is_known(arXiv id) 为真表示 arXiv 流程已经评过；factor 放大当天的处理量。"""
     conf = DEFAULTS
     is_known = is_known or (lambda _id: False)
-    clock = time.monotonic()
-    seconds: dict[str, float] = {}
-
-    def lap(name: str) -> None:
-        nonlocal clock
-        now = time.monotonic()
-        seconds[name] = round(now - clock, 1)
-        clock = now
-
     limiter = RateLimiter(float(conf["fetch_interval_seconds"]))
     warnings: list[str] = []
     stats: dict = {"new": refresh_listings(cfg, state, today, limiter, warnings), "scored": 0,
-                   "on_arxiv": 0, "deep_ok": 0, "qualified": 0, "seconds": seconds, "warnings": warnings}
-    lap("列表")
+                   "on_arxiv": 0, "deep_ok": 0, "qualified": 0, "warnings": warnings}
     pending: dict = state.setdefault("pending", {})
     order = {str(s.get("name") or s.get("kind")): i
              for i, s in enumerate((cfg.get("venues") or {}).get("sources") or [])}
@@ -590,7 +579,6 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
     # 1) 补摘要 + 摘要打分
     batch = next_batch(pending, today, int(conf["max_score_per_day"]) * factor, order)
     ready = _prepare_abstracts(cfg, state, batch, today, conf, is_known, stats)
-    lap("补摘要")
     band = float(conf["shortlist_band"])
     for section in ("infra", "ai"):
         group = [e for e in ready if (e.get("section") or "infra") == section]
@@ -604,7 +592,6 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                           "topic": res.get("topic") or "", "tags": res.get("tags") or []})
             if res["score"] < thresholds.get(section, 8.0) - band:
                 finish(state, entry["id"], today, "below_abstract", score=res["score"])
-    lap("打分")
 
     # 2) 按摘要分从高到低读全文。没有 arXiv 编号的先按标题查：arXiv 流程评过的不重复评
     expired = (date.fromisoformat(today) - timedelta(days=int(conf["queue_days"]))).isoformat()
@@ -636,7 +623,6 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                       "pick_why": entry.get("why") or "", "pick_topic": entry.get("topic") or "",
                       "pick_tags": entry.get("tags") or []})
         papers.append(paper)
-    lap("查重")
     for section in ("infra", "ai"):
         group = [p for p in papers if p["section"] == section]
         if group:
@@ -644,7 +630,6 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
             stats["deep_ok"] += deep_read_candidates(
                 cfg, group, section, today=today, save_cache=save_cache,
                 threshold=thresholds.get(section))
-    lap("精读")
 
     # 3) 全文分达标、最近没推过的交给日报选片；先留在队列里，推送后由 mark_picked 移出
     for paper in papers:

@@ -145,7 +145,6 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
     log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
         f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "
         f"达标 {vstats['qualified']} 篇 · 队列剩余 {vstats['pending']} 篇")
-    log("[会议] 用时：" + " · ".join(f"{k} {v:.0f}s" for k, v in vstats["seconds"].items()))
     for paper in picks:
         paper["pick_topic"] = paper.get("pick_topic") or ""
     if ctx.timer:
