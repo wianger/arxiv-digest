@@ -29,7 +29,7 @@ concurrency:
 jobs:
   digest:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35    # 比 pipeline.py 的运行预算（25 分钟）多留 10 分钟给安装和写回 state
     steps:
       - name: Checkout
         uses: actions/checkout@v7
