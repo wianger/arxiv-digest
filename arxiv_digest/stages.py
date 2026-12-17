@@ -111,7 +111,7 @@ def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds) -> N
 # ── 会议论文 ─────────────────────────────────────────────────────────
 
 def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], factor: int = 1) -> list[dict]:
-    """会议论文集里 arXiv 流程没评过的论文（日报单独一节「会议新论文」），每天只处理一次。"""
+    """会议论文集里 arXiv 流程没评过、全文分达标的论文（交给 select_picks 和 arXiv 论文一起排名），每天只处理一次。"""
     cfg, args = ctx.cfg, ctx.args
     conf = cfg.get("venues") or {}
     if not conf.get("enabled") or not conf.get("sources"):
@@ -212,8 +212,7 @@ def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selecti
         if max_n <= 0:
             return chosen
         # 同一天推过的（先推了空日日报，后来 arXiv 又更新）也算在当天篇数里
-        pushed = sum(1 for t in today.get("titles") or []
-                     if t.get("source") != "venue" and (t.get("section") or "infra") == section)
+        pushed = sum(1 for t in today.get("titles") or [] if (t.get("section") or "infra") == section)
         room = max(0, max_n - pushed)
         overflow.extend(chosen[room:])
         return chosen[:room]

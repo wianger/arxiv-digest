@@ -210,8 +210,7 @@ def run_empty_day(ctx: RunContext) -> int:
     th = thresholds(ctx)
     min_pick = th.min_pick
     # 没有新论文的日子正好消化会议论文的积压
-    sel = select_picks(ctx, [], th)  # 前几天顺延下来的
-    sel.picks = sel.picks + venue_section(ctx, th, {}, factor=3)  # 会议论文排在 arXiv 论文之后（渲染时单独成节）
+    sel = select_picks(ctx, venue_section(ctx, th, {}, factor=3), th)  # 加上前几天顺延下来的
     attach_figures(sel.picks)
     must_read = pick_must_read(cfg, meta)
     if must_read:
@@ -406,8 +405,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
     if not ctx.stats["deep_read_ok"] and not args.force and not ctx.supplement_run:
         # 只有几篇，而且都读不到全文（多半是前几天剩下的）：当作没有新论文，后面的时间点会再查
         return run_empty_day(ctx)
-    sel = select_picks(ctx, scored, th)
-    sel.picks = sel.picks + venue_section(ctx, th, candidates)
+    sel = select_picks(ctx, scored + venue_section(ctx, th, candidates), th)
     must_read = choose_must_read(ctx)
     attach_figures(sel.picks)
     ctx.timer.mark("select")

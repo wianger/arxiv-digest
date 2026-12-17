@@ -13,7 +13,7 @@
   2. 每天最多给 max_score_per_day 篇补摘要并做摘要打分；分数离阈值太远的直接结束
   3. 分数最高的 deep_read_top_n 篇先查 arXiv 上有没有同名论文：arXiv 流程已经评过的不重复评，
      其余读全文打分；读不到全文的隔几天再试，几次都不行就放弃
-  4. 全文分达到阈值的进日报的「会议新论文」一节，每天最多 max_picks 篇
+  4. 全文分达到阈值的交给日报选片，和 arXiv 论文按分区一起排名
 
 状态在 state/venues.json：列表页检查时间、待处理队列（含摘要分）、已处理的论文。
 """
@@ -60,10 +60,6 @@ KINDS = ("usenix", "mlsys", "neurips", "iclr", "pmlr", "csconf", "crossref")
 
 
 ALERT_AFTER_FAILURES = 3  # 列表连续抓取失败几次后发提醒（失败的列表每天重试）
-
-
-def venue_conf(cfg: dict) -> dict:
-    return {**DEFAULTS, "max_picks": int((cfg.get("venues") or {}).get("max_picks", 3))}
 
 
 def _text(fragment: str) -> str:
@@ -332,7 +328,7 @@ def arxiv_abstracts(ids: list[str]) -> dict[str, str]:
 def refresh_listings(cfg: dict, state: dict, today: str,
                      limiter: RateLimiter | None = None, warnings: list[str] | None = None) -> int:
     """到期的列表页重新抓取，新论文进待处理队列。返回新入队篇数；来源疑似失效时写进 warnings。"""
-    conf = venue_conf(cfg)
+    conf = DEFAULTS
     listings = state.setdefault("listings", {})
     pending = state.setdefault("pending", {})
     done = state.setdefault("done", {})
@@ -543,7 +539,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
 
     thresholds：{"infra": 阈值, "ai": 阈值}；is_pushed(id) 为真的论文不重复推；
     is_known(arXiv id) 为真表示 arXiv 流程已经评过；factor 放大当天的处理量。"""
-    conf = venue_conf(cfg)
+    conf = DEFAULTS
     is_known = is_known or (lambda _id: False)
     clock = time.monotonic()
     seconds: dict[str, float] = {}
@@ -622,7 +618,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                 threshold=thresholds.get(section))
     lap("精读")
 
-    # 3) 选片：全文分达标、最近没推过；超出每日上限的留到明天
+    # 3) 全文分达标、最近没推过的交给日报选片（和 arXiv 论文一起排名，超出名额的顺延）
     for paper in papers:
         # 只有确实取不到全文才算一次失败；LLM 出错或时间预算用完的留在队列里，明天接着读
         if not paper.get("deep") and paper.get("deep_fail_reason"):
@@ -635,12 +631,11 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                         and p["score"] >= thresholds.get(p["section"], 8.0)
                         and not (is_pushed and is_pushed(p["id"]))),
                        key=lambda p: (-p["score"], p["id"]))
-    picks = qualified[:int(conf["max_picks"])]
     for paper in papers:
-        if paper.get("deep") and (paper in picks or paper not in qualified):
-            finish(state, paper["id"], today, "picked" if paper in picks else "below",
+        if paper.get("deep"):
+            finish(state, paper["id"], today, "picked" if paper in qualified else "below",
                    score=paper["score"])
-    stats["picked"] = len(picks)
+    stats["picked"] = len(qualified)
     stats["pending"] = len(pending)
     prune_done(state, today, int(conf["done_retention_days"]))
-    return picks, stats
+    return qualified, stats

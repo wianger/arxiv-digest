@@ -104,7 +104,7 @@ def _feed(title: str, pid: str) -> bytes:
 class ProcessTest(unittest.TestCase):
     CFG = {
         "topics": [{"name": "LLM Serving & Inference", "keywords": ["KV cache", "serving"]}],
-        "venues": {"enabled": True, "max_picks": 1,
+        "venues": {"enabled": True,
                    "sources": [{"name": "OSDI", "kind": "usenix", "slug": "osdi"}]},
     }
     PAGE = (USENIX_PAGE
@@ -326,7 +326,7 @@ class CsconfTest(unittest.TestCase):
             with patch_all("http_get", return_value=_feed("Fast KV cache", "2601.00001")), \
                     patch_all("ARXIV_API_LIMITER", RateLimiter(0)):
                 ready = venues._prepare_abstracts({}, state, list(state["pending"].values()), "2026-12-03",
-                                                  venues.venue_conf({}), lambda _id, k=known: k, stats)
+                                                  venues.DEFAULTS, lambda _id, k=known: k, stats)
             self.assertEqual([e["id"] for e in ready], ready_ids)
             self.assertEqual(stats["on_arxiv"], on_arxiv)
             self.assertEqual(state["pending"]["sosp25-3764850"]["attempts"], 1)
@@ -338,7 +338,7 @@ class CsconfTest(unittest.TestCase):
 
 
 class RenderTest(unittest.TestCase):
-    def test_venue_papers_get_their_own_section_and_link_label(self):
+    def test_venue_papers_rank_within_section_and_keep_link_label(self):
         arxiv_paper = make_paper(deep=DEEP)
         venue_paper = {**venues.to_paper({
             "id": "osdi26-lee", "title": "KVFlow", "url": "https://www.usenix.org/conference/osdi26/presentation/lee",
@@ -347,11 +347,11 @@ class RenderTest(unittest.TestCase):
             "score": 8.6, "pick_why": "分层 KV", "deep": DEEP, "pick_topic": "Serving"}
         stats = {"fresh": 10, "deep_read_ok": 2}
         _subject, md = render_digest(arxiv_paper, [venue_paper], stats, {}, "2026-12-03", min_pick=8.0)
-        self.assertIn("## 📚 会议新论文精选（1 篇）", md)
+        self.assertNotIn("会议新论文", md)
         self.assertIn("- **发表**：OSDI 2026", md)
         html = render_email_html(arxiv_paper, [venue_paper], stats, {}, "2026-12-03", 8.0)
         self.assertIn("OSDI ↗", html)
-        self.assertIn("会议新论文", html)
+        self.assertNotIn("会议新论文", html)
 
     def test_archive_page_and_index_link_to_proceedings(self):
         from arxiv_digest.archive import archive_picks, rebuild_papers_index

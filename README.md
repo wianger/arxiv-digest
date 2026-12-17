@@ -12,7 +12,7 @@
 
 1. 按主题抓取 arXiv 新论文，模型根据摘要初筛；
 2. 摘要分靠前的读全文，按分项细则打分。取不到全文的不入选；
-3. AI Infra、AI 前沿、会议论文各推最多 3 篇达到 8.0 分的。arXiv 论文超出的顺延，最多 4 天；
+3. 会议论文和 arXiv 论文一起排名，AI Infra、AI 前沿各推最多 3 篇达到 8.0 分的，超出的顺延，最多 4 天；
 4. 推送到邮箱，附 1 条领域必读，并归档到 [`papers/`](papers/index.md)。每周日另发周报。
 
 会议论文来自 OSDI、NSDI、FAST、ATC、SOSP、EuroSys、ASPLOS、SIGCOMM、SIGMOD、VLDB、ISCA、MICRO、HPCA、MLSys、NeurIPS、ICLR、ICML。

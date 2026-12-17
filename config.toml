@@ -26,7 +26,6 @@ to = ["2692807124@qq.com"]
 # ============================================================
 [venues]
 enabled = true
-max_picks = 3               # 每天最多推几篇
 
 # kind：usenix（slug 是会议在 usenix.org 上的路径名）/ mlsys / neurips / pmlr（label 是 PMLR 卷名里的会议名）
 #       / iclr / csconf（name 是 csconf-papers 里的会议名）/ crossref（label 是论文集名称的结尾部分）

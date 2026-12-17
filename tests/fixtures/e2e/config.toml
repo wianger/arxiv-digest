@@ -13,7 +13,6 @@ api_key = "${DEEPSEEK_API_KEY}"
 
 [venues]
 enabled = true
-max_picks = 2
 
 [[venues.sources]]
 name = "OSDI"

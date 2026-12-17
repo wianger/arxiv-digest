@@ -15,7 +15,7 @@ SCHEMA: dict = {
     "settings": {"min_pick_score": NUM, "max_daily_picks": int},
     "ai": {"min_pick_score": NUM, "max_daily_picks": int},
     "llm": {"model": str, "api_key": str},
-    "venues": {"enabled": bool, "max_picks": int, "sources": list},
+    "venues": {"enabled": bool, "sources": list},
     "delivery": {
         "smtp": {"host": str, "port": int, "ssl": bool, "username": str, "password": str,
                  "from": str, "to": (list, str), "subject_prefix": str},
