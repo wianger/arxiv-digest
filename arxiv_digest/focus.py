@@ -103,8 +103,7 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
 
     pushed = st.setdefault("pushed", {})
     hold_cutoff = (date.fromisoformat(today) - timedelta(days=HOLD_DAYS)).isoformat()
-    held = [p for p in (st.get("held") or {}).values()
-            if p["id"] not in candidates and p["held_on"] > hold_cutoff]
+    held = [p for p in (st.get("held") or {}).values() if p["held_on"] > hold_cutoff]
     pushed_titles = {norm_title(v["title"]) for v in pushed.values()}
     ranked = selection_pool(rank_candidates(scored + held + focus_venues(ctx, focus, st, candidates)))
     qualified = [p for p in ranked
@@ -124,9 +123,9 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
             log(f"[告警] 专题「{name}」的邮件没发出去；不记录状态，明天重试")
             return None
 
-    # 记录：达标但超出篇数的不记已读，留在 held 里明天重新排名（会议论文留在会议队列里）
-    overflow = {p["id"] for p in sel.overflow}
-    st["seen"] = _mark_seen(ctx, {pid: p for pid, p in candidates.items() if pid not in overflow}, sel.picks)
+    # 记录：和日报一样，达标但超出篇数的也记已读（不会被当新论文重新打分），带着全文分留在 held 里，
+    # 之后几天和新论文一起排名，最多 HOLD_DAYS 天（会议论文留在会议队列里）
+    st["seen"] = _mark_seen(ctx, candidates, sel.picks)
     for paper in sel.picks:
         st["seen"][paper["id"]] = today
         pushed[paper["id"]] = {"date": today, "title": paper["title"]}

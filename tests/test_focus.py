@@ -180,13 +180,13 @@ class FocusRunTest(unittest.TestCase):
         self.assertTrue(all("本次只为专题「KV Cache」" in e for e in self.extra_seen))
         st = self.state()["topics"]["KV Cache"]
         self.assertEqual(set(st["pushed"]), {"2612.00001", "2612.00002", "2612.00003"})
-        # 入选和没达标的记已读；超出篇数的顺延、不记已读；没读到全文的下次重试
-        self.assertEqual(set(st["seen"]), {"2612.00001", "2612.00002", "2612.00003", "2612.00005"})
+        # 入选、没达标、超出篇数顺延的都记已读；没读到全文的下次重试
+        self.assertEqual(set(st["seen"]), {"2612.00001", "2612.00002", "2612.00003", "2612.00004", "2612.00005"})
         self.assertEqual(list(st["held"]), ["2612.00004"])
 
-        # 第二天：顺延的论文和新论文一起排名
+        # 第二天：顺延的论文（窗口里又抓到也不会重新打分）和新论文一起排名
         self.DEEP = {**self.DEEP, "2612.00007": 8.2}
-        _, _, deliver = self.run_focus(self.papers(7))
+        _, _, deliver = self.run_focus(self.papers(4, 7))
         md = deliver.call_args.args[2]
         self.assertIn("abs/2612.00004", md)
         self.assertIn("abs/2612.00007", md)
