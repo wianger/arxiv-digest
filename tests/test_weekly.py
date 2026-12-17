@@ -48,12 +48,12 @@ class WeeklyTest(unittest.TestCase):
     def test_weekly_html_is_mobile_first(self):
         md = ("# arXiv digest 周报\n\n> 本周运行 4 天 · 入选 4 篇\n\n"
               "## 🔭 本周方向\n\n- Serverless 推理下沉\n\n"
-              "## 🏆 本周最值得读\n\n- **gKSM**（8.2 分 · Agent Runtime）\n")
+              "## 📄 本周入选论文\n\n- **gKSM**（8.2 分 · Agent Runtime）\n")
         html = render_weekly_html(
             "arXiv digest 周报", md,
             {"range": "2026-10-19 ~ 2026-10-25", "days": 5, "picked": 4})
         for token in ("viewport", "@media only screen and (max-width:600px)",
-                      "w-wrap", "max-width:100%", "本周最值得读", "gKSM"):
+                      "w-wrap", "max-width:100%", "本周入选论文", "gKSM"):
             self.assertIn(token, html)
         self.assertNotIn("width:640px", html)
 

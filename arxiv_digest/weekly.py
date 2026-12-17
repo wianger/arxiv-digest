@@ -218,7 +218,7 @@ def _signed(value: float, digits: int = 0) -> str:
     return f"{value:+.{digits}f}" if digits else f"{value:+d}"
 
 
-def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
+def build_weekly_report(cfg: dict) -> tuple[str, str, str] | None:
     today = local_date(datetime.now(UTC))
     days_back = 6
     start = (today - timedelta(days=days_back)).isoformat()
@@ -240,22 +240,12 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
         "range": f"{start} ~ {end}",
         "days": len(records),
         "picked": len(picks),
-        "by_topic": {},
         "picks": [{"title": p["title"], "score": p.get("score"), "topic": p.get("topic", "")}
                   for p in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:10]],
         "must_read": must[:7],
-    }
-    for paper in picks:
-        key = paper.get("topic") or "其他"
-        summary["by_topic"][key] = summary["by_topic"].get(key, 0) + 1
-
-    top_pick = max(picks, key=lambda p: p.get("score") or 0) if picks else None
-    summary.update({
-        "top": {"title": top_pick.get("title"), "score": top_pick.get("score"),
-                "topic": top_pick.get("topic", "")} if top_pick else None,
         "week_over_week": wow,
         "rubric_averages": {s: dict(v["items"]) for s, v in rubric_avg.items()},
-    })
+    }
 
     narrative: dict = {"trends": [], "highlights": [], "watch": []}
     if llm_ready(cfg):
@@ -303,12 +293,6 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, list[str], str] | None:
             parts = " · ".join(f"{short} {val:g}" for short, val in info["items"])
             lines.append(f"- {emoji} {name}（{info['n']} 篇）：{parts}")
         lines.append("")
-    if top_pick:
-        top_title = (f"[{top_pick['title']}]({paper_url(top_pick)})"
-                     if top_pick.get("id") else top_pick["title"])
-        lines += ["## 🏆 本周最值得读", "",
-                  f"- **{top_title}**（{top_pick.get('score')} 分 · "
-                  f"{top_pick.get('topic') or ''}）", ""]
     if picks:
         lines += ["## 📄 本周入选论文", ""]
         for paper in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:12]:
