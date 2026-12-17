@@ -172,7 +172,7 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
   </td></tr>
   {''.join(cards)}
   <tr><td class="w-pad dm-muted" style="padding:8px 24px 32px;font-size:11.5px;line-height:1.8;color:{t['faint']}">
-    由 <b>arxiv-digest</b> 自动生成 · 每周日 10:00 投递 · 数据来自最近一周的入选论文
+    由 <b>arxiv-digest</b> 自动生成 · 每周日 14:30 投递 · 数据来自最近一周的入选论文
   </td></tr>
 </table></td></tr></table></body></html>"""
 
