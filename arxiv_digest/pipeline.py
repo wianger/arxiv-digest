@@ -62,7 +62,6 @@ def compute_lookback_hours(last_run_iso: str | None, now: datetime) -> int:
 
 def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
     """返回 RunContext；需要直接结束时返回退出码。"""
-    settings = cfg.get("settings") or {}
 
     now = datetime.now(UTC)
     local_today = local_date(now).isoformat()
@@ -91,7 +90,7 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
         else:
             log(f"[补跑] 今天（{local_today}）还没有成功运行，开始补跑")
 
-    return RunContext(cfg=cfg, args=args, settings=settings, now=now,
+    return RunContext(cfg=cfg, args=args, now=now,
                       local_today=local_today, seen=seen, meta=meta, start=start,
                       lookback_hours=lookback_hours, recheck_run=recheck_run)
 
@@ -129,8 +128,8 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
         fatal("config.toml 里没有 [[topics]]，请先配置跟踪主题")
     candidates: dict[str, dict] = {}
     fetch_errors = 0
-    for idx, topic in enumerate(topics):  # 请求间隔由 fetch.ARXIV_API_LIMITER 统一控制
-        name = topic.get("name") or f"topic{idx + 1}"
+    for topic in topics:  # 请求间隔由 fetch.ARXIV_API_LIMITER 统一控制
+        name = topic["name"]
         try:
             papers = fetch_topic(topic, ctx.start, ctx.now)
         except Exception as e:  # noqa: BLE001

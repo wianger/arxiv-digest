@@ -157,7 +157,6 @@ class FocusRunTest(unittest.TestCase):
         self.assertEqual(topic["keywords"], FOCUS["keywords"])
         self.assertEqual(topic["arxiv_categories"], ["cs.DC", "cs.LG", "cs.OS"])  # 同分区主题分类的并集
         st = self.state()["topics"]["KV Cache"]
-        self.assertEqual(st["started"], TODAY)
         st["last_run"] = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
         (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {"KV Cache": st}}), encoding="utf-8")
         _, fetch, _ = self.run_focus([])

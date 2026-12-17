@@ -27,7 +27,6 @@ SCHEMA: dict = {
 TOPIC_SCHEMA = {"name": str, "section": str, "arxiv_categories": list, "keywords": list}
 FOCUS_SCHEMA = {"name": str, "section": str, "until": (str, date),  # TOML 里不加引号的日期读出来是 date
                 "keywords": list, "interests": str}
-FOCUS_OPTIONAL = {"arxiv_categories": list}  # 在同分区主题的分类之外再加几个
 VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "section": str, "filter": str}
 
 
@@ -87,7 +86,7 @@ def _check_focus(focus, errors: list[str], warnings: list[str]) -> None:
         if not isinstance(item, dict):
             errors.append(f"{where} 应该是一个表")
             continue
-        _check_table(item, FOCUS_SCHEMA | FOCUS_OPTIONAL, f"focus[{i}]", errors, warnings)
+        _check_table(item, FOCUS_SCHEMA | {"arxiv_categories": list}, f"focus[{i}]", errors, warnings)  # 可选：额外的分类
         missing = [k for k in FOCUS_SCHEMA if not item.get(k)]
         if missing:
             errors.append(f"{where} 缺少 {' / '.join(missing)}")

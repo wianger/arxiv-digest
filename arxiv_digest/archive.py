@@ -67,14 +67,14 @@ def record_pushed(papers: list[dict], local_today: str) -> None:
 def _paper_page_markdown(paper: dict, local_today: str,
                          figure_rel: str | None = None) -> str:
     """生成单篇论文的归档页（papers/<arxiv-id>.md）。"""
-    topic = str(paper.get("topic") or paper.get("pick_topic") or "").strip()
-    why = str(paper.get("why") or paper.get("pick_why") or "").strip()
-    tags = paper.get("tags") or paper.get("pick_tags") or []
+    topic = str(paper.get("pick_topic") or "").strip()
+    why = str(paper.get("pick_why") or "").strip()
+    tags = paper.get("pick_tags") or []
     deep = paper.get("deep") or {}
-    summary = str(deep.get("summary") or paper.get("summary") or "").strip()
-    highlights = deep.get("highlights") or paper.get("highlights") or []
-    evidence = str(deep.get("evidence") or paper.get("evidence") or "").strip()
-    limitations = str(deep.get("limitations") or paper.get("limitations") or "").strip()
+    summary = str(deep.get("summary") or "").strip()
+    highlights = deep.get("highlights") or []
+    evidence = str(deep.get("evidence") or "").strip()
+    limitations = str(deep.get("limitations") or "").strip()
     authors = paper.get("authors") or []
     cats = paper.get("categories") or []
     pid = str(paper.get("id") or "").strip()
@@ -188,15 +188,8 @@ def archive_picks(picks: list[dict], local_today: str) -> int:
     root.mkdir(parents=True, exist_ok=True)
     written = 0
     for paper in picks:
-        pid = str(paper.get("id") or "").strip()
-        if not pid:
-            continue
-        try:
-            figure_rel = paper_figure_url(paper)
-        except Exception:  # noqa: BLE001
-            figure_rel = None
-        (root / f"{pid}.md").write_text(
-            _paper_page_markdown(paper, local_today, figure_rel), encoding="utf-8")
+        (root / f"{paper['id']}.md").write_text(
+            _paper_page_markdown(paper, local_today, paper_figure_url(paper)), encoding="utf-8")
         written += 1
     return written
 

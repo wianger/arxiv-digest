@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 from .core import RateLimiter, clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, wrap_paper_data
-from .rubric import _num, parse_rubric, uncapped_score, weighted_score
+from .rubric import parse_rubric, weighted_score
 from .store import load_doc, save_doc
 
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
@@ -413,7 +413,6 @@ def parse_deep(content: str, section: str = "infra") -> dict:
         raise ValueError("分项分（rubric）不完整")
     rubric, red_flags = parsed
     score = weighted_score(rubric, red_flags, section)
-    model_score = _num(obj.get("overall"))
 
     def as_list(value, limit: int = 4) -> list[str]:
         if isinstance(value, str):
@@ -422,8 +421,7 @@ def parse_deep(content: str, section: str = "infra") -> dict:
 
     return {
         "score": round(score, 2),
-        "uncapped_score": uncapped_score(rubric, section) if red_flags else None,
-        "model_score": round(model_score, 2) if model_score is not None else None,
+        "uncapped_score": weighted_score(rubric, [], section) if red_flags else None,
         "rubric": rubric,
         "red_flags": red_flags,
         "problem": clean(str(obj.get("problem") or "")),

@@ -75,13 +75,9 @@ class StageTimer:
         self.stages[name] = round(self.stages.get(name, 0.0) + now - self._last, 1)
         self._last = now
 
-    def snapshot(self) -> dict:
-        return {"stages": dict(self.stages), "total": round(self._clock() - self._start, 1)}
-
     def summary(self) -> str:
-        snap = self.snapshot()
-        parts = [f"{STAGE_LABELS.get(k, k)} {v:.0f}s" for k, v in snap["stages"].items()]
-        return " · ".join(parts + [f"总计 {snap['total']:.0f}s"])
+        parts = [f"{STAGE_LABELS.get(k, k)} {v:.0f}s" for k, v in self.stages.items()]
+        return " · ".join(parts + [f"总计 {self._clock() - self._start:.0f}s"])
 
 
 def clean(text: str | None) -> str:

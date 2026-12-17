@@ -18,7 +18,7 @@ from .fulltext import cacheable_figures, selection_pool
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .pipeline import _mark_seen, add_paper_info, compute_lookback_hours, dedup, render_outputs
 from .scoring import rank_candidates
-from .stages import HOLD_DAYS, attach_figures, deep_read_sections, score_papers
+from .stages import HOLD_DAYS, attach_figures, deep_read_sections, log_venue_stats, score_papers
 from .store import StateCorruptError, load_doc, save_doc
 from .venues import mark_picked, norm_title, process_venues, slim_state
 
@@ -84,9 +84,8 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
             now: datetime, today: str) -> dict | None:
     """跑一个专题，返回更新后的状态；抓取失败或邮件没发出去时返回 None（不记录状态，明天重试）。"""
     name, section = str(focus["name"]), str(focus["section"])
-    st.setdefault("started", today)
     hours = compute_lookback_hours(st["last_run"], now) if st.get("last_run") else FIRST_LOOKBACK_HOURS
-    ctx = RunContext(cfg=cfg, args=args, settings={}, now=now, local_today=today,
+    ctx = RunContext(cfg=cfg, args=args, now=now, local_today=today,
                      seen=st.setdefault("seen", {}), meta={}, start=now - timedelta(hours=hours),
                      lookback_hours=hours, recheck_run=False, timer=StageTimer(),
                      extra_interests=focus_interests(focus))
@@ -188,9 +187,7 @@ def focus_venues(ctx: RunContext, focus: dict, st: dict, candidates: dict[str, d
     st["venues"] = vstate
     for warning in vstats.pop("warnings", []):
         log(f"[会议] ⚠️ {warning}")
-    log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
-        f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "
-        f"达标 {vstats['qualified']} 篇 · 队列剩余 {vstats['pending']} 篇")
+    log_venue_stats(vstats)
     for paper in picks:
         paper["pick_topic"] = paper.get("pick_topic") or str(focus["name"])
     ctx.timer.mark("venues")

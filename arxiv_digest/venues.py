@@ -354,8 +354,6 @@ def refresh_listings(cfg: dict, state: dict, today: str,
     added = 0
     warnings = warnings if warnings is not None else []
     for source in (cfg.get("venues") or {}).get("sources") or []:
-        if source.get("kind") not in KINDS:
-            continue
         keywords = section_keywords(cfg, str(source.get("section") or "infra"))
         for y in range(year, year - int(conf["years_back"]) - 1, -1):
             key = listing_key(source, y)
@@ -560,7 +558,7 @@ def _prepare_abstracts(cfg: dict, state: dict, batch: list[dict], today: str, co
 
 
 def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, float],
-                   save_cache: bool = True, is_pushed=None, is_known=None,
+                   save_cache: bool = True, *, is_pushed, is_known,
                    factor: int = 1, extra_interests: str = "") -> tuple[list[dict], dict]:
     """跑一天的会议论文流程，返回 (入选论文, 统计)。state 原地更新，由调用方决定是否保存。
 
@@ -568,7 +566,6 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
     is_known(arXiv id) 为真表示 arXiv 流程已经评过；factor 放大当天的处理量；
     extra_interests 追加到打分 / 深读提示词的兴趣画像后（专题用）。"""
     conf = DEFAULTS
-    is_known = is_known or (lambda _id: False)
     limiter = RateLimiter(float(conf["fetch_interval_seconds"]))
     warnings: list[str] = []
     stats: dict = {"new": refresh_listings(cfg, state, today, limiter, warnings), "scored": 0,
@@ -643,7 +640,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                 log(f"[会议] {paper['id']} 没读到全文（{reason}）" + ("，已放弃" if gave_up else "，过几天再试"))
     qualified = sorted((p for p in papers if p.get("deep")
                         and p["score"] >= thresholds.get(p["section"], 8.0)
-                        and not (is_pushed and is_pushed(p["id"]))),
+                        and not is_pushed(p["id"])),
                        key=lambda p: (-p["score"], p["id"]))
     for paper in papers:
         if paper.get("deep") and paper not in qualified:

@@ -156,9 +156,8 @@ class RunHealthTest(unittest.TestCase):
         timer.mark("fetch")   # 2.0
         timer.mark("score")   # 3.5
         timer.mark("fetch")   # +0.5
-        snap = timer.snapshot()
-        self.assertEqual(snap["stages"], {"fetch": 2.5, "score": 3.5})
-        self.assertEqual(snap["total"], 9.0)
+        self.assertEqual(timer.stages, {"fetch": 2.5, "score": 3.5})
+        self.assertEqual(timer.summary(), "抓取 2s · 打分 4s · 总计 9s")
 
 
 class DigestRecordTest(unittest.TestCase):
@@ -184,7 +183,7 @@ class DigestRecordTest(unittest.TestCase):
 class RerunWithoutNewPicksTest(unittest.TestCase):
     def _ctx(self, meta):
         from arxiv_digest.pipeline import RunContext
-        return RunContext(cfg={}, args=None, settings={}, now=None,
+        return RunContext(cfg={}, args=None, now=None,
                           local_today="2026-12-03", seen={}, meta=meta, start=None,
                           lookback_hours=36, recheck_run=False)
 
@@ -209,7 +208,7 @@ class HeldPapersTest(unittest.TestCase):
 
         from arxiv_digest.context import Thresholds
         from arxiv_digest.stages import save_held, select_picks
-        ctx = SimpleNamespace(cfg={"topics": []}, settings={"max_daily_picks": 3}, stats={}, local_today=day,
+        ctx = SimpleNamespace(cfg={"topics": [], "settings": {"max_daily_picks": 3}}, stats={}, local_today=day,
                               args=SimpleNamespace(dry_run=False))
         sel = select_picks(ctx, papers, Thresholds(8.0, 8.0))
         record_pushed(sel.picks, day)
@@ -310,7 +309,7 @@ class MostTopicsFailedTest(unittest.TestCase):
                 raise OSError("429")
             return [make_paper()]
         for bad, gives_up in ((3, True), (2, False)):
-            ctx = SimpleNamespace(cfg={"topics": [{"name": str(i), "bad": i < bad} for i in range(4)]}, settings={},
+            ctx = SimpleNamespace(cfg={"topics": [{"name": str(i), "bad": i < bad} for i in range(4)]},
                                   stats={"fetched": 0}, timer=StageTimer(), start=None, now=None)
             with patch_all("fetch_topic", side_effect=fetch):
                 self.assertEqual(fetch_candidates(ctx) is None, gives_up)

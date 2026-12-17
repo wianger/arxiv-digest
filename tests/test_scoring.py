@@ -36,7 +36,6 @@ class RubricTest(unittest.TestCase):
         deep = parse_deep(rubric_deep())
         # 9*.4 + 8*.25 + 7*.2 + 6*.15 = 3.6 + 2 + 1.4 + 0.9
         self.assertEqual(deep["score"], 7.9)
-        self.assertEqual(deep["model_score"], 7.9)
         self.assertEqual(deep["rubric"]["mechanism"], {"score": 9.0, "reason": "mechanism 依据"})
         self.assertEqual((deep["problem"], deep["takeaway"]), ("p", "t"))
 

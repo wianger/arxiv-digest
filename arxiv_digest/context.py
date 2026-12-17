@@ -13,7 +13,6 @@ class RunContext:
     """整次运行共享的状态。"""
     cfg: dict
     args: argparse.Namespace
-    settings: dict
     now: datetime
     local_today: str
     seen: dict

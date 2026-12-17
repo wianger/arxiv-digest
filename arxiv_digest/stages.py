@@ -55,7 +55,7 @@ def score_papers(ctx: RunContext, fresh: list[dict]) -> list[dict]:
 
 
 def thresholds(ctx: RunContext) -> Thresholds:
-    min_pick = float(ctx.settings.get("min_pick_score", 8.0))
+    min_pick = float((ctx.cfg.get("settings") or {}).get("min_pick_score", 8.0))
     ai_min_pick = float((ctx.cfg.get("ai") or {}).get("min_pick_score", min_pick))
     ctx.stats["ai_min_pick"] = ai_min_pick
     return Thresholds(min_pick, ai_min_pick)
@@ -143,14 +143,15 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
     warnings = vstats.pop("warnings", [])
     if warnings and not args.dry_run:
         notify(cfg, "会议论文来源可能失效：\n\n" + "\n".join(f"- {w}" for w in warnings))
+    log_venue_stats(vstats)
+    ctx.timer.mark("venues")
+    return picks
+
+
+def log_venue_stats(vstats: dict) -> None:
     log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
         f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "
         f"达标 {vstats['qualified']} 篇 · 队列剩余 {vstats['pending']} 篇")
-    for paper in picks:
-        paper["pick_topic"] = paper.get("pick_topic") or ""
-    if ctx.timer:
-        ctx.timer.mark("venues")
-    return picks
 
 
 def save_venue_state(ctx: RunContext, pushed: list[dict]) -> None:
@@ -192,9 +193,10 @@ def save_held(ctx: RunContext, overflow: list[dict]) -> None:
 
 def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selection:
     """AI Infra / AI 前沿各自按全文分取达标的前几篇，超出的顺延（见 save_held）。"""
-    cfg, settings = ctx.cfg, ctx.settings
+    cfg = ctx.cfg
+    settings = cfg.get("settings") or {}
     topics = cfg.get("topics") or []
-    topic_names = {t.get("name") or f"topic{i + 1}" for i, t in enumerate(topics)}
+    topic_names = {t["name"] for t in topics}
     for paper in scored:
         if paper.get("pick_topic") not in topic_names:
             paper["pick_topic"] = (paper.get("topics") or [""])[0]
@@ -244,9 +246,7 @@ def attach_figures(picks: list[dict]) -> None:
         if attached >= 2:
             break
         for fig in choose_figures(paper, 3):
-            if not str(fig.get("url") or ""):
-                continue  # 内联 SVG（无独立 URL），邮件不内嵌
-            if str(fig.get("url") or "").lower().split("?")[0].endswith(".svg"):
+            if fig["url"].lower().split("?")[0].endswith(".svg"):
                 continue  # 邮件内嵌需要位图，SVG 跳过（论文库里会单独存）
             image = fetch_image(fig["url"])
             if not image:
