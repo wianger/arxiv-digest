@@ -149,7 +149,7 @@ class ProcessTest(unittest.TestCase):
                 return _feed("Something Else", "2611.00002")
             raise AssertionError(url)
 
-        def fake_score(papers, cfg, section):
+        def fake_score(papers, cfg, section, extra_interests=""):
             table = {"osdi26-lee": 8.9, "osdi26-ng": 8.8, "osdi26-qi": 6.0, "osdi26-mu": 8.5}
             return {p["id"]: {"score": table[p["id"]], "why": "w", "topic": "LLM Serving & Inference",
                               "tags": []} for p in papers}

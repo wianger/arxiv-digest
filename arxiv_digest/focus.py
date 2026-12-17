@@ -1,0 +1,175 @@
+"""专题：临时跟踪 AI Infra / AI 前沿里的某个细分方向（例如 KV cache），达标的论文单独发一封邮件。
+
+和日报完全分开：抓取窗口、已读、已推送、顺延和会议论文队列都记在 state/focus.json，
+不进周报、不归档 papers/、不写 digests.json / pushed.json。打分、深读、配图、渲染复用日报的各阶段，
+只是提示词的兴趣画像后面多一段专题说明（RunContext.extra_interests）。
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+from datetime import UTC, date, datetime, timedelta
+
+from .context import RunContext, Selection, Thresholds
+from .core import StageTimer, fatal, local_date, log
+from .delivery import deliver
+from .fetch import fetch_topic
+from .fulltext import cacheable_figures, selection_pool
+from .llm import USAGE, llm_ready, set_run_budget, usage_summary
+from .pipeline import _mark_seen, add_paper_info, compute_lookback_hours, dedup, render_outputs
+from .scoring import rank_candidates
+from .stages import HOLD_DAYS, attach_figures, deep_read_sections, score_papers
+from .store import load_doc, save_doc
+from .venues import mark_picked, norm_title, process_venues, slim_state
+
+MIN_SCORE = 8.0
+MAX_PICKS = 3               # 每封最多几篇，超出的顺延到第二天重新排名
+FIRST_LOOKBACK_HOURS = 720  # 专题第一次运行往回看 30 天
+KEEP_DAYS = 30              # 专题过期这么多天后清掉它的状态
+
+
+def focus_interests(focus: dict) -> str:
+    """追加到兴趣画像后面的专题说明。"""
+    return (f"本次只为专题「{focus['name']}」挑论文。这个细分方向关注：{str(focus['interests']).strip()}\n"
+            "不属于这个细分方向的论文（哪怕本身质量很高）一律 ≤5 分。")
+
+
+def run_focus(cfg: dict, args: argparse.Namespace) -> int:
+    """所有进行中的专题各跑一遍。返回进程退出码：所有专题都失败时为 1。"""
+    now = datetime.now(UTC)
+    today = local_date(now).isoformat()
+    focuses = {str(f["name"]): f for f in cfg.get("focus") or []}
+    cutoff = (date.fromisoformat(today) - timedelta(days=KEEP_DAYS)).isoformat()
+    doc = load_doc("focus")
+    # 配置里删掉的、过期超过 KEEP_DAYS 天的专题，状态一并清掉
+    topics = {name: st for name, st in doc["topics"].items()
+              if name in focuses and str(focuses[name]["until"]) >= cutoff}
+    active = [f for f in focuses.values() if today <= str(f["until"])]
+    if not active:
+        log("[专题] 没有进行中的专题，跳过")
+        if topics != doc["topics"] and not args.dry_run:
+            save_doc("focus", {**doc, "topics": topics})
+        return 0
+    if not llm_ready(cfg):
+        fatal("没有填 DEEPSEEK_API_KEY，无法给论文打分")
+    set_run_budget(25)  # 和日报一样，要明显小于 focus.yml 的 timeout-minutes（35）
+    USAGE.reset()
+    failed = 0
+    for focus in active:
+        name = str(focus["name"])
+        state = run_one(cfg, args, focus, copy.deepcopy(topics.get(name) or {}), now, today)
+        if state is None:
+            failed += 1
+        elif not args.dry_run:
+            topics[name] = state
+            save_doc("focus", {**doc, "topics": topics})  # 每个专题跑完就存，后面的超时被杀也不会重复推
+    log(f"[LLM] {usage_summary()}")
+    if args.dry_run:
+        log("（dry-run：未推送、未写状态）")
+    return 1 if failed == len(active) else 0
+
+
+def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
+            now: datetime, today: str) -> dict | None:
+    """跑一个专题，返回更新后的状态；抓取失败或邮件没发出去时返回 None（不记录状态，明天重试）。"""
+    name, section = str(focus["name"]), str(focus["section"])
+    st.setdefault("started", today)
+    hours = compute_lookback_hours(st["last_run"], now) if st.get("last_run") else FIRST_LOOKBACK_HOURS
+    ctx = RunContext(cfg=cfg, args=args, settings={}, now=now, local_today=today,
+                     seen=st.setdefault("seen", {}), meta={}, start=now - timedelta(hours=hours),
+                     lookback_hours=hours, recheck_run=False, timer=StageTimer(),
+                     extra_interests=focus_interests(focus))
+    ctx.stats = {"fetched": 0, "unique": 0, "fresh": 0, "seen_total": 0,
+                 "deep_read_total": 0, "deep_read_ok": 0, "ai_min_pick": MIN_SCORE}
+    log(f"══ arXiv 专题 · {name} · {today} ══")
+    log(f"抓取窗口：{ctx.start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z（{hours}h），已读记录 {len(ctx.seen)} 篇")
+
+    # 分类用同一分区日报主题的并集，关键词用专题自己的
+    cats = [c for t in cfg.get("topics") or [] if str(t.get("section") or "infra") == section
+            for c in t.get("arxiv_categories") or []]
+    try:
+        papers = fetch_topic({"name": name, "arxiv_categories": list(dict.fromkeys(cats)),
+                              "keywords": focus["keywords"]}, ctx.start, now)
+    except Exception as e:  # noqa: BLE001
+        log(f"[专题] {name}：抓取失败（{e}），今天先跳过，不记录状态")
+        return None
+    log(f"[抓取] {name}：{len(papers)} 篇")
+    ctx.timer.mark("fetch")
+    ctx.stats["fetched"] = len(papers)
+    candidates = {p["id"]: {**p, "section": section, "topics": [name]} for p in papers}
+    add_paper_info(ctx, candidates)
+    scored = score_papers(ctx, dedup(ctx, candidates))
+    deep_read_sections(ctx, scored, Thresholds(MIN_SCORE, MIN_SCORE))
+
+    pushed = st.setdefault("pushed", {})
+    hold_cutoff = (date.fromisoformat(today) - timedelta(days=HOLD_DAYS)).isoformat()
+    held = [p for p in (st.get("held") or {}).values()
+            if p["id"] not in candidates and p["held_on"] > hold_cutoff]
+    pushed_titles = {norm_title(v["title"]) for v in pushed.values()}
+    ranked = selection_pool(rank_candidates(scored + held + focus_venues(ctx, focus, st, candidates)))
+    qualified = [p for p in ranked
+                 if p["score"] >= MIN_SCORE and p["id"] not in pushed and norm_title(p["title"]) not in pushed_titles]
+    sel = Selection(picks=qualified[:MAX_PICKS], overflow=qualified[MAX_PICKS:])
+
+    if not sel.picks:
+        log(f"[专题] {name}：没有达到 {MIN_SCORE} 分的论文，今天不发邮件")
+    else:
+        log(f"[选片] {name}：入选 {len(sel.picks)} 篇（阈值 {MIN_SCORE}） · 顺延 {len(sel.overflow)} 篇")
+        attach_figures(sel.picks)
+        out = render_outputs(ctx, sel, MIN_SCORE, [], title=f"arXiv 专题 · {name}")
+        subject = f"arXiv 专题 · {name} · {today}"
+        if args.dry_run:
+            log("\n" + "─" * 70 + f"\n{subject}\n\n" + out.md + "\n" + "─" * 70)
+        elif not deliver(cfg, subject, out.md, html_body=out.email_html, inline_images=out.inline_images):
+            log(f"[告警] 专题「{name}」的邮件没发出去；不记录状态，明天重试")
+            return None
+
+    # 记录：达标但超出篇数的不记已读，留在 held 里明天重新排名（会议论文留在会议队列里）
+    overflow = {p["id"] for p in sel.overflow}
+    st["seen"] = _mark_seen(ctx, {pid: p for pid, p in candidates.items() if pid not in overflow}, sel.picks)
+    for paper in sel.picks:
+        st["seen"][paper["id"]] = today
+        pushed[paper["id"]] = {"date": today, "title": paper["title"]}
+    st["held"] = {p["id"]: {**p, "figures": cacheable_figures(p.get("figures") or []),
+                            "held_on": p.get("held_on") or today}
+                  for p in sel.overflow if p.get("source") != "venue"}
+    if "venues" in st:
+        mark_picked(st["venues"], sel.picks, today)
+        st["venues"] = slim_state(st["venues"])
+    st["last_run"] = now.isoformat()
+    log(f"[耗时] {ctx.timer.summary()}")
+    return st
+
+
+def focus_venues(ctx: RunContext, focus: dict, st: dict, candidates: dict[str, dict]) -> list[dict]:
+    """会议论文：专题自己的队列（第一次运行抓全部论文集，之后每 recheck_days 天重抓），按专题关键词初筛。"""
+    conf = ctx.cfg.get("venues") or {}
+    if not conf.get("enabled") or not conf.get("sources"):
+        return []
+    section, today = str(focus["section"]), ctx.local_today
+    # 只换掉主题和来源的分区 / 初筛方式，process_venues 就按专题关键词初筛、按专题分区打分
+    vcfg = {**ctx.cfg,
+            "topics": [{"name": focus["name"], "section": section, "keywords": focus["keywords"]}],
+            "venues": {**conf, "sources": [{**s, "section": section, "filter": "keywords"}
+                                           for s in conf["sources"]]}}
+    vstate = copy.deepcopy(st.get("venues") or {})
+    pushed = st.get("pushed") or {}
+    try:
+        picks, vstats = process_venues(
+            vcfg, vstate, today, {section: MIN_SCORE}, save_cache=not ctx.args.dry_run,
+            is_pushed=lambda pid: pid in pushed,
+            is_known=lambda pid: pid in ctx.seen or pid in candidates,
+            extra_interests=ctx.extra_interests)
+    except Exception as e:  # noqa: BLE001  会议论文是附加内容，失败不影响 arXiv 部分
+        log(f"[会议] 处理失败（{e}），先跳过")
+        return []
+    st["venues"] = vstate
+    for warning in vstats.pop("warnings", []):
+        log(f"[会议] ⚠️ {warning}")
+    log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
+        f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "
+        f"达标 {vstats['qualified']} 篇 · 队列剩余 {vstats['pending']} 篇")
+    for paper in picks:
+        paper["pick_topic"] = paper.get("pick_topic") or str(focus["name"])
+    ctx.timer.mark("venues")
+    return picks

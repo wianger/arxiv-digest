@@ -37,7 +37,7 @@ def score_papers(ctx: RunContext, fresh: list[dict]) -> list[dict]:
     for section in ("infra", "ai"):
         group = [p for p in fresh if _paper_section(p) == section]
         if group:
-            scores.update(score_with_llm(group, ctx.cfg, section))
+            scores.update(score_with_llm(group, ctx.cfg, section, ctx.extra_interests))
     ctx.timer.mark("score")
     scored = []
     for paper in fresh:
@@ -87,7 +87,7 @@ def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds) -> N
                 f"（摘要前 {n} 名 + 阈值 {threshold}±{BOUNDARY_BAND} 边界复评）…")
             ok = deep_read_candidates(cfg, shortlist, section, today=ctx.local_today,
                                       save_cache=not args.dry_run, stats=stats,
-                                      threshold=threshold)
+                                      threshold=threshold, extra_interests=ctx.extra_interests)
             deep_ok += ok
             log(f"[深读·{label}] 完成 {ok}/{len(shortlist)} 篇，分数已换成全文分")
     stats["deep_read_total"] = deep_total

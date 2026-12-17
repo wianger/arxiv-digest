@@ -1,0 +1,76 @@
+name: arXiv focus topics
+
+on:
+  schedule:
+    # 北京 12:45：排在日报（12:10）后面，同一个 concurrency 组排队，不会同时写 state/
+    - cron: "45 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "只跑不打推送（云端验证用）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write          # 需要写回 state/
+
+concurrency:
+  group: arxiv-digest
+  cancel-in-progress: false
+
+jobs:
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35    # 比 focus.py 的运行预算（25 分钟）多留 10 分钟给安装和写回 state
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}  # 排队后检出最新的 state，而不是触发时的旧 SHA
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Optional PDF parsers
+        run: pip install --quiet "pypdfium2==5.15.2" || echo "PDF 解析库安装失败，会议论文读不了"
+
+      - name: Optional image shrinker (Pillow)
+        run: pip install --quiet "pillow==13.0.0" || echo "Pillow 安装失败，配图保持原图"
+
+      - name: Run focus topics
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          sh_hour=$(TZ=Asia/Shanghai date +%-H)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && { [ "$sh_hour" -ge 23 ] || [ "$sh_hour" -lt 7 ]; }; then
+            echo "::notice::GitHub 定时任务延迟到北京时间 ${sh_hour} 点，跳过（避免深夜推送）"
+            exit 0
+          fi
+          args=(--focus)
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python daily.py "${args[@]}"
+
+      - name: Persist state
+        if: always()
+        run: |
+          git config user.name "arxiv-digest-bot"
+          git config user.email "arxiv-digest-bot@users.noreply.github.com"
+          if [ -e state ]; then git add -- state; fi
+          if git diff --cached --quiet; then
+            echo "no state change"
+          else
+            git commit -m "chore: arXiv focus $(TZ=Asia/Shanghai date +%F)"
+            # 其他任务可能已推送新提交：rebase 后重试，冲突时以本次运行的状态为准
+            pushed=false
+            for i in 1 2 3; do
+              if git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push; then pushed=true; break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 5))
+            done
+            if [ "$pushed" != true ]; then echo "::error::state 推送失败（重试 3 次）"; exit 1; fi
+          fi

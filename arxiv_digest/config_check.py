@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import difflib
+from datetime import date
 
 from .venues import KINDS as VENUE_KINDS
 
@@ -20,9 +21,11 @@ SCHEMA: dict = {
         "smtp": {"host": str, "port": int, "username": str, "password": str, "from": str, "to": list},
     },
     "topics": list,
+    "focus": list,
 }
 
 TOPIC_SCHEMA = {"name": str, "section": str, "arxiv_categories": list, "keywords": list}
+FOCUS_SCHEMA = {"name": str, "section": str, "until": str, "keywords": list, "interests": str}
 VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "section": str, "filter": str}
 
 
@@ -69,11 +72,42 @@ def _check_table(table: dict, schema: dict, path: str,
             errors.append(f"{where} 应该是{_type_name(expected)}，实际是 {value!r}")
 
 
+def _check_focus(focus, errors: list[str], warnings: list[str]) -> None:
+    """[[focus]] 专题：每项都必填。"""
+    if focus is None:
+        return
+    if not isinstance(focus, list):
+        errors.append("focus 应该写成 [[focus]] 列表")
+        return
+    names: set[str] = set()
+    for i, item in enumerate(focus, 1):
+        where = f"focus 第 {i} 个"
+        if not isinstance(item, dict):
+            errors.append(f"{where} 应该是一个表")
+            continue
+        _check_table(item, FOCUS_SCHEMA, f"focus[{i}]", errors, warnings)
+        missing = [k for k in FOCUS_SCHEMA if not item.get(k)]
+        if missing:
+            errors.append(f"{where} 缺少 {' / '.join(missing)}")
+        name = item.get("name")
+        if name and name in names:
+            errors.append(f"{where} 的 name「{name}」重复")
+        names.add(str(name))
+        if item.get("section") and item.get("section") not in ("infra", "ai"):
+            errors.append(f"{where} 的 section 只能是 infra 或 ai，实际是 {item.get('section')!r}")
+        until = item.get("until")
+        if until and isinstance(until, str):
+            try:
+                date.fromisoformat(until)
+            except ValueError:
+                errors.append(f"{where} 的 until 应该是 YYYY-MM-DD 格式的日期，实际是 {until!r}")
+
+
 def validate_config(cfg: dict) -> tuple[list[str], list[str]]:
     """返回 (错误, 警告)。"""
     errors: list[str] = []
     warnings: list[str] = []
-    _check_table({k: v for k, v in cfg.items() if k != "topics"}, SCHEMA, "", errors, warnings)
+    _check_table({k: v for k, v in cfg.items() if k not in ("topics", "focus")}, SCHEMA, "", errors, warnings)
     topics = cfg.get("topics")
     if topics is not None:
         if not isinstance(topics, list):
@@ -96,6 +130,7 @@ def validate_config(cfg: dict) -> tuple[list[str], list[str]]:
                     errors.append(f"{where} 的 section 只能是 infra 或 ai，实际是 {topic.get('section')!r}")
                 if not (topic.get("arxiv_categories") or topic.get("keywords")):
                     warnings.append(f"{where}（{name}）没有 arxiv_categories 也没有 keywords")
+    _check_focus(cfg.get("focus"), errors, warnings)
     venues = cfg.get("venues")
     sources = venues.get("sources") if isinstance(venues, dict) else None
     if isinstance(sources, list):

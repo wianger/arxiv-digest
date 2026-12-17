@@ -96,22 +96,24 @@ def wrap_paper_data(text: str) -> str:
     return f"<paper>\n{cleaned}\n</paper>"
 
 
-def _fill_prompt(template: str, section: str) -> str:
+def _fill_prompt(template: str, section: str, extra_interests: str = "") -> str:
+    """extra_interests：追加在兴趣画像后面的说明（专题用来收窄到某个细分方向）。"""
+    interests = load_interests(section) + (f"\n\n{extra_interests}" if extra_interests else "")
     return (template
             .replace("__RUBRIC_JSON__", rubric_json_example(section))
             .replace("__RUBRIC__", rubric_prompt_block(section))
-            .replace("__INTERESTS__", load_interests(section))
+            .replace("__INTERESTS__", interests)
             + PAPER_DATA_GUARD)
 
 
-def _system_prompt(section: str = "infra") -> str:
+def _system_prompt(section: str = "infra", extra_interests: str = "") -> str:
     return _fill_prompt(SYSTEM_PROMPT_AI if section == "ai" else SYSTEM_PROMPT,
-                        section)
+                        section, extra_interests)
 
 
-def _deep_prompt(section: str = "infra") -> str:
+def _deep_prompt(section: str = "infra", extra_interests: str = "") -> str:
     return _fill_prompt(DEEP_READ_PROMPT_AI if section == "ai" else DEEP_READ_PROMPT,
-                        section)
+                        section, extra_interests)
 
 
 def source_label(paper: dict) -> str:

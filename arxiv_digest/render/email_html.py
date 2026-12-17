@@ -52,7 +52,7 @@ _EMAIL_DARK_CSS = """  @media (prefers-color-scheme: dark) {
 
 def render_email_html(primary: dict | None, rest: list[dict], stats: dict, local_today: str, min_pick: float,
                       must_read: list[dict] | None = None,
-                      figure_mode: str = "cid") -> str:
+                      figure_mode: str = "cid", title: str = "arXiv digest") -> str:
     """邮件 HTML：编辑排版风格的卡片流。
 
     结构：抬头（日期 + 标题 + 三项数字）→ 今日速览目录 → 每篇一张卡片
@@ -320,7 +320,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, local
 <meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>arXiv digest · {local_today}</title>
+<title>{esc(title)} · {local_today}</title>
 <style>
   body {{ margin:0; padding:0; }}
   a {{ text-decoration:none; }}
@@ -349,7 +349,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, local
   <tr><td class="email-header email-pad" style="padding:28px 24px 24px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td class="dm-ink" style="font-size:13px;font-weight:700;letter-spacing:-.01em;color:{t['ink']}">
-        <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:{t['accent']};margin-right:7px;vertical-align:1px"></span>arXiv digest</td>
+        <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:{t['accent']};margin-right:7px;vertical-align:1px"></span>{esc(title)}</td>
       <td align="right" class="dm-muted" style="font-family:{_EMAIL_MONO};font-size:12px;color:{t['muted']}">{esc(_date_label(local_today))}</td>
     </tr></table>
     <div class="dm-ink email-headline" style="margin:22px 0 0;font-size:30px;line-height:1.25;font-weight:700;

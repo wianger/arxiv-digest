@@ -67,6 +67,7 @@ STATE_DOCS: dict[str, dict] = {
     "held": {"papers": {}},
     "deep_cache": {"papers": {}},
     "venues": {"listings": {}, "pending": {}, "done": {}},
+    "focus": {"topics": {}},  # 专题（见 focus.py），每个专题自己的已读、已推送、顺延和会议队列
 }
 
 

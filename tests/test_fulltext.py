@@ -211,7 +211,7 @@ class PdfTextTest(unittest.TestCase):
 class DeepCacheTest(unittest.TestCase):
     DEEP = rubric_deep(scores=(8.5, 8.5, 8.5, 8.5))
 
-    def _run(self, cfg, paper, today="2026-12-02", save=True, system="sys"):
+    def _run(self, cfg, paper, today="2026-12-02", save=True, system="sys", extra=""):
         stats = {}
         fig = {"url": "https://arxiv.org/html/x/a.png", "caption": "c", "width": 600,
                "height": 300, "alt": "", "kind": "raster"}
@@ -219,13 +219,21 @@ class DeepCacheTest(unittest.TestCase):
                 patch_all("fetch_fulltext", return_value=("x" * 5000, "html", [fig])) as fetch, \
                 patch_all("llm_chat", return_value=self.DEEP) as chat:
             ok = deep_read_candidates(cfg, [paper], today=today,
-                                            save_cache=save, stats=stats)
+                                      save_cache=save, stats=stats, extra_interests=extra)
         return ok, stats, fetch.call_count, chat.call_count
 
     def _paper(self):
         paper = make_paper(id="2610.33333", score=7.0)
         paper.pop("deep")
         return paper
+
+    def test_focus_and_daily_keep_separate_cache_slots(self):
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
+            self._run({}, self._paper())
+            self._run({}, self._paper(), system="focus-sys", extra="专题")
+            self.assertEqual(len(load_doc("deep_cache")["papers"]), 2)       # 互不覆盖
+            _, _, _, chats = self._run({}, self._paper())                     # 日报再读仍命中缓存
+            self.assertEqual(chats, 0)
 
     def test_second_run_hits_cache(self):
         cfg = {}

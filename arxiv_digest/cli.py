@@ -8,6 +8,7 @@ from pathlib import Path
 from . import core
 from .config_check import validate_config
 from .core import load_config, load_dotenv, log
+from .focus import run_focus
 from .pipeline import run_daily
 
 
@@ -20,6 +21,8 @@ def parse_args(argv=None) -> argparse.Namespace:
                         help="补跑模式：只在本日定时任务尚未成功时运行")
     parser.add_argument("--weekly", action="store_true",
                         help="生成并发送本周周报（配合 --dry-run 可只预览）")
+    parser.add_argument("--focus", action="store_true",
+                        help="跑 config.toml 里进行中的 [[focus]] 专题，单独发邮件（配合 --dry-run 可只预览）")
     return parser.parse_args(argv)
 
 
@@ -40,4 +43,4 @@ def main(argv=None) -> int:
         for error in errors:
             log(f"  ✗ {error}")
         return 2
-    return run_daily(cfg, args)
+    return run_focus(cfg, args) if args.focus else run_daily(cfg, args)

@@ -561,11 +561,12 @@ def _prepare_abstracts(cfg: dict, state: dict, batch: list[dict], today: str, co
 
 def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, float],
                    save_cache: bool = True, is_pushed=None, is_known=None,
-                   factor: int = 1) -> tuple[list[dict], dict]:
+                   factor: int = 1, extra_interests: str = "") -> tuple[list[dict], dict]:
     """跑一天的会议论文流程，返回 (入选论文, 统计)。state 原地更新，由调用方决定是否保存。
 
     thresholds：{"infra": 阈值, "ai": 阈值}；is_pushed(id) 为真的论文不重复推；
-    is_known(arXiv id) 为真表示 arXiv 流程已经评过；factor 放大当天的处理量。"""
+    is_known(arXiv id) 为真表示 arXiv 流程已经评过；factor 放大当天的处理量；
+    extra_interests 追加到打分 / 深读提示词的兴趣画像后（专题用）。"""
     conf = DEFAULTS
     is_known = is_known or (lambda _id: False)
     limiter = RateLimiter(float(conf["fetch_interval_seconds"]))
@@ -582,7 +583,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
     band = float(conf["shortlist_band"])
     for section in ("infra", "ai"):
         group = [e for e in ready if (e.get("section") or "infra") == section]
-        scores = score_with_llm([to_paper(e) for e in group], cfg, section) if group else {}
+        scores = score_with_llm([to_paper(e) for e in group], cfg, section, extra_interests) if group else {}
         for entry in group:
             res = scores.get(entry["id"])
             if res is None:
@@ -629,7 +630,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
             log(f"[会议] 读全文 {len(group)} 篇（{'AI 前沿' if section == 'ai' else 'AI Infra'}）…")
             stats["deep_ok"] += deep_read_candidates(
                 cfg, group, section, today=today, save_cache=save_cache,
-                threshold=thresholds.get(section))
+                threshold=thresholds.get(section), extra_interests=extra_interests)
 
     # 3) 全文分达标、最近没推过的交给日报选片；先留在队列里，推送后由 mark_picked 移出
     for paper in papers:

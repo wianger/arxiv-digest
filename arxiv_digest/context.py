@@ -25,6 +25,7 @@ class RunContext:
     timer: StageTimer | None = None
     incomplete: bool = False         # 有主题没抓到，或会议论文没处理完：当天后面的时间点补抓
     venue_state: dict | None = None  # 会议论文队列（state/venues.json），正式运行结束时保存
+    extra_interests: str = ""        # 专题：追加到兴趣画像后的说明（见 focus.py），日报为空
 
     @property
     def supplement_run(self) -> bool:

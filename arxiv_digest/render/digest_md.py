@@ -17,20 +17,20 @@ from .common import (
 
 
 def render_digest(primary: dict | None, rest: list[dict], stats: dict, local_today: str, min_pick: float = 7.0,
-                  must_read: list[dict] | None = None) -> tuple[str, str]:
+                  must_read: list[dict] | None = None, title: str = "arXiv digest") -> tuple[str, str]:
     must_read = must_read or []
     papers = ([primary] if primary else []) + rest
     picked = len(papers)
     groups = _section_groups(papers)
     both_sections = len(groups) > 1
-    subject = f"arXiv digest · {local_today}"
+    subject = f"{title} · {local_today}"
     if picked:
         section_tag = ""
         if both_sections:
             section_tag = "（" + " · ".join(
                 f"{SECTION_INFO[sec][0]} {len(items)}" for sec, items in groups) + "）"
         subject += f" · {picked} 篇{section_tag} · {primary['title'][:48]}"
-    lines = [f"# arXiv digest · {local_today}", ""]
+    lines = [f"# {title} · {local_today}", ""]
     if stats.get("empty_day"):
         lines.append("> 今天 arXiv 还没有新论文，以下是之前没排上的论文和会议论文。" if papers else
                      "> 今天 arXiv 还没有新论文（公告可能延迟），先看今日领域必读。")

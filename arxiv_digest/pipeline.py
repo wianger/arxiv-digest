@@ -218,14 +218,14 @@ def run_empty_day(ctx: RunContext) -> int:
 # ── 6) 渲染 + 落地 ────────────────────────────────────────────────────────
 
 def render_outputs(ctx: RunContext, sel: Selection, min_pick: float,
-                   must_read: list[dict]) -> Rendered:
+                   must_read: list[dict], title: str = "arXiv digest") -> Rendered:
     stats, local_today = ctx.stats, ctx.local_today
     primary, rest = sel.primary, sel.rest
     subject, md = render_digest(primary, rest, stats, local_today,
                                 min_pick=min_pick,
-                                must_read=must_read)
+                                must_read=must_read, title=title)
     email_html = render_email_html(primary, rest, stats, local_today, min_pick,
-                                   must_read=must_read)
+                                   must_read=must_read, title=title)
     inline_images = [
         {"cid": p["figure"]["cid"], "data": p["figure"]["data"],
          "ctype": p["figure"]["ctype"]}

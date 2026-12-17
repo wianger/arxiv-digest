@@ -1,0 +1,237 @@
+"""专题：配置校验、是否进行中、抓取窗口、选片篇数与顺延、已读记录、提示词"""
+from __future__ import annotations
+
+import argparse
+import json
+import tempfile
+import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from arxiv_digest.config_check import validate_config
+from arxiv_digest.core import local_date
+from arxiv_digest.focus import focus_interests, run_focus
+from arxiv_digest.fulltext import deep_cache_key
+from arxiv_digest.prompts import _deep_prompt, _system_prompt
+from helpers import make_paper, patch_all
+
+TODAY = local_date().isoformat()
+
+
+def _day(offset: int) -> str:
+    return (local_date() + timedelta(days=offset)).isoformat()
+
+
+FOCUS = {"name": "KV Cache", "section": "infra", "until": _day(30),
+         "keywords": ["KV cache", "prefix caching"], "interests": "KV cache 的分页、压缩和卸载"}
+CFG = {"llm": {"api_key": "k"},
+       "topics": [{"name": "Serving", "arxiv_categories": ["cs.DC", "cs.LG"], "keywords": ["serving"]},
+                  {"name": "Systems", "arxiv_categories": ["cs.OS", "cs.DC"], "keywords": ["os"]},
+                  {"name": "AI", "section": "ai", "arxiv_categories": ["cs.CL"], "keywords": ["llm"]}],
+       "focus": [FOCUS]}
+
+
+def _args(**kw) -> argparse.Namespace:
+    return argparse.Namespace(**{"dry_run": False, "force": False, **kw})
+
+
+class FocusConfigTest(unittest.TestCase):
+    def test_valid(self):
+        self.assertEqual(validate_config(CFG), ([], []))
+
+    def test_errors(self):
+        bad = [{"name": "A", "section": "systems", "until": "2027-13-01", "keywords": ["x"], "interests": "i"},
+               {"name": "A", "section": "infra", "until": "2027-01-31", "keywords": [], "interests": "i"},
+               {"name": "B", "section": "infra", "until": "2027-01-31", "keywords": ["x"], "interests": "i",
+                "keyword": ["typo"]}]
+        errors, warnings = validate_config({"focus": bad})
+        text = "\n".join(errors)
+        self.assertIn("section 只能是 infra 或 ai", text)
+        self.assertIn("until 应该是 YYYY-MM-DD", text)
+        self.assertIn("缺少 keywords", text)
+        self.assertIn("name「A」重复", text)
+        self.assertTrue(any("keyword" in w for w in warnings))
+        self.assertIn("缺少 name / section / until / keywords / interests", "\n".join(validate_config({"focus": [{}]})[0]))
+        self.assertTrue(validate_config({"focus": {"name": "x"}})[0])
+
+
+class FocusPromptTest(unittest.TestCase):
+    def test_focus_paragraph_only_when_given(self):
+        extra = focus_interests(FOCUS)
+        for build in (_system_prompt, _deep_prompt):
+            default = build("infra")
+            focused = build("infra", extra)
+            self.assertNotIn("专题", default)
+            self.assertEqual(default, build("infra", ""))
+            self.assertIn("本次只为专题「KV Cache」挑论文", focused)
+            self.assertIn("KV cache 的分页、压缩和卸载", focused)
+            self.assertIn("≤5 分", focused)
+            # 兴趣画像原文还在，专题说明接在后面
+            self.assertEqual(focused.replace("\n\n" + extra, ""), default)
+        paper = make_paper()
+        self.assertNotEqual(deep_cache_key({}, paper, _deep_prompt("infra")),
+                            deep_cache_key({}, paper, _deep_prompt("infra", extra)))
+
+
+class FocusRunTest(unittest.TestCase):
+    """假的 arXiv / LLM / 推送：深读分由 DEEP 表决定，不在表里的读不到全文。"""
+    ABSTRACT = 8.5
+    DEEP = {"2612.00001": 9.5, "2612.00002": 9.0, "2612.00003": 8.8, "2612.00004": 8.6, "2612.00005": 6.0}
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "state").mkdir()
+        self.extra_seen: list[str] = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def state(self) -> dict:
+        path = self.root / "state" / "focus.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+    def run_focus(self, papers, cfg=CFG, delivered=True, **args):
+        def fake_score(group, cfg, section="infra", extra_interests=""):
+            self.extra_seen.append(extra_interests)
+            return {p["id"]: {"score": self.ABSTRACT, "why": "w", "topic": "KV", "tags": []} for p in group}
+
+        def fake_deep(cfg, group, section="infra", extra_interests="", **kw):
+            self.extra_seen.append(extra_interests)
+            ok = 0
+            for p in group:
+                if p["id"] not in self.DEEP:
+                    p["deep"], p["deep_failed"] = None, True
+                    continue
+                p["deep"] = {"score": self.DEEP[p["id"]], "verdict": "v", "topic": "KV"}
+                p["score"], p["score_source"] = self.DEEP[p["id"]], "deep"
+                ok += 1
+            return ok
+
+        with patch_all("ROOT", self.root), \
+                patch_all("fetch_topic", return_value=[dict(p) for p in papers]) as fetch, \
+                patch_all("fetch_code_links", return_value={}), \
+                patch_all("score_with_llm", fake_score), \
+                patch_all("deep_read_candidates", fake_deep), \
+                patch_all("log"), \
+                patch_all("deliver", return_value=delivered) as deliver:
+            rc = run_focus(cfg, _args(**args))
+        return rc, fetch, deliver
+
+    @staticmethod
+    def papers(*ids):
+        return [make_paper(id=f"2612.0000{i}", title=f"KV Paper {i}", url=f"https://arxiv.org/abs/2612.0000{i}")
+                for i in ids]
+
+    def test_inactive_after_until(self):
+        old = {"name": "Old", "section": "infra", "until": _day(-1), "keywords": ["x"], "interests": "i"}
+        gone = {**old, "name": "Gone", "until": _day(-31)}
+        (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {
+            "Old": {"seen": {}}, "Gone": {"seen": {}}, "Removed": {"seen": {}}}}), encoding="utf-8")
+        rc, fetch, deliver = self.run_focus(self.papers(1), cfg={**CFG, "focus": [old, gone]})
+        self.assertEqual(rc, 0)
+        fetch.assert_not_called()
+        deliver.assert_not_called()
+        # 过期 30 天以内的状态先留着；过期更久的、配置里删掉的清掉
+        self.assertEqual(list(self.state()["topics"]), ["Old"])
+
+    def test_windows(self):
+        _, fetch, _ = self.run_focus([])
+        topic, start, end = fetch.call_args.args
+        self.assertEqual(end - start, timedelta(hours=720))  # 第一次往回看 30 天
+        self.assertEqual(topic["keywords"], FOCUS["keywords"])
+        self.assertEqual(topic["arxiv_categories"], ["cs.DC", "cs.LG", "cs.OS"])  # 同分区主题分类的并集
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(st["started"], TODAY)
+        st["last_run"] = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
+        (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {"KV Cache": st}}), encoding="utf-8")
+        _, fetch, _ = self.run_focus([])
+        _, start, end = fetch.call_args.args
+        self.assertEqual(end - start, timedelta(hours=96))  # 之后和日报一样
+
+    def test_picks_capped_overflow_held_and_seen(self):
+        rc, _, deliver = self.run_focus(self.papers(1, 2, 3, 4, 5, 6))
+        self.assertEqual(rc, 0)
+        deliver.assert_called_once()
+        subject, md = deliver.call_args.args[1:3]
+        self.assertEqual(subject, f"arXiv 专题 · KV Cache · {TODAY}")
+        self.assertIn("# arXiv 专题 · KV Cache", md)
+        self.assertIn("arXiv 专题 · KV Cache", deliver.call_args.kwargs["html_body"])
+        for i in (1, 2, 3):
+            self.assertIn(f"abs/2612.0000{i}", md)
+        self.assertNotIn("abs/2612.00004", md)
+        self.assertTrue(all("本次只为专题「KV Cache」" in e for e in self.extra_seen))
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(set(st["pushed"]), {"2612.00001", "2612.00002", "2612.00003"})
+        # 入选和没达标的记已读；超出篇数的顺延、不记已读；没读到全文的下次重试
+        self.assertEqual(set(st["seen"]), {"2612.00001", "2612.00002", "2612.00003", "2612.00005"})
+        self.assertEqual(list(st["held"]), ["2612.00004"])
+
+        # 第二天：顺延的论文和新论文一起排名
+        self.DEEP = {**self.DEEP, "2612.00007": 8.2}
+        _, _, deliver = self.run_focus(self.papers(7))
+        md = deliver.call_args.args[2]
+        self.assertIn("abs/2612.00004", md)
+        self.assertIn("abs/2612.00007", md)
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(st["held"], {})
+        self.assertEqual(len(st["pushed"]), 5)
+
+    def test_already_pushed_not_again(self):
+        (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {"KV Cache": {
+            "pushed": {"2611.99999": {"date": _day(-3), "title": "KV Paper 1"}}}}}), encoding="utf-8")
+        (self.root / "state" / "pushed.json").write_text(json.dumps({"papers": {"2612.00002": _day(-1)}}),
+                                                          encoding="utf-8")
+        _, _, deliver = self.run_focus(self.papers(1, 2, 3))
+        md = deliver.call_args.args[2]
+        self.assertNotIn("abs/2612.00001", md)  # 专题推过同名论文
+        self.assertIn("abs/2612.00002", md)     # 日报推过的照样可以进专题（两边互不影响）
+        self.assertIn("abs/2612.00003", md)
+
+    def test_venues_use_focus_keywords_and_own_queue(self):
+        from arxiv_digest.venues import prefilter, section_keywords
+        cfg = {**CFG, "venues": {"enabled": True, "sources": [
+            {"name": "MLSys", "kind": "mlsys", "filter": "none"}, {"name": "ICML", "kind": "pmlr", "section": "ai"}]}}
+        calls = []
+
+        def fake_process(vcfg, state, today, thresholds, **kw):
+            calls.append((vcfg, kw["extra_interests"]))
+            state["pending"] = {"mlsys26-x": {"id": "mlsys26-x"}}
+            paper = make_paper(id="mlsys26-x", title="KV Venue", url="https://mlsys.org/x", source="venue")
+            return [paper], {"new": 1, "scored": 1, "on_arxiv": 0, "deep_ok": 1, "qualified": 1, "pending": 1}
+
+        with patch_all("process_venues", fake_process):
+            _, _, deliver = self.run_focus([], cfg=cfg)
+        vcfg, extra = calls[0]
+        self.assertIn("本次只为专题「KV Cache」", extra)
+        self.assertEqual(section_keywords(vcfg, "infra"), FOCUS["keywords"])
+        items = [{"title": "Prefix caching for LLMs"}, {"title": "A Compiler"}]
+        for source in vcfg["venues"]["sources"]:  # 全部来源都按专题关键词初筛、算专题的分区
+            self.assertEqual(source["section"], "infra")
+            self.assertEqual(len(prefilter(items, source, FOCUS["keywords"])), 1)
+        self.assertIn("https://mlsys.org/x", deliver.call_args.args[2])
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(st["venues"]["done"]["mlsys26-x"]["outcome"], "picked")  # 推送后移出专题的会议队列
+        self.assertFalse((self.root / "state" / "venues.json").exists())
+
+    def test_no_email_when_nothing_qualifies(self):
+        rc, _, deliver = self.run_focus(self.papers(5, 6))
+        self.assertEqual(rc, 0)
+        deliver.assert_not_called()
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(list(st["seen"]), ["2612.00005"])
+        self.assertEqual(st["pushed"], {})
+
+    def test_dry_run_and_failed_delivery_write_nothing(self):
+        _, _, deliver = self.run_focus(self.papers(1), dry_run=True)
+        deliver.assert_not_called()
+        self.assertEqual(self.state(), {})
+        rc, _, deliver = self.run_focus(self.papers(1), delivered=False)
+        deliver.assert_called_once()
+        self.assertEqual(rc, 1)
+        self.assertEqual(self.state(), {})
+        self.assertFalse((self.root / "state" / "pushed.json").exists())  # 不碰日报的状态
+
+
+if __name__ == "__main__":
+    unittest.main()

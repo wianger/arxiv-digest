@@ -479,13 +479,14 @@ def selection_pool(ranked: list[dict]) -> list[dict]:
 def _deep_read_one(cfg: dict, paper: dict, system: str,
                    limiter: RateLimiter, stop: threading.Event,
                    cache: dict | None = None, cache_key: str = "",
-                   section: str = "infra", threshold: float | None = None) -> tuple[str, object]:
+                   section: str = "infra", threshold: float | None = None,
+                   slot: str = "") -> tuple[str, object]:
     """单篇深读（在线程池里跑）：命中缓存直接返回 → 否则取全文 → LLM 深读。
     返回 (状态, 结果)：ok / cached → (deep, 来源, 配图)；no_fulltext → 失败原因列表。
     异常原样抛给主线程处理。cache 在这里只读，写入由主线程统一做。"""
     if stop.is_set():
         return "skipped", None
-    hit = (cache or {}).get(paper["id"])
+    hit = (cache or {}).get(slot or paper["id"])
     if hit and hit.get("key") == cache_key and hit.get("deep"):
         return "cached", (hit["deep"], hit.get("source") or "html", hit.get("figures") or [])
     if budget_left() < 90:
@@ -571,7 +572,7 @@ DEEP_MAX_TOKENS = 1400  # 精读 JSON 的输出上限（含分项依据）
 def deep_read_candidates(cfg: dict, candidates: list[dict],
                          section: str = "infra", today: str = "",
                          save_cache: bool = True, stats: dict | None = None,
-                         threshold: float | None = None) -> int:
+                         threshold: float | None = None, extra_interests: str = "") -> int:
     """对摘要分最高的前 N 篇读 arXiv 全文，二次评分并补全内容。返回成功篇数（含缓存命中）。
 
     DEEP_WORKERS 路并行：全文请求经共享限速器保持间隔，
@@ -579,14 +580,17 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     today 非空时使用精读缓存；save_cache=False（dry-run）只读不写。
     stats 传入时累计 deep_cached、deep_fail_reasons、red_flags。
     threshold 是该分区的入选阈值，用于边界复评（见 _revote_if_boundary）。
+    extra_interests 追加到兴趣画像后（专题用）；提示词不同，缓存键也就和日报的不同。
     """
     if not candidates:
         return 0
-    system = _deep_prompt(section)
+    system = _deep_prompt(section, extra_interests)
     use_cache = bool(today)
     cache_doc = load_doc("deep_cache") if use_cache else {"papers": {}}
     cache: dict = dict(cache_doc["papers"])
     keys = {p["id"]: deep_cache_key(cfg, p, system) for p in candidates} if use_cache else {}
+    # 专题和日报读同一篇论文时各占一个缓存位，互不覆盖（否则两边每天都要重新精读）
+    suffix = "@" + hashlib.sha256(extra_interests.encode()).hexdigest()[:8] if extra_interests else ""
     cache_dirty = False
     stats = stats if stats is not None else {}
     fail_reasons = stats.setdefault("deep_fail_reasons", {})
@@ -615,7 +619,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 futures[i] = pool.submit(_deep_read_one, cfg, candidates[i], system,
                                          limiter, stop, cache,
                                          keys.get(candidates[i]["id"], ""), section,
-                                         threshold)
+                                         threshold, candidates[i]["id"] + suffix)
 
         for i in range(workers):
             submit(i)
@@ -662,7 +666,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 log(f"    · 命中精读缓存（{deep['score']} 分），不重复调用模型")
                 stats["deep_cached"] = stats.get("deep_cached", 0) + 1
             elif use_cache:
-                cache[paper["id"]] = {"key": keys[paper["id"]], "date": today,
+                cache[paper["id"] + suffix] = {"key": keys[paper["id"]], "date": today,
                                       "deep": deep, "source": source,
                                       "figures": cacheable_figures(figures)}
                 cache_dirty = True

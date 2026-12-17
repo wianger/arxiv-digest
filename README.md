@@ -41,6 +41,21 @@ python daily.py                # 正式运行
 | [`must_read.toml`](must_read.toml) | 领域必读清单 |
 | [`arxiv_digest/rubric.py`](arxiv_digest/rubric.py) | 评分细则和权重 |
 
+### 专题
+
+想临时盯住某个细分方向（比如 AI Infra 里的 KV cache）时，在 `config.toml` 里加一段 `[[focus]]`（文件末尾有注释掉的示例）：
+
+```toml
+[[focus]]
+name = "KV Cache"
+section = "infra"                          # infra / ai：用哪个分区的评分细则和兴趣画像
+until = "2027-01-31"                       # 过了这天自动停止
+keywords = ["KV cache", "prefix caching"]
+interests = """这个细分方向关注什么，几句话"""
+```
+
+每天北京时间 12:45（[`focus.yml`](.github/workflows/focus.yml)，即 `python daily.py --focus`）按专题关键词抓同分区的 arXiv 分类和会议论文，用「兴趣画像 + 专题说明」打分、读全文，全文分达到 8.0 的最多 3 篇单独发一封「arXiv 专题」邮件，超出的顺延到第二天。第一次运行往回看 30 天。专题和日报互不影响：已读记录分开（同一篇论文两边都可能收到），不进周报和 `papers/`，状态在 `state/focus.json`。
+
 ## 部署到 GitHub Actions
 
 1. Fork 本仓库，把 `config.toml` 里的主题改成自己的；
