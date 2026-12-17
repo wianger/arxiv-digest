@@ -35,7 +35,7 @@ def parse_picks(content: str) -> dict[str, dict]:
     return out
 
 
-SCORE_BATCH = 40    # 每批打分的论文数
+SCORE_BATCH = 20    # 每批打分的论文数：每篇输出约 130 tokens，40 篇会超过 4096 的输出上限被截断
 SCORE_WORKERS = 8   # 同时打几批
 
 
