@@ -407,8 +407,7 @@ class RenderTest(unittest.TestCase):
             "id": "osdi26-lee", "title": "KVFlow", "url": "https://www.usenix.org/conference/osdi26/presentation/lee",
             "pdf": "https://www.usenix.org/system/files/osdi26-lee.pdf", "venue": "OSDI 2026",
             "source_name": "OSDI"}), "score": 8.6, "deep": DEEP, "pick_topic": "Serving"}
-        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)), \
-                patch_all("fetch_arxiv_figures", side_effect=AssertionError("不应访问 arXiv")):
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             archive_picks({}, [paper], "2026-12-03")
             rebuild_papers_index({})
             page = (Path(tmp) / "papers" / "osdi26-lee.md").read_text(encoding="utf-8")

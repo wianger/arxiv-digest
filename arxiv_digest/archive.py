@@ -7,8 +7,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import core
-from .core import http_get
-from .fulltext import choose_figures, extract_figures
+from .fulltext import choose_figures
 from .prompts import source_label
 from .rubric import paper_card
 from .store import _atomic_write_text, load_doc, save_doc
@@ -156,19 +155,10 @@ def papers_dir() -> Path:
     return core.ROOT / "papers"
 
 
-def fetch_arxiv_figures(paper_id: str) -> list[dict]:
-    """直接抓 arXiv HTML 抽取 figure（支持 img / object-SVG / 内联 SVG）。"""
-    try:
-        raw = http_get(f"https://arxiv.org/html/{paper_id}", timeout=60, retries=2)
-    except Exception:  # noqa: BLE001
-        return []
-    return extract_figures(raw.decode("utf-8", "ignore"))
-
-
 def paper_figure_url(cfg: dict, paper: dict) -> str | None:
     """给论文库选一张配图，返回 arXiv 上的图片地址（不下载、不提交进 git）。
 
-    优先用邮件已内嵌那张图的原始地址；否则从 arXiv HTML 里按同样规则挑一张。"""
+    优先用邮件已内嵌那张图的原始地址；否则从精读时拿到的配图列表（paper["figures"]）里按同样规则挑一张。"""
     def usable(fig: dict) -> str | None:
         url = str(fig.get("url") or "")
         if not re.match(r"^https://(www\.)?arxiv\.org/", url):
@@ -179,10 +169,7 @@ def paper_figure_url(cfg: dict, paper: dict) -> str | None:
     url = usable(inline)
     if url:
         return url
-    pid = str(paper.get("id") or "").strip()
-    if not pid or paper.get("source") == "venue":  # 会议论文没有 arXiv HTML 可挑图
-        return None
-    figures = fetch_arxiv_figures(pid)
+    figures = paper.get("figures") or []
     for cand in choose_figures({"figures": figures}, 4):
         url = usable(cand)
         if url:

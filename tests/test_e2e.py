@@ -242,7 +242,6 @@ def run_scenarios() -> dict:
                     ("SCORE_WORKERS", 1), ("DEEP_WORKERS", 1),
                     ("http_get", http_get_limited if fetcher is fetch_limited else fake_http_get), ("fetch_pdf_text", fake_pdf_text),
                     ("fetch_image", lambda *a, **k: None),
-                    ("fetch_arxiv_figures", lambda pid: []),
                     # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，周报的运行耗时一行稳定出现
                     ("StageTimer", lambda timer=StageTimer: timer(clock=itertools.count().__next__)),
                     ("pdf_parser_available", lambda: True),

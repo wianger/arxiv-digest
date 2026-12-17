@@ -67,14 +67,13 @@ class RepoGrowthTest(unittest.TestCase):
         self.assertIn("| LLM Serving | 1 | 2025-01-02 | 8.4 · [Old Paper](2501.00001.md) |", index)
         self.assertIn("值得读。", index)
 
-    def test_figure_url_only_from_arxiv(self):
+    def test_figure_url_from_deep_read_figures_only_arxiv(self):
 
         figs = [{"kind": "raster", "url": "https://arxiv.org/html/2611.00003v2/x1.png",
                  "caption": "Overview of the system architecture", "width": 800, "height": 400}]
-        with patch_all("fetch_arxiv_figures", return_value=figs):
-            self.assertEqual(paper_figure_url({}, {"id": "2611.00003"}),
+        with patch_all("http_get", side_effect=AssertionError("不应联网")):
+            self.assertEqual(paper_figure_url({}, {"id": "2611.00003", "figures": figs}),
                              "https://arxiv.org/html/2611.00003v2/x1.png")
-        with patch_all("fetch_arxiv_figures", return_value=[]):
             self.assertIsNone(paper_figure_url({}, {"id": "2611.00003"}))
         # 非 arXiv 域名的图片地址不用
         self.assertIsNone(paper_figure_url(
