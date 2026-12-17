@@ -37,7 +37,7 @@ python daily.py                # 正式运行
 | 文件 | 内容 |
 |---|---|
 | [`config.toml`](config.toml) | 主题、分数线、每天篇数、会议来源、邮箱，每项都有注释 |
-| [`interests.md`](interests.md)、[`interests_ai.md`](interests_ai.md) | 你的研究兴趣，最影响选出什么论文 |
+| [`interests_ai_infra.md`](interests_ai_infra.md)、[`interests_ai.md`](interests_ai.md) | 你的研究兴趣，最影响选出什么论文 |
 | [`must_read.toml`](must_read.toml) | 领域必读清单 |
 | [`arxiv_digest/rubric.py`](arxiv_digest/rubric.py) | 评分细则和权重 |
 

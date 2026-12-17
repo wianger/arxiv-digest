@@ -14,7 +14,7 @@ from .store import _atomic_write_text
 
 
 def load_interests() -> str:
-    path = core.ROOT / "interests.md"
+    path = core.ROOT / "interests_ai_infra.md"
     if not path.exists():
         return "（未提供兴趣画像）"
     try:

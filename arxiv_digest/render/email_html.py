@@ -368,7 +368,7 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
   <tr><td class="email-pad dm-muted" style="padding:8px 24px 32px;font-size:11.5px;line-height:1.8;color:{t['faint']}">
     {esc(scan_line)}{'<br>' if scan_line else ''}
     由 <b>arxiv-digest</b> 自动生成 · 摘要初筛 + 全文精读 + 领域必读轮播<br>
-    调整标准：<code>interests.md</code>（兴趣画像）· <code>must_read.toml</code>（必读清单）· <code>config.toml</code>（分数线 / 主题）
+    调整标准：<code>interests_ai_infra.md</code>（兴趣画像）· <code>must_read.toml</code>（必读清单）· <code>config.toml</code>（分数线 / 主题）
   </td></tr>
 </table>
 </td></tr></table>

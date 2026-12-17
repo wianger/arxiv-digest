@@ -192,7 +192,7 @@ def _collect_files(tmp: Path) -> dict:
         if not path.is_file() or path.suffix not in (".md", ".json", ".html", ".toml"):
             continue
         rel = path.relative_to(tmp).as_posix()
-        if rel in ("config.toml", "interests.md", "interests_ai.md", "must_read.toml"):
+        if rel in ("config.toml", "interests_ai_infra.md", "interests_ai.md", "must_read.toml"):
             continue
         text = path.read_text(encoding="utf-8")
         if path.suffix == ".json":
@@ -212,7 +212,7 @@ def _collect_files(tmp: Path) -> dict:
 def run_scenarios() -> dict:
     tmp = Path(tempfile.mkdtemp(prefix="arxiv-digest-e2e-"))
     try:
-        for name in ("config.toml", "interests.md", "interests_ai.md", "must_read.toml"):
+        for name in ("config.toml", "interests_ai_infra.md", "interests_ai.md", "must_read.toml"):
             shutil.copy(FIXTURES / "e2e" / name, tmp / name)
         (tmp / "state").mkdir()
         snap: dict = {}

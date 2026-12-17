@@ -1,6 +1,6 @@
 # AI 研究兴趣画像（AI 前沿推荐专用）
 
-> 这份画像只用于「🧠 AI 前沿」板块，与 AI Infra 的兴趣画像（`interests.md`）互相独立。
+> 这份画像只用于「🧠 AI 前沿」板块，与 AI Infra 的兴趣画像（`interests_ai_infra.md`）互相独立。
 > 修改这里不会影响系统/推理/编译方向（AI Infra）的评分与推荐。
 
 ## 身份与目标
@@ -27,6 +27,6 @@
 
 ## 与 AI Infra 的分工
 
-- 系统/推理/训练系统/编译器/kernel/GPU/存储网络 → 放「🧱 AI Infra」板块（`interests.md`）；
+- 系统/推理/训练系统/编译器/kernel/GPU/存储网络 → 放「🧱 AI Infra」板块（`interests_ai_infra.md`）；
 - 模型/算法/agent/能力/评估 → 放「🧠 AI 前沿」板块（本文件）。
 - 两个板块独立评分、独立分数线、独立推荐，互不挤占名额。
