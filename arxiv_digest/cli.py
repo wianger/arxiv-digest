@@ -35,7 +35,7 @@ def main(argv=None) -> int:
     args = parse_args(argv)
     load_dotenv()
     cfg = load_config(Path(args.config))
-    errors, warnings = validate_config(cfg)
+    errors, warnings = validate_config(cfg, focus=args.focus)
     for warning in warnings:
         log(f"[配置] ⚠️ {warning}")
     if errors:

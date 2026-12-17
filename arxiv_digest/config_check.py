@@ -25,7 +25,8 @@ SCHEMA: dict = {
 }
 
 TOPIC_SCHEMA = {"name": str, "section": str, "arxiv_categories": list, "keywords": list}
-FOCUS_SCHEMA = {"name": str, "section": str, "until": str, "keywords": list, "interests": str}
+FOCUS_SCHEMA = {"name": str, "section": str, "until": (str, date),  # TOML 里不加引号的日期读出来是 date
+                "keywords": list, "interests": str}
 FOCUS_OPTIONAL = {"arxiv_categories": list}  # 在同分区主题的分类之外再加几个
 VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "section": str, "filter": str}
 
@@ -104,8 +105,8 @@ def _check_focus(focus, errors: list[str], warnings: list[str]) -> None:
                 errors.append(f"{where} 的 until 应该是 YYYY-MM-DD 格式的日期，实际是 {until!r}")
 
 
-def validate_config(cfg: dict) -> tuple[list[str], list[str]]:
-    """返回 (错误, 警告)。"""
+def validate_config(cfg: dict, focus: bool = False) -> tuple[list[str], list[str]]:
+    """返回 (错误, 警告)。[[focus]] 的问题只在专题运行（focus=True）时算错误，日报照常运行。"""
     errors: list[str] = []
     warnings: list[str] = []
     _check_table({k: v for k, v in cfg.items() if k not in ("topics", "focus")}, SCHEMA, "", errors, warnings)
@@ -131,7 +132,12 @@ def validate_config(cfg: dict) -> tuple[list[str], list[str]]:
                     errors.append(f"{where} 的 section 只能是 infra 或 ai，实际是 {topic.get('section')!r}")
                 if not (topic.get("arxiv_categories") or topic.get("keywords")):
                     warnings.append(f"{where}（{name}）没有 arxiv_categories 也没有 keywords")
-    _check_focus(cfg.get("focus"), errors, warnings)
+    focus_errors: list[str] = []
+    _check_focus(cfg.get("focus"), focus_errors, warnings)
+    if focus:
+        errors += focus_errors
+    else:
+        warnings += [f"{e}（只影响专题，日报照常运行）" for e in focus_errors]
     venues = cfg.get("venues")
     sources = venues.get("sources") if isinstance(venues, dict) else None
     if isinstance(sources, list):

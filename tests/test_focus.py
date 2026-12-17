@@ -44,15 +44,25 @@ class FocusConfigTest(unittest.TestCase):
                {"name": "A", "section": "infra", "until": "2027-01-31", "keywords": [], "interests": "i"},
                {"name": "B", "section": "infra", "until": "2027-01-31", "keywords": ["x"], "interests": "i",
                 "keyword": ["typo"]}]
-        errors, warnings = validate_config({"focus": bad})
+        errors, warnings = validate_config({"focus": bad}, focus=True)
         text = "\n".join(errors)
         self.assertIn("section 只能是 infra 或 ai", text)
         self.assertIn("until 应该是 YYYY-MM-DD", text)
         self.assertIn("缺少 keywords", text)
         self.assertIn("name「A」重复", text)
         self.assertTrue(any("keyword" in w for w in warnings))
-        self.assertIn("缺少 name / section / until / keywords / interests", "\n".join(validate_config({"focus": [{}]})[0]))
-        self.assertTrue(validate_config({"focus": {"name": "x"}})[0])
+        self.assertIn("缺少 name / section / until / keywords / interests", "\n".join(validate_config({"focus": [{}]}, focus=True)[0]))
+        self.assertTrue(validate_config({"focus": {"name": "x"}}, focus=True)[0])
+
+    def test_daily_only_warns_and_unquoted_date_ok(self):
+        import datetime as dt
+        bad = {"focus": [{"name": "A", "section": "systems", "until": dt.date(2027, 7, 31),
+                          "keywords": ["x"], "interests": "i"}]}
+        errors, warnings = validate_config(bad)                       # 日报：只警告
+        self.assertEqual(errors, [])
+        self.assertTrue(any("section 只能是" in w and "日报照常运行" in w for w in warnings))
+        ok = {"focus": [{**bad["focus"][0], "section": "infra"}]}
+        self.assertEqual(validate_config(ok, focus=True), ([], []))  # until 不加引号也可以
 
 
 class FocusPromptTest(unittest.TestCase):
