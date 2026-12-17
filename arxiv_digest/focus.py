@@ -59,6 +59,10 @@ def run_focus(cfg: dict, args: argparse.Namespace) -> int:
     failed = 0
     for focus in active:
         name = str(focus["name"])
+        last_run = (topics.get(name) or {}).get("last_run")
+        if last_run and local_date(datetime.fromisoformat(last_run)).isoformat() == today and not args.dry_run:
+            log(f"[专题] {name}：今天已经完整跑过，跳过（避免重复推送）")
+            continue
         state = run_one(cfg, args, focus, copy.deepcopy(topics.get(name) or {}), now, today)
         if state is None:
             failed += 1

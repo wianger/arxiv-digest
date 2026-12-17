@@ -177,6 +177,13 @@ class FocusRunTest(unittest.TestCase):
         self.assertIn("2612.00003", self.state()["topics"]["KV Cache"]["seen"])
         self.assertNotIn("2612.00003", self.state()["topics"]["KV Cache"]["pushed"])
 
+    def test_runs_once_per_day(self):
+        self.run_focus(self.papers(1, 2, 3, 4))                 # 第 4 篇顺延
+        rc, fetch, deliver = self.run_focus(self.papers(5))      # 当天再手动跑一次
+        self.assertEqual(rc, 0)
+        fetch.assert_not_called()
+        deliver.assert_not_called()
+
     def test_picks_capped_overflow_held_and_seen(self):
         rc, _, deliver = self.run_focus(self.papers(1, 2, 3, 4, 5, 6))
         self.assertEqual(rc, 0)
@@ -196,6 +203,8 @@ class FocusRunTest(unittest.TestCase):
         self.assertEqual(list(st["held"]), ["2612.00004"])
 
         # 第二天：顺延的论文（窗口里又抓到也不会重新打分）和新论文一起排名
+        st["last_run"] = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
+        (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {"KV Cache": st}}), encoding="utf-8")
         self.DEEP = {**self.DEEP, "2612.00007": 8.2}
         _, _, deliver = self.run_focus(self.papers(4, 7))
         md = deliver.call_args.args[2]
