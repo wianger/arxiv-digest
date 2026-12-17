@@ -1,7 +1,7 @@
 """专题：临时跟踪 AI Infra / AI 前沿里的某个细分方向（例如 KV cache），达标的论文单独发一封邮件。
 
 和日报完全分开：抓取窗口、已读、已推送、顺延和会议论文队列都记在 state/focus.json，
-不进周报、不归档 papers/、不写 digests.json / pushed.json。打分、深读、配图、渲染复用日报的各阶段，
+精读缓存在 state/focus_deep_cache.json（日报不碰这两个文件，两边可以同时运行）；不进周报、不归档 papers/、不写 digests.json / pushed.json。打分、深读、配图、渲染复用日报的各阶段，
 只是提示词的兴趣画像后面多一段专题说明（RunContext.extra_interests）。
 """
 from __future__ import annotations
