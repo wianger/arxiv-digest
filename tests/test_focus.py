@@ -125,8 +125,8 @@ class FocusRunTest(unittest.TestCase):
 
     @staticmethod
     def papers(*ids):
-        return [make_paper(id=f"2612.0000{i}", title=f"KV Paper {i}", url=f"https://arxiv.org/abs/2612.0000{i}")
-                for i in ids]
+        return [{**make_paper(id=f"2612.0000{i}", title=f"KV Paper {i}", url=f"https://arxiv.org/abs/2612.0000{i}"),
+                 "deep": None} for i in ids]  # 刚抓到的论文还没有全文分
 
     def test_inactive_after_until(self):
         old = {"name": "Old", "section": "infra", "until": _day(-1), "keywords": ["x"], "interests": "i"}
@@ -165,6 +165,17 @@ class FocusRunTest(unittest.TestCase):
         _, start, end = fetch.call_args.args
         self.assertEqual(end - start, timedelta(hours=720))    # 第二天仍从 30 天前抓
         self.assertIn("last_run", self.state()["topics"]["KV Cache"])
+
+    def test_reads_all_eligible_up_to_cap(self):
+        with patch_all("DEEP_MAX", 2):
+            self.run_focus(self.papers(1, 2, 3))
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(set(st["seen"]), {"2612.00001", "2612.00002"})  # 第 3 篇超出名额：没读，下次接着读
+        self.assertNotIn("last_run", st)
+        self.ABSTRACT = 7.0                                                # 摘要分低于 7.5 的不读全文
+        self.run_focus(self.papers(3))
+        self.assertIn("2612.00003", self.state()["topics"]["KV Cache"]["seen"])
+        self.assertNotIn("2612.00003", self.state()["topics"]["KV Cache"]["pushed"])
 
     def test_picks_capped_overflow_held_and_seen(self):
         rc, _, deliver = self.run_focus(self.papers(1, 2, 3, 4, 5, 6))

@@ -67,8 +67,9 @@ DEEP_POOL = {"infra": (12, 6), "ai": (8, 3)}  # 读全文：摘要分前几名�
 BOUNDARY_BAND = 0.4
 
 
-def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds) -> None:
-    """AI Infra / AI 前沿各自独立选池、独立阈值、独立深读。"""
+def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds,
+                       pool: dict[str, tuple[int, int]] | None = None) -> None:
+    """AI Infra / AI 前沿各自独立选池、独立阈值、独立深读。pool 覆盖 DEEP_POOL（专题用）。"""
     cfg, args, stats = ctx.cfg, ctx.args, ctx.stats
     if not pdf_parser_available():
         log("[深读] 未安装 PDF 解析库：官方 HTML 取不到时无法用 PDF 回退"
@@ -78,7 +79,7 @@ def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds) -> N
         group = [p for p in scored if _paper_section(p) == section]
         if not group:
             continue
-        n, extra = DEEP_POOL[section]
+        n, extra = (pool or DEEP_POOL)[section]
         shortlist = select_deep_read_pool(group, n, threshold, BOUNDARY_BAND, extra)
         deep_total += len(shortlist)
         if shortlist:

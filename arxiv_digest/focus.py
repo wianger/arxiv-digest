@@ -25,6 +25,8 @@ from .venues import mark_picked, norm_title, process_venues, slim_state
 MIN_SCORE = 8.0
 MAX_PICKS = 3               # 每封最多几篇，超出的顺延到第二天重新排名
 FIRST_LOOKBACK_HOURS = 720  # 专题第一次运行往回看 30 天
+DEEP_BAND = 0.5             # 摘要分达到 MIN_SCORE - DEEP_BAND 的都读全文
+DEEP_MAX = 30               # 每次最多读几篇；超出的不记已读、算没评完，下次接着读
 KEEP_DAYS = 30              # 专题过期这么多天后清掉它的状态
 
 
@@ -99,7 +101,13 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
     candidates = {p["id"]: {**p, "section": section, "topics": [name]} for p in papers}
     add_paper_info(ctx, candidates)
     scored = score_papers(ctx, dedup(ctx, candidates))
-    deep_read_sections(ctx, scored, Thresholds(MIN_SCORE, MIN_SCORE))
+    # 专题窄，名额不按日报的“摘要前几名”：摘要分够得上的都读全文
+    eligible = sorted((p for p in scored if p["score"] >= MIN_SCORE - DEEP_BAND),
+                      key=lambda p: (-p["score"], p["id"]))
+    for paper in eligible[DEEP_MAX:]:
+        paper["unscored"] = True
+    deep_read_sections(ctx, eligible[:DEEP_MAX], Thresholds(MIN_SCORE, MIN_SCORE),
+                       pool={section: (DEEP_MAX, 0)})
 
     pushed = st.setdefault("pushed", {})
     hold_cutoff = (date.fromisoformat(today) - timedelta(days=HOLD_DAYS)).isoformat()
