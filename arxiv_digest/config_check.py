@@ -17,15 +17,13 @@ SCHEMA: dict = {
     "llm": {"model": str, "api_key": str},
     "venues": {"enabled": bool, "sources": list},
     "delivery": {
-        "smtp": {"host": str, "port": int, "ssl": bool, "username": str, "password": str,
-                 "from": str, "to": (list, str), "subject_prefix": str},
+        "smtp": {"host": str, "port": int, "username": str, "password": str, "from": str, "to": list},
     },
     "topics": list,
 }
 
 TOPIC_SCHEMA = {"name": str, "section": str, "arxiv_categories": list, "keywords": list}
-VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "section": str,
-                       "filter": str, "enabled": bool}
+VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "section": str, "filter": str}
 
 
 _TYPE_NAMES = {int: "整数", float: "数字", bool: "true/false", str: "字符串", list: "列表",

@@ -144,7 +144,7 @@ class FigureTest(unittest.TestCase):
             def sendmail(self, sender, recipients, message):
                 captured["msg"] = message
 
-        conf = {"host": "smtp.qq.com", "port": 465, "ssl": True,
+        conf = {"host": "smtp.qq.com", "port": 465,
                 "username": "a@qq.com", "password": "x", "from": "a@qq.com",
                 "to": ["a@qq.com"]}
         images = [{"cid": "fig-1@arxiv-digest", "ctype": "image/png",
@@ -190,7 +190,7 @@ class FulltextSourcesTest(unittest.TestCase):
         from urllib.error import HTTPError
         calls = []
 
-        def fake_get(url, timeout=60, retries=2, ua=""):
+        def fake_get(url, timeout=60, retries=2):
             calls.append(url)
             if any(url.startswith(h) for h in ok_hosts):
                 return self.ARTICLE.encode()

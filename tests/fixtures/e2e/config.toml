@@ -23,12 +23,10 @@ slug = "osdi"
 [delivery.smtp]
 host = "smtp.qq.com"
 port = 465
-ssl = true
 username = "digest@example.com"
 password = "${SMTP_PASSWORD}"
 from = "digest@example.com"
 to = ["digest@example.com"]
-subject_prefix = ""
 
 # ============================================================
 #  跟踪主题：整个 AI Infra（推理/训练系统、编译器与内核、GPU/加速器、

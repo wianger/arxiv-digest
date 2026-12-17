@@ -127,8 +127,7 @@ def fetch_pdf_text(paper_id: str, reasons: list[str] | None = None, url: str = "
         note("PDF：未安装 PDF 解析库")
         return None
     try:
-        raw = http_get(url or f"https://arxiv.org/pdf/{paper_id}", timeout=120, retries=2,
-                       ua="arxiv-daily-digest/1.0")
+        raw = http_get(url or f"https://arxiv.org/pdf/{paper_id}", timeout=120, retries=2)
     except Exception as e:  # noqa: BLE001
         note(f"PDF：下载失败（{_short_error(e)}）")
         return None
@@ -302,7 +301,7 @@ def fetch_image(url: str, max_bytes: int = 2_600_000,
                 min_width: int = 260, min_height: int = 90) -> tuple[bytes, str] | None:
     """下载配图并校验格式/真实尺寸（避免把图标、小图塞进邮件）。"""
     try:
-        raw = http_get(url, timeout=60, retries=2, ua="arxiv-daily-digest/1.0")
+        raw = http_get(url, timeout=60, retries=2)
     except Exception:  # noqa: BLE001
         return None
     if not raw or len(raw) > max_bytes:
@@ -371,7 +370,7 @@ def fetch_fulltext(paper_id: str, timeout: int = 60,
     都失败时返回 None，各来源的失败原因追加到 reasons（如果传入）。"""
     note = reasons.append if reasons is not None else (lambda _msg: None)
     try:
-        raw = http_get(f"https://arxiv.org/html/{paper_id}", timeout=timeout, retries=2, ua="arxiv-daily-digest/1.0")
+        raw = http_get(f"https://arxiv.org/html/{paper_id}", timeout=timeout, retries=2)
         text, figures = _html_fulltext(raw)
         if len(text) >= MIN_FULLTEXT_CHARS:
             return text, "html", figures

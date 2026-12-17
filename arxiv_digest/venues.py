@@ -35,7 +35,6 @@ from .fulltext import deep_read_candidates, fetch_pdf_text
 from .llm import budget_left
 from .scoring import score_with_llm
 
-UA = "arxiv-daily-digest/1.0"
 USENIX = "https://www.usenix.org"
 MLSYS = "https://mlsys.org"
 NEURIPS = "https://proceedings.neurips.cc"
@@ -71,7 +70,7 @@ def _text(fragment: str) -> str:
 def _get(url: str, limiter: RateLimiter | None = None, timeout: int = 60) -> str:
     if limiter is not None:
         limiter.wait()
-    return http_get(url, timeout=timeout, retries=2, ua=UA).decode("utf-8", "ignore")
+    return http_get(url, timeout=timeout, retries=2).decode("utf-8", "ignore")
 
 
 # ── 各站点的列表解析 ─────────────────────────────────────────────────────
@@ -321,7 +320,7 @@ def find_many_on_arxiv(titles: list[str]) -> dict[str, dict]:
         query = " OR ".join(f'ti:"{" ".join(t.split()[:20])}"' for t in sorted(wanted))
         ARXIV_API_LIMITER.wait()
         raw = http_get(f"{ARXIV_API}?{parse.urlencode({'search_query': query, 'max_results': 50})}",
-                       retries=2, timeout=30, ua=UA)
+                       retries=2, timeout=30)
         for paper in parse_feed(raw):
             if norm_title(paper["title"]) in wanted:
                 out.setdefault(norm_title(paper["title"]), paper)
@@ -339,7 +338,7 @@ def arxiv_abstracts(ids: list[str]) -> dict[str, str]:
     ARXIV_API_LIMITER.wait()
     query = parse.urlencode({"id_list": ",".join(ids), "max_results": len(ids)})
     return {p["id"]: p["abstract"] for p in parse_feed(http_get(f"{ARXIV_API}?{query}", retries=2,
-                                                              timeout=30, ua=UA))}
+                                                              timeout=30))}
 
 
 # ── 状态 ─────────────────────────────────────────────────────────────────
@@ -356,7 +355,7 @@ def refresh_listings(cfg: dict, state: dict, today: str,
     added = 0
     warnings = warnings if warnings is not None else []
     for source in (cfg.get("venues") or {}).get("sources") or []:
-        if source.get("kind") not in KINDS or source.get("enabled") is False:
+        if source.get("kind") not in KINDS:
             continue
         keywords = section_keywords(cfg, str(source.get("section") or "infra"))
         for y in range(year, year - int(conf["years_back"]) - 1, -1):

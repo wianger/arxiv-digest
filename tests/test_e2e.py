@@ -80,7 +80,7 @@ def fetch_fail(topic, start, end):
     raise OSError("arXiv down")
 
 
-def fake_llm(cfg, messages, max_tokens=4096, json_mode=True, **kwargs):
+def fake_llm(cfg, messages, max_tokens=4096, **kwargs):
     """按提示词类型返回确定性的输出（分数由论文 id / 标题哈希决定）。"""
     system = messages[0]["content"] if messages[0]["role"] == "system" else ""
     user = messages[-1]["content"]

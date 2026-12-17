@@ -134,12 +134,8 @@ def _expand_env(obj):
     return obj
 
 
-def http_get(url: str, timeout: int = 60, retries: int = 3,
-             ua: str = "arxiv-daily-digest/1.0",
-             headers: dict | None = None) -> bytes:
-    hdrs = {"User-Agent": ua, "Accept": "*/*"}
-    if headers:
-        hdrs.update(headers)
+def http_get(url: str, timeout: int = 60, retries: int = 3) -> bytes:
+    hdrs = {"User-Agent": "arxiv-daily-digest/1.0", "Accept": "*/*"}
     last_err: Exception | None = None
     for i in range(retries):
         try:

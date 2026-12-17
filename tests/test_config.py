@@ -32,17 +32,16 @@ class ConfigCheckTest(unittest.TestCase):
             "settings": {"min_pick_score": "8", "max_daily_picks": True},
             "llm": "oops",
             "ai": {"min_pick_score": 8},
-            "delivery": {"smtp": {"port": 465, "ssl": "yes", "to": "a@b"}},
+            "delivery": {"smtp": {"port": "465", "to": "a@b"}},
             "topics": [{"name": "A", "section": "systems", "keywords": ["x"]},
                        {"name": "A", "arxiv_categories": ["cs.DC"]}, {"keywords": ["y"]}],
         })
         text = "\n".join(errors)
         for needle in ("settings.min_pick_score 应该是数字", "settings.max_daily_picks 应该是整数",
-                       "delivery.smtp.ssl 应该是true/false", "llm 应该是一个表",
+                       "delivery.smtp.port 应该是整数", "delivery.smtp.to 应该是列表", "llm 应该是一个表",
                        "section 只能是 infra 或 ai", "name「A」重复", "第 3 个 缺少 name"):
             self.assertIn(needle, text)
         self.assertNotIn("ai.min_pick_score", text)  # 整数可以填在数字字段
-        self.assertFalse([e for e in errors if e.startswith("delivery.smtp.to")])  # to 允许字符串
 
     def test_main_refuses_invalid_config(self):
         with tempfile.TemporaryDirectory() as tmp:

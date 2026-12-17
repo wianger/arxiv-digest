@@ -79,7 +79,7 @@ class LLMLayerTest(unittest.TestCase):
     def test_llm_json_asks_model_to_rewrite_invalid_output(self):
         seen_messages = []
 
-        def fake_chat(cfg, messages, max_tokens=4096, json_mode=True, **kwargs):
+        def fake_chat(cfg, messages, max_tokens=4096, **kwargs):
             seen_messages.append(messages)
             return "not json" if len(seen_messages) == 1 else '{"score": 8}'
 

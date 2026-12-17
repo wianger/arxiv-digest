@@ -163,7 +163,7 @@ def papers_dir() -> Path:
 def fetch_arxiv_figures(paper_id: str) -> list[dict]:
     """直接抓 arXiv HTML 抽取 figure（支持 img / object-SVG / 内联 SVG）。"""
     try:
-        raw = http_get(f"https://arxiv.org/html/{paper_id}", timeout=60, retries=2, ua="arxiv-daily-digest/1.0")
+        raw = http_get(f"https://arxiv.org/html/{paper_id}", timeout=60, retries=2)
     except Exception:  # noqa: BLE001
         return []
     return extract_figures(raw.decode("utf-8", "ignore"))

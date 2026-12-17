@@ -27,8 +27,6 @@ def send_smtp(conf: dict, subject: str, md: str,
     user = conf["username"]
     sender = conf.get("from") or user
     recipients = conf.get("to") or [user]
-    if isinstance(recipients, str):
-        recipients = [recipients]
 
     if html_body is None:  # 告警：纯文本
         msg = MIMEText(md_to_plain(md), "plain", "utf-8")
@@ -46,19 +44,13 @@ def send_smtp(conf: dict, subject: str, md: str,
                                 filename=f"{str(image['cid']).split('@')[0]}.png")
                 related.attach(part)
             msg = related
-    msg["Subject"] = f"{conf.get('subject_prefix', '')}{subject}"
+    msg["Subject"] = subject
     msg["From"] = formataddr(("arXiv digest", sender))
     msg["To"] = ", ".join(recipients)
 
-    if conf.get("ssl", True):
-        with smtplib.SMTP_SSL(host, port, timeout=30) as srv:
-            srv.login(user, conf["password"])
-            srv.sendmail(sender, recipients, msg.as_string())
-    else:
-        with smtplib.SMTP(host, port, timeout=30) as srv:
-            srv.starttls()
-            srv.login(user, conf["password"])
-            srv.sendmail(sender, recipients, msg.as_string())
+    with smtplib.SMTP_SSL(host, port, timeout=30) as srv:
+        srv.login(user, conf["password"])
+        srv.sendmail(sender, recipients, msg.as_string())
 
 
 def deliver(cfg: dict, subject: str, md: str, html_body: str | None = None,

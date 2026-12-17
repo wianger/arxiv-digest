@@ -131,8 +131,7 @@ def _retry_wait(attempt: int, backoff: float, error: Exception | None) -> float:
 RETRY_BACKOFF = 2.0  # 重试前等几秒，每次翻倍
 
 
-def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
-             json_mode: bool = True, temperature: float = 0) -> str:
+def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096, temperature: float = 0) -> str:
     llm = cfg.get("llm") or {}
     headers = {"Authorization": f"Bearer {llm.get('api_key', '')}"}
     body = {
@@ -142,9 +141,8 @@ def llm_chat(cfg: dict, messages: list[dict], max_tokens: int = 4096,
         "max_tokens": max_tokens,
         # 模型默认开启思考模式：更慢更贵，而且忽略 temperature
         "thinking": {"type": "disabled"},
+        "response_format": {"type": "json_object"},
     }
-    if json_mode:
-        body["response_format"] = {"type": "json_object"}
     attempts = 3
     last_error: Exception | None = None
     for attempt in range(attempts):
