@@ -2,7 +2,7 @@ name: arXiv daily digest
 
 on:
   schedule:
-    # GitHub 免费/私有仓库的 schedule 可能被延迟数小时，多设几个时间点兜底；
+    # GitHub 的 schedule 可能被延迟数小时，多设几个时间点兜底；
     # 脚本用 --only-if-missed 保证"当天只要成功跑过一次，后续触发都跳过"
     # arXiv 美东 20:00 公布（冬令时 = UTC 01:00）；DeepSeek 工作日 UTC 01:00-04:00、06:00-10:00
     # 高峰价翻倍，所以放在 UTC 04:00-06:00：04:10 / 05:30 UTC = 北京 12:10 / 13:30
@@ -38,7 +38,7 @@ jobs:
           # 否则会读到过期的 state/seen.json，重复推送
           ref: ${{ github.ref }}
 
-      # 不用跑时在装 Python 和依赖之前就结束（私有仓库按分钟计费）：
+      # 不用跑时在装 Python 和依赖之前就结束，省掉安装时间：
       # 1) GitHub 定时被延迟到北京 23:00-06:59 就跳过，免得半夜推送（跨零点会被当成新的一天）；
       # 2) 今天已经成功跑过、也不需要重查（没有新论文或没抓全）就跳过。
       #    和 daily.py --only-if-missed 的判断一致，daily.py 里还会再判断一次。

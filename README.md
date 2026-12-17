@@ -36,14 +36,14 @@ python daily.py                # 正式运行
 
 | 文件 | 内容 |
 |---|---|
-| [`config.toml`](config.toml) | 主题、分数线、每天篇数、会议来源、邮箱，每项都有注释 |
+| [`config.toml`](config.toml) | 主题、分数线、每天篇数、会议来源、邮件服务器，每项都有注释 |
 | [`interests_ai_infra.md`](interests_ai_infra.md)、[`interests_ai.md`](interests_ai.md) | 你的研究兴趣，最影响选出什么论文 |
 | [`must_read.toml`](must_read.toml) | 领域必读清单 |
 | [`arxiv_digest/rubric.py`](arxiv_digest/rubric.py) | 评分细则和权重 |
 
 ## 部署到 GitHub Actions
 
-1. Fork 本仓库，把 `config.toml` 里的邮箱和主题改成自己的；
+1. Fork 本仓库，把 `config.toml` 里的主题改成自己的；
 2. 在 `Settings → Secrets and variables → Actions` 添加 `DEEPSEEK_API_KEY`、`SMTP_USER`（QQ 邮箱地址）、`SMTP_PASSWORD`；
 3. 在 `Actions → arXiv daily digest → Run workflow` 勾选 `dry_run` 试跑一次。
 

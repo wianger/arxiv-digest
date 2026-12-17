@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  # 只跑一个任务（私有仓库 Actions 按分钟计费，每个任务至少算 1 分钟）：和日报 workflow 同一个 Python
+  # 一个任务跑完 ruff 和单元测试，用和日报 workflow 同一个 Python
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -23,7 +23,7 @@ jobs:
 
       - name: Ruff
         run: |
-          pip install --quiet "ruff==0.17.6"
+          pip install --quiet "ruff==0.17.7"
           ruff check --output-format github .
 
       - name: Unit tests
