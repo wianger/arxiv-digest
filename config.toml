@@ -376,7 +376,7 @@ keywords = [
 [[focus]]
 name = "KV Cache"
 section = "infra"
-until = "2027-03-31"
+until = "2027-07-31"
 keywords = [
   "KV cache",
   "key-value cache",
@@ -393,7 +393,7 @@ interests = """LLM 推理中 KV cache 的管理与优化：分页与显存分配
 [[focus]]
 name = "Coding Benchmark"
 section = "ai"
-until = "2027-03-31"
+until = "2027-07-31"
 arxiv_categories = ["cs.SE"]               # 代码评测很多主分类在 cs.SE
 keywords = [
   "coding benchmark",
