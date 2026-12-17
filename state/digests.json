@@ -2439,6 +2439,137 @@
       "must_read": [
         "Sarathi-Serve: Taming Throughput-Latency Tradeoff in LLM Inference with Chunked Prefill"
       ]
+    },
+    "2026-12-17": {
+      "picked": 9,
+      "titles": [
+        {
+          "id": "2612.22688",
+          "title": "Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading",
+          "score": 9.1,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 10.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.22935",
+          "title": "BigRabbit: Concurrent Local MoE Serving with Dynamic Right-Sized Batching",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.21589",
+          "title": "White-Box Model Serving at Scale",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.24075",
+          "title": "Measurable planning signals rarely govern action in chain-of-thought language agents",
+          "score": 8.6,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.26127",
+          "title": "Delegation Is the Attack Surface: Indirect Prompt Injection as Forgery in Coding Agents",
+          "score": 8.4,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.21468",
+          "title": "Do Reasoning Models Learn When to Revise, or Only How Often?",
+          "score": 8.4,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "osdi26-ghosh",
+          "title": "GraCE: Unlocking CUDA Graphs with Compiler Support for ML Workloads",
+          "score": 8.65,
+          "url": "https://www.usenix.org/conference/osdi26/presentation/ghosh",
+          "source": "venue",
+          "section": "infra",
+          "topic": "AI Compiler & Kernels",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "osdi26-banakar",
+          "title": "OBASE: Object-Based Address-Space Engineering to Improve Memory Tiering",
+          "score": 8.6,
+          "url": "https://www.usenix.org/conference/osdi26/presentation/banakar",
+          "source": "venue",
+          "section": "infra",
+          "topic": "Storage, Network & Data Infra",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 8.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "sosp26-3843856",
+          "title": "MeshRT: Compile-Time Governed Wafer-Scale Runtime for Low-Latency High-Throughput Inference",
+          "score": 8.45,
+          "url": "https://doi.org/10.1145/3830418.3843856",
+          "source": "venue",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 7.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving"
+      ]
     }
   },
   "version": 1

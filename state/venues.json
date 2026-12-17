@@ -1,169 +1,169 @@
 {
   "listings": {
     "osdi-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 137,
       "matched": 90
     },
     "osdi-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 53,
       "matched": 34
     },
     "nsdi-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 151,
       "matched": 71
     },
     "nsdi-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 83,
       "matched": 40
     },
     "fast-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 46,
       "matched": 33
     },
     "fast-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 39,
       "matched": 19
     },
     "atc-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 0
     },
     "atc-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 101,
       "matched": 63
     },
     "sosp-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 62,
       "matched": 18
     },
     "sosp-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 66,
       "matched": 17
     },
     "eurosys-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 138,
       "matched": 43
     },
     "eurosys-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 85,
       "matched": 27
     },
     "asplos-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 155,
       "matched": 38
     },
     "asplos-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 179,
       "matched": 48
     },
     "sigcomm-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 0
     },
     "sigcomm-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 88,
       "matched": 16
     },
     "sigmod-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 354,
       "matched": 24
     },
     "sigmod-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 251,
       "matched": 11
     },
     "vldb-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 445,
       "matched": 27
     },
     "vldb-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 483,
       "matched": 23
     },
     "isca-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 189,
       "matched": 50
     },
     "isca-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 135,
       "matched": 36
     },
     "micro-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 0,
       "matched": 0
     },
     "micro-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 123,
       "matched": 32
     },
     "hpca-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 123,
       "matched": 46
     },
     "hpca-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 133,
       "matched": 37
     },
     "mlsys-2026": {
-      "checked": "2026-12-04",
-      "papers": 135,
-      "matched": 135
+      "checked": "2026-12-17",
+      "papers": 0,
+      "matched": 0
     },
     "mlsys-2025": {
-      "checked": "2026-12-04",
-      "papers": 61,
-      "matched": 61
+      "checked": "2026-12-17",
+      "papers": 0,
+      "matched": 0
     },
     "neurips-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 0
     },
     "neurips-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 5823,
       "matched": 161
     },
     "iclr-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 5351,
       "matched": 119
     },
     "iclr-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 3703,
       "matched": 79
     },
     "icml-2026": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 6552,
       "matched": 195
     },
     "icml-2025": {
-      "checked": "2026-12-04",
+      "checked": "2026-12-17",
       "papers": 3330,
       "matched": 80
     }
@@ -265,28 +265,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "osdi26-banakar": {
-      "id": "osdi26-banakar",
-      "title": "OBASE: Object-Based Address-Space Engineering to Improve Memory Tiering",
-      "authors": "Vinay Banakar; Suli Yang; Kan Wu; Andrea C. Arpaci-Dusseau; Remzi H. Arpaci-Dusseau; Kimberly Keeton",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/banakar",
-      "pdf": "https://www.usenix.org/system/files/osdi26-banakar.pdf",
-      "abstract": "Hardware and OS mechanisms for memory tiering are widely deployed, yet datacenters still overprovision DRAM. The root cause is hotness fragmentation : allocators place objects by size rather than access pattern, so hot and cold objects become interleaved within the same pages. A single hot object marks its page as active, trapping surrounding cold data in expensive DRAM. Our analysis of Google datacenter workloads shows that up to 97% of the bytes in active pages are cold and unreclaimable. We propose address-space engineering : dynamically reorganizing virtual memory so that hot objects cluster into uniformly hot pages and cold objects into uniformly cold pages. We present OBASE, a compiler-runtime system for unmanaged languages that serves as an object-aware frontend for page-aware OS backends . OBASE tracks accesses via lightweight pointer instrumentation and migrates objects at runtime using a lock-free protocol that is safe under concurrency. By reorganizing the address space, OBASE enables unmodified backends (kswapd, TMO, TPP, Memtis) to tier memory effectively. Across ten concurrent data structures, six backends, and production traces from Meta and Twitter, OBASE improves page utilization by 2–4× and reduces memory footprint by up to 70%, with only 2–5% overhead.",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04",
-      "score": 8.5,
-      "why": "揭示 hotness fragmentation（活跃页97%字节是冷数据），编译器+运行时按对象重组地址空间，机制洞察强",
-      "scored_on": "2026-12-04",
-      "topic": "Memory Tiering / OS",
-      "tags": [
-        "memory-tiering",
-        "compiler-runtime",
-        "datacenter"
-      ]
-    },
     "osdi26-jiang-yu": {
       "id": "osdi26-jiang-yu",
       "title": "USEC: A User-Requirement-Driven Mandatory Access Control Framework for Operating Systems (Operational Systems)",
@@ -305,18 +283,6 @@
       "authors": "Abhishek Sharma; Anand Balaji; Zachary Yedidia; Anthony Du; Taehyun Noh; Iain Ireland; Jan de Mooij; Matthew Gaudet; Tal Garfinkel; Deian Stefan; Hovav Shacham; Shravan Narayan",
       "url": "https://www.usenix.org/conference/osdi26/presentation/sharma",
       "pdf": "https://www.usenix.org/system/files/osdi26-sharma.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "osdi26-haque": {
-      "id": "osdi26-haque",
-      "title": "Ichnaea: A Framework for Precise Tracking of Memory Objects",
-      "authors": "Samad Haque; Sibin Mohan; Aaron Paulos; Partha Pal",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/haque",
-      "pdf": "https://www.usenix.org/system/files/osdi26-haque.pdf",
       "venue": "OSDI 2026",
       "year": 2026,
       "source_name": "OSDI",
@@ -545,7 +511,18 @@
       "year": 2026,
       "source_name": "OSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Agentic Reinforcement Learning (RL) trains LLMs through multi-turn interactions with environments, producing workloads that mix compute-bound prefill, bandwidth-bound decoding, CPU-heavy environment execution, and bursty reward evaluation. Existing systems either colocate all stages on a single GPU cluster or decouple them only at a coarse granularity, overlooking hardware heterogeneity and incurring substantial synchronization overhead across stages. We present ROLLART, a system for multi-task agentic RL on disaggregated infrastructure. ROLLART maps each pipeline stage to best-fit hardware, routing prefill-heavy tasks to compute-optimized GPUs, decode-heavy tasks to bandwidth-optimized GPUs, and environments to CPU clusters. It decouples rollout at the trajectory level, allowing generation, environment interaction, and reward scoring to proceed independently, so that slow or failed environments never block the others. ROLLART offloads stateless reward computation to serverless infrastructure and overlaps rollout with training via staleness-bounded asynchronous weight synchronization. Our results demonstrate that ROLLART effectively improves training throughput and achieves 1.31–2.05× training time reduction compared to various RL systems. We also evaluated ROLLART by training a hundreds-of-billions-parameter MoE model for Qoder product on an Alibaba cluster with above 3,000 GPUs, demonstrating its stability and scalability.",
+      "score": 8.8,
+      "why": "按硬件异构性拆分agentic RL的prefill/decode/环境阶段，轨迹级解耦降低同步开销",
+      "scored_on": "2026-12-17",
+      "topic": "训练/分布式系统",
+      "tags": [
+        "rl-training",
+        "disaggregation",
+        "scheduling"
+      ],
+      "arxiv_id": "2512.22560"
     },
     "osdi26-qin": {
       "id": "osdi26-qin",
@@ -783,7 +760,17 @@
       "year": 2026,
       "source_name": "OSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Our production experience in large-scale data-processing pipelines shows that, despite its attractive programming model, memory-mapped I/O ( mmap-IO ) on distributed file systems (DFS) exhibits severe operational pathologies—livelocks during write-heavy phases, chronically low multi-threaded throughput, and high memory footprints that may trigger out-of-memory kills in containerized environments. Our measurements further show that mmap-IO on DFS is 3×–10× slower than on local file systems (LFS) for matrix random-access workloads, primarily because page-granularity network I/O underutilizes high-speed networks and deferred write-back behavior incurs expensive distributed flushes and metadata operations. We present umap, a DFS-agnostic runtime that delivers near-in-memory matrix-access performance on DFS via network-efficient communication, a concurrency-aware cache protocol with linear scalability, and lazy-expansion cache management. Deployed in production for over 18 months, umap has eliminated livelocks and out-of-memory-induced job failures while improving throughput by up to 6.7× across diverse matrix-access workloads. Our experience shows that rethinking mmap-IO’s interaction with DFS is essential for robust, predictable performance in modern large-scale clusters.",
+      "score": 8.3,
+      "why": "揭示DFS上mmap-IO的livelock与3-10x退化，给出并发感知缓存协议",
+      "scored_on": "2026-12-17",
+      "topic": "存储/网络",
+      "tags": [
+        "mmap",
+        "distributed-fs",
+        "storage"
+      ]
     },
     "osdi26-heer": {
       "id": "osdi26-heer",
@@ -795,7 +782,17 @@
       "year": 2026,
       "source_name": "OSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Remote Direct Memory Access (RDMA) has become the de facto standard for high-performance data center networking. However, current deployments rely heavily on fixed-function, commercial NICs. These \"black box\" commercial hardware implementations prevent researchers and system architects from modifying the transport layer for specialized tasks. In parallel, research on NICs often lacks offloaded networking stacks or uses simplified protocol implementations, limiting insight into novel networking solutions in realistic settings. In this paper, we bridge this gap by introducing BALBOA, an open-source, 100 Gbps RDMA offload engine designed for research on networking and fully compatible with commercial RNICs. Unlike prior stack implementations which lack scalability and bandwidth, or struggle with data center interoperability and miss strict protocol compliance, BALBOA supports hundreds of Queue Pairs in switched network environments and allows for line-rate offloads, making it a viable platform for realistic data center research. We describe the system architecture, detailing how BALBOA overcomes FPGA memory and timing bottlenecks through a decoupled state architecture and streaming control-data separation. We evaluate BALBOA on a hardware cluster with FPGAs, RNICs, and switches, showing that it matches the performance of commercial ASICs while offering full customization. Finally, we showcase BALBOA’s potential through novel case studies: protocol enhancements for infrastructure purposes (encryption, deep packet inspection) and an offloaded preprocessing pipeline for deep learning recommender systems, which applies streaming transformations to the incoming data before feeding it directly to a GPU for model serving.",
+      "score": 8.0,
+      "why": "开源100Gbps RDMA offload引擎，兼容商用RNIC，填补可改传输层研究空白",
+      "scored_on": "2026-12-17",
+      "topic": "存储/网络",
+      "tags": [
+        "rdma",
+        "smartnic",
+        "offload"
+      ]
     },
     "osdi26-schimmelpfennig": {
       "id": "osdi26-schimmelpfennig",
@@ -945,18 +942,6 @@
       "authors": "Wei Li; Zhenyu Bai; Heru Wang; Pranav Dangi; Zhiqiang Zhang; Cheng Tan; Huiying Lan; Weng-Fai Wong; Tulika Mitra",
       "url": "https://www.usenix.org/conference/osdi26/presentation/li-wei",
       "pdf": "https://www.usenix.org/system/files/osdi26-li-wei.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "osdi26-ghosh": {
-      "id": "osdi26-ghosh",
-      "title": "GraCE: Unlocking CUDA Graphs with Compiler Support for ML Workloads",
-      "authors": "Abhishek Ghosh; Ajay Nayak; Ashish Panwar; Arkaprava Basu",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/ghosh",
-      "pdf": "https://www.usenix.org/system/files/osdi26-ghosh.pdf",
       "venue": "OSDI 2026",
       "year": 2026,
       "source_name": "OSDI",
@@ -1807,18 +1792,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "nsdi26-hosseini": {
-      "id": "nsdi26-hosseini",
-      "title": "CacheCatalyst: Enhancing Web Caching for the Latency-Constrained Internet",
-      "authors": "Mohammad Hosseini; Sina Darabi; Hannaneh B. Pasandi; Patrick Eugster; Mahmood Choopani",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/hosseini",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-hosseini.pdf",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "nsdi26-zhang-zhaochen": {
       "id": "nsdi26-zhang-zhaochen",
       "title": "OSCAR: O(1)-Step Convergence and Readily-deployable Congestion Control",
@@ -2079,7 +2052,17 @@
       "year": 2026,
       "source_name": "NSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "In datacenter networks, delay-based congestion control (CC) algorithms are popular and protocols such as TIMELY and SWIFT are employed in production. However, even if delay signals are precisely measured, the congestion information deduction (CiD) may be incorrect under certain conditions, degrading the performance of CC. To address this problem, we re-architect the delay-based CC to make rate adjustments based not only on the congestion states but also the CiD trustworthiness. Based on this architecture, the CiD-sensitive congestion control (CCC) is developed. Specifically, CCC demarcates the regions, where the CiD from delay signals is untrustworthy, with the assistance of well-designed congestion criteria and inherent system inertia. When the CiD is untrustworthy, CCC constructs the probing rate adjustment rules for both the rapid response to congestion and the subsequent trustworthy CiD. Otherwise, CCC conducts the analytical rate adjustment to both reach the expected congestion state and keep the trustworthy CiD, fully leveraging the abundant information in delay signals. DPDK-based experiments and large-scale simulations confirm that CCC achieves similar good performance as INT-based CCs, including HPCC and PowerTCP, by using only delay signals, outperforming DCQCN, TIMELY, and SWIFT.",
+      "score": 7.7,
+      "why": "指出延迟信号推断拥塞状态可能不可信，按可信度分区调整速率",
+      "scored_on": "2026-12-17",
+      "topic": "存储/网络",
+      "tags": [
+        "congestion-control",
+        "datacenter",
+        "delay"
+      ]
     },
     "nsdi26-zhou-starfish": {
       "id": "nsdi26-zhou-starfish",
@@ -2177,18 +2160,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "nsdi26-harsh": {
-      "id": "nsdi26-harsh",
-      "title": "MoCE: A Mixture-of-Context Aware Experts Framework for Troubleshooting Internet-scale Services",
-      "authors": "Vipul Harsh; Sayan Sinha; Henry Milner; B. Aditya Prakash; Vyas Sekar; Hui Zhang",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/harsh",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-harsh.pdf",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "nsdi26-liu-tianfeng": {
       "id": "nsdi26-liu-tianfeng",
       "title": "CCEval: Accurately and Confidently Evaluating Performance Metrics of Congestion Control Algorithms for Datacenter Networks",
@@ -2219,18 +2190,6 @@
       "authors": "Yixin Shen; Ruihua Chen; Bo Wang; Jing Chen; Haochen Zhang; Minhu Wang; Yan Liu; Mingwei Xu; Zili Meng",
       "url": "https://www.usenix.org/conference/nsdi26/presentation/shen-yixin",
       "pdf": "https://www.usenix.org/system/files/nsdi26-shen-yixin.pdf",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "nsdi26-huang": {
-      "id": "nsdi26-huang",
-      "title": "Fractal: Fault-Tolerant Shell-Script Distribution",
-      "authors": "Zhicheng Huang; Ramiz Dundar; Yizheng Xie; Konstantinos Kallas; Nikos Vasilakis",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/huang",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-huang.pdf",
       "venue": "NSDI 2026",
       "year": 2026,
       "source_name": "NSDI",
@@ -2317,7 +2276,17 @@
       "year": 2026,
       "source_name": "NSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Training large language models demands massive computing and networking resources. However, existing clusters often face shortages of homogeneous resources and vendor lock-in, forcing the use of heterogeneous hardware, which makes synchronizing training across nodes highly challenging. Current solutions to cluster heterogeneity suffer from low collective communication efficiency, with suboptimal scheduling and slow algorithm synthesis. We present HeteCCL, a unified method for generating near-optimal collective communication schedules on heterogeneous clusters. HeteCCL models the cluster topology and link bandwidth in detail, quantizes data chunks at the schedule-step level, and formulates the scheduling problem as a maximum parallel transfer problem on a weighted directed graph. To accelerate synthesis, HeteCCL encodes bandwidth and routing constraints as SMT formulas and applies counterexample-guided inductive synthesis to refine constraints and prune the search space iteratively. Experiments on heterogeneous testbeds, each consisting of 32 H20 and V100 GPUs, show that HeteCCL outperforms NCCL, TACCL, and TE-CCL, achieving up to 2.8×, 4.4×, and 2.6× higher bandwidth. It also accelerates synthesis by up to 2 orders of magnitude compared to state-of-the-art efforts, and improves end-to-end training efficiency by 23%–37%.",
+      "score": 8.5,
+      "why": "把异构GPU集合通信调度建模为最大并行传输并用SMT加速合成，机制清晰",
+      "scored_on": "2026-12-17",
+      "topic": "训练/分布式系统",
+      "tags": [
+        "collective-communication",
+        "heterogeneous",
+        "smt"
+      ]
     },
     "nsdi26-wu-shaofeng": {
       "id": "nsdi26-wu-shaofeng",
@@ -2929,18 +2898,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "fast26-ren": {
-      "id": "fast26-ren",
-      "title": "Holistic and Automated Task Scheduling for Distributed LSM-tree-based Storage",
-      "authors": "Yuanming Ren; Siyuan Sheng; Zhang Cao; Yongkun Li; Patrick P. C. Lee",
-      "url": "https://www.usenix.org/conference/fast26/presentation/ren",
-      "pdf": "https://www.usenix.org/system/files/fast26-ren.pdf",
-      "venue": "FAST 2026",
-      "year": 2026,
-      "source_name": "FAST",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "fast26-zadok": {
       "id": "fast26-zadok",
       "title": "Everything You Always Wanted to Know about Storage Analysis (But Were Afraid to Ask)",
@@ -3089,7 +3046,17 @@
       "year": 2026,
       "source_name": "FAST",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "With the emergence of high-performance storage devices, the overhead of the storage stack has become a major I/O performance bottleneck. To alleviate this problem, a number of express I/O paths have been proposed based on the concept of near-data processing (NDP), such as query I/O resubmission (XRP) and GPU-direct storage (GDS). Unfortunately, in virtualized environments, none of these bare-metal express I/O paths can cross the virtualization boundary between the guest virtual machines (VMs) and the host, leaving applications inside guest VMs unable to benefit from them. This paper presents RosenBridge, a framework for enabling express I/O paths across the virtualization boundary. At the core of RosenBridge is a new paravirtualized I/O device called virtio-ndp, which allows the guest to offload NDP optimizations to the hypervisor in the host userspace based on uBPF (userspace Berkeley Packet Filter). We connect the virtio-ndp backend with the host kernel’s asynchronous I/O stack for efficient I/O scheduling, and provide a set of helper functions for convenient guest-host address translation. We strictly limit the memory access scope of uBPF programs to guarantee security and collaboratively throttle the multi-path I/O to ensure fairness among guest VMs. We demonstrate the effectiveness of RosenBridge through two use cases, respectively supporting XRP and GDS in virtualized environments. Evaluation shows that RosenBridge significantly outperforms the state-of-the-art I/O paravirtualization frameworks (virtio and vhost) in I/O performance, while effectively reducing CPU usage. Compared to the bare-metal express I/O paths (XRP and GDS), RosenBridge only incurs a slight performance degradation.",
+      "score": 7.9,
+      "why": "virtio-ndp用uBPF把NDP快路径跨虚拟化边界卸载到宿主机用户态",
+      "scored_on": "2026-12-17",
+      "topic": "存储/网络",
+      "tags": [
+        "virtio",
+        "ndp",
+        "virtualization"
+      ]
     },
     "fast26-zhang-zhihao": {
       "id": "fast26-zhang-zhihao",
@@ -3149,18 +3116,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "fast26-niu": {
-      "id": "fast26-niu",
-      "title": "DRBoost: Boosting Degraded Read Performance in MSR-Coded Storage Clusters",
-      "authors": "Xiao Niu; Guangyan Zhang; Zhiyue Li; Sijie Cai",
-      "url": "https://www.usenix.org/conference/fast26/presentation/niu",
-      "pdf": "https://www.usenix.org/system/files/fast26-niu.pdf",
-      "venue": "FAST 2026",
-      "year": 2026,
-      "source_name": "FAST",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "fast26-jia": {
       "id": "fast26-jia",
       "title": "CETOFS: A High-Performance File System with Host-Server Collaboration for Remote Storage",
@@ -3205,7 +3160,17 @@
       "year": 2026,
       "source_name": "FAST",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Data-intensive cloud applications require high-performance IO caching to fully leverage modern storage systems like NVMe SSDs and cloud storage. Today’s developers face a dilemma: choose a simple, but often slow, OS-level IO cache, or a fast, but complex, userspace cache. This trade-off forces developers to sacrifice either performance or simplicity. This paper introduces uCache, a novel IO cache that resolves this fundamental tension. Leveraging a unikernel-based libOS architecture, uCache seamlessly integrates application-specific knowledge directly into the OS-level cache. It combines an mmap-like memory surface with an explicit, conventional interface, offering fine-grained control over cache behavior. This design allows for the seamless integration of application-specific semantics within the OS-level cache itself—a capability previously confined to complex userspace solutions; thus, ensuring scalability, performance, and adaptability. The core of uCache’s flexibility is the uVFS abstraction, which enables direct adaptation to diverse IO backends while maintaining filesystem compatibility without the performance overheads of the traditional OS IO stack. Our evaluation demonstrates that uCache effectively merges the simplicity of OS-level caches with the performance and flexibility of userspace solutions. For out-of-memory workloads, uCache achieves performance on par with kernel-bypass IO libraries, proving it can eliminate the IO caching bottleneck for data-intensive applications.",
+      "score": 7.6,
+      "why": "unikernel libOS把应用语义注入OS级IO缓存，兼顾性能与简单性",
+      "scored_on": "2026-12-17",
+      "topic": "存储/网络",
+      "tags": [
+        "io-cache",
+        "unikernel",
+        "libos"
+      ]
     },
     "fast26-pan": {
       "id": "fast26-pan",
@@ -3217,7 +3182,17 @@
       "year": 2026,
       "source_name": "FAST",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Modern computer systems are increasingly equipped with dozens to hundreds of cores, while high-performance Solid-State Drives (SSDs), enabled by NVMe and emerging technologies such as CXL-SSDs, provide massive I/O bandwidth and microsecond-scale latency. Yet, software overhead in the I/O stack remains a critical bottleneck, often contributing up to 50% of total I/O latency. Existing I/O completion mechanisms fall short: polling achieves low latency but wastes CPU cycles, whereas interrupts conserve CPU resources but incur significant wake-up overhead. This paper presents UnICom (Universal I/O Completion), a new I/O completion mechanism that unifies the benefits of polling and interrupts while avoiding their drawbacks. The key insight is that a kernel trap is negligible compared to disk I/O latency, yet enables access to kernel infrastructure for efficiency and security. Building on this, UnICom introduces three core techniques: TagSched, a lightweight tag-guided scheduling mechanism that minimizes sleep and wake-up overhead; TagPoll, a centralized kernel-level I/O completion thread that consolidates polling across threads and processes; and SKIP, a kernel-assisted direct-access mechanism that eliminates complex user-space permission management. Together, these techniques enable efficient multi-process support and direct SSD access while bypassing much of the kernel I/O stack. We implement UnICom in the Linux kernel and evaluate it against ext4, BypassD, and io_uring. Across all experiments, UnICom consistently delivers high I/O performance, matching or exceeding the best of polling and interrupts under both low and high CPU utilization.",
+      "score": 7.8,
+      "why": "统一轮询与中断的I/O完成机制，利用内核trap相对磁盘延迟可忽略的洞察",
+      "scored_on": "2026-12-17",
+      "topic": "存储/网络",
+      "tags": [
+        "io-completion",
+        "nvme",
+        "kernel"
+      ]
     },
     "fast25-ha": {
       "id": "fast25-ha",
@@ -4262,8 +4237,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sosp26-3843908": {
       "id": "sosp26-3843908",
@@ -4276,29 +4251,6 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04"
-    },
-    "sosp26-3843856": {
-      "id": "sosp26-3843856",
-      "title": "MeshRT: Compile-Time Governed Wafer-Scale Runtime for Low-Latency High-Throughput Inference",
-      "authors": "Congjie He; Le Xu; Zhan Lu; Yeqi Huang; Haocheng Xiao; Cheng Deng; Lingxiao Ma; Ziming Miao; Fan Yang; Luo Mai",
-      "url": "https://doi.org/10.1145/3830418.3843856",
-      "via_arxiv": true,
-      "venue": "SOSP 2026",
-      "year": 2026,
-      "source_name": "SOSP",
-      "section": "infra",
-      "added": "2026-12-04",
-      "arxiv_id": "2611.08508",
-      "abstract": "Wafer-scale accelerators promise ultra-low-latency AI inference, but current system stacks still carry an unsustainably high cost premium. The reason is that many current and emerging inference techniques, such as batching and MoE, introduce runtime dynamism that existing wafer-scale systems cannot support efficiently. As a result, they must choose between two unsatisfactory options: accept suboptimal latency, or preserve low latency by restricting dynamic techniques, thereby limiting the models they can support and reducing aggregate throughput. This tradeoff significantly increases the cost of low-latency serving. We present MeshRT, the first wafer-scale system to achieve both ultra-low latency and high throughput for LLM inference. MeshRT achieves this via a novel system architecture, which we call compile-time governance of runtime dynamism. This architecture features new system abstractions and mechanisms that enable MeshRT to compile dynamic events arising from LLM inference directly into per-core schedules, enabling asynchronous and decentralized execution with low runtime overhead. Implemented on a commodity wafer-scale accelerator, MeshRT preserves ultra-low latency while improving throughput by up to 56$\\times$ over the state-of-the-art system for wafer-scale accelerators. Against measured single-instance SGLang results on H200, MeshRT achieves 4.5-7.0$\\times$ lower latency. Under ideal linear scaling of those GPU measurements to an approximately power-matched H200 cluster, MeshRT achieves 1.7-13.0$\\times$ higher decode system throughput in the low-latency regime.",
-      "score": 8.5,
-      "why": "晶圆级加速器上用编译期治理运行时动态性，兼顾低延迟与批处理/MoE吞吐，系统抽象新颖。",
-      "scored_on": "2026-12-05",
-      "topic": "推理/服务系统",
-      "tags": [
-        "wafer-scale",
-        "serving",
-        "compile-time"
-      ]
     },
     "sosp26-3843886": {
       "id": "sosp26-3843886",
@@ -4362,8 +4314,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sosp26-3843913": {
       "id": "sosp26-3843913",
@@ -4426,8 +4378,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sosp26-3843867": {
       "id": "sosp26-3843867",
@@ -4440,8 +4392,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sosp26-3843879": {
       "id": "sosp26-3843879",
@@ -4454,8 +4406,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sosp25-3764808": {
       "id": "sosp25-3764808",
@@ -4803,8 +4755,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "eurosys26-3769347": {
       "id": "eurosys26-3769347",
@@ -4916,8 +4868,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "eurosys26-3769384": {
       "id": "eurosys26-3769384",
@@ -5043,8 +4995,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "eurosys26-3803620": {
       "id": "eurosys26-3803620",
@@ -5093,8 +5045,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "eurosys26-3769353": {
       "id": "eurosys26-3769353",
@@ -5120,8 +5072,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "eurosys26-3769362": {
       "id": "eurosys26-3769362",
@@ -5564,8 +5516,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "asplos26-3790135": {
       "id": "asplos26-3790135",
@@ -5578,8 +5530,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "asplos26-3790160": {
       "id": "asplos26-3790160",
@@ -5677,7 +5629,9 @@
       "year": 2026,
       "source_name": "ASPLOS",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-24"
     },
     "asplos26-3790219": {
       "id": "asplos26-3790219",
@@ -5800,7 +5754,9 @@
       "year": 2026,
       "source_name": "ASPLOS",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-24"
     },
     "asplos26-3790149": {
       "id": "asplos26-3790149",
@@ -5813,8 +5769,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "asplos26-3790240": {
       "id": "asplos26-3790240",
@@ -6825,8 +6781,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sigmod26-11453769769": {
       "id": "sigmod26-11453769769",
@@ -6839,8 +6795,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sigmod26-11453769778": {
       "id": "sigmod26-11453769778",
@@ -6853,8 +6809,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sigmod26-11453769796": {
       "id": "sigmod26-11453769796",
@@ -6867,8 +6823,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sigmod26-11453802009": {
       "id": "sigmod26-11453802009",
@@ -7016,8 +6972,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "sigmod26-11453786627": {
       "id": "sigmod26-11453786627",
@@ -7216,45 +7172,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "vldb26-8a2cf8ef39": {
-      "id": "vldb26-8a2cf8ef39",
-      "title": "Into the CUDA Multiverse of Runtime Compilation: Exploring Kernel Fusion Strategies for GPU Database Systems",
-      "authors": "Maha Alwahibi; Bachana Jangebashvili; Maximilian E. Schüle",
-      "url": "https://www.vldb.org/pvldb/vol19/p4658-schule.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p4658-schule.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "vldb26-8ddb6ac75d": {
-      "id": "vldb26-8ddb6ac75d",
-      "title": "APEROL: Adaptive Parallel Edge-to-Cloud Runtime Optimization for Layered Workflow Execution",
-      "authors": "Dimitrios Banelas; Alkis Simitsis; Nikos Giatrakos",
-      "url": "https://www.vldb.org/pvldb/vol19/p156-giatrakos.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p156-giatrakos.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "vldb26-a91250c391": {
-      "id": "vldb26-a91250c391",
-      "title": "RED-ANNS: A RDMA-Enabled Distributed Framework for Graph-Based Approximate Nearest Neighbor Search",
-      "authors": "Yue Chen; Kai Zhang; Sipeng Chen; Shihai Xiao; Xiaomin Zou; Ren Ren; Yinan Jing; X. Sean Wang; Li Cao; Mingxiang Wan",
-      "url": "https://www.vldb.org/pvldb/vol19/p399-chen.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p399-chen.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "vldb26-7c1c1ed8fe": {
       "id": "vldb26-7c1c1ed8fe",
       "title": "RetroInfer: A Vector Storage Engine for Scalable Long-Context LLM Inference",
@@ -7278,38 +7195,12 @@
         "storage"
       ]
     },
-    "vldb26-95961a821b": {
-      "id": "vldb26-95961a821b",
-      "title": "Lakebase: Serverless Postgres over Open Lake Storage",
-      "authors": "Jasraj Dange; Andrei Dragus; Ali Ghodsi; Haoyu Huang; Yihe Huang; Stas Kelvich; Heikki Linnakangas; Hans Norheim; Ippokratis Pandis; Nikita Shamgunov; Em Sharnoff; John Spray; Zhou Sun; Reynold Xin; Matei Zaharia",
-      "url": "https://www.vldb.org/pvldb/vol19/p4385-pandis.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p4385-pandis.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "vldb26-efb2c1fe9e": {
       "id": "vldb26-efb2c1fe9e",
       "title": "Breaking the Isolation-Freshness Trade-off: Joint Adaptive Storage Optimization for HTAP Systems",
       "authors": "Zhenghao Ding; Xinyi Zhang; Chao Zhang; Yishen Sun; Kai Xu; Wei Lu; Xiaoyong Du",
       "url": "https://www.vldb.org/pvldb/vol19/p1142-ding.pdf",
       "pdf": "https://www.vldb.org/pvldb/vol19/p1142-ding.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "vldb26-97ac223533": {
-      "id": "vldb26-97ac223533",
-      "title": "FastCompose: Eliminating Compilation Cold Starts in Query Execution with Composition",
-      "authors": "Venkatraman Govindaraju; Yankun Shen; Kiran Chinta; Shermal Fernando; Pascal Pfeil; Orestis Polychroniou; Naresh Chainani",
-      "url": "https://www.vldb.org/pvldb/vol19/p3996-govindaraju.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p3996-govindaraju.pdf",
       "via_arxiv": false,
       "venue": "VLDB 2026",
       "year": 2026,
@@ -7908,8 +7799,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "isca26-isca66397-2026-00057": {
       "id": "isca26-isca66397-2026-00057",
@@ -8064,7 +7955,9 @@
       "year": 2026,
       "source_name": "ISCA",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-24"
     },
     "isca26-isca66397-2026-00101": {
       "id": "isca26-isca66397-2026-00101",
@@ -8280,8 +8173,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "isca26-isca66397-2026-00120": {
       "id": "isca26-isca66397-2026-00120",
@@ -8306,8 +8199,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "isca26-isca66397-2026-00177": {
       "id": "isca26-isca66397-2026-00177",
@@ -9195,8 +9088,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "hpca26-hpca68181-2026-11408484": {
       "id": "hpca26-hpca68181-2026-11408484",
@@ -9281,8 +9174,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "hpca26-hpca68181-2026-11408623": {
       "id": "hpca26-hpca68181-2026-11408623",
@@ -9355,8 +9248,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-12"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "hpca26-hpca68181-2026-11408598": {
       "id": "hpca26-hpca68181-2026-11408598",
@@ -9656,8 +9549,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-24"
     },
     "hpca26-hpca68181-2026-11408503": {
       "id": "hpca26-hpca68181-2026-11408503",
@@ -10271,7 +10164,10 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "pdf": "https://proceedings.mlsys.org/paper_files/paper/2026/file/148865706acbd18627d3fc15cc3f3b93-Paper-Conference.pdf",
+      "attempts": 1,
+      "next_try": "2026-12-24"
     },
     "mlsys26-1e70ac91ad": {
       "id": "mlsys26-1e70ac91ad",
@@ -10282,7 +10178,10 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "pdf": "https://proceedings.mlsys.org/paper_files/paper/2026/file/1e70ac91ad26ba5b24cf11b12a1f90fe-Paper-Conference.pdf",
+      "attempts": 1,
+      "next_try": "2026-12-24"
     },
     "mlsys26-2093ed77c5": {
       "id": "mlsys26-2093ed77c5",
@@ -10293,7 +10192,10 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "pdf": "https://proceedings.mlsys.org/paper_files/paper/2026/file/2093ed77c549eda95bd6f7212b735b43-Paper-Conference.pdf",
+      "attempts": 1,
+      "next_try": "2026-12-24"
     },
     "mlsys26-215597a923": {
       "id": "mlsys26-215597a923",
@@ -10304,7 +10206,10 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "pdf": "https://proceedings.mlsys.org/paper_files/paper/2026/file/215597a92341c78cc3e7fe628be4a195-Paper-Conference.pdf",
+      "attempts": 1,
+      "next_try": "2026-12-24"
     },
     "mlsys26-236f915dd0": {
       "id": "mlsys26-236f915dd0",
@@ -14079,50 +13984,6 @@
         "serving"
       ]
     },
-    "iclr26-31f5270065": {
-      "id": "iclr26-31f5270065",
-      "title": "Completing Missing Annotation: Multi-Agent Debate for Accurate and Scalable Relevant Assessment for IR Benchmarks",
-      "authors": "Minjeong Ban; Jeonghwan Choi; Hyangsuk Min; Nicole Kim; Minseok Kim; Jae-Gil Lee; Hwanjun Song",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/31f527006510a66f6accf141483efa4c-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-32400dbdd8": {
-      "id": "iclr26-32400dbdd8",
-      "title": "Mastering Sparse CUDA Generation through Pretrained Models and Deep Reinforcement Learning",
-      "authors": "Yaoyu Wang; Hankun Dai; Zhidong Yang; Junmin Xiao; Guangming Tan",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/32400dbdd8b99abe47a49e43dcb1fcf5-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-34345e2431": {
-      "id": "iclr26-34345e2431",
-      "title": "Learning To Draft: Adaptive Speculative Decoding with Reinforcement Learning",
-      "authors": "Jiebin Zhang; Zhenghan Yu; Liang Wang; Nan Yang; Eugene Yu; Zheng Li; Yifan Song; Dawei Zhu; Xingxing Zhang; Furu Wei; Sujian Li",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/34345e243156da67605d4b63d71c8d98-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-353d4deedc": {
-      "id": "iclr26-353d4deedc",
-      "title": "DiffAdapt: Difficulty-Adaptive Reasoning for Token-Efficient LLM Inference",
-      "authors": "Xiang Liu; Xuming Hu; Xiaowen Chu; Eunsol Choi",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/353d4deedc4aac78b24924c485cdb4a3-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "iclr26-36ecc1d1b8": {
       "id": "iclr26-36ecc1d1b8",
       "title": "Zero-shot HOI Detection with MLLM-based Detector-agnostic Interaction Recognition",
@@ -16125,18 +15986,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "icml26-chai26c": {
-      "id": "icml26-chai26c",
-      "title": "GXPO: Group Cross-Lingual Relative Policy Optimization for Code Generation",
-      "authors": "Linzheng Chai; Jian Yang; Jiajun Wu; Ensheng Shi; Xianglong Liu",
-      "url": "https://proceedings.mlr.press/v306/chai26c.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/chai26c/chai26c.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "icml26-chen26g": {
       "id": "icml26-chen26g",
       "title": "FlashBlock: Attention Caching for Efficient Long-Context Block Diffusion",
@@ -16159,7 +16008,17 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Autoregressive large language models (LLMs) deliver strong performance but require inherently sequential decoding, leading to high inference latency and poor GPU utilization. Speculative decoding mitigates this bottleneck by using a fast draft model whose outputs are verified in parallel by the target LLM. However, existing methods still rely on autoregressive drafting , which remains sequential and constrains practical speedups. Diffusion LLMs offer a promising alternative by enabling parallel generation, but current diffusion models typically underperform compared with autoregressive models. In this paper, we introduce DFlash , a speculative decoding framework that employs a lightweight block diffusion model for parallel drafting. We show that speculative decoding provides a natural and effective setting for diffusion models. By generating draft tokens in a single forward pass, DFlash enables efficient drafting, and by conditioning the draft model on context features extracted from the target model, it achieves high-quality drafts with higher acceptance rates. Experiments show that DFlash achieves over 6$\\times$ lossless acceleration across a range of models and tasks, delivering up to 2.5$\\times$ higher speedup than the state-of-the-art speculative decoding method EAGLE-3.",
+      "score": 7.5,
+      "why": "用轻量块扩散模型做并行草稿，单次前向生成多token缓解自回归瓶颈",
+      "scored_on": "2026-12-17",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "speculative-decoding",
+        "diffusion",
+        "inference"
+      ]
     },
     "icml26-chen26cd": {
       "id": "icml26-chen26cd",
@@ -16171,19 +16030,17 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-chen26cf": {
-      "id": "icml26-chen26cf",
-      "title": "InteractScience: Programmatic and Visually-Grounded Evaluation of Interactive Scientific Demonstration Code Generation",
-      "authors": "Qiaosheng Chen; Yang Liu; Lei Li; Kai Chen; Qipeng Guo; Gong Cheng; Fei Yuan",
-      "url": "https://proceedings.mlr.press/v306/chen26cf.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26cf/chen26cf.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Recent progress in LLM reasoning has increasingly shifted from single-pass generation to explicit search over intermediate reasoning states. Tree-of-Thoughts (ToT) organizes inference to tree-structured search with branching and backtracking, but it substantially amplifies the key–value (KV) cache: retaining KV states for a frontier of partial trajectories quickly becomes a memory bottleneck that limits throughput and constrains search depth and width under fixed hardware budgets. We address this challenge by observing that KV reuse in ToT-style inference is governed by search dynamics: near-term decoding depends primarily on the active branch and its ancestors, whereas inactive subtrees have low short-term reuse probability yet must remain recoverable for backtracking. Motivated by this, we propose ArborKV , a structure-aware eviction framework that couples a lightweight value estimator with a tree-aware allocation policy, and performs purely token-extractive eviction with lazy rehydration to support revisits. Experiments on ToT-style reasoning benchmarks show that ArborKV achieves up to $\\sim4\\times$ peak KV-memory reduction while preserving near-full-retention accuracy, enabling larger search configurations under fixed device budgets that would otherwise run out of memory.",
+      "score": 8.2,
+      "why": "针对ToT搜索的KV缓存按搜索动态做结构感知驱逐，兼顾回溯可恢复性",
+      "scored_on": "2026-12-17",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "tree-search",
+        "eviction"
+      ]
     },
     "icml26-chen26dn": {
       "id": "icml26-chen26dn",
@@ -19697,7 +19554,107 @@
       "date": "2026-12-06",
       "outcome": "picked",
       "score": 8.65
+    },
+    "nsdi26-harsh": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 5.5
+    },
+    "vldb26-8a2cf8ef39": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 6.0
+    },
+    "iclr26-31f5270065": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 3.5
+    },
+    "icml26-chai26c": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 4.0
+    },
+    "fast26-niu": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 6.9
+    },
+    "vldb26-8ddb6ac75d": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 4.8
+    },
+    "iclr26-32400dbdd8": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 6.5
+    },
+    "osdi26-haque": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 7.2
+    },
+    "nsdi26-hosseini": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 5.2
+    },
+    "vldb26-95961a821b": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 6.6
+    },
+    "iclr26-34345e2431": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 6.8
+    },
+    "nsdi26-huang": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 6.7
+    },
+    "vldb26-97ac223533": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 7.0
+    },
+    "iclr26-353d4deedc": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 5.8
+    },
+    "icml26-chen26cf": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 3.0
+    },
+    "fast26-ren": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 7.4
+    },
+    "vldb26-a91250c391": {
+      "date": "2026-12-17",
+      "outcome": "below_abstract",
+      "score": 7.3
+    },
+    "osdi26-ghosh": {
+      "date": "2026-12-17",
+      "outcome": "picked",
+      "score": 8.65
+    },
+    "osdi26-banakar": {
+      "date": "2026-12-17",
+      "outcome": "picked",
+      "score": 8.6
+    },
+    "sosp26-3843856": {
+      "date": "2026-12-17",
+      "outcome": "picked",
+      "score": 8.45
     }
   },
-  "last_run": "2026-12-06"
+  "last_run": "2026-12-17"
 }

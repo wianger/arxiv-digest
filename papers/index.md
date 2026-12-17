@@ -1,24 +1,33 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **117** 篇 · 最近更新 2026-12-06
+> 由 arxiv-digest 自动维护 · 共 **126** 篇 · 最近更新 2026-12-17
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 52 | 2026-12-06 | 8.85 · [RSInfer: Re-architecting LLM Serving Engines fo…](2612.05815.md) |
-| AI Compiler & Kernels | 18 | 2026-12-06 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
+| LLM Serving & Inference | 56 | 2026-12-17 | 9.1 · [Coda: Efficient Long-Context LLM Serving via Lo…](2612.22688.md) |
+| AI Compiler & Kernels | 19 | 2026-12-17 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
 | Training & Distributed Systems | 17 | 2026-12-06 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
-| LLM, Agents & Reasoning | 12 | 2026-12-06 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
+| LLM, Agents & Reasoning | 15 | 2026-12-17 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
 | Agent Runtime & Sandbox | 8 | 2026-11-07 | 8.7 · [Octopus: One Brain, Many Branches for Latent-KV…](2611.06956.md) |
+| Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 | GPU & Accelerator Systems | 4 | 2026-11-20 | 8.7 · [Dissecting an Unexplored SASS Control-Code Fiel…](2611.24437.md) |
-| Storage, Network & Data Infra | 4 | 2026-12-05 | 8.55 · [CoPilotIO: CPU as a Co-Pilot for GPU I/O to Fre…](osdi26-chen-guanyi.md) |
 | ML Models & Methods | 2 | 2026-12-02 | 8.6 · [Are AI Watermarks Valid?](2611.41706.md) |
 
-## 2026 年 12 月（40 篇）
+## 2026 年 12 月（49 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-17 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading](https://arxiv.org/abs/2612.22688) · [详情](2612.22688.md) | 值得精读：机制清晰、真实硬件测量充分，是KV卸载与投机解码协同设计的标杆工作 |
+| 2026-12-17 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [BigRabbit: Concurrent Local MoE Serving with Dynamic Right-Sized Batching](https://arxiv.org/abs/2612.22935) · [详情](2612.22935.md) | 值得精读：机制清晰、有定理支撑、真实硬件测量充分，是本地MoE服务调度的可复现范本 |
+| 2026-12-17 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [White-Box Model Serving at Scale](https://arxiv.org/abs/2612.21589) · [详情](2612.21589.md) | 值得精读：机制清晰、真实硬件大规模测量充分，是白盒serving的系统级参考实现。 |
+| 2026-12-17 | 8.65 | 机 8.5 · 契 9 · 实 9 · 新 8 | AI Compiler & Kernels · OSDI 2026 | [GraCE: Unlocking CUDA Graphs with Compiler Support for ML Workloads](https://www.usenix.org/conference/osdi26/presentation/ghosh) · [详情](osdi26-ghosh.md) | 值得读：机制清晰、真实 H100 测量充分、有开源 artifact，是 CUDA Graph 编译器支持的代表性工作 |
+| 2026-12-17 | 8.6 | 机 9 · 契 8 · 实 9 · 新 8 | Storage, Network & Data Infra · OSDI 2026 | [OBASE: Object-Based Address-Space Engineering to Improve Memory Tiering](https://www.usenix.org/conference/osdi26/presentation/banakar) · [详情](osdi26-banakar.md) | 值得读：机制清晰、真实硬件与生产 trace 测量充分，是内存分层与对象级布局的扎实系统工作。 |
+| 2026-12-17 | 8.6 | 洞 9 · 重 8 · 证 9 · 新 8 | LLM, Agents & Reasoning | [Measurable planning signals rarely govern action in chain-of-thought language agents](https://arxiv.org/abs/2612.24075) · [详情](2612.24075.md) | 值得读：对CoT推理与agent评估给出强负面结果和可复用的冲突试次+潜策略归因方法 |
+| 2026-12-17 | 8.45 | 机 9 · 契 9 · 实 7 · 新 8 | LLM Serving & Inference · SOSP 2026 | [MeshRT: Compile-Time Governed Wafer-Scale Runtime for Low-Latency High-Throughput Inference](https://doi.org/10.1145/3830418.3843856) · [详情](sosp26-3843856.md) | 值得读：wafer-scale 上把运行时动态编译进 per-core 调度的具体机制，对异构/无共享内存加速器运行时设计有迁移价值。 |
+| 2026-12-17 | 8.4 | 洞 9 · 重 8 · 证 8 · 新 8 | LLM, Agents & Reasoning | [Delegation Is the Attack Surface: Indirect Prompt Injection as Forgery in Coding Agents](https://arxiv.org/abs/2612.26127) · [详情](2612.26127.md) | 值得读：把注入问题从措辞搜索重构为委托结构问题，证据规模大且诚实报告失败预测。 |
+| 2026-12-17 | 8.4 | 洞 9 · 重 8 · 证 8 · 新 8 | LLM, Agents & Reasoning | [Do Reasoning Models Learn When to Revise, or Only How Often?](https://arxiv.org/abs/2612.21468) · [详情](2612.21468.md) | 值得精读：对「RL 教会何时反思」这一主流叙事给出机制性反驳与可复用的测量框架。 |
 | 2026-12-06 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | AI Compiler & Kernels · OSDI 2026 | [MPK: A Compiler and Runtime for Mega-Kernelizing Tensor Programs](https://www.usenix.org/conference/osdi26/presentation/cheng) · [详情](osdi26-cheng.md) | 值得精读：SM 级任务图+内核内调度是可直接迁移的 mega-kernel 编译机制，且有真实多代 GPU 测量 |
 | 2026-12-06 | 8.65 | 机 8.5 · 契 9 · 实 9 · 新 8 | Training & Distributed Systems · NSDI 2026 | [EROICA: Online Performance Troubleshooting for Large-scale Model Training](https://www.usenix.org/conference/nsdi26/presentation/guan-yu) · [详情](nsdi26-guan-yu.md) | 值得读：真实十万GPU生产验证、机制清晰可迁移，是训练集群排障的强系统论文 |
 | 2026-12-06 | 8.6 | 机 8.5 · 契 9.5 · 实 8.5 · 新 7.5 | LLM Serving & Inference | [XPool: A Zero-Redundancy, Near-Zero-Overhead Multi-Tier KV Pool for Sparse-Attention LLM Serving](https://arxiv.org/abs/2612.05921) · [详情](2612.05921.md) | 值得读：KV 卸载容量模型与 PD 上行仲裁讲得清楚，有真机数字与逐项消融，可直接借鉴到 serving 系统 |
