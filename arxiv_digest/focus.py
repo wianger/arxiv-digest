@@ -86,7 +86,7 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
 
     # 分类用同一分区日报主题的并集，关键词用专题自己的
     cats = [c for t in cfg.get("topics") or [] if str(t.get("section") or "infra") == section
-            for c in t.get("arxiv_categories") or []]
+            for c in t.get("arxiv_categories") or []] + list(focus.get("arxiv_categories") or [])
     try:
         papers = fetch_topic({"name": name, "arxiv_categories": list(dict.fromkeys(cats)),
                               "keywords": focus["keywords"]}, ctx.start, now)

@@ -369,10 +369,42 @@ keywords = [
 #  超出的顺延；第一次运行往回看 30 天。过了 until 自动停止。想跟踪就去掉注释。
 # ============================================================
 
-# [[focus]]
-# name = "KV Cache"                         # 必填，不能重复；也是邮件标题的一部分
-# section = "infra"                         # infra / ai：决定评分细则和兴趣画像，arXiv 分类取同分区主题的并集
-# until = "2027-01-31"                      # 过了这天就不再运行
-# keywords = ["KV cache", "prefix caching"] # 摘要里出现任一关键词才抓（会议论文按标题和摘要初筛）
-# interests = """KV cache 的管理：分页、压缩/量化、卸载到 CPU/SSD、跨请求复用和前缀缓存、
-# 分离式部署下的 KV 传输。"""
+# 写法：name（不能重复，也是邮件标题的一部分）、section（infra / ai：决定评分细则和兴趣画像，
+# arXiv 分类取同分区主题的并集）、until（过了这天就不再运行）、keywords（摘要里出现任一关键词才抓，
+# 会议论文按标题和摘要初筛）、interests（这个细分方向关注什么）；可选 arxiv_categories 额外加分类。
+
+[[focus]]
+name = "KV Cache"
+section = "infra"
+until = "2027-03-31"
+keywords = [
+  "KV cache",
+  "key-value cache",
+  "prefix caching",
+  "prompt caching",
+  "PagedAttention",
+  "KV compression",
+  "KV offloading",
+  "cache eviction",
+]
+interests = """LLM 推理中 KV cache 的管理与优化：分页与显存分配、压缩/量化/稀疏化、淘汰策略、
+卸载到 CPU 内存或 SSD、跨请求复用与前缀缓存、分离式部署（prefill/decode 分离）下的 KV 传输与存储。"""
+
+[[focus]]
+name = "Coding Benchmark"
+section = "ai"
+until = "2027-03-31"
+arxiv_categories = ["cs.SE"]               # 代码评测很多主分类在 cs.SE
+keywords = [
+  "coding benchmark",
+  "code benchmark",
+  "code generation benchmark",
+  "SWE-bench",
+  "HumanEval",
+  "LiveCodeBench",
+  "software engineering benchmark",
+  "repository-level code generation",
+  "code agent evaluation",
+]
+interests = """评测大模型写代码能力的基准与方法：新的 coding benchmark（函数级、仓库级、真实 issue 修复、
+竞赛题、多语言）、评测方法本身（数据污染、测试充分性、评分可靠性）、对 coding agent 的系统性评估与失败分析。"""

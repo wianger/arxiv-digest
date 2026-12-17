@@ -52,6 +52,7 @@ section = "infra"                          # infra / ai：用哪个分区的评�
 until = "2027-01-31"                       # 过了这天自动停止
 keywords = ["KV cache", "prefix caching"]
 interests = """这个细分方向关注什么，几句话"""
+arxiv_categories = ["cs.SE"]                # 可选：同分区主题的分类之外再加几个
 ```
 
 每天北京时间 12:45（[`focus.yml`](.github/workflows/focus.yml)，即 `python daily.py --focus`）按专题关键词抓同分区的 arXiv 分类和会议论文，用「兴趣画像 + 专题说明」打分、读全文，全文分达到 8.0 的最多 3 篇单独发一封「arXiv 专题」邮件，超出的顺延到第二天。第一次运行往回看 30 天。专题和日报互不影响：已读记录分开（同一篇论文两边都可能收到），不进周报和 `papers/`，状态在 `state/focus.json`。
