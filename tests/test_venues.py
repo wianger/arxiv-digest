@@ -41,7 +41,7 @@ PAPERS_SITE_PAGE = """
 """
 
 DETAIL_PAGE = """
-<meta name="citation_pdf_url" content="https://proceedings.mlsys.org/paper_files/paper/2026/file/03dbc-Paper-Conference.pdf">
+<meta name="citation_pdf_url" content="https://proceedings.neurips.cc/paper_files/paper/2026/file/03dbc-Paper-Conference.pdf">
 <section class="paper-section"><h2 class="section-label">Abstract</h2>
 <p class="paper-abstract"><p>We profile LLM inference with eBPF.</p>
 </p></section>
@@ -70,13 +70,34 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(first["url"], "https://www.usenix.org/conference/osdi26/presentation/lee")
 
     def test_papers_site_and_detail_page(self):
-        items = venues.parse_papers_site(PAPERS_SITE_PAGE, venues.MLSYS, "mlsys", 2026)
+        items = venues.parse_papers_site(PAPERS_SITE_PAGE, venues.NEURIPS, "neurips", 2026)
         self.assertEqual(len(items), 1)
-        self.assertEqual(items[0]["id"], "mlsys26-03dbc11a22")
+        self.assertEqual(items[0]["id"], "neurips26-03dbc11a22")
         self.assertEqual(items[0]["authors"], ["Bohua Zou", "Haibo Chen"])
         abstract, pdf = venues.parse_detail_page(DETAIL_PAGE)
         self.assertEqual(abstract, "We profile LLM inference with eBPF.")
         self.assertTrue(pdf.endswith("03dbc-Paper-Conference.pdf"))
+
+    def test_mlsys_api_pages_and_tracks(self):
+        import json
+
+        def page(offset):
+            papers = [{"id": f"{offset + i:04d}aaaa-bbbb", "title": f"P{offset + i}", "track": track,
+                       "authors": [{"name": "Ann Lee"}]}
+                      for i, track in enumerate(["Research", "Industry", "Young Professional Symposium"])]
+            return json.dumps({"papers": papers if offset < 100 else [], "total": 53})
+
+        urls = []
+        with patch_all("_get", side_effect=lambda url, *a, **k: urls.append(url) or page(len(urls) * 50 - 50)):
+            items = venues.fetch_listing({"name": "MLSys", "kind": "mlsys"}, 2026)
+        self.assertEqual(len(urls), 2)                                    # 53 篇翻 2 页
+        self.assertIn("offset=50", urls[1])
+        self.assertEqual([i["title"] for i in items], ["P0", "P1", "P50", "P51"])  # 不要青年学者研讨会
+        self.assertEqual(items[0]["id"], "mlsys26-0000aaaa-b")
+        self.assertTrue(items[0]["via_arxiv"])
+        self.assertEqual(items[0]["url"], "https://mlsys.org/2026/papers/0000aaaa-bbbb")
+        with patch_all("_get", return_value=json.dumps({"papers": [], "total": 0})):
+            self.assertIsNone(venues.fetch_listing({"name": "MLSys", "kind": "mlsys"}, 2027))
 
     def test_pmlr_volume_lookup_and_parse(self):
         self.assertEqual(venues.pmlr_volume_for(PMLR_INDEX, "ICML", 2026), "v306")

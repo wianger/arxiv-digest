@@ -2,8 +2,8 @@
 
 支持的站点（都是公开页面，不需要登录；dblp / OpenReview 的 API 有人机验证，不用）：
   usenix  OSDI / NSDI / ATC / FAST 等的 technical-sessions 页（列表里直接带摘要，PDF 免费）
-  mlsys   proceedings.mlsys.org（列表只有标题，摘要和 PDF 在每篇的详情页）
-  neurips proceedings.neurips.cc（同上，和 MLSys 用同一套页面）
+  mlsys   mlsys.org 新站的公开 JSON 接口（只有标题和作者），摘要和全文读对应的 arXiv 版本
+  neurips proceedings.neurips.cc（列表只有标题，摘要和 PDF 在每篇的详情页）
   pmlr    proceedings.mlr.press，按「Proceedings of ICML 2026」这类卷名找卷号
   csconf  github.com/RealZST/csconf-papers 每月从 DBLP 同步的录用列表，用于 ACM 的会议
           （SOSP / EuroSys / ASPLOS / SIGCOMM）。ACM 的 PDF 下载不了，全文读对应的 arXiv 版本
@@ -37,7 +37,7 @@ from .scoring import score_with_llm
 
 UA = "arxiv-daily-digest/1.0"
 USENIX = "https://www.usenix.org"
-MLSYS = "https://proceedings.mlsys.org"
+MLSYS = "https://mlsys.org"
 NEURIPS = "https://proceedings.neurips.cc"
 ICLR = "https://proceedings.iclr.cc"
 PMLR = "https://proceedings.mlr.press"
@@ -116,7 +116,7 @@ def _usenix_authors(fragment: str) -> list[str]:
 
 
 def parse_papers_site(page: str, base: str, prefix: str, year: int) -> list[dict]:
-    """MLSys / NeurIPS 论文集（同一套页面）：列表只有标题和作者，摘要和 PDF 在详情页。"""
+    """NeurIPS / ICLR 论文集（同一套页面）：列表只有标题和作者，摘要和 PDF 在详情页。"""
     pattern = re.compile(
         r'<a title="paper title" href="(/paper_files/paper/\d+/hash/([0-9a-f]+)-Abstract[^"]*\.html)">'
         r'(.*?)</a>\s*<span class="paper-authors">(.*?)</span>', re.S)
@@ -129,6 +129,18 @@ def parse_papers_site(page: str, base: str, prefix: str, year: int) -> list[dict
                         "authors": [a.strip() for a in _text(m.group(4)).split(",") if a.strip()],
                         "url": base + path, "pdf": "", "abstract": ""}
     return list(out.values())
+
+
+MLSYS_TRACKS = ("Research", "Industry")  # 不要青年学者研讨会（Young Professional Symposium）
+
+
+def parse_mlsys(data: dict, year: int) -> list[dict]:
+    """mlsys.org 的 search_papers 接口：只有标题、作者、track，没有摘要和 PDF，全文读 arXiv 版本。"""
+    return [{"id": f"mlsys{year % 100:02d}-{p['id'][:10]}", "title": _text(p["title"]),
+             "authors": [str(a.get("name") or "") for a in p.get("authors") or []],
+             "url": f"{MLSYS}/{year}/papers/{p['id']}", "pdf": "", "abstract": "", "arxiv_id": "",
+             "via_arxiv": True}
+            for p in data.get("papers") or [] if p.get("track") in MLSYS_TRACKS and p.get("title")]
 
 
 def parse_pmlr_volume(page: str, prefix: str, year: int) -> list[dict]:
@@ -197,7 +209,7 @@ def pmlr_volume_for(index_page: str, label: str, year: int) -> str | None:
 
 
 def parse_detail_page(page: str) -> tuple[str, str]:
-    """详情页 → (摘要, PDF 地址)。MLSys / NeurIPS / PMLR / USENIX 的写法都覆盖。"""
+    """详情页 → (摘要, PDF 地址)。NeurIPS / PMLR / USENIX 的写法都覆盖。"""
     abstract = ""
     for pattern in (r'<p class="paper-abstract">(.*?)</section>',
                     r'<div id="abstract" class="abstract">(.*?)</div>',
@@ -233,9 +245,15 @@ def fetch_listing(source: dict, year: int, limiter: RateLimiter | None = None) -
             slug = str(source.get("slug") or name).lower()
             page = _get(f"{USENIX}/conference/{slug}{year % 100:02d}/technical-sessions", limiter)
             items = parse_usenix(page, slug, year)
-        elif kind == "mlsys":
-            page = _get(f"{MLSYS}/paper_files/paper/{year}", limiter)
-            items = parse_papers_site(page, MLSYS, "mlsys", year)
+        elif kind == "mlsys":  # 每页最多 50 篇
+            items, offset, total = [], 0, 1
+            while offset < total:
+                data = json.loads(_get(f"{MLSYS}/api/q/search_papers?slug=mlsys&calendar_year={year}"
+                                       f"&limit=50&offset={offset}", limiter))
+                total, offset = int(data.get("total") or 0), offset + 50
+                items += parse_mlsys(data, year)
+            if not total:
+                return None  # 该年还没有论文
         elif kind in ("neurips", "iclr"):
             base = NEURIPS if kind == "neurips" else ICLR
             page = _get(f"{base}/paper_files/paper/{year}", limiter)
