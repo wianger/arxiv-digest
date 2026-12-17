@@ -586,10 +586,11 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
         return 0
     system = _deep_prompt(section, extra_interests)
     use_cache = bool(today)
-    cache_doc = load_doc("deep_cache") if use_cache else {"papers": {}}
+    cache_name = "focus_deep_cache" if extra_interests else "deep_cache"
+    cache_doc = load_doc(cache_name) if use_cache else {"papers": {}}
     cache: dict = dict(cache_doc["papers"])
     keys = {p["id"]: deep_cache_key(cfg, p, system) for p in candidates} if use_cache else {}
-    # 专题和日报读同一篇论文时各占一个缓存位，互不覆盖（否则两边每天都要重新精读）
+    # 两个专题读同一篇论文时各占一个缓存位，互不覆盖（否则每天都要重新精读）
     suffix = "@" + hashlib.sha256(extra_interests.encode()).hexdigest()[:8] if extra_interests else ""
     cache_dirty = False
     stats = stats if stats is not None else {}
@@ -696,5 +697,5 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             ok += 1
     if use_cache and save_cache and cache_dirty:
         cache_doc["papers"] = prune_deep_cache(cache, today, 14)
-        save_doc("deep_cache", cache_doc)
+        save_doc(cache_name, cache_doc)
     return ok

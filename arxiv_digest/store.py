@@ -66,6 +66,7 @@ STATE_DOCS: dict[str, dict] = {
     "digests": {"days": {}},
     "held": {"papers": {}},
     "deep_cache": {"papers": {}},
+    "focus_deep_cache": {"papers": {}},  # 专题的精读缓存单独存：专题和日报可能同时运行，不写同一个文件
     "venues": {"listings": {}, "pending": {}, "done": {}},
     "focus": {"topics": {}},  # 专题（见 focus.py），每个专题自己的已读、已推送、顺延和会议队列
 }

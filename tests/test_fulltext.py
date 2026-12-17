@@ -231,7 +231,8 @@ class DeepCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             self._run({}, self._paper())
             self._run({}, self._paper(), system="focus-sys", extra="专题")
-            self.assertEqual(len(load_doc("deep_cache")["papers"]), 2)       # 互不覆盖
+            self.assertEqual(len(load_doc("deep_cache")["papers"]), 1)       # 专题存在单独的文件里
+            self.assertEqual(len(load_doc("focus_deep_cache")["papers"]), 1)
             _, _, _, chats = self._run({}, self._paper())                     # 日报再读仍命中缓存
             self.assertEqual(chats, 0)
 

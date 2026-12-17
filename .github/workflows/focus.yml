@@ -2,7 +2,7 @@ name: arXiv focus topics
 
 on:
   schedule:
-    # 北京 12:45：排在日报（12:10）后面，同一个 concurrency 组排队，不会同时写 state/
+    # 北京 12:45：日报（12:10）通常已经跑完；就算没跑完也互不影响（见下面的 concurrency）
     - cron: "45 4 * * *"
   workflow_dispatch:
     inputs:
@@ -14,8 +14,10 @@ on:
 permissions:
   contents: write          # 需要写回 state/
 
+# 自己的并发组：和日报排同一个队的话，排队中的专题会被后到的日报补跑取消（同组只保留最新的排队任务）。
+# 两边可以同时跑：专题只写 state/focus.json 和 state/focus_deep_cache.json，日报不碰这两个文件
 concurrency:
-  group: arxiv-digest
+  group: arxiv-focus
   cancel-in-progress: false
 
 jobs:
