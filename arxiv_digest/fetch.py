@@ -103,7 +103,7 @@ def _keyword_match(text: str, keywords: list[str]) -> bool:
 
 
 PAGE_SIZE = 200
-MAX_PAGES = 5   # 每个主题最多 1000 篇，够覆盖约两天
+MAX_PAGES = 10  # 每个主题最多 2000 篇：AI 前沿的宽主题 96h 窗口里常超过 1000 篇
 
 
 def fetch_topic(topic: dict, start: datetime, end: datetime) -> list[dict]:
