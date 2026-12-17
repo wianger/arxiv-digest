@@ -37,7 +37,7 @@ def focus_interests(focus: dict) -> str:
 
 
 def run_focus(cfg: dict, args: argparse.Namespace) -> int:
-    """所有进行中的专题各跑一遍。返回进程退出码：所有专题都失败时为 1。"""
+    """所有进行中的专题各跑一遍。返回进程退出码：有专题失败时为 1（Actions 里能看到）。"""
     now = datetime.now(UTC)
     today = local_date(now).isoformat()
     focuses = {str(f["name"]): f for f in cfg.get("focus") or []}
@@ -77,7 +77,7 @@ def run_focus(cfg: dict, args: argparse.Namespace) -> int:
     log(f"[LLM] {usage_summary()}")
     if args.dry_run:
         log("（dry-run：未推送、未写状态）")
-    return 1 if failed == len(active) else 0
+    return 1 if failed else 0
 
 
 def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
@@ -85,12 +85,14 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
     """跑一个专题，返回更新后的状态；抓取失败或邮件没发出去时返回 None（不记录状态，明天重试）。"""
     name, section = str(focus["name"]), str(focus["section"])
     hours = compute_lookback_hours(st["last_run"], now) if st.get("last_run") else FIRST_LOOKBACK_HOURS
+    if st.get("resume_from"):  # 上次没评完：从那次的起点接着抓（最多 30 天）
+        since = (now - datetime.fromisoformat(st["resume_from"])).total_seconds() / 3600
+        hours = min(FIRST_LOOKBACK_HOURS, max(hours, int(since) + 1))
     ctx = RunContext(cfg=cfg, args=args, now=now, local_today=today,
                      seen=st.setdefault("seen", {}), meta={}, start=now - timedelta(hours=hours),
                      lookback_hours=hours, recheck_run=False, timer=StageTimer(),
                      extra_interests=focus_interests(focus))
-    ctx.stats = {"fetched": 0, "unique": 0, "fresh": 0, "seen_total": 0,
-                 "deep_read_total": 0, "deep_read_ok": 0, "ai_min_pick": MIN_SCORE}
+    ctx.stats = {"ai_min_pick": MIN_SCORE}
     log(f"══ arXiv 专题 · {name} · {today} ══")
     log(f"抓取窗口：{ctx.start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z（{hours}h），已读记录 {len(ctx.seen)} 篇")
 
@@ -119,7 +121,10 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
 
     pushed = st.setdefault("pushed", {})
     hold_cutoff = (date.fromisoformat(today) - timedelta(days=HOLD_DAYS)).isoformat()
-    held = [p for p in (st.get("held") or {}).values() if p["held_on"] > hold_cutoff]
+    # 和日报一样：顺延最多 HOLD_DAYS 天；当天刚顺延的不算（同日重跑不会多推）；--force 重抓到的不重复
+    scored_ids = {p["id"] for p in scored}
+    held = [p for p in (st.get("held") or {}).values()
+            if hold_cutoff <= p["held_on"] < today and p["id"] not in scored_ids]
     pushed_titles = {norm_title(v["title"]) for v in pushed.values()}
     ranked = selection_pool(rank_candidates(scored + held + focus_venues(ctx, focus, st, candidates)))
     qualified = [p for p in ranked
@@ -145,18 +150,24 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
     for paper in sel.picks:
         st["seen"][paper["id"]] = today
         pushed[paper["id"]] = {"date": today, "title": paper["title"]}
-    st["held"] = {p["id"]: {**p, "figures": cacheable_figures(p.get("figures") or []),
-                            "held_on": p.get("held_on") or today}
-                  for p in sel.overflow if p.get("source") != "venue"}
+    # 顺延队列：今天没参加排名的（当天刚顺延的）原样保留，再加上今天超出篇数的；推送了的、过期的去掉
+    picked = {p["id"] for p in sel.picks}
+    kept = {pid: p for pid, p in (st.get("held") or {}).items()
+            if p["held_on"] == today and pid not in picked}
+    st["held"] = {**kept, **{p["id"]: {**p, "figures": cacheable_figures(p.get("figures") or []),
+                                       "held_on": p.get("held_on") or today}
+                             for p in sel.overflow if p.get("source") != "venue"}}
     if "venues" in st:
         mark_picked(st["venues"], sel.picks, today)
         st["venues"] = slim_state(st["venues"])
-    # 没评完（摘要打分失败、精读因为时间预算或模型出错没做）就不推进抓取窗口：下次仍从上次完整
-    # 跑完的时间点（首日则是 30 天前）往后抓，已经评过的有已读记录，不会重复花钱
-    fails = ctx.stats.get("deep_fail_reasons") or {}
-    if any(p.get("unscored") for p in candidates.values()) or fails.get("budget") or fails.get("llm"):
-        log(f"[专题] {name}：今天没有评完，下次继续从 {ctx.start:%Y-%m-%d %H:%M}Z 开始抓")
+    # 没评完（摘要打分失败、超出精读名额、精读时时间预算用完）：记下这次的起点，下次从那里接着抓，
+    # 已经评过的有已读记录，不会重复花钱。精读时模型出错的只是不记已读、下次窗口里再试，不挡住窗口
+    # （否则一篇模型总是处理不了的论文会让专题永远“没评完”）
+    if any(p.get("unscored") for p in candidates.values()) or (ctx.stats.get("deep_fail_reasons") or {}).get("budget"):
+        st.setdefault("resume_from", ctx.start.isoformat())
+        log(f"[专题] {name}：今天没有评完，下次从 {st['resume_from'][:16]}Z 接着抓")
     else:
+        st.pop("resume_from", None)
         st["last_run"] = now.isoformat()
     log(f"[耗时] {ctx.timer.summary()}")
     return st

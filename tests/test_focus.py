@@ -87,6 +87,7 @@ class FocusRunTest(unittest.TestCase):
     """假的 arXiv / LLM / 推送：深读分由 DEEP 表决定，不在表里的读不到全文。"""
     ABSTRACT = 8.5
     BUDGET_OUT: tuple = ()
+    LLM_FAIL: tuple = ()
     DEEP = {"2612.00001": 9.5, "2612.00002": 9.0, "2612.00003": 8.8, "2612.00004": 8.6, "2612.00005": 6.0}
 
     def setUp(self):
@@ -97,6 +98,9 @@ class FocusRunTest(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def write_state(self, st: dict) -> None:
+        (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {"KV Cache": st}}), encoding="utf-8")
 
     def state(self) -> dict:
         path = self.root / "state" / "focus.json"
@@ -111,6 +115,10 @@ class FocusRunTest(unittest.TestCase):
             self.extra_seen.append(extra_interests)
             ok = 0
             for p in group:
+                if p["id"] in self.LLM_FAIL:
+                    p["deep"], p["deep_failed"] = None, True
+                    kw["stats"].setdefault("deep_fail_reasons", {})["llm"] = 1
+                    continue
                 if p["id"] in self.BUDGET_OUT:
                     p["deep"], p["deep_failed"] = None, True
                     kw["stats"].setdefault("deep_fail_reasons", {})["budget"] = 1
@@ -202,6 +210,42 @@ class FocusRunTest(unittest.TestCase):
         fetch.assert_not_called()
         deliver.assert_not_called()
 
+    def test_llm_error_does_not_block_window_and_resume_point(self):
+        self.LLM_FAIL = ("2612.00002",)                       # 模型每次都处理不了这篇
+        self.run_focus(self.papers(1, 2))
+        st = self.state()["topics"]["KV Cache"]
+        self.assertIn("last_run", st)                          # 不挡住窗口推进
+        self.assertNotIn("2612.00002", st["seen"])             # 只是不记已读，下次窗口里再试
+        self.LLM_FAIL = ()
+        # 没评完时记下起点；之后哪怕隔了很久，也从那个起点接着抓
+        st = {"seen": {}, "resume_from": (datetime.now(UTC) - timedelta(hours=200)).isoformat(),
+              "last_run": (datetime.now(UTC) - timedelta(hours=230)).isoformat()}
+        self.write_state(st)
+        _, fetch, _ = self.run_focus([])
+        _, start, end = fetch.call_args.args
+        self.assertGreaterEqual(end - start, timedelta(hours=200))
+        self.assertNotIn("resume_from", self.state()["topics"]["KV Cache"])
+
+    def test_held_expires_after_hold_days(self):
+        paper = {**self.papers(9)[0], "score": 8.9, "deep": {"score": 8.9}, "pick_topic": "KV"}
+        st = {"seen": {}, "held": {"2612.00009": {**paper, "held_on": _day(-4)}},
+              "last_run": (datetime.now(UTC) - timedelta(hours=24)).isoformat()}
+        self.write_state(st)
+        _, _, deliver = self.run_focus([])
+        self.assertIn("abs/2612.00009", deliver.call_args.args[2])  # 第 4 天仍可入选（和日报一样）
+        st["held"]["2612.00009"]["held_on"] = _day(-5)
+        st.pop("pushed", None)
+        self.write_state(st)
+        _, _, deliver = self.run_focus([])
+        deliver.assert_not_called()                                   # 第 5 天过期
+
+    def test_exit_code_when_one_topic_fails(self):
+        other = {**FOCUS, "name": "Other"}
+        (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {"KV Cache": {
+            "last_run": datetime.now(UTC).isoformat()}}}), encoding="utf-8")   # 今天已跑过、会被跳过
+        rc, _, _ = self.run_focus(self.papers(1), cfg={**CFG, "focus": [FOCUS, other]}, delivered=False)
+        self.assertEqual(rc, 1)                                                # 另一个专题邮件没发出去
+
     def test_picks_capped_overflow_held_and_seen(self):
         rc, _, deliver = self.run_focus(self.papers(1, 2, 3, 4, 5, 6))
         self.assertEqual(rc, 0)
@@ -220,9 +264,17 @@ class FocusRunTest(unittest.TestCase):
         self.assertEqual(set(st["seen"]), {"2612.00001", "2612.00002", "2612.00003", "2612.00004", "2612.00005"})
         self.assertEqual(list(st["held"]), ["2612.00004"])
 
+        # 当天再跑（比如上午没评完）：当天刚顺延的不拿出来发
+        del st["last_run"]
+        self.write_state(st)
+        _, _, deliver = self.run_focus([])
+        deliver.assert_not_called()
+
         # 第二天：顺延的论文（窗口里又抓到也不会重新打分）和新论文一起排名
+        st = self.state()["topics"]["KV Cache"]
         st["last_run"] = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
-        (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {"KV Cache": st}}), encoding="utf-8")
+        st["held"]["2612.00004"]["held_on"] = _day(-1)
+        self.write_state(st)
         self.DEEP = {**self.DEEP, "2612.00007": 8.2}
         _, _, deliver = self.run_focus(self.papers(4, 7))
         md = deliver.call_args.args[2]
