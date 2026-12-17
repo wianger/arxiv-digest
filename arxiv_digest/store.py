@@ -59,7 +59,7 @@ def _atomic_write_text(path: Path, text: str) -> None:
 # ── 状态文件 ─────────────────────────────────────────────────────────────
 
 # 关键文件（已读、已推送）损坏时停止运行，而不是当成空状态继续（那样会重复推送）
-CRITICAL = {"seen", "pushed"}
+CRITICAL = {"seen", "pushed", "focus"}
 STATE_DOCS: dict[str, dict] = {
     "seen": {"papers": {}, "meta": {}},
     "pushed": {"papers": {}},

@@ -12,14 +12,14 @@ from datetime import UTC, date, datetime, timedelta
 
 from .context import RunContext, Selection, Thresholds
 from .core import StageTimer, fatal, local_date, log
-from .delivery import deliver
+from .delivery import deliver, notify
 from .fetch import fetch_topic
 from .fulltext import cacheable_figures, selection_pool
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .pipeline import _mark_seen, add_paper_info, compute_lookback_hours, dedup, render_outputs
 from .scoring import rank_candidates
 from .stages import HOLD_DAYS, attach_figures, deep_read_sections, score_papers
-from .store import load_doc, save_doc
+from .store import StateCorruptError, load_doc, save_doc
 from .venues import mark_picked, norm_title, process_venues, slim_state
 
 MIN_SCORE = 8.0
@@ -42,7 +42,12 @@ def run_focus(cfg: dict, args: argparse.Namespace) -> int:
     today = local_date(now).isoformat()
     focuses = {str(f["name"]): f for f in cfg.get("focus") or []}
     cutoff = (date.fromisoformat(today) - timedelta(days=KEEP_DAYS)).isoformat()
-    doc = load_doc("focus")
+    try:
+        doc = load_doc("focus")
+    except StateCorruptError as e:  # 当成空状态的话会从头回溯 30 天、重复推送已经发过的论文
+        log(f"[告警] {e}；专题本次不运行，请手动修复后重跑")
+        notify(cfg, f"{e}。专题已停止运行，请检查 state/focus.json。")
+        return 1
     # 配置里删掉的、过期超过 KEEP_DAYS 天的专题，状态一并清掉
     topics = {name: st for name, st in doc["topics"].items()
               if name in focuses and str(focuses[name]["until"]) >= cutoff}

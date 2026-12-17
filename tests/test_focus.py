@@ -177,6 +177,15 @@ class FocusRunTest(unittest.TestCase):
         self.assertIn("2612.00003", self.state()["topics"]["KV Cache"]["seen"])
         self.assertNotIn("2612.00003", self.state()["topics"]["KV Cache"]["pushed"])
 
+    def test_corrupt_state_stops_and_alerts(self):
+        (self.root / "state" / "focus.json").write_text("{broken", encoding="utf-8")
+        with patch_all("notify") as notify:
+            rc, fetch, deliver = self.run_focus(self.papers(1))
+        self.assertEqual(rc, 1)
+        notify.assert_called_once()
+        fetch.assert_not_called()
+        self.assertEqual((self.root / "state" / "focus.json").read_text(encoding="utf-8"), "{broken")
+
     def test_runs_once_per_day(self):
         self.run_focus(self.papers(1, 2, 3, 4))                 # 第 4 篇顺延
         rc, fetch, deliver = self.run_focus(self.papers(5))      # 当天再手动跑一次
