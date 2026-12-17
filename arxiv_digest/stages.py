@@ -55,7 +55,7 @@ def score_papers(ctx: RunContext, fresh: list[dict]) -> list[dict]:
 
 
 def thresholds(ctx: RunContext) -> Thresholds:
-    min_pick = ctx.min_pick()
+    min_pick = float(ctx.settings.get("min_pick_score", 8.0))
     ai_min_pick = float((ctx.cfg.get("ai") or {}).get("min_pick_score", min_pick))
     ctx.stats["min_pick"] = min_pick
     ctx.stats["ai_min_pick"] = ai_min_pick
@@ -227,15 +227,8 @@ def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selecti
     return sel
 
 
-def add_venue_picks(sel: Selection, venue_picks: list[dict]) -> None:
-    """会议论文排在 arXiv 论文之后（渲染时单独成节），共用推送去重和归档。"""
-    if not venue_picks:
-        return
-    sel.picks = sel.picks + venue_picks
-
-
 def choose_must_read(ctx: RunContext) -> list[dict]:
-    must_read = [] if ctx.recheck_run else pick_must_read(ctx.cfg, ctx.meta, ctx.local_today)
+    must_read = [] if ctx.recheck_run else pick_must_read(ctx.cfg, ctx.meta)
     if must_read:
         log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
     return must_read

@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, datetime, timedelta
 
+from . import core
 from .archive import (
     archive_picks,
     load_pushed,
@@ -25,7 +26,6 @@ from .prompts import _paper_section
 from .render import render_digest, render_email_html
 from .signals import accepted_venue
 from .stages import (
-    add_venue_picks,
     attach_figures,
     choose_must_read,
     deep_read_sections,
@@ -211,10 +211,9 @@ def run_empty_day(ctx: RunContext) -> int:
     min_pick = th.min_pick
     # 没有新论文的日子正好消化会议论文的积压
     sel = select_picks(ctx, [], th)  # 前几天顺延下来的
-    add_venue_picks(sel, venue_section(ctx, th, {},
-                                            factor=3))
+    sel.picks = sel.picks + venue_section(ctx, th, {}, factor=3)  # 会议论文排在 arXiv 论文之后（渲染时单独成节）
     attach_figures(sel.picks)
-    must_read = pick_must_read(cfg, meta, local_today)
+    must_read = pick_must_read(cfg, meta)
     if must_read:
         log(f"[必读] 今日领域必读：{must_read[0].get('title', '')[:70]}")
     stats["empty_day"] = True
@@ -275,7 +274,8 @@ def render_outputs(ctx: RunContext, sel: Selection, min_pick: float,
 
 def preview_dry_run(ctx: RunContext, sel: Selection, min_pick: float, must_read: list[dict],
                     out: Rendered) -> int:
-    out_dir = ctx.out_dir()
+    out_dir = core.ROOT / "output"
+    out_dir.mkdir(parents=True, exist_ok=True)
     preview_html = render_email_html(sel.primary, sel.rest, ctx.stats, ctx.cfg, ctx.local_today,
                                      min_pick, must_read=must_read, figure_mode="remote")
     preview = out_dir / "preview-email.html"
@@ -407,7 +407,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
         # 只有几篇，而且都读不到全文（多半是前几天剩下的）：当作没有新论文，后面的时间点会再查
         return run_empty_day(ctx)
     sel = select_picks(ctx, scored, th)
-    add_venue_picks(sel, venue_section(ctx, th, candidates))
+    sel.picks = sel.picks + venue_section(ctx, th, candidates)
     must_read = choose_must_read(ctx)
     attach_figures(sel.picks)
     ctx.timer.mark("select")

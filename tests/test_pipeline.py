@@ -293,9 +293,9 @@ class WeeklyDeliveryTest(unittest.TestCase):
         from types import SimpleNamespace
 
         from arxiv_digest.pipeline import run_weekly
-        with tempfile.TemporaryDirectory() as tmp, patch_all("deliver", return_value=False), \
+        with patch_all("deliver", return_value=False), \
                 patch_all("build_weekly_report", return_value=("s", "m", "h")):
-            ctx = SimpleNamespace(cfg={}, args=SimpleNamespace(dry_run=False), local_today="x", out_dir=lambda: Path(tmp))
+            ctx = SimpleNamespace(cfg={}, args=SimpleNamespace(dry_run=False), local_today="x")
             self.assertEqual(run_weekly(ctx), 1)
 
 

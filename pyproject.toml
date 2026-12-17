@@ -7,14 +7,6 @@ license = { file = "LICENSE" }
 requires-python = ">=3.12"   # 和日报 workflow、CI 一致
 dependencies = []             # 主流程只用标准库
 
-[project.optional-dependencies]
-# 可选：HTML 全文缺失时用 PDF 回退；配图缩放。缺少时对应功能自动降级
-full = ["pypdfium2==5.15.2", "pillow==13.0.0"]
-dev = ["ruff==0.17.6"]
-
-[tool.setuptools]
-packages = ["arxiv_digest"]
-
 [tool.ruff]
 line-length = 110
 target-version = "py312"

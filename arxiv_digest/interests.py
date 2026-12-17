@@ -8,7 +8,7 @@ from urllib import request
 from urllib.error import HTTPError
 
 from . import core
-from .core import clean, local_date, log
+from .core import clean, log
 from .llm import llm_chat, llm_ready
 from .store import _atomic_write_text
 
@@ -172,8 +172,7 @@ def generate_must_read_items(cfg: dict, existing: list[dict], count: int) -> lis
     return out
 
 
-def _refresh_must_read(cfg: dict, meta: dict, reason: str, count: int,
-                       local_today: str = "") -> int:
+def _refresh_must_read(cfg: dict, reason: str, count: int) -> int:
     existing = load_must_read_items()
     log(f"  · 必读清单刷新（{reason}），请求 {count} 条新资源 …")
     try:
@@ -185,20 +184,17 @@ def _refresh_must_read(cfg: dict, meta: dict, reason: str, count: int,
         log("  ! 没有拿到有效的新条目，保持原清单")
         return 0
     _write_auto_items(items)
-    meta["must_read_refreshed_on"] = local_today or local_date().isoformat()
-    meta["must_read_cycle"] = int(meta.get("must_read_cycle") or 0) + 1
     log(f"  ✓ 必读清单已更新：{len(items)} 条（写入 {MUST_READ_AUTO_FILE}）")
     for item in items:
         log(f"    + {item['title'][:70]}")
     return len(items)
 
 
-def pick_must_read(cfg: dict, meta: dict, local_today: str = "") -> list[dict]:
+def pick_must_read(cfg: dict, meta: dict) -> list[dict]:
     """轮播「领域必读」；轮完自动补充一批。"""
-    cycle = int(meta.get("must_read_cycle") or 0)
     seen_now = set(meta.get("must_read_seen") or [])
     if llm_ready(cfg) and all(i["url"] in seen_now for i in load_must_read_items()):
-        _refresh_must_read(cfg, meta, f"第 {cycle + 1} 轮轮播完", 6, local_today)
+        _refresh_must_read(cfg, "本轮轮播完", 6)
 
     items = load_must_read_items()
     if not items:
@@ -208,7 +204,6 @@ def pick_must_read(cfg: dict, meta: dict, local_today: str = "") -> list[dict]:
     if not fresh:
         seen = []
         fresh = items
-        meta["must_read_cycle"] = int(meta.get("must_read_cycle") or 0) + 1
         log("  · 必读清单已轮完一遍，从头开始")
     chosen = fresh[:1]
     meta["must_read_seen"] = list(dict.fromkeys(seen + [i["url"] for i in chosen]))

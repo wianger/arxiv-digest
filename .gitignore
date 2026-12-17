@@ -3,9 +3,6 @@ __pycache__/
 .env
 *.log
 output/preview-*.html
-output/preview-*.png
-output/shot-*.png
-output/last-email.html
 # 原子写入的临时文件（进程被强杀时可能残留）
 state/.*.tmp-*
 # 本地凭据的其他变体（.env.example 需要提交）
@@ -15,7 +12,6 @@ state/.*.tmp-*
 .venv/
 venv/
 .pytest_cache/
-node_modules/
 .DS_Store
 .vscode/
 .idea/

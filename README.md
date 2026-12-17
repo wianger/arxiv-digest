@@ -24,7 +24,7 @@
 ```bash
 git clone https://github.com/wianger/arxiv-digest.git
 cd arxiv-digest
-pip install pypdfium2 pillow   # 读 PDF、压缩配图
+pip install pypdfium2 pillow   # 可选：读 PDF、压缩配图（版本见 .github/workflows/daily.yml）
 cp .env.example .env           # 填写密钥
 python daily.py --dry-run      # 只预览，不推送
 python daily.py                # 正式运行
@@ -65,7 +65,7 @@ token 用 GitHub 的 fine-grained token，只选本仓库，权限为 `Actions: 
 ## 开发
 
 ```bash
-pip install ruff==0.17.6
+pip install ruff               # 版本见 .github/workflows/ci.yml
 ruff check .
 python -m unittest discover -s tests
 ```

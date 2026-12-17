@@ -4,9 +4,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
 from datetime import datetime
-from pathlib import Path
 
-from . import core
 from .core import StageTimer
 
 
@@ -32,14 +30,6 @@ class RunContext:
     def supplement_run(self) -> bool:
         """今天已经发过日报但没抓全，这次是来补的：有新入选的论文才再发一封。"""
         return self.recheck_run and bool(self.meta.get("incomplete"))
-
-    def out_dir(self) -> Path:
-        path = core.ROOT / ("output")
-        path.mkdir(parents=True, exist_ok=True)
-        return path
-
-    def min_pick(self) -> float:
-        return float(self.settings.get("min_pick_score", 8.0))
 
 
 @dataclass

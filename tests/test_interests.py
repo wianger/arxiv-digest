@@ -112,7 +112,7 @@ class MustReadTest(unittest.TestCase):
                 encoding="utf-8")
             meta: dict = {}
             with patch_all("ROOT", tmp_path):
-                first = pick_must_read({}, meta, "2026-10-20")
-                second = pick_must_read({}, meta, "2026-10-20")
+                first = pick_must_read({}, meta)
+                second = pick_must_read({}, meta)
             self.assertEqual(first[0]["url"], second[0]["url"])
-            self.assertEqual(meta.get("must_read_cycle"), 1)
+            self.assertEqual(meta["must_read_seen"], ["https://example.com/only"])
