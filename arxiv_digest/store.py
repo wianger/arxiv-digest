@@ -74,7 +74,7 @@ def state_path(name: str) -> Path:
     return core.ROOT / "state" / f"{name}.json"
 
 
-def load_doc(cfg: dict, name: str) -> dict:
+def load_doc(name: str) -> dict:
     data = _read_json_file(state_path(name), name in CRITICAL)
     if data is not None and not isinstance(data, dict):
         msg = f"状态文件 {name}.json 不是 JSON 对象"
@@ -85,17 +85,17 @@ def load_doc(cfg: dict, name: str) -> dict:
     return {**copy.deepcopy(STATE_DOCS[name]), **(data or {})}
 
 
-def save_doc(cfg: dict, name: str, data: dict) -> None:
+def save_doc(name: str, data: dict) -> None:
     _atomic_write_text(state_path(name), json.dumps(data, ensure_ascii=False, indent=2))
 
 
-def load_state(cfg: dict) -> tuple[dict, dict]:
-    data = load_doc(cfg, "seen")
+def load_state() -> tuple[dict, dict]:
+    data = load_doc("seen")
     return data["papers"], data["meta"]
 
 
-def save_state(cfg: dict, papers: dict, meta: dict) -> None:
-    save_doc(cfg, "seen", {"papers": papers, "meta": meta})
+def save_state(papers: dict, meta: dict) -> None:
+    save_doc("seen", {"papers": papers, "meta": meta})
 
 
 def prune_seen(seen: dict, retention_days: int, today: str) -> dict:

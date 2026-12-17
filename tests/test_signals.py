@@ -33,7 +33,7 @@ class SignalsTest(unittest.TestCase):
     def test_venue_shown_in_digest_and_email(self):
         paper = make_paper()
         paper["venue"] = "ATC 2026"
-        _, md = render_digest(paper, [], {"fresh": 3}, {}, "2026-10-21", 8.0)
+        _, md = render_digest(paper, [], {"fresh": 3}, "2026-10-21", 8.0)
         self.assertIn("ATC 2026", md)
-        html = render_email_html(paper, [], {"fresh": 3}, {}, "2026-10-21", 8.0)
+        html = render_email_html(paper, [], {"fresh": 3}, "2026-10-21", 8.0)
         self.assertIn("ATC 2026", html)

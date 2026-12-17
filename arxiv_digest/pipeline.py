@@ -72,8 +72,8 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
     set_run_budget(25)
     USAGE.reset()
     try:
-        seen, meta = ({}, {}) if args.dry_run else load_state(cfg)
-        load_pushed(cfg)  # 提前校验 pushed.json，损坏时在推送前就失败
+        seen, meta = ({}, {}) if args.dry_run else load_state()
+        load_pushed()  # 提前校验 pushed.json，损坏时在推送前就失败
     except StateCorruptError as e:
         log(f"[告警] {e}；为避免重复推送/全量重评，本次不运行，请手动修复后重跑")
         notify(cfg, f"{e}。本次已停止运行，请检查 state/ 目录。")
@@ -219,12 +219,12 @@ def run_empty_day(ctx: RunContext) -> int:
 
 def render_outputs(ctx: RunContext, sel: Selection, min_pick: float,
                    must_read: list[dict]) -> Rendered:
-    cfg, stats, local_today = ctx.cfg, ctx.stats, ctx.local_today
+    stats, local_today = ctx.stats, ctx.local_today
     primary, rest = sel.primary, sel.rest
-    subject, md = render_digest(primary, rest, stats, cfg, local_today,
+    subject, md = render_digest(primary, rest, stats, local_today,
                                 min_pick=min_pick,
                                 must_read=must_read)
-    email_html = render_email_html(primary, rest, stats, cfg, local_today, min_pick,
+    email_html = render_email_html(primary, rest, stats, local_today, min_pick,
                                    must_read=must_read)
     inline_images = [
         {"cid": p["figure"]["cid"], "data": p["figure"]["data"],
@@ -243,14 +243,14 @@ def preview_dry_run(ctx: RunContext, sel: Selection, min_pick: float, must_read:
                     out: Rendered) -> int:
     out_dir = core.ROOT / "output"
     out_dir.mkdir(parents=True, exist_ok=True)
-    preview_html = render_email_html(sel.primary, sel.rest, ctx.stats, ctx.cfg, ctx.local_today,
+    preview_html = render_email_html(sel.primary, sel.rest, ctx.stats, ctx.local_today,
                                      min_pick, must_read=must_read, figure_mode="remote")
     preview = out_dir / "preview-email.html"
     preview.write_text(preview_html, encoding="utf-8")
     log(f"[预览] 邮件 HTML 已写入 {preview}")
     log("\n" + "─" * 70 + "\n" + out.md + "\n" + "─" * 70)
     ctx.timer.mark("render")
-    log(f"[LLM] {usage_summary(ctx.cfg)}")
+    log(f"[LLM] {usage_summary()}")
     log(f"[耗时] {ctx.timer.summary()}")
     log("（dry-run：未推送、未写状态）")
     return 0
@@ -271,7 +271,7 @@ def deliver_digest(ctx: RunContext, sel: Selection, out: Rendered) -> bool:
         return False
     ctx.timer.mark("deliver")
     if sel.picks:
-        record_pushed(ctx.cfg, sel.picks, ctx.local_today)
+        record_pushed(sel.picks, ctx.local_today)
     return True
 
 
@@ -301,10 +301,10 @@ def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict], sel:
     log(f"今天（{ctx.local_today}）已推送过日报，这次重跑没有新的达标论文，不再推送")
     seen = _mark_seen(ctx, candidates, [])
     ctx.meta["incomplete"] = ctx.incomplete
-    save_state(ctx.cfg, seen, ctx.meta)
+    save_state(seen, ctx.meta)
     save_venue_state(ctx, [])
     save_held(ctx, sel.overflow)
-    log(f"[LLM] {usage_summary(ctx.cfg)}")
+    log(f"[LLM] {usage_summary()}")
     log(f"[状态] 已记录 {len(seen)} 篇")
     return 0
 
@@ -312,25 +312,25 @@ def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict], sel:
 def record_run(ctx: RunContext, candidates: dict[str, dict], sel: Selection,
                must_read: list[dict], empty_day: bool = False) -> None:
     """记录状态：所有候选都记已读（没评完的除外，下次重试），并归档论文库、写每日记录。"""
-    cfg, local_today, meta = ctx.cfg, ctx.local_today, ctx.meta
+    local_today, meta = ctx.local_today, ctx.meta
     seen = _mark_seen(ctx, candidates, sel.picks)
     meta["last_run"] = ctx.now.isoformat()
     meta["last_run_local"] = local_today
     meta["empty_day"] = empty_day
     meta["incomplete"] = ctx.incomplete
-    save_state(cfg, seen, meta)
+    save_state(seen, meta)
     save_venue_state(ctx, sel.picks)
     save_held(ctx, sel.overflow)
-    log(f"[LLM] {usage_summary(cfg)}")
+    log(f"[LLM] {usage_summary()}")
     try:
-        archived = archive_picks(cfg, sel.picks, local_today)
-        indexed = rebuild_papers_index(cfg)
+        archived = archive_picks(sel.picks, local_today)
+        indexed = rebuild_papers_index()
         log(f"[论文库] 归档 {archived} 篇 · 索引共 {indexed} 篇（papers/）")
     except Exception as e:  # noqa: BLE001
         log(f"  ! 论文库归档失败：{e}")
     ctx.timer.mark("archive")
     log(f"[耗时] {ctx.timer.summary()}")
-    save_digest_record(cfg, local_today, sel.picks, must_read)
+    save_digest_record(local_today, sel.picks, must_read)
     log(f"[状态] 已记录 {len(seen)} 篇")
 
 

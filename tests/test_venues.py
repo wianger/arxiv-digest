@@ -394,10 +394,10 @@ class RenderTest(unittest.TestCase):
             "source_name": "OSDI", "authors": ["Ann Lee"]}),
             "score": 8.6, "pick_why": "分层 KV", "deep": DEEP, "pick_topic": "Serving"}
         stats = {"fresh": 10, "deep_read_ok": 2}
-        _subject, md = render_digest(arxiv_paper, [venue_paper], stats, {}, "2026-12-03", min_pick=8.0)
+        _subject, md = render_digest(arxiv_paper, [venue_paper], stats, "2026-12-03", min_pick=8.0)
         self.assertNotIn("会议新论文", md)
         self.assertIn("- **发表**：OSDI 2026", md)
-        html = render_email_html(arxiv_paper, [venue_paper], stats, {}, "2026-12-03", 8.0)
+        html = render_email_html(arxiv_paper, [venue_paper], stats, "2026-12-03", 8.0)
         self.assertIn("OSDI ↗", html)
         self.assertNotIn("会议新论文", html)
 
@@ -408,8 +408,8 @@ class RenderTest(unittest.TestCase):
             "pdf": "https://www.usenix.org/system/files/osdi26-lee.pdf", "venue": "OSDI 2026",
             "source_name": "OSDI"}), "score": 8.6, "deep": DEEP, "pick_topic": "Serving"}
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
-            archive_picks({}, [paper], "2026-12-03")
-            rebuild_papers_index({})
+            archive_picks([paper], "2026-12-03")
+            rebuild_papers_index()
             page = (Path(tmp) / "papers" / "osdi26-lee.md").read_text(encoding="utf-8")
             index = (Path(tmp) / "papers" / "index.md").read_text(encoding="utf-8")
         self.assertIn("[OSDI](https://www.usenix.org/conference/osdi26/presentation/lee)", page)

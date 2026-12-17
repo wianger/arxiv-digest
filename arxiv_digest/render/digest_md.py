@@ -16,8 +16,7 @@ from .common import (
 )
 
 
-def render_digest(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
-                  local_today: str, min_pick: float = 7.0,
+def render_digest(primary: dict | None, rest: list[dict], stats: dict, local_today: str, min_pick: float = 7.0,
                   must_read: list[dict] | None = None) -> tuple[str, str]:
     must_read = must_read or []
     papers = ([primary] if primary else []) + rest

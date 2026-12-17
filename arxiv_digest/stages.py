@@ -120,7 +120,7 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
         log(f"[会议] 运行时间预算剩余不足 {min_budget}s，先跳过会议论文")
         ctx.incomplete = True
         return []
-    state = load_doc(cfg, "venues")
+    state = load_doc("venues")
     if state.get("last_run") == ctx.local_today and not args.dry_run:
         log("[会议] 今天已经处理过会议论文，跳过")
         return []
@@ -128,7 +128,7 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
         picks, vstats = process_venues(
             cfg, state, ctx.local_today, {"infra": th.min_pick, "ai": th.ai_min_pick},
             save_cache=not args.dry_run,
-            is_pushed=lambda pid: recently_pushed(cfg, pid, ctx.local_today),
+            is_pushed=lambda pid: recently_pushed(pid, ctx.local_today),
             is_known=lambda pid: pid in ctx.seen or pid in candidates, factor=factor)
     except Exception as e:  # noqa: BLE001  会议论文是附加内容，失败不影响 arXiv 日报
         log(f"[会议] 处理失败（{e}），先跳过")
@@ -156,7 +156,7 @@ def save_venue_state(ctx: RunContext, pushed: list[dict]) -> None:
     """pushed：这次真正推送出去的论文，其中的会议论文移出会议队列。"""
     if ctx.venue_state is not None:
         mark_picked(ctx.venue_state, pushed, ctx.local_today)
-        save_doc(ctx.cfg, "venues", slim_state(ctx.venue_state))
+        save_doc("venues", slim_state(ctx.venue_state))
 
 
 # ── 排序 + 选片 ────────────────────────────────────────────────────────
@@ -169,14 +169,14 @@ def load_held(ctx: RunContext) -> list[dict]:
     if ctx.args.dry_run:
         return []
     cutoff = (date.fromisoformat(ctx.local_today) - timedelta(days=HOLD_DAYS)).isoformat()
-    held = load_doc(ctx.cfg, "held")["papers"]
+    held = load_doc("held")["papers"]
     return [p for p in held.values() if cutoff <= p["held_on"] < ctx.local_today]
 
 
 def save_held(ctx: RunContext, overflow: list[dict]) -> None:
     """记下今天超出篇数的论文；已推送和过期的清掉。要在 record_pushed 之后调用。"""
     cutoff = (date.fromisoformat(ctx.local_today) - timedelta(days=HOLD_DAYS)).isoformat()
-    doc = load_doc(ctx.cfg, "held")
+    doc = load_doc("held")
     papers = dict(doc["papers"])
     for paper in overflow:
         if paper.get("source") == "venue":
@@ -184,9 +184,9 @@ def save_held(ctx: RunContext, overflow: list[dict]) -> None:
         papers.setdefault(paper["id"], {**paper, "figures": cacheable_figures(paper.get("figures") or []),
                                         "held_on": ctx.local_today})
     kept = {pid: p for pid, p in papers.items()
-            if p["held_on"] > cutoff and not recently_pushed(ctx.cfg, pid, ctx.local_today)}
+            if p["held_on"] > cutoff and not recently_pushed(pid, ctx.local_today)}
     if kept != doc["papers"]:
-        save_doc(ctx.cfg, "held", {**doc, "papers": kept})
+        save_doc("held", {**doc, "papers": kept})
 
 
 def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selection:
@@ -199,7 +199,7 @@ def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selecti
             paper["pick_topic"] = (paper.get("topics") or [""])[0]
     ids = {p["id"] for p in scored}
     held = [p for p in load_held(ctx) if p["id"] not in ids]
-    days = {} if ctx.args.dry_run else load_doc(cfg, "digests")["days"]
+    days = {} if ctx.args.dry_run else load_doc("digests")["days"]
     today = days.get(ctx.local_today) or {}
     # 会议论文推过以后又挂到 arXiv：编号不同，按标题认出来
     pushed_titles = {norm_title(t["title"]) for day in days.values() for t in day.get("titles") or []}
@@ -208,7 +208,7 @@ def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selecti
     def pick_section(section: str, threshold: float, max_n: int) -> list[dict]:
         ranked = rank_candidates([p for p in scored + held if _paper_section(p) == section])
         chosen = [p for p in selection_pool(ranked)
-                  if p["score"] >= threshold and not recently_pushed(cfg, p["id"], ctx.local_today)
+                  if p["score"] >= threshold and not recently_pushed(p["id"], ctx.local_today)
                   and norm_title(p["title"]) not in pushed_titles]
         if max_n <= 0:
             return chosen

@@ -59,7 +59,7 @@ class LLMUsage:
 USAGE = LLMUsage()
 
 
-def usage_summary(cfg: dict) -> str:
+def usage_summary() -> str:
     u = USAGE.snapshot()
     if not u["calls"] and not u["errors"]:
         return "未调用"

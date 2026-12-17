@@ -96,7 +96,7 @@ def wrap_paper_data(text: str) -> str:
     return f"<paper>\n{cleaned}\n</paper>"
 
 
-def _fill_prompt(template: str, cfg: dict, section: str) -> str:
+def _fill_prompt(template: str, section: str) -> str:
     return (template
             .replace("__RUBRIC_JSON__", rubric_json_example(section))
             .replace("__RUBRIC__", rubric_prompt_block(section))
@@ -104,14 +104,14 @@ def _fill_prompt(template: str, cfg: dict, section: str) -> str:
             + PAPER_DATA_GUARD)
 
 
-def _system_prompt(cfg: dict, section: str = "infra") -> str:
+def _system_prompt(section: str = "infra") -> str:
     return _fill_prompt(SYSTEM_PROMPT_AI if section == "ai" else SYSTEM_PROMPT,
-                        cfg, section)
+                        section)
 
 
-def _deep_prompt(cfg: dict, section: str = "infra") -> str:
+def _deep_prompt(section: str = "infra") -> str:
     return _fill_prompt(DEEP_READ_PROMPT_AI if section == "ai" else DEEP_READ_PROMPT,
-                        cfg, section)
+                        section)
 
 
 def source_label(paper: dict) -> str:

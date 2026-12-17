@@ -12,7 +12,7 @@ class RenderTest(unittest.TestCase):
         paper = make_paper(title="Sandbox <script>alert(1)</script>")
         html = render_email_html(paper, [make_paper(id="2", title="B")],
                                       {"fresh": 10, "picked": 2, "deep_read_ok": 2},
-                                      {}, "2026-10-20", 7.0)
+                                      "2026-10-20", 7.0)
         self.assertIn("<!DOCTYPE html>", html)
         self.assertIn("arXiv digest", html)
         self.assertIn("今日首选", html)
@@ -23,13 +23,13 @@ class RenderTest(unittest.TestCase):
         must = [{"title": "TVM", "url": "https://arxiv.org/abs/1802.04799",
                  "kind": "paper", "why": "编译器起点", "reading": "~40 min"}]
         html = render_email_html(make_paper(), [], {"fresh": 3},
-                                      {}, "2026-10-20", 7.0, must_read=must)
+                                      "2026-10-20", 7.0, must_read=must)
         self.assertIn("领域必读", html)
         self.assertIn("TVM", html)
 
     def test_email_dark_mode_and_toc(self):
         html = render_email_html(make_paper(), [make_paper(id="2", title="Second")],
-                                       {"fresh": 4, "deep_read_ok": 2}, {}, "2026-12-02", 8.0)
+                                       {"fresh": 4, "deep_read_ok": 2}, "2026-12-02", 8.0)
         self.assertIn("prefers-color-scheme: dark", html)
         self.assertIn("今日速览", html)
         self.assertIn('href="#p-2"', html)
@@ -39,7 +39,7 @@ class RenderTest(unittest.TestCase):
         _, md = render_digest(make_paper(), [make_paper(id="2")],
                                     {"fetched": 10, "unique": 10, "fresh": 10, "picked": 2,
                                      "deep_read_ok": 2, "seen_total": 3},
-                                    {}, "2026-10-20", min_pick=7.0)
+                                    "2026-10-20", min_pick=7.0)
         self.assertIn("arXiv digest", md)
         self.assertIn("机制要点", md)
         self.assertIn("实验/数据", md)

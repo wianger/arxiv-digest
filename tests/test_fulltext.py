@@ -114,11 +114,9 @@ class FigureTest(unittest.TestCase):
         paper = make_paper()
         paper["figure"] = {"url": "https://img.example/x.png", "cid": "fig-1@x",
                            "caption": "Overview of the architecture"}
-        cid_html = render_email_html(paper, [], {"fresh": 1}, {},
-                                           "2026-10-20", 8.0)
+        cid_html = render_email_html(paper, [], {"fresh": 1}, "2026-10-20", 8.0)
         self.assertIn("cid:fig-1@x", cid_html)
-        remote = render_email_html(paper, [], {"fresh": 1}, {},
-                                         "2026-10-20", 8.0, figure_mode="remote")
+        remote = render_email_html(paper, [], {"fresh": 1}, "2026-10-20", 8.0, figure_mode="remote")
         self.assertIn("https://img.example/x.png", remote)
 
 
@@ -234,7 +232,7 @@ class DeepCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             ok, stats, fetches, chats = self._run(cfg, self._paper())
             self.assertEqual((ok, fetches, chats), (1, 1, 1))
-            cached = load_doc(cfg, "deep_cache")["papers"]["2610.33333"]
+            cached = load_doc("deep_cache")["papers"]["2610.33333"]
             self.assertEqual(cached["deep"]["score"], 8.5)
 
             paper = self._paper()

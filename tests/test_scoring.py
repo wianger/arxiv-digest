@@ -68,7 +68,7 @@ class RubricTest(unittest.TestCase):
 
     def test_prompt_built_from_rubric(self):
         for section in ("infra", "ai"):
-            prompt = _deep_prompt({}, section)
+            prompt = _deep_prompt(section)
             self.assertNotIn("__RUBRIC", prompt)
             for item in rubric.RUBRICS[section]["items"]:
                 self.assertIn(f"{item['key']}（{item['label']}，权重 {int(item['weight'] * 100)}%）", prompt)
@@ -92,11 +92,11 @@ class RubricTest(unittest.TestCase):
         deep = parse_deep(rubric_deep(scores=(8.5, 7, 6, 8), flags=["off_stack"]))
         paper = make_paper(deep=deep, score=deep["score"])
         stats = {"fresh": 5, "picked": 1, "deep_read_ok": 1}
-        html = render_email_html(paper, [], stats, {}, "2026-10-20", 7.0)
+        html = render_email_html(paper, [], stats, "2026-10-20", 7.0)
         self.assertIn("评分细则 · 加权 5.0", html)
         self.assertIn("width:85%", html)
         self.assertIn("对你的启发", html)
-        _, md = render_digest(paper, [], stats, {}, "2026-10-20", min_pick=7.0)
+        _, md = render_digest(paper, [], stats, "2026-10-20", min_pick=7.0)
         self.assertIn("机制 8.5 · 契合 7 · 实验 6 · 新意 8（加权 5.0）", md)
         page = _paper_page_markdown(paper, "2026-10-20")
         self.assertIn("| 系统机制 | 40% | 8.5 | mechanism 依据 |", page)
@@ -145,8 +145,8 @@ class InjectionHardeningTest(unittest.TestCase):
 
         with patch_all("load_interests", return_value="i"):
             for section in ("infra", "ai"):
-                self.assertIn("<paper>", _system_prompt({}, section))
-                self.assertIn("<paper>", _deep_prompt({}, section))
+                self.assertIn("<paper>", _system_prompt(section))
+                self.assertIn("<paper>", _deep_prompt(section))
 
     def test_inline_html_only_links_allowed_hosts(self):
         ok = _inline_html("[paper](https://arxiv.org/abs/2610.12345)")
@@ -179,12 +179,11 @@ class SectionSplitTest(unittest.TestCase):
         self.assertEqual(_paper_section({"section": "weird"}), "infra")
 
     def test_prompts_differ_by_section(self):
-        cfg: dict = {}
-        self.assertIn("AI Infra", _system_prompt(cfg, "infra"))
-        ai_prompt = _system_prompt(cfg, "ai")
+        self.assertIn("AI Infra", _system_prompt("infra"))
+        ai_prompt = _system_prompt("ai")
         self.assertIn("通用 AI 研究推荐", ai_prompt)
-        self.assertNotEqual(_deep_prompt(cfg, "infra"),
-                            _deep_prompt(cfg, "ai"))
+        self.assertNotEqual(_deep_prompt("infra"),
+                            _deep_prompt("ai"))
 
     def test_render_two_sections(self):
         infra = self._paper("2611.00001", "infra", 8.6)
@@ -192,9 +191,9 @@ class SectionSplitTest(unittest.TestCase):
         stats = {"fetched": 2, "unique": 2, "fresh": 2,
                  "deep_read_ok": 2, "seen_total": 10, "min_pick": 8.0,
                  "ai_min_pick": 8.0, "picked_infra": 1, "picked_ai": 1}
-        _, md = render_digest(infra, [ai], stats, {}, "2026-11-28", min_pick=8.0)
+        _, md = render_digest(infra, [ai], stats, "2026-11-28", min_pick=8.0)
         self.assertIn("🧱 AI Infra", md)
         self.assertIn("🧠 AI 前沿", md)
-        html = render_email_html(infra, [ai], stats, {}, "2026-11-28", 8.0)
+        html = render_email_html(infra, [ai], stats, "2026-11-28", 8.0)
         self.assertIn("AI 前沿精选", html)
         self.assertIn("AI Infra精选", html)

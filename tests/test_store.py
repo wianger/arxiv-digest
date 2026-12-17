@@ -27,9 +27,9 @@ class StateTest(unittest.TestCase):
 class StateStoreTest(unittest.TestCase):
     def test_missing_file_and_missing_keys_use_defaults(self):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
-            self.assertEqual(load_doc({}, "digests"), {"days": {}})
-            save_doc({}, "venues", {"pending": {"中文": {}}})
-            self.assertEqual(load_doc({}, "venues"), {"listings": {}, "pending": {"中文": {}}, "done": {}})
+            self.assertEqual(load_doc("digests"), {"days": {}})
+            save_doc("venues", {"pending": {"中文": {}}})
+            self.assertEqual(load_doc("venues"), {"listings": {}, "pending": {"中文": {}}, "done": {}})
             self.assertEqual([p.name for p in (Path(tmp) / "state").iterdir()], ["venues.json"])  # 没有残留临时文件
 
     def test_corrupt_file(self):
@@ -38,14 +38,14 @@ class StateStoreTest(unittest.TestCase):
             state.mkdir()
             for name in ("digests", "seen", "pushed"):
                 (state / f"{name}.json").write_text("{broken", encoding="utf-8")
-            self.assertEqual(load_doc({}, "digests"), {"days": {}})            # 普通文件：备份后按空状态处理
+            self.assertEqual(load_doc("digests"), {"days": {}})            # 普通文件：备份后按空状态处理
             self.assertEqual(len(list(state.glob("digests.json.corrupt-*"))), 1)
             for name in ("seen", "pushed"):                                     # 关键文件：停止运行，避免重复推送
                 with self.assertRaises(StateCorruptError):
-                    load_doc({}, name)
+                    load_doc(name)
             (state / "seen.json").write_text("[]", encoding="utf-8")
             with self.assertRaises(StateCorruptError):
-                load_doc({}, "seen")
+                load_doc("seen")
 
 
 class RecheckTest(unittest.TestCase):

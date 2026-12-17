@@ -50,8 +50,7 @@ _EMAIL_DARK_CSS = """  @media (prefers-color-scheme: dark) {
   }"""
 
 
-def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: dict,
-                      local_today: str, min_pick: float,
+def render_email_html(primary: dict | None, rest: list[dict], stats: dict, local_today: str, min_pick: float,
                       must_read: list[dict] | None = None,
                       figure_mode: str = "cid") -> str:
     """邮件 HTML：编辑排版风格的卡片流。

@@ -223,7 +223,7 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, str] | None:
     days_back = 6
     start = (today - timedelta(days=days_back)).isoformat()
     end = today.isoformat()
-    data = load_doc(cfg, "digests")
+    data = load_doc("digests")
     days = sorted(k for k in data["days"] if start <= k <= end)
     if not days:
         return None

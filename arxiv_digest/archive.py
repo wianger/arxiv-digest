@@ -13,9 +13,9 @@ from .rubric import paper_card
 from .store import _atomic_write_text, load_doc, save_doc
 
 
-def save_digest_record(cfg: dict, local_today: str, picks: list[dict],
+def save_digest_record(local_today: str, picks: list[dict],
                        must_read: list[dict] | None = None) -> None:
-    data = load_doc(cfg, "digests")
+    data = load_doc("digests")
     days = data["days"]
     # 同一天推了两次（先推了空日日报，后来 arXiv 又更新）时，保留先推的
     new_ids = {p["id"] for p in picks}
@@ -35,25 +35,25 @@ def save_digest_record(cfg: dict, local_today: str, picks: list[dict],
     cutoff = (datetime.strptime(local_today, "%Y-%m-%d")
               - timedelta(days=60)).strftime("%Y-%m-%d")
     data["days"] = {k: v for k, v in days.items() if k >= cutoff}
-    save_doc(cfg, "digests", data)
+    save_doc("digests", data)
 
 
-def load_pushed(cfg: dict) -> dict:
-    return load_doc(cfg, "pushed")
+def load_pushed() -> dict:
+    return load_doc("pushed")
 
 
-def recently_pushed(cfg: dict, paper_id: str, local_today: str) -> bool:
+def recently_pushed(paper_id: str, local_today: str) -> bool:
     """同一篇论文是否在 30 天内推送过（--force 也不能绕过）。"""
-    pushed_date = load_pushed(cfg)["papers"].get(str(paper_id))
+    pushed_date = load_pushed()["papers"].get(str(paper_id))
     if not pushed_date:
         return False
     delta = (datetime.strptime(local_today, "%Y-%m-%d") - datetime.strptime(pushed_date, "%Y-%m-%d")).days
     return 0 <= delta <= 30
 
 
-def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
+def record_pushed(papers: list[dict], local_today: str) -> None:
     """记录已推送的论文，避免 --force / 手动重跑造成重复推送。"""
-    data = load_doc(cfg, "pushed")
+    data = load_doc("pushed")
     papers_map = data["papers"]
     for paper in papers:
         papers_map[str(paper["id"])] = local_today
@@ -61,7 +61,7 @@ def record_pushed(cfg: dict, papers: list[dict], local_today: str) -> None:
               - timedelta(days=400)).strftime("%Y-%m-%d")
     data["papers"] = {k: v for k, v in papers_map.items()
                       if str(v) >= cutoff}
-    save_doc(cfg, "pushed", data)
+    save_doc("pushed", data)
 
 
 def _paper_page_markdown(paper: dict, local_today: str,
@@ -155,7 +155,7 @@ def papers_dir() -> Path:
     return core.ROOT / "papers"
 
 
-def paper_figure_url(cfg: dict, paper: dict) -> str | None:
+def paper_figure_url(paper: dict) -> str | None:
     """给论文库选一张配图，返回 arXiv 上的图片地址（不下载、不提交进 git）。
 
     优先用邮件已内嵌那张图的原始地址；否则从精读时拿到的配图列表（paper["figures"]）里按同样规则挑一张。"""
@@ -182,7 +182,7 @@ def paper_figure_url(cfg: dict, paper: dict) -> str | None:
     return None
 
 
-def archive_picks(cfg: dict, picks: list[dict], local_today: str) -> int:
+def archive_picks(picks: list[dict], local_today: str) -> int:
     """把入选论文写成 papers/<id>.md（含机制/实验/局限），并尽量保存一张配图。"""
     root = papers_dir()
     root.mkdir(parents=True, exist_ok=True)
@@ -192,7 +192,7 @@ def archive_picks(cfg: dict, picks: list[dict], local_today: str) -> int:
         if not pid:
             continue
         try:
-            figure_rel = paper_figure_url(cfg, paper)
+            figure_rel = paper_figure_url(paper)
         except Exception:  # noqa: BLE001
             figure_rel = None
         (root / f"{pid}.md").write_text(
@@ -246,7 +246,7 @@ def _rubric_cell(card: dict | None) -> str:
     return cell + (" · 🚩" if (card or {}).get("red_flags") else "")
 
 
-def rebuild_papers_index(cfg: dict) -> int:
+def rebuild_papers_index() -> int:
     """扫描 papers/*.md 归档页重建 papers/index.md（真正的历史全量索引）。
 
     结构：主题概览（每个主题的篇数、最高分论文）→ 按月归档（每月一张表，月内按日期、分数倒序，

@@ -25,31 +25,28 @@ class PushDedupTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
-            cfg = {}
             paper = {"id": "2610.26501", "title": "Connection Escrow"}
             with patch_all("ROOT", tmp_path):
-                self.assertFalse(recently_pushed(cfg, paper["id"], "2026-10-21"))
-                record_pushed(cfg, [paper], "2026-10-20")
-                self.assertTrue(recently_pushed(cfg, paper["id"], "2026-10-21"))
-                self.assertFalse(recently_pushed(cfg, "2610.99999", "2026-10-21"))
+                self.assertFalse(recently_pushed(paper["id"], "2026-10-21"))
+                record_pushed([paper], "2026-10-20")
+                self.assertTrue(recently_pushed(paper["id"], "2026-10-21"))
+                self.assertFalse(recently_pushed("2610.99999", "2026-10-21"))
                 # 超过 30 天不再拦截
-                self.assertFalse(recently_pushed(cfg, paper["id"], "2026-11-25"))
+                self.assertFalse(recently_pushed(paper["id"], "2026-11-25"))
 
     def test_dedup_does_not_block_never_pushed(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
-            cfg = {}
             with patch_all("ROOT", tmp_path):
-                self.assertFalse(recently_pushed(cfg, "2610.11111", "2026-10-21"))
+                self.assertFalse(recently_pushed("2610.11111", "2026-10-21"))
 
 
 class EmptyDigestTest(unittest.TestCase):
     def test_email_without_papers_still_has_must_read(self):
         html = render_email_html(
-            None, [], {"fresh": 0, "deep_read_ok": 0, "empty_day": True}, {},
-            "2026-10-21", 8.0,
+            None, [], {"fresh": 0, "deep_read_ok": 0, "empty_day": True}, "2026-10-21", 8.0,
             must_read=[{"title": "Kata Containers", "url": "https://katacontainers.io/",
                         "kind": "paper", "why": "VM-level isolation for containers"}])
         self.assertIn("领域必读", html)
@@ -58,7 +55,7 @@ class EmptyDigestTest(unittest.TestCase):
         self.assertIn("公告可能延迟", html)
 
     def test_no_picks_on_normal_day_is_not_called_empty_day(self):
-        html = render_email_html(None, [], {"fresh": 450, "deep_read_ok": 0}, {}, "2026-12-02", 8.0,
+        html = render_email_html(None, [], {"fresh": 450, "deep_read_ok": 0}, "2026-12-02", 8.0,
                                  must_read=[{"title": "K", "url": "https://arxiv.org/abs/1"}])
         self.assertNotIn("今日 arXiv 没有新论文", html)
 
@@ -169,18 +166,17 @@ class DigestRecordTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            cfg = {}
             picks = [{"id": "2610.1", "title": "P", "score": 8.2,
                       "pick_topic": "AI Compiler", "pick_tags": ["x"], "pick_why": "w"}]
             with patch_all("ROOT", tmp_path):
                 save_digest_record(
-                    cfg, "2026-10-20", picks, [{"title": "MR"}])
+                    "2026-10-20", picks, [{"title": "MR"}])
                 data = json.loads(
                     (tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
             self.assertEqual(data["days"]["2026-10-20"]["picked"], 1)
             self.assertEqual(data["days"]["2026-10-20"]["must_read"], ["MR"])
             with patch_all("ROOT", tmp_path):                    # 空日：没有入选论文也记必读
-                save_digest_record(cfg, "2026-10-25", [], [{"title": "OSWorld"}])
+                save_digest_record("2026-10-25", [], [{"title": "OSWorld"}])
                 data = json.loads((tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
             self.assertEqual(data["days"]["2026-10-25"]["must_read"], ["OSWorld"])
 
@@ -216,8 +212,8 @@ class HeldPapersTest(unittest.TestCase):
         ctx = SimpleNamespace(cfg={"topics": []}, settings={"max_daily_picks": 3}, stats={}, local_today=day,
                               args=SimpleNamespace(dry_run=False))
         sel = select_picks(ctx, papers, Thresholds(8.0, 8.0))
-        record_pushed(ctx.cfg, sel.picks, day)
-        save_digest_record(ctx.cfg, day, sel.picks)
+        record_pushed(sel.picks, day)
+        save_digest_record(day, sel.picks)
         save_held(ctx, sel.overflow)
         return [p["id"] for p in sel.picks]
 
@@ -232,7 +228,7 @@ class HeldPapersTest(unittest.TestCase):
 
     def test_venue_paper_later_posted_on_arxiv_is_not_pushed_again(self):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
-            save_digest_record({}, "2026-12-01", [make_paper(id="osdi26-x", title="Fast: KV Cache", source="venue")])
+            save_digest_record("2026-12-01", [make_paper(id="osdi26-x", title="Fast: KV Cache", source="venue")])
             again = make_paper(id="2612.1", title="FAST: KV cache", section="infra")
             self.assertEqual(self._day("2026-12-03", [again]), [])
 
@@ -286,8 +282,8 @@ class NoFulltextAtAllTest(unittest.TestCase):
 class SecondDigestSameDayTest(unittest.TestCase):
     def test_must_read_of_the_first_digest_is_kept(self):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
-            save_digest_record({}, "2026-12-03", [], [{"title": "MR"}])
-            save_digest_record({}, "2026-12-03", [make_paper(id="1")], [])
+            save_digest_record("2026-12-03", [], [{"title": "MR"}])
+            save_digest_record("2026-12-03", [make_paper(id="1")], [])
             day = json.loads((Path(tmp) / "state" / "digests.json").read_text(encoding="utf-8"))["days"]["2026-12-03"]
         self.assertEqual((day["must_read"], day["picked"]), (["MR"], 1))
 

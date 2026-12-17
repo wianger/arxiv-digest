@@ -41,7 +41,7 @@ SCORE_WORKERS = 8   # 同时打几批
 
 def score_with_llm(candidates: list[dict], cfg: dict,
                    section: str = "infra") -> dict[str, dict]:
-    system = _system_prompt(cfg, section)
+    system = _system_prompt(section)
 
     results: dict[str, dict] = {}
     # 按 arXiv id 排序后再分批：同一批成员/顺序稳定，摘要分不会因抓取顺序波动

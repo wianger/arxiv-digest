@@ -582,9 +582,9 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     """
     if not candidates:
         return 0
-    system = _deep_prompt(cfg, section)
+    system = _deep_prompt(section)
     use_cache = bool(today)
-    cache_doc = load_doc(cfg, "deep_cache") if use_cache else {"papers": {}}
+    cache_doc = load_doc("deep_cache") if use_cache else {"papers": {}}
     cache: dict = dict(cache_doc["papers"])
     keys = {p["id"]: deep_cache_key(cfg, p, system) for p in candidates} if use_cache else {}
     cache_dirty = False
@@ -692,5 +692,5 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             ok += 1
     if use_cache and save_cache and cache_dirty:
         cache_doc["papers"] = prune_deep_cache(cache, today, 14)
-        save_doc(cfg, "deep_cache", cache_doc)
+        save_doc("deep_cache", cache_doc)
     return ok

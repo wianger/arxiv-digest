@@ -20,7 +20,6 @@ class PaperLibraryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "state").mkdir()
-            cfg = {}
             paper = {
                 "id": "2611.00001", "title": "P", "score": 8.0,
                 "score_source": "deep", "pick_topic": "LLM Serving & Inference",
@@ -35,9 +34,9 @@ class PaperLibraryTest(unittest.TestCase):
                            "url": "https://arxiv.org/html/2611.00001v1/x2.png"},
             }
             with patch_all("ROOT", tmp_path):
-                archived = archive_picks(cfg, [paper], "2026-11-28")
-                save_digest_record(cfg, "2026-11-28", [paper])
-                total = rebuild_papers_index(cfg)
+                archived = archive_picks([paper], "2026-11-28")
+                save_digest_record("2026-11-28", [paper])
+                total = rebuild_papers_index()
                 page = (tmp_path / "papers" / "2611.00001.md").read_text(encoding="utf-8")
                 index = (tmp_path / "papers" / "index.md").read_text(encoding="utf-8")
             self.assertEqual(archived, 1)
@@ -57,7 +56,7 @@ class RepoGrowthTest(unittest.TestCase):
             (tmp_path / "papers").mkdir()
             (tmp_path / "papers" / "2501.00001.md").write_text(page, encoding="utf-8")
             with patch_all("ROOT", tmp_path):
-                total = rebuild_papers_index({})  # digests.json 不存在也能重建
+                total = rebuild_papers_index()  # digests.json 不存在也能重建
                 index = (tmp_path / "papers" / "index.md").read_text(encoding="utf-8")
         self.assertEqual(total, 1)
         self.assertIn("| 2025-01-02 | 8.4 | — | LLM Serving · OSDI 2025 | [Old Paper]", index)
@@ -70,12 +69,12 @@ class RepoGrowthTest(unittest.TestCase):
         figs = [{"kind": "raster", "url": "https://arxiv.org/html/2611.00003v2/x1.png",
                  "caption": "Overview of the system architecture", "width": 800, "height": 400}]
         with patch_all("http_get", side_effect=AssertionError("不应联网")):
-            self.assertEqual(paper_figure_url({}, {"id": "2611.00003", "figures": figs}),
+            self.assertEqual(paper_figure_url({"id": "2611.00003", "figures": figs}),
                              "https://arxiv.org/html/2611.00003v2/x1.png")
-            self.assertIsNone(paper_figure_url({}, {"id": "2611.00003"}))
+            self.assertIsNone(paper_figure_url({"id": "2611.00003"}))
         # 非 arXiv 域名的图片地址不用
         self.assertIsNone(paper_figure_url(
-            {}, {"figure": {"url": "https://evil.example/x.png"}, "id": ""}))
+            {"figure": {"url": "https://evil.example/x.png"}, "id": ""}))
 
 
 class IndexLayoutTest(unittest.TestCase):
@@ -98,7 +97,7 @@ class IndexLayoutTest(unittest.TestCase):
                 (root / "papers" / f"{paper['id']}.md").write_text(
                     _paper_page_markdown(paper, day), encoding="utf-8")
             with patch_all("ROOT", root):
-                self.assertEqual(rebuild_papers_index({}), 3)
+                self.assertEqual(rebuild_papers_index(), 3)
                 index = (root / "papers" / "index.md").read_text(encoding="utf-8")
         months = [line for line in index.splitlines() if line.startswith("## 20")]
         self.assertEqual(months, ["## 2026 年 12 月（1 篇）", "## 2026 年 11 月（2 篇）"])
