@@ -268,7 +268,6 @@ class DeepCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             ok, stats, fetches, chats = self._run(cfg, self._paper())
             self.assertEqual((ok, fetches, chats), (1, 1, 1))
-            self.assertEqual(stats["deep_sources"], {"html": 1})
             cached = load_doc(cfg, "deep_cache")["papers"]["2610.33333"]
             self.assertEqual(cached["deep"]["score"], 8.5)
 
@@ -295,9 +294,9 @@ class DeepCacheTest(unittest.TestCase):
         self.assertEqual(list(prune_deep_cache(papers, "2026-12-02", 14)), ["b"])
         self.assertEqual(prune_deep_cache(papers, "2026-12-02", 0), {})
 
-    def testcacheable_figures_drop_inline_svg(self):
-        figs = [{"url": "", "kind": "inline_svg", "svg_markup": "<svg/>"},
-                {"url": "u", "caption": "c", "kind": "svg", "svg_markup": "x", "extra": 1}]
+    def test_cacheable_figures_keep_only_needed_fields(self):
+        figs = [{"url": "", "kind": "raster"},
+                {"url": "u", "caption": "c", "kind": "svg", "extra": 1}]
         self.assertEqual(cacheable_figures(figs),
                          [{"url": "u", "caption": "c", "width": None, "height": None,
                            "alt": None, "kind": "svg"}])

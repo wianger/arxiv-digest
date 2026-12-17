@@ -188,7 +188,6 @@ def dedup(ctx: RunContext, candidates: dict[str, dict]) -> list[dict]:
     stats["fresh"] = len(fresh)
     stats["seen_total"] = len(ctx.seen)
     infra = sum(1 for p in fresh if _paper_section(p) == "infra")
-    stats["fresh_infra"], stats["fresh_ai"] = infra, len(fresh) - infra
     log(f"[去重] 候选 {len(candidates)} 篇 → 新论文 {len(fresh)} 篇"
         f"（AI Infra {infra} · AI 前沿 {len(fresh) - infra}）")
     return fresh

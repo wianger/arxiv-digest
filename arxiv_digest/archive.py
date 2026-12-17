@@ -88,9 +88,7 @@ def _paper_page_markdown(paper: dict, local_today: str,
     github = paper.get("github") or ""
     venue = str(paper.get("venue") or "").strip()
     score = paper.get("score")
-    source = "全文深读" if (paper.get("score_source") == "deep" or deep) else "基于摘要"
-
-    meta = [f"**日期**：{local_today}", f"**分数**：{score}/10（{source}）"]
+    meta = [f"**日期**：{local_today}", f"**分数**：{score}/10（全文深读）"]
     if topic:
         meta.append(f"**主题**：{topic}")
     if venue:
@@ -174,11 +172,10 @@ def fetch_arxiv_figures(paper_id: str) -> list[dict]:
 def paper_figure_url(cfg: dict, paper: dict) -> str | None:
     """给论文库选一张配图，返回 arXiv 上的图片地址（不下载、不提交进 git）。
 
-    优先用邮件已内嵌那张图的原始地址；否则从 arXiv HTML 里按同样规则挑一张。
-    内联 SVG 没有独立地址，跳过（归档页仍保留 arXiv 链接）。"""
+    优先用邮件已内嵌那张图的原始地址；否则从 arXiv HTML 里按同样规则挑一张。"""
     def usable(fig: dict) -> str | None:
         url = str(fig.get("url") or "")
-        if fig.get("kind") == "inline_svg" or not re.match(r"^https://(www\.)?arxiv\.org/", url):
+        if not re.match(r"^https://(www\.)?arxiv\.org/", url):
             return None
         return url
 

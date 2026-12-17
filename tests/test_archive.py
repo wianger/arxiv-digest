@@ -49,35 +49,6 @@ class PaperLibraryTest(unittest.TestCase):
             self.assertIn("2611.00001.md", index)
 
 
-    def test_archive_inline_svg_has_no_figure(self):
-
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            (tmp_path / "state").mkdir()
-            cfg = {}
-            paper = {"id": "2611.00002", "title": "S", "score": 8.0,
-                     "pick_topic": "T",
-                     "url": "https://arxiv.org/abs/2611.00002",
-                     "pdf": "https://arxiv.org/pdf/2611.00002"}
-            figures = [{
-                "kind": "inline_svg", "url": "",
-                "svg_markup": "<svg xmlns='http://www.w3.org/2000/svg' "
-                              "width='400' height='200'></svg>",
-                "caption": "Overview of the architecture",
-                "width": 400, "height": 200, "alt": "",
-            }]
-            with patch_all("ROOT", tmp_path), \
-                    patch_all("fetch_arxiv_figures", return_value=figures):
-                archived = archive_picks(cfg, [paper], "2026-11-28")
-                page = (tmp_path / "papers" / "2611.00002.md").read_text(encoding="utf-8")
-                has_fig_dir = (tmp_path / "papers" / "figures").exists()
-            self.assertEqual(archived, 1)
-            self.assertFalse(has_fig_dir)
-            # 内联 SVG 没有独立地址：不放配图，但保留 arXiv 链接
-            self.assertNotIn("![", page)
-            self.assertIn("[arXiv](https://arxiv.org/abs/2611.00002)", page)
-
-
 class RepoGrowthTest(unittest.TestCase):
     def test_index_built_from_pages_not_digests(self):
 
@@ -96,16 +67,14 @@ class RepoGrowthTest(unittest.TestCase):
         self.assertIn("| LLM Serving | 1 | 2025-01-02 | 8.4 · [Old Paper](2501.00001.md) |", index)
         self.assertIn("值得读。", index)
 
-    def test_figure_url_prefers_arxiv_url_and_skips_inline_svg(self):
+    def test_figure_url_only_from_arxiv(self):
 
-        figs = [{"kind": "inline_svg", "url": "", "caption": "Overview architecture",
-                 "width": 800, "height": 400},
-                {"kind": "raster", "url": "https://arxiv.org/html/2611.00003v2/x1.png",
+        figs = [{"kind": "raster", "url": "https://arxiv.org/html/2611.00003v2/x1.png",
                  "caption": "Overview of the system architecture", "width": 800, "height": 400}]
         with patch_all("fetch_arxiv_figures", return_value=figs):
             self.assertEqual(paper_figure_url({}, {"id": "2611.00003"}),
                              "https://arxiv.org/html/2611.00003v2/x1.png")
-        with patch_all("fetch_arxiv_figures", return_value=figs[:1]):
+        with patch_all("fetch_arxiv_figures", return_value=[]):
             self.assertIsNone(paper_figure_url({}, {"id": "2611.00003"}))
         # 非 arXiv 域名的图片地址不用
         self.assertIsNone(paper_figure_url(

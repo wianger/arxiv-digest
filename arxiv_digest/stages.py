@@ -57,7 +57,6 @@ def score_papers(ctx: RunContext, fresh: list[dict]) -> list[dict]:
 def thresholds(ctx: RunContext) -> Thresholds:
     min_pick = float(ctx.settings.get("min_pick_score", 8.0))
     ai_min_pick = float((ctx.cfg.get("ai") or {}).get("min_pick_score", min_pick))
-    ctx.stats["min_pick"] = min_pick
     ctx.stats["ai_min_pick"] = ai_min_pick
     return Thresholds(min_pick, ai_min_pick)
 
@@ -143,7 +142,6 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
     warnings = vstats.pop("warnings", [])
     if warnings and not args.dry_run:
         notify(cfg, "会议论文来源可能失效：\n\n" + "\n".join(f"- {w}" for w in warnings))
-    ctx.stats["venues"] = vstats
     log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
         f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "
         f"达标 {vstats['qualified']} 篇 · 队列剩余 {vstats['pending']} 篇")

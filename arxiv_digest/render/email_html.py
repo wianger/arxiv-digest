@@ -43,7 +43,6 @@ _EMAIL_DARK_CSS = """  @media (prefers-color-scheme: dark) {
     .dm-pill { background:#1e1b4b !important; color:#c7d2fe !important; }
     .dm-btn { background:#18181b !important; color:#fafafa !important; border-color:#3f3f46 !important; }
     .dm-btn-solid { background:#fafafa !important; color:#09090b !important; border-color:#fafafa !important; }
-    .dm-dash { border-color:#3f3f46 !important; }
     .dm-rule { background:#2e2e33 !important; }
     .dm-bar { background:#818cf8 !important; }
     .dm-flag { color:#f87171 !important; }
@@ -208,9 +207,6 @@ def render_email_html(primary: dict | None, rest: list[dict], stats: dict, cfg: 
         actions = button(f"{source_label(paper)} ↗", paper["url"], solid=True) + button("PDF", paper["pdf"])
         if paper.get("github"):
             actions += button("代码", paper["github"])
-        if not deep:
-            parts.append(f'<div class="dm-muted" style="margin:12px 0 0;font-size:12px;'
-                         f'color:{t["muted"]}">该篇未取到全文，介绍基于摘要</div>')
         top_border = (f"border-top:3px solid {t['accent']};" if is_primary else "")
         return f"""
   <tr><td class="email-pad" style="padding:0 24px 16px">

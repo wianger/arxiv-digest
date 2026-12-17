@@ -160,7 +160,6 @@ def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") ->
             continue
         tag = ""
         src = ""
-        svg_markup = ""
         img_match = re.search(r"<img[^>]*>", block)
         if img_match:
             tag = img_match.group(0)
@@ -174,27 +173,7 @@ def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") ->
                 data_match = re.search(r'data="([^"]+)"', tag)
                 if data_match:
                     src = data_match.group(1).strip()
-        if not src:
-            # 部分论文的图是内联 <svg>（LaTeX 直接生成的矢量图），没有独立图片 URL
-            svg_match = re.search(r"<svg[^>]*>.*?</svg>", block, re.S)
-            if svg_match:
-                svg_markup = svg_match.group(0)
-                tag = re.search(r"<svg[^>]*>", svg_markup).group(0)
-                width = _num_attr(tag, "width")
-                height = _num_attr(tag, "height")
-                viewbox = re.search(r'viewBox="([^"]+)"', tag)
-                if viewbox and (not width or not height):
-                    parts = re.split(r"[ ,]+", viewbox.group(1).strip())
-                    if len(parts) == 4:
-                        width = width or int(float(parts[2]))
-                        height = height or int(float(parts[3]))
-                alt_match = re.search(r'alt="([^"]*)"', tag)
-                alt = clean(html_lib.unescape(alt_match.group(1))) if alt_match else ""
-                figures.append({"url": "", "caption": caption, "width": width,
-                                "height": height, "alt": alt, "kind": "inline_svg",
-                                "svg_markup": svg_markup})
-                continue
-        if not src:
+        if not src:  # 内联 <svg> 的图没有独立 URL，邮件和归档都用不了，跳过
             continue
         width = _int_attr(tag, "width")
         height = _int_attr(tag, "height")
@@ -212,11 +191,6 @@ def extract_figures(raw_html: str, base_url: str = "https://arxiv.org/html/") ->
         figures.append({"url": url, "caption": caption, "width": width,
                         "height": height, "alt": alt, "kind": kind})
     return figures
-
-
-def _num_attr(tag: str, name: str) -> int:
-    match = re.search(rf'{name}="([0-9.]+)"', tag)
-    return int(float(match.group(1))) if match else 0
 
 
 def _int_attr(tag: str, name: str) -> int:
@@ -584,7 +558,7 @@ def deep_cache_key(cfg: dict, paper: dict, system: str) -> str:
 
 
 def cacheable_figures(figures: list[dict], limit: int = 6) -> list[dict]:
-    """缓存里只留挑图要用的字段，内联 SVG 的整段标记不存（太大）。"""
+    """缓存里只留挑图要用的字段。"""
     keep = ("url", "caption", "width", "height", "alt", "kind")
     return [{k: f.get(k) for k in keep} for f in (figures or []) if f.get("url")][:limit]
 
@@ -610,7 +584,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     DEEP_WORKERS 路并行：全文请求经共享限速器保持间隔，
     LLM 调用并行。结果按候选顺序处理，日志与熔断判断与串行时一致。
     today 非空时使用精读缓存；save_cache=False（dry-run）只读不写。
-    stats 传入时累计 deep_sources（全文来源计数）、deep_cached、deep_fail_reasons、red_flags。
+    stats 传入时累计 deep_cached、deep_fail_reasons、red_flags。
     threshold 是该分区的入选阈值，用于边界复评（见 _revote_if_boundary）。
     """
     if not candidates:
@@ -622,7 +596,6 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     keys = {p["id"]: deep_cache_key(cfg, p, system) for p in candidates} if use_cache else {}
     cache_dirty = False
     stats = stats if stats is not None else {}
-    sources = stats.setdefault("deep_sources", {})
     fail_reasons = stats.setdefault("deep_fail_reasons", {})
 
     def count_fail(kind: str, n: int = 1) -> None:
@@ -690,12 +663,8 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 _mark_deep_failed(paper)
                 consecutive_failures = 0
                 continue
-            if status not in ("ok", "cached"):
-                _mark_deep_failed(paper)
-                continue
-            deep, source, figures = result
+            deep, source, figures = result  # 只剩 ok / cached（skipped 只在 stop 之后出现，上面已跳过）
             paper["figures"] = figures
-            sources[source] = sources.get(source, 0) + 1
             if status == "cached":
                 log(f"    · 命中精读缓存（{deep['score']} 分），不重复调用模型")
                 stats["deep_cached"] = stats.get("deep_cached", 0) + 1
@@ -713,9 +682,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                     "id": paper["id"], "title": paper.get("title") or "", "section": section,
                     "flags": list(deep["red_flags"]), "score": deep["score"],
                     "uncapped_score": deep.get("uncapped_score")})
-            if status == "cached":
-                pass
-            elif source == "pdf" and paper.get("source") != "venue":  # 会议论文本来就读 PDF
+            if status != "cached" and source == "pdf" and paper.get("source") != "venue":  # 会议论文本来就读 PDF
                 log("    · HTML 缺失，已用 PDF 抽取回退")
             consecutive_failures = 0
             jump = deep["score"] - float(paper.get("score") or 0)
