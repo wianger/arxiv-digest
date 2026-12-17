@@ -25,33 +25,26 @@ def paper_url(item: dict) -> str:
     return str(item.get("url") or f"https://arxiv.org/abs/{item.get('id')}")
 
 
-def _weekly_blocks(md: str) -> list[tuple[str, list[tuple[str, str]]]]:
-    """把周报 Markdown 拆成 [(小标题, [(类型, 文本)...]), ...]。"""
-    sections: list[tuple[str, list[tuple[str, str]]]] = []
-    title, blocks = "", []
-    for raw in md.splitlines():
-        line = raw.strip()
-        if line.startswith("## "):
-            if title or blocks:
-                sections.append((title, blocks))
-            title, blocks = line[3:].strip(), []
-        elif line.startswith("# ") or not line:
-            continue
-        elif line.startswith(">"):
-            blocks.append(("quote", line.lstrip("> ").strip()))
-        elif line.startswith("- "):
-            blocks.append(("item", line[2:].strip()))
-        else:
-            blocks.append(("para", line))
-    if title or blocks:
-        sections.append((title, blocks))
-    return sections
+# 周报的各节：[(小标题, [条目, ...])]。条目是一行文字（Markdown 行内格式），
+# 或入选论文 {"title": Markdown 标题（可带链接）, "score": 分数, "topic": 主题}
+Sections = list[tuple[str, list]]
 
 
-_WEEKLY_PICK_RE = re.compile(r"^\*\*(.+)\*\*（(\d+(?:\.\d+)?) 分(?: · (.+))?）$")
+def _pick_md(item: dict) -> str:
+    topic = f" · {item['topic']}" if item["topic"] else ""
+    return f"**{item['title']}**（{item['score']} 分{topic}）"
 
 
-def render_weekly_html(subject: str, md: str, data: dict) -> str:
+def weekly_markdown(header: list[str], sections: Sections) -> str:
+    lines = list(header)
+    for title, items in sections:
+        lines += [f"## {title}", ""]
+        lines += [f"- {_pick_md(i) if isinstance(i, dict) else i}" for i in items]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def render_weekly_html(subject: str, sections: Sections, data: dict) -> str:
     """周报 HTML：与日报同一套视觉（中性灰阶 + 强调色卡片、暗色模式、手机单列）。"""
     esc = html_lib.escape
     t = EMAIL_THEME
@@ -61,8 +54,8 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
         return (f'<div class="dm-muted" style="font-size:12px;font-weight:700;letter-spacing:.04em;'
                 f'color:{t["muted"]};margin:0 0 10px">{esc(text)}</div>')
 
-    def pick_row(m: re.Match, first: bool) -> str:
-        title, score, topic = m.group(1), m.group(2), m.group(3) or ""
+    def pick_row(item: dict, first: bool) -> str:
+        title, score, topic = item["title"], str(item["score"]), item["topic"]
         link_style = f'<a class="dm-ink" style="color:{t["ink"]}" '
         title_html = _inline_html(title).replace("<a ", link_style)
         sep = "" if first else f"border-top:1px solid {t['line']};"
@@ -78,36 +71,23 @@ def render_weekly_html(subject: str, md: str, data: dict) -> str:
                 + '</td></tr>')
 
     cards: list[str] = []
-    for title, blocks in _weekly_blocks(md):
-        if not title:  # 开头的「本周运行 N 天…」与数字卡片重复，不再单列
-            continue
+    for title, items in sections:
         parts: list[str] = []
         rows: list[str] = []
-        for kind, text in blocks:
-            m = _WEEKLY_PICK_RE.match(text) if kind == "item" else None
-            if m:
-                rows.append(pick_row(m, not rows))
+        for item in items:
+            if isinstance(item, dict):
+                rows.append(pick_row(item, not rows))
                 continue
             if rows:
                 parts.append(f'<table role="presentation" width="100%" cellpadding="0" '
                              f'cellspacing="0">{"".join(rows)}</table>')
                 rows = []
-            content = _inline_html(text)
-            if kind == "item":
-                parts.append(
-                    f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-                    f'<td valign="top" class="dm-accent-ink" style="width:16px;padding:4px 0;'
-                    f'color:{t["accent"]};font-size:14px;line-height:1.75">•</td>'
-                    f'<td class="dm-body w-body" style="padding:4px 0;font-size:14px;line-height:1.75;'
-                    f'color:{t["body"]}">{content}</td></tr></table>')
-            elif kind == "quote":
-                parts.append(
-                    f'<div class="dm-soft-accent dm-ink" style="margin:6px 0;padding:12px 14px;'
-                    f'border-radius:12px;background:{t["accent_soft"]};font-size:14px;'
-                    f'line-height:1.7;color:{t["ink"]}">{content}</div>')
-            else:
-                parts.append(f'<div class="dm-body w-body" style="margin:6px 0;font-size:14px;'
-                             f'line-height:1.75;color:{t["body"]}">{content}</div>')
+            parts.append(
+                f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+                f'<td valign="top" class="dm-accent-ink" style="width:16px;padding:4px 0;'
+                f'color:{t["accent"]};font-size:14px;line-height:1.75">•</td>'
+                f'<td class="dm-body w-body" style="padding:4px 0;font-size:14px;line-height:1.75;'
+                f'color:{t["body"]}">{_inline_html(item)}</td></tr></table>')
         if rows:
             parts.append(f'<table role="presentation" width="100%" cellpadding="0" '
                          f'cellspacing="0">{"".join(rows)}</table>')
@@ -268,46 +248,44 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, str] | None:
             log(f"  ! 周报 LLM 总结失败：{e}")
 
     subject = f"arXiv digest 周报 · {start} ~ {end}"
-    lines = [f"# arXiv digest 周报 · {start} ~ {end}", "",
-             f"> 本周运行 {len(records)} 天 · 入选 {len(picks)} 篇", ""]
+    header = [f"# arXiv digest 周报 · {start} ~ {end}", "",
+              f"> 本周运行 {len(records)} 天 · 入选 {len(picks)} 篇", ""]
+    sections: Sections = []
     if narrative["trends"]:
-        lines += ["## 🔭 本周方向", ""] + [f"- {t}" for t in narrative["trends"]] + [""]
+        sections.append(("🔭 本周方向", narrative["trends"]))
     if narrative["highlights"]:
-        lines += ["## 📌 值得回看", ""] + [f"- {h}" for h in narrative["highlights"]] + [""]
+        sections.append(("📌 值得回看", narrative["highlights"]))
     if wow["prev_picked"] or wow["picked"]:
-        lines += ["## 📈 和上周对比", ""]
-        line = f"- 入选 {wow['picked']} 篇（上周 {wow['prev_picked']} 篇，{_signed(wow['picked'] - wow['prev_picked'])}）"
+        line = f"入选 {wow['picked']} 篇（上周 {wow['prev_picked']} 篇，{_signed(wow['picked'] - wow['prev_picked'])}）"
         if wow["avg"] is not None and wow["prev_avg"] is not None:
             line += (f" · 平均 {wow['avg']} 分（上周 {wow['prev_avg']}，"
                      f"{_signed(wow['avg'] - wow['prev_avg'], 2)}）")
-        lines.append(line)
+        rows = [line]
         for row in wow["topics"][:8]:
             diff = row["now"] - row["prev"]
             trend = "↑" if diff > 0 else ("↓" if diff < 0 else "·")
-            lines.append(f"- {trend} {row['topic']}：{row['now']} 篇（上周 {row['prev']}，{_signed(diff)}）")
-        lines.append("")
+            rows.append(f"{trend} {row['topic']}：{row['now']} 篇（上周 {row['prev']}，{_signed(diff)}）")
+        sections.append(("📈 和上周对比", rows))
     if rubric_avg:
-        lines += ["## 🧮 本周入选的分项均分", ""]
-        for section, info in rubric_avg.items():
-            emoji, name = SECTION_INFO[section]
-            parts = " · ".join(f"{short} {val:g}" for short, val in info["items"])
-            lines.append(f"- {emoji} {name}（{info['n']} 篇）：{parts}")
-        lines.append("")
+        sections.append(("🧮 本周入选的分项均分", [
+            f"{SECTION_INFO[section][0]} {SECTION_INFO[section][1]}（{info['n']} 篇）："
+            + " · ".join(f"{short} {val:g}" for short, val in info["items"])
+            for section, info in rubric_avg.items()]))
     if picks:
-        lines += ["## 📄 本周入选论文", ""]
+        rows = []
         for paper in sorted(picks, key=lambda x: x.get("score") or 0, reverse=True)[:12]:
-            score = paper.get("score")
-            topic = paper.get("topic") or ""
-            meta = f"（{score} 分" + (f" · {topic}" if topic else "") + "）" if score else (
-                f"（{topic}）" if topic else "")
             title = (f"[{paper['title']}]({paper_url(paper)})"
                      if paper.get("id") else paper["title"])
-            lines.append(f"- **{title}**{meta}")
-        lines.append("")
+            topic = paper.get("topic") or ""
+            if paper.get("score"):
+                rows.append({"title": title, "score": paper["score"], "topic": topic})
+            else:
+                rows.append(f"**{title}**" + (f"（{topic}）" if topic else ""))
+        sections.append(("📄 本周入选论文", rows))
     if must:
-        lines += ["## 🎓 本周必读轮播", ""] + [f"- {m}" for m in must[:7]] + [""]
+        sections.append(("🎓 本周必读轮播", must[:7]))
     if narrative["watch"]:
-        lines += ["## 👀 下周留意", ""] + [f"- {w}" for w in narrative["watch"]] + [""]
-    md = "\n".join(lines)
+        sections.append(("👀 下周留意", narrative["watch"]))
+    md = weekly_markdown(header, sections)
 
-    return subject, md, render_weekly_html(subject, md, summary)
+    return subject, md, render_weekly_html(subject, sections, summary)

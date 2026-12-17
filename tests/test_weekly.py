@@ -46,11 +46,10 @@ class WeeklyTest(unittest.TestCase):
         self.assertIn("prefers-color-scheme: dark", html)
 
     def test_weekly_html_is_mobile_first(self):
-        md = ("# arXiv digest 周报\n\n> 本周运行 4 天 · 入选 4 篇\n\n"
-              "## 🔭 本周方向\n\n- Serverless 推理下沉\n\n"
-              "## 📄 本周入选论文\n\n- **gKSM**（8.2 分 · Agent Runtime）\n")
+        sections = [("🔭 本周方向", ["Serverless 推理下沉"]),
+                    ("📄 本周入选论文", [{"title": "gKSM", "score": 8.2, "topic": "Agent Runtime"}])]
         html = render_weekly_html(
-            "arXiv digest 周报", md,
+            "arXiv digest 周报", sections,
             {"range": "2026-10-19 ~ 2026-10-25", "days": 5, "picked": 4})
         for token in ("viewport", "@media only screen and (max-width:600px)",
                       "w-wrap", "max-width:100%", "本周入选论文", "gKSM"):
