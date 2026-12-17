@@ -33,6 +33,7 @@ jobs:
       - name: Build and send weekly report
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then

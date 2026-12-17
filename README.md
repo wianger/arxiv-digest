@@ -44,7 +44,7 @@ python daily.py                # 正式运行
 ## 部署到 GitHub Actions
 
 1. Fork 本仓库，把 `config.toml` 里的邮箱和主题改成自己的；
-2. 在 `Settings → Secrets and variables → Actions` 添加 `DEEPSEEK_API_KEY`、`SMTP_PASSWORD`；
+2. 在 `Settings → Secrets and variables → Actions` 添加 `DEEPSEEK_API_KEY`、`SMTP_USER`（QQ 邮箱地址）、`SMTP_PASSWORD`；
 3. 在 `Actions → arXiv daily digest → Run workflow` 勾选 `dry_run` 试跑一次。
 
 之后每天北京时间 12:10 自动运行（避开 arXiv 冬令时 09:00 才公布；DeepSeek 工作日北京 09:00-12:00、14:00-18:00 是高峰价），失败会在当天自动重试，并发邮件告警。只抓到一部分时先发已有的，当天晚些时候再补发一封。

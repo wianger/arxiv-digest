@@ -13,13 +13,14 @@ model = "deepseek-flash"
 api_key = "${DEEPSEEK_API_KEY}"
 
 # 邮件（QQ 邮箱：设置→账号与安全→开启 SMTP→生成 16 位授权码，密码填授权码）
+# 邮箱地址和授权码都从环境变量读（SMTP_USER / SMTP_PASSWORD），不写进公开仓库
 [delivery.smtp]
 host = "smtp.qq.com"
 port = 465
-username = "2692807124@qq.com"
+username = "${SMTP_USER}"
 password = "${SMTP_PASSWORD}"
-from = "2692807124@qq.com"
-to = ["2692807124@qq.com"]
+from = "${SMTP_USER}"
+to = ["${SMTP_USER}"]
 
 # ============================================================
 #  会议论文：补上 arXiv 日报没评过的已录用论文

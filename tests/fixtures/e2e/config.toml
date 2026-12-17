@@ -24,10 +24,10 @@ slug = "osdi"
 host = "smtp.qq.com"
 port = 465
 ssl = true
-username = "2692807124@qq.com"
+username = "digest@example.com"
 password = "${SMTP_PASSWORD}"
-from = "2692807124@qq.com"
-to = ["2692807124@qq.com"]
+from = "digest@example.com"
+to = ["digest@example.com"]
 subject_prefix = ""
 
 # ============================================================
