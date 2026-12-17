@@ -76,6 +76,7 @@ class FocusPromptTest(unittest.TestCase):
 class FocusRunTest(unittest.TestCase):
     """假的 arXiv / LLM / 推送：深读分由 DEEP 表决定，不在表里的读不到全文。"""
     ABSTRACT = 8.5
+    BUDGET_OUT: tuple = ()
     DEEP = {"2612.00001": 9.5, "2612.00002": 9.0, "2612.00003": 8.8, "2612.00004": 8.6, "2612.00005": 6.0}
 
     def setUp(self):
@@ -100,6 +101,10 @@ class FocusRunTest(unittest.TestCase):
             self.extra_seen.append(extra_interests)
             ok = 0
             for p in group:
+                if p["id"] in self.BUDGET_OUT:
+                    p["deep"], p["deep_failed"] = None, True
+                    kw["stats"].setdefault("deep_fail_reasons", {})["budget"] = 1
+                    continue
                 if p["id"] not in self.DEEP:
                     p["deep"], p["deep_failed"] = None, True
                     continue
@@ -148,6 +153,18 @@ class FocusRunTest(unittest.TestCase):
         _, fetch, _ = self.run_focus([])
         _, start, end = fetch.call_args.args
         self.assertEqual(end - start, timedelta(hours=96))  # 之后和日报一样
+
+    def test_unfinished_run_keeps_window(self):
+        self.BUDGET_OUT = ("2612.00002",)                     # 精读时时间预算用完
+        self.run_focus(self.papers(1, 2))
+        st = self.state()["topics"]["KV Cache"]
+        self.assertNotIn("last_run", st)                       # 首日没评完：不算完成
+        self.assertNotIn("2612.00002", st["seen"])
+        self.BUDGET_OUT = ()
+        _, fetch, _ = self.run_focus(self.papers(2))
+        _, start, end = fetch.call_args.args
+        self.assertEqual(end - start, timedelta(hours=720))    # 第二天仍从 30 天前抓
+        self.assertIn("last_run", self.state()["topics"]["KV Cache"])
 
     def test_picks_capped_overflow_held_and_seen(self):
         rc, _, deliver = self.run_focus(self.papers(1, 2, 3, 4, 5, 6))

@@ -136,7 +136,13 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
     if "venues" in st:
         mark_picked(st["venues"], sel.picks, today)
         st["venues"] = slim_state(st["venues"])
-    st["last_run"] = now.isoformat()
+    # 没评完（摘要打分失败、精读因为时间预算或模型出错没做）就不推进抓取窗口：下次仍从上次完整
+    # 跑完的时间点（首日则是 30 天前）往后抓，已经评过的有已读记录，不会重复花钱
+    fails = ctx.stats.get("deep_fail_reasons") or {}
+    if any(p.get("unscored") for p in candidates.values()) or fails.get("budget") or fails.get("llm"):
+        log(f"[专题] {name}：今天没有评完，下次继续从 {ctx.start:%Y-%m-%d %H:%M}Z 开始抓")
+    else:
+        st["last_run"] = now.isoformat()
     log(f"[耗时] {ctx.timer.summary()}")
     return st
 
