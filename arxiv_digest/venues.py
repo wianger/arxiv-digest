@@ -13,7 +13,8 @@
   2. 每天最多给 max_score_per_day 篇补摘要并做摘要打分；分数离阈值太远的直接结束
   3. 分数最高的 deep_read_top_n 篇先查 arXiv 上有没有同名论文：arXiv 流程已经评过的不重复评，
      其余读全文打分；读不到全文的隔几天再试，几次都不行就放弃
-  4. 全文分达到阈值的交给日报选片，和 arXiv 论文按分区一起排名
+  4. 全文分达到阈值的交给日报选片，和 arXiv 论文按分区一起排名；真正推送了才移出队列（mark_picked），
+     没排进名额的留在队列里，第二天重新参加排名（全文分有缓存），queue_days 天后放弃
 
 状态在 state/venues.json：列表页检查时间、待处理队列（含摘要分）、已处理的论文。
 """
@@ -378,6 +379,13 @@ def finish(state: dict, pid: str, today: str, outcome: str, **extra) -> None:
     state.setdefault("done", {})[pid] = {"date": today, "outcome": outcome, **extra}
 
 
+def mark_picked(state: dict, picks: list[dict], today: str) -> None:
+    """日报推送出去的会议论文移出队列；没排进名额的留着，第二天重新排名。"""
+    for paper in picks:
+        if paper.get("source") == "venue":
+            finish(state, paper["id"], today, "picked", score=paper["score"])
+
+
 def prune_done(state: dict, today: str, days: int) -> None:
     cutoff = (datetime.strptime(today, "%Y-%m-%d") - timedelta(days=days)).strftime("%Y-%m-%d")
     state["done"] = {k: v for k, v in (state.get("done") or {}).items()
@@ -553,7 +561,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
     limiter = RateLimiter(float(conf["fetch_interval_seconds"]))
     warnings: list[str] = []
     stats: dict = {"new": refresh_listings(cfg, state, today, limiter, warnings), "scored": 0,
-                   "on_arxiv": 0, "deep_ok": 0, "picked": 0, "seconds": seconds, "warnings": warnings}
+                   "on_arxiv": 0, "deep_ok": 0, "qualified": 0, "seconds": seconds, "warnings": warnings}
     lap("列表")
     pending: dict = state.setdefault("pending", {})
     order = {str(s.get("name") or s.get("kind")): i
@@ -618,7 +626,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                 threshold=thresholds.get(section))
     lap("精读")
 
-    # 3) 全文分达标、最近没推过的交给日报选片（和 arXiv 论文一起排名，超出名额的顺延）
+    # 3) 全文分达标、最近没推过的交给日报选片；先留在队列里，推送后由 mark_picked 移出
     for paper in papers:
         # 只有确实取不到全文才算一次失败；LLM 出错或时间预算用完的留在队列里，明天接着读
         if not paper.get("deep") and paper.get("deep_fail_reason"):
@@ -632,10 +640,9 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                         and not (is_pushed and is_pushed(p["id"]))),
                        key=lambda p: (-p["score"], p["id"]))
     for paper in papers:
-        if paper.get("deep"):
-            finish(state, paper["id"], today, "picked" if paper in qualified else "below",
-                   score=paper["score"])
-    stats["picked"] = len(qualified)
+        if paper.get("deep") and paper not in qualified:
+            finish(state, paper["id"], today, "below", score=paper["score"])
+    stats["qualified"] = len(qualified)
     stats["pending"] = len(pending)
     prune_done(state, today, int(conf["done_retention_days"]))
     return qualified, stats

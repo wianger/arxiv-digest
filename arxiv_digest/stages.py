@@ -27,7 +27,7 @@ from .store import (
     load_doc,
     save_doc,
 )
-from .venues import norm_title, process_venues, slim_state
+from .venues import mark_picked, norm_title, process_venues, slim_state
 
 # ── 摘要打分 ───────────────────────────────────────────────────────────
 
@@ -139,14 +139,14 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
         ctx.incomplete = True
     else:
         state["last_run"] = ctx.local_today
-    ctx.venue_state = slim_state(state)
+    ctx.venue_state = state
     warnings = vstats.pop("warnings", [])
     if warnings and not args.dry_run:
         notify(cfg, "会议论文来源可能失效：\n\n" + "\n".join(f"- {w}" for w in warnings))
     ctx.stats["venues"] = vstats
     log(f"[会议] 新增待处理 {vstats['new']} 篇 · 摘要打分 {vstats['scored']} 篇 · "
         f"已在 arXiv {vstats['on_arxiv']} 篇 · 读全文 {vstats['deep_ok']} 篇 · "
-        f"入选 {vstats['picked']} 篇 · 队列剩余 {vstats['pending']} 篇")
+        f"达标 {vstats['qualified']} 篇 · 队列剩余 {vstats['pending']} 篇")
     log("[会议] 用时：" + " · ".join(f"{k} {v:.0f}s" for k, v in vstats["seconds"].items()))
     for paper in picks:
         paper["pick_topic"] = paper.get("pick_topic") or ""
@@ -155,9 +155,11 @@ def venue_section(ctx: RunContext, th: Thresholds, candidates: dict[str, dict], 
     return picks
 
 
-def save_venue_state(ctx: RunContext) -> None:
+def save_venue_state(ctx: RunContext, pushed: list[dict]) -> None:
+    """pushed：这次真正推送出去的论文，其中的会议论文移出会议队列。"""
     if ctx.venue_state is not None:
-        save_doc(ctx.cfg, "venues", ctx.venue_state)
+        mark_picked(ctx.venue_state, pushed, ctx.local_today)
+        save_doc(ctx.cfg, "venues", slim_state(ctx.venue_state))
 
 
 # ── 排序 + 选片 ────────────────────────────────────────────────────────
@@ -180,6 +182,8 @@ def save_held(ctx: RunContext, overflow: list[dict]) -> None:
     doc = load_doc(ctx.cfg, "held")
     papers = dict(doc.get("papers") or {})
     for paper in overflow:
+        if paper.get("source") == "venue":
+            continue  # 会议论文留在会议队列里（见 venues.mark_picked），不进顺延
         papers.setdefault(paper["id"], {**paper, "figures": cacheable_figures(paper.get("figures") or []),
                                         "held_on": ctx.local_today})
     kept = {pid: p for pid, p in papers.items()

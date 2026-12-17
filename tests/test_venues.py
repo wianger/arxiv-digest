@@ -163,7 +163,7 @@ class ProcessTest(unittest.TestCase):
         self.assertEqual((pick["source"], pick["venue"], pick["source_name"]), ("venue", "OSDI 2026", "OSDI"))
         self.assertEqual(pick["url"], "https://www.usenix.org/conference/osdi26/presentation/lee")
         done = state["done"]
-        self.assertEqual(done["osdi26-lee"]["outcome"], "picked")
+        self.assertIn("osdi26-lee", state["pending"])                     # 达标先留在队列，推送后才移出
         self.assertEqual(done["osdi26-ng"], {"date": "2026-12-03", "outcome": "on_arxiv",
                                              "arxiv": "2611.00001"})
         self.assertEqual(done["osdi26-qi"]["outcome"], "below_abstract")  # 6.0 < 8.0 - 1.0
@@ -172,11 +172,34 @@ class ProcessTest(unittest.TestCase):
         self.assertEqual(state["pending"]["osdi26-mu"]["next_try"], "2026-12-10")
         self.assertEqual(state["listings"]["osdi-2026"], {"checked": "2026-12-03", "papers": 5, "matched": 4})
         self.assertEqual(state["listings"]["osdi-2025"], {"checked": "2026-12-03", "papers": 0})
-        self.assertEqual((stats["new"], stats["scored"], stats["on_arxiv"], stats["picked"]), (4, 4, 1, 1))
+        self.assertEqual((stats["new"], stats["scored"], stats["on_arxiv"], stats["qualified"]), (4, 4, 1, 1))
 
-        # 第二天：列表页不重抓，也没有到期的论文
+        # 第二天：列表页不重抓、不再打分；昨天没推出去的达标论文重新参加排名
         picks, stats = self.run_day(state, "2026-12-04")
-        self.assertEqual((picks, stats["new"], stats["scored"]), ([], 0, 0))
+        self.assertEqual(([p["id"] for p in picks], stats["new"], stats["scored"]), (["osdi26-lee"], 0, 0))
+        venues.mark_picked(state, picks, "2026-12-04")                    # 推送出去了
+        self.assertEqual(state["done"]["osdi26-lee"]["outcome"], "picked")
+        picks, _ = self.run_day(state, "2026-12-05")
+        self.assertEqual(picks, [])
+
+    def test_only_pushed_venue_papers_leave_the_queue(self):
+        import json
+        from types import SimpleNamespace
+
+        from arxiv_digest.stages import save_held, save_venue_state
+        state: dict = {"pending": {"v-a": {"id": "v-a", "score": 8.9}, "v-b": {"id": "v-b", "score": 8.7}}}
+        pushed = make_paper(id="v-a", source="venue", score=8.6)
+        overflow = [make_paper(id="v-b", source="venue", score=8.4), make_paper(id="2612.1", score=8.3)]
+        with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
+            (Path(tmp) / "state").mkdir()
+            ctx = SimpleNamespace(cfg={}, local_today="2026-12-03", venue_state=state)
+            save_venue_state(ctx, [pushed])
+            save_held(ctx, overflow)
+            saved = json.loads((Path(tmp) / "state" / "venues.json").read_text(encoding="utf-8"))
+            held = json.loads((Path(tmp) / "state" / "held.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["done"]["v-a"]["outcome"], "picked")
+        self.assertEqual(list(saved["pending"]), ["v-b"])        # 没排上的留在会议队列
+        self.assertEqual(list(held["papers"]), ["2612.1"])        # 顺延只留 arXiv 论文
 
     def test_gives_up_after_max_attempts(self):
         state: dict = {}

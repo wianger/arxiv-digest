@@ -235,7 +235,7 @@ def run_empty_day(ctx: RunContext) -> int:
     meta["empty_day"] = True
     meta["incomplete"] = ctx.incomplete
     save_state(cfg, ctx.seen, meta)
-    save_venue_state(ctx)
+    save_venue_state(ctx, sel.picks)
     log(f"[LLM] {usage_summary(cfg)}")
     if sel.picks:
         record_pushed(cfg, sel.picks, local_today)
@@ -335,7 +335,7 @@ def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict], sel:
     seen = _mark_seen(ctx, candidates, [])
     ctx.meta["incomplete"] = ctx.incomplete
     save_state(ctx.cfg, seen, ctx.meta)
-    save_venue_state(ctx)
+    save_venue_state(ctx, [])
     save_held(ctx, sel.overflow)
     log(f"[LLM] {usage_summary(ctx.cfg)}")
     log(f"[状态] 已记录 {len(seen)} 篇")
@@ -352,7 +352,7 @@ def record_run(ctx: RunContext, candidates: dict[str, dict], sel: Selection,
     meta["empty_day"] = False
     meta["incomplete"] = ctx.incomplete
     save_state(cfg, seen, meta)
-    save_venue_state(ctx)
+    save_venue_state(ctx, sel.picks)
     save_held(ctx, sel.overflow)
     log(f"[LLM] {usage_summary(cfg)}")
     try:
