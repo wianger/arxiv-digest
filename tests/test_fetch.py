@@ -121,16 +121,20 @@ class FetchPagingTest(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertIn("start=2", calls[1])
 
-    def test_stops_on_short_page_and_respects_cap(self):
+    def test_stops_on_short_page(self):
         pages = [self._page([("a", "2026-12-04T00:00:00Z")])]
         got, calls = self._run(pages)
         self.assertEqual([p["id"] for p in got], ["a"])
         self.assertEqual(len(calls), 1)
+
+    def test_window_not_covered_raises_instead_of_dropping_papers(self):
         full = [self._page([(f"p{i}a", "2026-12-04T00:00:00Z"), (f"p{i}b", "2026-12-04T00:00:00Z")])
                 for i in range(3)]
-        got, calls = self._run(full, max_pages=3)
-        self.assertEqual(len(calls), 3)
-        self.assertEqual(len(got), 6)
+        with self.assertRaisesRegex(RuntimeError, "3 页"):
+            self._run(full, max_pages=3)                   # 安全上限
+        with patch_all("budget_left", return_value=60), \
+                self.assertRaisesRegex(RuntimeError, "运行时间不够"):
+            self._run(full)                                # 时间预算不够：第 2 页前停下
 
 
 class LookbackTest(unittest.TestCase):
@@ -167,7 +171,7 @@ class ArxivRateLimitTest(unittest.TestCase):
         with patch_all("http_get", side_effect=lambda url, **kw: calls.append(kw) or page), \
                 mock.patch.object(fetch.ARXIV_API_LIMITER, "wait") as wait:
             start = datetime(2026, 12, 1, tzinfo=UTC)
-            with patch_all("PAGE_SIZE", 1), patch_all("MAX_PAGES", 3):
+            with patch_all("PAGE_SIZE", 1), patch_all("MAX_PAGES", 3), self.assertRaises(RuntimeError):
                 fetch.fetch_topic({"name": "t", "keywords": ["x"]}, start, start + timedelta(days=2))
         self.assertEqual(wait.call_count, 3)               # 每页请求前都经过共享限速器
         self.assertEqual({c["timeout"] for c in calls}, {30})

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from urllib import parse
 
 from .core import ARXIV, ARXIV_API, ATOM, HF_DAILY_API, RateLimiter, clean, http_get, log
+from .llm import budget_left
 
 # arXiv API 要求「每 3 秒不超过 1 次请求」：按请求开始时间计间隔，所有主题、所有页共用。
 # 请求本身通常要 2-5 秒，所以大多数时候不需要额外等待（以前每页固定 sleep 3 秒、主题之间 3.5 秒）。
@@ -103,18 +104,21 @@ def _keyword_match(text: str, keywords: list[str]) -> bool:
 
 
 PAGE_SIZE = 200
-MAX_PAGES = 10  # 每个主题最多 2000 篇：AI 前沿的宽主题 96h 窗口里常超过 1000 篇
+MAX_PAGES = 50          # 安全上限（1 万篇）：正常翻不到，只防 API 异常时无限翻页
+FETCH_MIN_BUDGET = 420  # 运行时间预算剩不到这么多秒就不再翻页，留给打分和精读
 
 
 def fetch_topic(topic: dict, start: datetime, end: datetime) -> list[dict]:
-    """按提交时间倒序翻页抓取，直到本页最早一篇早于窗口起点或达到页数上限。
+    """按提交时间倒序翻页抓取，一直翻到覆盖整个时间窗（宽主题 96h 里常超过 1000 篇）。
 
-    宽主题在 96h 窗口里常常超过一页（200 条）；只取一页会系统性漏掉提交较早、
-    索引较晚的论文——而 lookback 窗口恰恰是为了兜住它们。
+    翻不完（时间预算不够或碰到安全上限）就抛异常：这个主题按抓取失败处理，
+    当天后面的时间点重新抓，不会悄悄漏掉一部分论文。
     """
     query = build_query(topic, start, end)
     window: dict[str, dict] = {}
     for page in range(MAX_PAGES):
+        if page and budget_left() < FETCH_MIN_BUDGET:
+            raise RuntimeError(f"运行时间不够，翻了 {page} 页还没覆盖整个时间窗")
         ARXIV_API_LIMITER.wait()
         params = parse.urlencode({
             "search_query": query,
@@ -135,8 +139,7 @@ def fetch_topic(topic: dict, start: datetime, end: datetime) -> list[dict]:
         if oldest is None or oldest < start:
             break  # 已经翻过窗口起点
     else:
-        log(f"    ! 主题「{topic.get('name', '?')}」翻到 {MAX_PAGES} 页上限仍未覆盖整个时间窗，"
-            f"可能漏论文（收窄关键词可以解决）")
+        raise RuntimeError(f"翻了 {MAX_PAGES} 页仍未覆盖整个时间窗")
     return list(window.values())
 
 
