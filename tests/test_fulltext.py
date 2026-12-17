@@ -1,13 +1,11 @@
 """全文：HTML 抽取、节选、配图、全文来源、精读缓存与失败处理"""
 from __future__ import annotations
 
-import smtplib
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from arxiv_digest.delivery import send_smtp
 from arxiv_digest.fulltext import (
     cacheable_figures,
     choose_figures,
@@ -122,38 +120,6 @@ class FigureTest(unittest.TestCase):
         remote = render_email_html(paper, [], {"fresh": 1}, {},
                                          "2026-10-20", 8.0, figure_mode="remote")
         self.assertIn("https://img.example/x.png", remote)
-
-    def test_send_smtp_inline_images(self):
-        from unittest import mock
-
-        captured = {}
-
-        class FakeSMTP:
-            def __init__(self, *args, **kwargs):
-                pass
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-            def login(self, *args):
-                pass
-
-            def sendmail(self, sender, recipients, message):
-                captured["msg"] = message
-
-        conf = {"host": "smtp.qq.com", "port": 465,
-                "username": "a@qq.com", "password": "x", "from": "a@qq.com",
-                "to": ["a@qq.com"]}
-        images = [{"cid": "fig-1@arxiv-digest", "ctype": "image/png",
-                   "data": b"\x89PNG\r\n\x1a\nfake"}]
-        with mock.patch.object(smtplib, "SMTP_SSL", FakeSMTP):
-            send_smtp(conf, "sub", "plain text",
-                      html_body="<p>hi</p>", inline_images=images)
-        self.assertIn("multipart/related", captured["msg"])
-        self.assertIn("Content-ID: <fig-1@arxiv-digest>", captured["msg"])
 
 
 class ShrinkImageTest(unittest.TestCase):

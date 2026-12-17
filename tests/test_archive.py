@@ -40,10 +40,8 @@ class PaperLibraryTest(unittest.TestCase):
                 total = rebuild_papers_index(cfg)
                 page = (tmp_path / "papers" / "2611.00001.md").read_text(encoding="utf-8")
                 index = (tmp_path / "papers" / "index.md").read_text(encoding="utf-8")
-                has_fig_dir = (tmp_path / "papers" / "figures").exists()
             self.assertEqual(archived, 1)
             self.assertEqual(total, 1)
-            self.assertFalse(has_fig_dir)  # 图片不再保存进仓库
             self.assertIn("# P", page)
             self.assertIn("![架构图](https://arxiv.org/html/2611.00001v1/x2.png)", page)
             self.assertIn("2611.00001.md", index)

@@ -182,8 +182,7 @@ def _normalize(text: str, tmp: Path) -> str:
     if os.sep == "\\":  # Windows：<TMP> 之后的路径分隔符统一成 /（JSON 里是 \\\\）
         text = re.sub(r"<TMP>((?:\\\\[\w.\-]+)+)",
                       lambda m: "<TMP>" + m.group(1).replace("\\\\", "/"), text)
-    text = re.sub(r"\d+\.\d+s|\b\d+s\b", "Ns", text)          # 耗时
-    return re.sub(r"（最慢：[^）]*）", "（最慢：X）", text)
+    return re.sub(r"\d+\.\d+s|\b\d+s\b", "Ns", text)          # 耗时
 
 
 def _collect_files(tmp: Path) -> dict:
@@ -196,13 +195,7 @@ def _collect_files(tmp: Path) -> dict:
             continue
         text = path.read_text(encoding="utf-8")
         if path.suffix == ".json":
-            data = json.loads(text)
-            for rec in (data.get("days") or {}).values() if isinstance(data.get("days"), dict) else []:
-                if isinstance(rec, dict):
-                    (rec.get("stats") or {}).pop("timings", None)
-            for week in data.get("weeks") or []:
-                (week.get("run") or {}).clear()
-            text = json.dumps(data, ensure_ascii=False, sort_keys=True)
+            text = json.dumps(json.loads(text), ensure_ascii=False, sort_keys=True)
         # 大文件只记哈希，快照保持小巧；Markdown 日报和状态文件保留全文便于看 diff
         keep = rel.startswith("state/") or (rel.startswith("output/") and rel.endswith(".md"))
         out[rel] = _normalize(text, tmp) if keep else _digest(_normalize(text, tmp))
@@ -242,7 +235,7 @@ def run_scenarios() -> dict:
                     ("SCORE_WORKERS", 1), ("DEEP_WORKERS", 1),
                     ("http_get", http_get_limited if fetcher is fetch_limited else fake_http_get), ("fetch_pdf_text", fake_pdf_text),
                     ("fetch_image", lambda *a, **k: None),
-                    # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，周报的运行耗时一行稳定出现
+                    # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，日志里的 [耗时] 一行稳定
                     ("StageTimer", lambda timer=StageTimer: timer(clock=itertools.count().__next__)),
                     ("pdf_parser_available", lambda: True),
                     ("deliver", fake_deliver),

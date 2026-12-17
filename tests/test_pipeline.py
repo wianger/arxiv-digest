@@ -179,6 +179,10 @@ class DigestRecordTest(unittest.TestCase):
                     (tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
             self.assertEqual(data["days"]["2026-10-20"]["picked"], 1)
             self.assertEqual(data["days"]["2026-10-20"]["must_read"], ["MR"])
+            with patch_all("ROOT", tmp_path):                    # 空日：没有入选论文也记必读
+                save_digest_record(cfg, "2026-10-25", [], [{"title": "OSWorld"}])
+                data = json.loads((tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["days"]["2026-10-25"]["must_read"], ["OSWorld"])
 
 
 class RerunWithoutNewPicksTest(unittest.TestCase):

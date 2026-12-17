@@ -1,16 +1,12 @@
 """抓取：查询构造、关键词匹配、翻页、抓取窗口"""
 from __future__ import annotations
 
-import json
-import tempfile
 import time
 import unittest
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from unittest import mock
 
 from arxiv_digest import core
-from arxiv_digest.archive import save_digest_record
 from arxiv_digest.fetch import (
     _keyword_match,
     build_query,
@@ -144,21 +140,6 @@ class LookbackTest(unittest.TestCase):
             last = hours_since and (now - timedelta(hours=hours_since)).isoformat()
             self.assertEqual(compute_lookback_hours(last, now), expected)
         self.assertEqual(compute_lookback_hours("not-a-date", now), 96)
-
-    def test_empty_day_digest_records_must_read(self):
-
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            (tmp_path / "state").mkdir()
-            cfg = {}
-            must = [{"title": "OSWorld: Benchmarking Multimodal Agents",
-                     "url": "https://arxiv.org/abs/2404.07972"}]
-            with patch_all("ROOT", tmp_path):
-                save_digest_record(cfg, "2026-10-25", [], must)
-                data = json.loads(
-                    (tmp_path / "state" / "digests.json").read_text(encoding="utf-8"))
-            self.assertEqual(data["days"]["2026-10-25"]["must_read"],
-                             ["OSWorld: Benchmarking Multimodal Agents"])
 
 
 class ArxivRateLimitTest(unittest.TestCase):

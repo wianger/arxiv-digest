@@ -9,15 +9,7 @@ from unittest import mock
 from arxiv_digest import delivery
 from arxiv_digest.core import DELIVERY_RETRIES
 from arxiv_digest.delivery import deliver, notify
-from arxiv_digest.store import already_ran_today
 from helpers import patch_all
-
-
-class RetryTest(unittest.TestCase):
-    def test_already_ran_today(self):
-        self.assertTrue(already_ran_today({"last_run_local": "2026-10-20"}, "2026-10-20"))
-        self.assertFalse(already_ran_today({"last_run_local": "2026-10-19"}, "2026-10-20"))
-        self.assertFalse(already_ran_today({}, "2026-10-20"))
 
 
 class DeliveryRetryTest(unittest.TestCase):

@@ -5,7 +5,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from arxiv_digest.store import StateCorruptError, load_doc, needs_recheck, prune_seen, save_doc
+from arxiv_digest.store import (
+    StateCorruptError,
+    already_ran_today,
+    load_doc,
+    needs_recheck,
+    prune_seen,
+    save_doc,
+)
 from helpers import patch_all
 
 
@@ -42,6 +49,11 @@ class StateStoreTest(unittest.TestCase):
 
 
 class RecheckTest(unittest.TestCase):
+    def test_already_ran_today(self):
+        self.assertTrue(already_ran_today({"last_run_local": "2026-10-20"}, "2026-10-20"))
+        self.assertFalse(already_ran_today({"last_run_local": "2026-10-19"}, "2026-10-20"))
+        self.assertFalse(already_ran_today({}, "2026-10-20"))
+
     def test_empty_day_triggers_recheck(self):
         meta = {"last_run_local": "2026-10-27", "empty_day": True}
         self.assertTrue(needs_recheck(meta, "2026-10-27"))
