@@ -201,6 +201,10 @@ class ProcessTest(unittest.TestCase):
         self.assertEqual(list(saved["pending"]), ["v-b"])        # 没排上的留在会议队列
         self.assertEqual(list(held["papers"]), ["2612.1"])        # 顺延只留 arXiv 论文
 
+    def test_entry_without_url_uses_arxiv_link(self):
+        entry = {"id": "sosp25-x", "title": "T", "arxiv_id": "2612.00001"}  # slim_state 去掉了空 url
+        self.assertEqual(venues.to_paper(entry)["url"], "https://arxiv.org/abs/2612.00001")
+
     def test_gives_up_after_max_attempts(self):
         state: dict = {}
         self.run_day(state)

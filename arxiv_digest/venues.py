@@ -403,8 +403,11 @@ def to_paper(entry: dict) -> dict:
         authors = authors.split("; ")
     return {
         "id": entry["id"], "title": entry["title"], "abstract": entry.get("abstract") or "",
-        "authors": authors, "url": entry["url"], "pdf": entry.get("pdf") or (
-            f"https://arxiv.org/pdf/{entry['arxiv_id']}" if entry.get("arxiv_id") else entry["url"]),
+        # 链接不是 https 的条目存盘时 url 为空（slim_state 会去掉），之后按标题找到 arXiv 版本就用它的链接
+        "authors": authors,
+        "url": entry.get("url") or (f"https://arxiv.org/abs/{entry['arxiv_id']}" if entry.get("arxiv_id") else ""),
+        "pdf": entry.get("pdf") or (
+            f"https://arxiv.org/pdf/{entry['arxiv_id']}" if entry.get("arxiv_id") else entry.get("url") or ""),
         "venue": entry.get("venue") or "", "categories": [],
         # 论文集里的 PDF 下载不了时，全文读 arXiv 版本
         "arxiv_id": "" if entry.get("pdf") else entry.get("arxiv_id") or "",
