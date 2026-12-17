@@ -186,30 +186,13 @@ def rubric_inline(deep: dict | None, section: str) -> str:
 
 
 def paper_card(paper: dict) -> dict:
-    """论文卡片：论文库页面里保存的结构化结果。"""
+    """论文卡片：归档页正文用 rubric / red_flags / problem / takeaway，论文库索引读回 url、rubric、red_flags。"""
     deep = paper.get("deep") or {}
     section = "ai" if str(paper.get("section") or "infra") == "ai" else "infra"
-    pid = str(paper.get("id") or "")
     return {
-        "id": pid,
-        "title": paper.get("title") or "",
-        "url": paper.get("url") or f"https://arxiv.org/abs/{pid}",
-        "pdf": paper.get("pdf") or f"https://arxiv.org/pdf/{pid}",
-        "code": paper.get("github") or "",
-        "venue": paper.get("venue") or "",
-        "section": section,
-        "topic": paper.get("pick_topic") or deep.get("topic") or paper.get("topic") or "",
-        "tags": paper.get("pick_tags") or paper.get("tags") or [],
-        "score": paper.get("score"),
-        "score_source": paper.get("score_source") or ("deep" if deep else "abstract"),
-        "model_score": deep.get("model_score"),
+        "url": paper.get("url") or f"https://arxiv.org/abs/{paper.get('id') or ''}",
         "rubric": rubric_rows(deep, section),
         "red_flags": red_flag_labels(deep, section),
-        "verdict": paper.get("pick_why") or deep.get("verdict") or paper.get("why") or "",
         "problem": deep.get("problem") or "",
-        "summary": deep.get("summary") or paper.get("summary") or "",
-        "method": deep.get("highlights") or paper.get("highlights") or [],
-        "results": deep.get("evidence") or paper.get("evidence") or "",
-        "limitations": deep.get("limitations") or paper.get("limitations") or "",
         "takeaway": deep.get("takeaway") or "",
     }

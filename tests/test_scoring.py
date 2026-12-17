@@ -85,7 +85,7 @@ class RubricTest(unittest.TestCase):
         card = rubric.paper_card(paper)
         self.assertEqual([r["key"] for r in card["rubric"]],
                          ["mechanism", "fit", "experiments", "novelty"])
-        self.assertEqual(card["code"], "https://github.com/x/y")
+        self.assertEqual(card["url"], paper["url"])
         self.assertEqual(rubric.paper_card(make_paper())["rubric"], [])  # 旧数据没有分项
 
     def test_renderers_show_rubric(self):
