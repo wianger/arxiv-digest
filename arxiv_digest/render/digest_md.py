@@ -175,29 +175,4 @@ def _inline_html(s: str) -> str:
     return s
 
 
-def md_to_html(md: str) -> str:
-    body = []
-    for line in md.splitlines():
-        s = line.rstrip()
-        if not s:
-            body.append("<br>")
-        elif s.startswith("### "):
-            body.append(f"<h4>{_inline_html(s[4:])}</h4>")
-        elif s.startswith("## "):
-            body.append(f"<h3>{_inline_html(s[3:])}</h3>")
-        elif s.startswith("# "):
-            body.append(f"<h2>{_inline_html(s[2:])}</h2>")
-        elif s.startswith("- "):
-            body.append(f"<p style='margin:2px 0'>• {_inline_html(s[2:])}</p>")
-        elif s.startswith("> "):
-            body.append(f"<p style='color:#666;margin:2px 0'>{_inline_html(s[2:])}</p>")
-        elif s == "---":
-            body.append("<hr>")
-        else:
-            body.append(f"<p style='margin:4px 0'>{_inline_html(s)}</p>")
-    inner = "\n".join(body)
-    return ("<div style='font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;"
-            "font-size:14px;line-height:1.65;max-width:780px;color:#1a1a1a'>" + inner + "</div>")
-
-
 # 邮件配色：中性灰阶 + 单一强调色；暗色模式由 @media (prefers-color-scheme: dark) 覆盖

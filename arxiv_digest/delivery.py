@@ -9,7 +9,7 @@ from email.mime.text import MIMEText
 from email.utils import formataddr
 
 from .core import DELIVERY_RETRIES, log
-from .render import md_to_html, md_to_plain
+from .render import md_to_plain
 
 
 def _need(conf: dict, *keys: str) -> None:
@@ -30,24 +30,22 @@ def send_smtp(conf: dict, subject: str, md: str,
     if isinstance(recipients, str):
         recipients = [recipients]
 
-    inline_images = inline_images or []
-    if inline_images:
-        msg: MIMEMultipart = MIMEMultipart("related")
-        alternative = MIMEMultipart("alternative")
-        alternative.attach(MIMEText(md_to_plain(md), "plain", "utf-8"))
-        alternative.attach(MIMEText(html_body or md_to_html(md), "html", "utf-8"))
-        msg.attach(alternative)
-        for image in inline_images:
-            subtype = image["ctype"].split("/")[-1]
-            part = MIMEImage(image["data"], _subtype=subtype)
-            part.add_header("Content-ID", f"<{image['cid']}>")
-            part.add_header("Content-Disposition", "inline",
-                            filename=f"{str(image['cid']).split('@')[0]}.png")
-            msg.attach(part)
+    if html_body is None:  # 告警：纯文本
+        msg = MIMEText(md_to_plain(md), "plain", "utf-8")
     else:
         msg = MIMEMultipart("alternative")
         msg.attach(MIMEText(md_to_plain(md), "plain", "utf-8"))
-        msg.attach(MIMEText(html_body or md_to_html(md), "html", "utf-8"))
+        msg.attach(MIMEText(html_body, "html", "utf-8"))
+        if inline_images:  # 配图：外面再包一层 related
+            related = MIMEMultipart("related")
+            related.attach(msg)
+            for image in inline_images:
+                part = MIMEImage(image["data"], _subtype=image["ctype"].split("/")[-1])
+                part.add_header("Content-ID", f"<{image['cid']}>")
+                part.add_header("Content-Disposition", "inline",
+                                filename=f"{str(image['cid']).split('@')[0]}.png")
+                related.attach(part)
+            msg = related
     msg["Subject"] = f"{conf.get('subject_prefix', '')}{subject}"
     msg["From"] = formataddr(("arXiv digest", sender))
     msg["To"] = ", ".join(recipients)

@@ -15,7 +15,6 @@ from .digest_md import (
     LINK_ALLOWED_HOSTS,
     _inline_html,
     _safe_link_url,
-    md_to_html,
     md_to_plain,
     render_digest,
 )
@@ -31,5 +30,5 @@ __all__ = [
     "EMAIL_THEME", "LINK_ALLOWED_HOSTS", "SECTION_INFO", "_EMAIL_DARK_CSS",
     "_EMAIL_FONT", "_EMAIL_MONO", "_WEEKDAYS", "_date_label", "_inline_html",
     "_safe_link_url", "_section_emoji", "_section_groups", "_section_name",
-    "authors_str", "md_to_html", "md_to_plain", "render_digest", "render_email_html",
+    "authors_str", "md_to_plain", "render_digest", "render_email_html",
 ]

@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import time
 import unittest
+from email import message_from_string
 from unittest import mock
 
+from arxiv_digest import delivery
 from arxiv_digest.core import DELIVERY_RETRIES
 from arxiv_digest.delivery import deliver, notify
 from arxiv_digest.store import already_ran_today
@@ -51,3 +53,27 @@ class NotifyTest(unittest.TestCase):
         self.assertIn("出错了", m.call_args.args)
         with patch_all("send_smtp", side_effect=OSError("down")):
             notify({}, "x")
+
+
+class MessageShapeTest(unittest.TestCase):
+    def _sent(self, **kwargs):
+        conf = {"host": "h", "username": "u@x", "password": "p"}
+        with mock.patch.object(delivery.smtplib, "SMTP_SSL") as smtp:
+            delivery.send_smtp(conf, "主题", "# 标题\n[链接](https://example.org)", **kwargs)
+        return message_from_string(smtp.return_value.__enter__.return_value.sendmail.call_args.args[2])
+
+    def test_alert_is_plain_text(self):
+        msg = self._sent()
+        self.assertEqual(msg.get_content_type(), "text/plain")
+        self.assertFalse(msg.is_multipart())
+
+    def test_digest_has_plain_and_html(self):
+        msg = self._sent(html_body="<p>hi</p>")
+        self.assertEqual([p.get_content_type() for p in msg.walk()],
+                         ["multipart/alternative", "text/plain", "text/html"])
+
+    def test_inline_images_wrap_in_related(self):
+        msg = self._sent(html_body="<p>hi</p>", inline_images=[{"data": b"\x89PNG", "ctype": "image/png", "cid": "f1@x"}])
+        self.assertEqual([p.get_content_type() for p in msg.walk()],
+                         ["multipart/related", "multipart/alternative", "text/plain", "text/html", "image/png"])
+        self.assertEqual(list(msg.walk())[-1]["Content-ID"], "<f1@x>")
