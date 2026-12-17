@@ -320,7 +320,7 @@ class DeepFailureTest(unittest.TestCase):
         def fake_fetch(pid, timeout=60, reasons=None):
             return ("full text " * 50, "html", []) if pid == "2610.11111" else None
 
-        with patch_all("_deep_prompt", return_value="sys"), \
+        with patch_all("_deep_prompt", return_value="sys"), patch_all("DEEP_FETCH_INTERVAL", 0), \
                 patch_all("fetch_fulltext", side_effect=fake_fetch), \
                 patch_all("llm_chat", return_value=deep_json):
             ok = deep_read_candidates({}, [good, no_html])

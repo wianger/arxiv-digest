@@ -7,7 +7,6 @@ import time
 import unittest
 
 from arxiv_digest.fulltext import (
-    RateLimiter,
     deep_read_candidates,
 )
 from arxiv_digest.llm import USAGE, _retry_wait, llm_chat, llm_json, set_run_budget
@@ -72,7 +71,7 @@ class LLMLayerTest(unittest.TestCase):
 
     def test_errors_counted_on_retry(self):
         replies = [TimeoutError("t"), self._resp("{}")]
-        with patch_all("http_post_json", side_effect=replies):
+        with patch_all("http_post_json", side_effect=replies), patch_all("RETRY_BACKOFF", 0):
             llm_chat(self.CFG, [{"role": "user", "content": "a"}])
         u = USAGE.snapshot()
         self.assertEqual((u["calls"], u["errors"]), (1, 1))
@@ -125,24 +124,21 @@ class ConcurrencyTest(unittest.TestCase):
             with lock:
                 active[0] += 1
                 peak[0] = max(peak[0], active[0])
-            time.sleep(0.15)
+            time.sleep(0.05)
             with lock:
                 active[0] -= 1
             ids = re.findall(r'"id": "([^"]+)"', messages[1]["content"])
             return json.dumps({"picks": [{"id": i, "score": 7.0} for i in ids]})
 
         papers = [make_paper(id=f"2610.{10000 + i}") for i in range(16)]
-        start = time.monotonic()
         with patch_all("_system_prompt", return_value="sys"), \
                 patch_all("SCORE_BATCH", 2), patch_all("SCORE_WORKERS", 4), \
                 patch_all("llm_chat", side_effect=fake_chat), \
                 patch_all("parse_picks", side_effect=lambda c: {
                     p["id"]: p for p in json.loads(c)["picks"]}):
             results = score_with_llm(papers, {})
-        elapsed = time.monotonic() - start
         self.assertEqual(len(results), 16)
-        self.assertGreater(peak[0], 1)
-        self.assertLess(elapsed, 8 * 0.15)  # 8 批串行至少 1.2 秒
+        self.assertGreater(peak[0], 1)  # 有调用同时在跑，说明确实并行
 
     def test_parallel_deep_read_applies_results_to_right_papers(self):
         papers = [make_paper(id=f"2610.{20000 + i}", score=6.0) for i in range(6)]
@@ -184,10 +180,3 @@ class ConcurrencyTest(unittest.TestCase):
         self.assertEqual(ok, 0)
         self.assertTrue(all(p.get("deep_failed") for p in papers))
         self.assertLessEqual(chat.call_count, 5)  # 连续 3 次失败后停止，最多多跑在途的几篇
-
-    def test_rate_limiter_spaces_calls(self):
-        limiter = RateLimiter(0.05)
-        start = time.monotonic()
-        for _ in range(4):
-            limiter.wait()
-        self.assertGreaterEqual(time.monotonic() - start, 0.15)

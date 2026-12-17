@@ -289,8 +289,12 @@ def _first_difference(expected, actual, path="") -> str:
 
 
 class EndToEndSnapshotTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.snap = run_scenarios()  # 两个测试共用同一次运行结果
+
     def test_pipeline_matches_snapshot(self):
-        actual = run_scenarios()
+        actual = self.snap
         if os.environ.get("ARXIV_DIGEST_UPDATE_SNAPSHOT"):
             SNAPSHOT.write_text(json.dumps(actual, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
                                 encoding="utf-8")
@@ -303,7 +307,7 @@ class EndToEndSnapshotTest(unittest.TestCase):
 
     def test_scenarios_behave(self):
         """快照之外，直接断言几条关键行为，避免快照被不小心整体更新后失去保护。"""
-        snap = run_scenarios()
+        snap = self.snap
         self.assertEqual(snap["dry_run"]["delivered"], [])
         self.assertNotIn("state/seen.json", snap["dry_run"]["files"])
         self.assertEqual(len(snap["first_run"]["delivered"]), 1)
