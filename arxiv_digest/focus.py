@@ -129,9 +129,14 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
     ranked = selection_pool(rank_candidates(scored + held + focus_venues(ctx, focus, st, candidates)))
     qualified = [p for p in ranked
                  if p["score"] >= MIN_SCORE and p["id"] not in pushed and norm_title(p["title"]) not in pushed_titles]
-    sel = Selection(picks=qualified[:MAX_PICKS], overflow=qualified[MAX_PICKS:])
+    # 一天最多一封：今天已经发过（上次没评完、这次接着评），新达标的全部顺延，明天和新论文一起排名
+    sent_today = any(v.get("date") == today for v in pushed.values())
+    sel = (Selection(picks=[], overflow=qualified) if sent_today
+           else Selection(picks=qualified[:MAX_PICKS], overflow=qualified[MAX_PICKS:]))
 
-    if not sel.picks:
+    if sent_today:
+        log(f"[专题] {name}：今天已经发过邮件，新达标的 {len(qualified)} 篇顺延到明天")
+    elif not sel.picks:
         log(f"[专题] {name}：没有达到 {MIN_SCORE} 分的论文，今天不发邮件")
     else:
         log(f"[选片] {name}：入选 {len(sel.picks)} 篇（阈值 {MIN_SCORE}） · 顺延 {len(sel.overflow)} 篇")

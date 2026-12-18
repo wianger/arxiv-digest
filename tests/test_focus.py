@@ -274,6 +274,7 @@ class FocusRunTest(unittest.TestCase):
         st = self.state()["topics"]["KV Cache"]
         st["last_run"] = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
         st["held"]["2612.00004"]["held_on"] = _day(-1)
+        st["pushed"] = {k: {**v, "date": _day(-1)} for k, v in st["pushed"].items()}
         self.write_state(st)
         self.DEEP = {**self.DEEP, "2612.00007": 8.2}
         _, _, deliver = self.run_focus(self.papers(4, 7))
@@ -283,6 +284,19 @@ class FocusRunTest(unittest.TestCase):
         st = self.state()["topics"]["KV Cache"]
         self.assertEqual(st["held"], {})
         self.assertEqual(len(st["pushed"]), 5)
+
+    def test_one_email_per_day_when_resuming(self):
+        with patch_all("DEEP_MAX", 2):                        # 上午没评完：先发评完的
+            self.run_focus(self.papers(1, 2, 3))
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(set(st["pushed"]), {"2612.00001", "2612.00002"})
+        self.assertNotIn("last_run", st)
+        _, _, deliver = self.run_focus(self.papers(3))        # 当天接着评：评完了但不再发信
+        deliver.assert_not_called()
+        st = self.state()["topics"]["KV Cache"]
+        self.assertIn("last_run", st)
+        self.assertEqual(st["held"]["2612.00003"]["held_on"], TODAY)  # 留到明天
+        self.assertNotIn("2612.00003", st["pushed"])
 
     def test_already_pushed_not_again(self):
         (self.root / "state" / "focus.json").write_text(json.dumps({"topics": {"KV Cache": {
