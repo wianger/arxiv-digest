@@ -5308,6 +5308,2895 @@
       },
       "source": "pdf",
       "figures": []
+    },
+    "2611.39751@88b45a5e": {
+      "key": "4898154c734e857a",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.28,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "复用感知准入+ready-plane调度+请求分组块，机制具体但多为已有思路组合"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "KV cache 分层存储与稀疏注意力访存调度，正中读者存储/加速器方向"
+          },
+          "experiments": {
+            "score": 5.5,
+            "reason": "仅trace驱动仿真(HBFSim/Ramulator)，无真实HBF硬件测量，baseline为风格化复现"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "混合DRAM-HBF栈内替换Flash die并协同读写调度，相对SparseTier/SPLASH有增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "稀疏注意力下KV cache容量与带宽失配，HBF页读浪费、plane不均衡及写/GC干扰",
+        "summary": "HBFWeave在HBF栈内用少量DRAM die替换Flash die缓存热点KV页，配合复用感知准入、ready-plane读调度、读优先program wave与请求分组块分配。仿真显示相对HBF-only平均吞吐2.65×、P50/P90 TPOT 2.55×/3.81×，写放大降至1.38×，寿命提升1.71–3.88×。",
+        "verdict": "机制清晰、KV分层存储设计有借鉴价值，但全为仿真无真实硬件，需谨慎看待数字。",
+        "highlights": [
+          "DRAM die替换Flash die的容量-带宽权衡分析",
+          "复用感知准入：W步历史频率+层内二次引用",
+          "ready-plane调度绕过忙plane，P95等待降63.5–88.5%",
+          "请求分组块降低GC写放大，WAF降51.2–88.6%"
+        ],
+        "evidence": "4模型16工况，B=64/256、128K/1M；吞吐2.65×，TPOT 2.55×/3.81×，WAF 3.97→1.38×，寿命1.71–3.88×",
+        "limitations": "无真实HBF硬件，依赖HBFSim/Ramulator仿真；baseline为风格化近似；寿命按均匀磨损估算",
+        "takeaway": "把KV页复用频率与Flash plane并行度联合建模，是分层KV存储调度的可迁移思路",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.39751v1/hbm_hbf_bandwidth_per_capacity.svg",
+          "caption": "Fig. 1: HBM/HBF stacks and solid-state drives (SSDs): capacity versus read bandwidth (SSD: peak sequential). Blue: illustrative sparse-KV demand for 8K–1M at 20-ms TPOT and 2,048 selections/layer; gray: constant bandwidth/capacity.",
+          "width": 476,
+          "height": 185,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39751v1/sparse-workload-access-fp8.png",
+          "caption": "Fig. 2: Sparse LLM workloads: (a) FP8 capacity; (b) Qwen KV selections; (c) KV access skew (DS: DeepSeek; MM: MiniMax).",
+          "width": 476,
+          "height": 276,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39751v1/HMS_capacity_bandwidth.svg",
+          "caption": "Fig. 3: Mixed DRAM–HBF stack and allocation tradeoff. (a)–(b) Layout; (c) Capacity with 2 GiB/DRAM die and 32 GiB/Flash die; (d) HBF bandwidth.",
+          "width": 476,
+          "height": 191,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39751v1/motivation.svg",
+          "caption": "Fig. 4: Three challenges in a mixed DRAM–HBF stack: limited cache capacity, plane imbalance and contention, and GC-induced write amplification.",
+          "width": 476,
+          "height": 191,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39751v1/motivation-read-challenges-reduced.svg",
+          "caption": "Fig. 5: Mixed DRAM–HBF challenges: (a) cache occupancy and hit rate at C C ; (b) mean-plane and busiest-plane sensing floors versus FIFO read time (log scale), showing busiest/mean and FIFO/busiest ratios; (c) write/GC stalls; (d) random-placement GC write amplification on all-HBF stacks.",
+          "width": 476,
+          "height": 255,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39751v1/Overall-Architecture.svg",
+          "caption": "Fig. 6: HBFWeave system architecture and KV-page cache. (a) Serving pools with sparse-attention and HBM compute nodes; (b) GPU and mixed DRAM–HBF stack; (c) Flash and DRAM organization; (d) base-die control and data paths; (e) KV-page mapping and cache lookup.",
+          "width": 476,
+          "height": 96,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.07603@88b45a5e": {
+      "key": "fa03330ffe670fde",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "区分运行态/静止态误差机制，证明收缩界与值轴int8量化界，弹性池+字节可行准入+GD-Size驱逐"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：混合模型循环状态checkpoint、前缀缓存、显存池与驱逐策略"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "RTX 4090/6000 Ada/PRO 6000/B200真实测量，SGLang/vLLM多baseline，逐组件消融与误差界验证"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次分离运行态与静止态精度需求，值轴int8 checkpoint免校准，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "混合模型循环状态checkpoint导致槽位预留限制并发，压缩运行态又损失推理精度",
+        "summary": "针对混合线性注意力/SSM模型，论文指出运行态每步舍入误差累积而静止态误差被递推收缩，故运行态保持fp32、所有快照/前缀checkpoint以值轴int8按需分配，并用弹性内存池统一运行态、checkpoint与KV，配合字节可行准入和GD-Size驱逐。在Qwen3.5/Nemotron上精度与fp32持平，吞吐达SGLang最佳精确配置2.2倍，TTFT降两个数量级。",
+        "verdict": "值得精读：机制清晰、理论+真实硬件测量完整，是KV/状态缓存管理的可迁移设计",
+        "highlights": [
+          "运行态fp32、静止态值轴int8 checkpoint，误差收缩界免校准",
+          "弹性池统一运行态/checkpoint/KV，字节可行准入与页级移动",
+          "checkpoint+KV联合单元按GD-Size驱逐，优于LRU 6-14%"
+        ],
+        "evidence": "Nemotron多轮：TTFT 92s→0.5s，吞吐约2倍no-buffer；Qwen3.5-9B agent 1695 vs 1466 tok/s；bf16运行态MATH-500掉11分，StateTier±0.7内",
+        "limitations": "仅单GPU、GPU内前缀缓存，未覆盖CPU/SSD分层与投机解码；运行态fp32带宽成本仍在",
+        "takeaway": "精度应跟随副本用途：被反复改写的状态保精确，只读一次的副本可压缩并靠递推收缩误差",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.07603v2/fig2_motivation.svg",
+          "caption": "Figure 2 : The two costs of serving the recurrent state today. (a) Qwen3.5-9B decoding MATH-500 rollouts: each fp32 slot removed from the per-request reservation admits more requests and raises throughput, although the state pool is at most 62% used at every cap. (b) Change in MATH-500 accuracy when the running state is compressed (paired over 500 problems, two samples each, ± \\pm 1 s.e.); StateTier compresses only resting copies.",
+          "width": 476,
+          "height": 153,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.07603v2/fig3_restore.svg",
+          "caption": "Figure 3 : A resting error is harmless. (a) Fraction of a state perturbation that remains after L L decoded tokens, over all linear-attention heads of Qwen3.5-9B on four input sources (solid: median head; dotted: 90th-percentile head on agent traces); it never exceeds its initial size (Lemma 3.1 ). (b) Agreement of the next agent action with an uncached reference on multi-turn agent traces, where every turn resumes from a cached state. Value-axis int8 checkpoints (ours) match fp32 checkpoints; key-axis checkpoints do not.",
+          "width": 476,
+          "height": 155,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.07603v2/fig4_pool.svg",
+          "caption": "Figure 4 : The elastic state pool. Running states, resting checkpoints and KV share one byte buffer, and the checkpoint region floats between the other two. A state rests in int8 between turns and is copied back into an fp32 running state when the conversation resumes.",
+          "width": 476,
+          "height": 244,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.07603v2/fig5_serving.svg",
+          "caption": "Figure 5 : Online serving on an RTX 6000 Ada: output throughput (top) and median time to first token (TTFT; bottom, log scale). Labels give the throughput of StateTier relative to the best exact baseline. StateTier uses one configuration in every panel (mean of four runs; runs differ by at most 6%). Dashed: StateTier on a static memory split with a running cap tuned by hand per model.",
+          "width": 476,
+          "height": 187,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.07603v2/fig6_ablation.svg",
+          "caption": "Figure 6 : Ablation on Nemotron multi-turn serving: throughput at 1 conv/s (bars) and 2 conv/s (markers) as the components of StateTier are added, with the gain over the best exact baseline in parentheses. Hatched: a diagnostic step that is not part of StateTier . Run counts are in Appendix C .",
+          "width": 476,
+          "height": 219,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.07603v2/fig7_running.svg",
+          "caption": "Figure 7 : Running and resting errors on every linear-attention head of Qwen3.5-9B (fp64 replay, 4,096 decoded tokens). (a) Growth of a bf16 running error relative to one rounding, against the prediction of Proposition 3.2 for uncorrelated rounding (dashed); long-memory heads lie above it. (b) Relative state error after 4,096 tokens against the memory length of the head; median per bin with interquartile band.",
+          "width": 476,
+          "height": 187,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.25945@88b45a5e": {
+      "key": "3c8123bd30fa8879",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.15,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "首次把 block table 映射元数据作为故障目标，给出 CD/RA 两种重定向与分配器状态下的 block id 预测算法"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "直击 vLLM PagedAttention 的 block table 与 KV 块分配机制，属 KV cache 管理范畴，但落点是安全攻击而非性能优化"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "7 模型软件注入 + 248 场景医疗基准 + 真实 DDR4 Rowhammer（CD 3/10、RA 8/10 成功），但 GPU 端到端未做"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 CacheTrap/PrisonBreak 等数据面攻击，首次针对 KV 映射层，并形式化可预测性条件"
+          }
+        },
+        "red_flags": [],
+        "problem": "多租户 LLM 服务中，分页 KV cache 的 block table 映射元数据被故障注入篡改后，可跨租户重定向 KV 读取",
+        "summary": "论文提出 BlockJack：通过 Rowhammer 等故障翻转 vLLM block table 中的 block id，使请求的 KV 读取指向另一租户的物理块，从而造成上下文泄露（CD）或响应篡改（RA）。作者形式化了分配器各状态下目标 block id 的可预测条件，并在 7 个模型、248 个医疗场景上量化了隐蔽降级率（5.2%–41.1%），还用 SWAGE 在 DDR4 上完成物理验证，并推动 vLLM/Sonar 加入 assignment validation 补丁。",
+        "verdict": "值得读：它把 KV cache 映射层这一被忽视的元数据暴露为攻击面，机制与分配器分析对做 KV 管理/隔离的人有直接参考价值。",
+        "highlights": [
+          "block table 零稀疏性：单条 entry 翻转即重定向整个 KV 块读取",
+          "给出分配器队列 Q=πF‖[H+1,U]‖πC 下的 block id 预测算法与失效条件",
+          "CD/RA 双目标 + 主题邻近度/严重度差异/模型行为三因素量化",
+          "披露后 vLLM/Sonar 落地 assignment validation 补丁并评估开销"
+        ],
+        "evidence": "RTX 4090 + vLLM MRV2，B=16，7 模型 CD 全部泄露；248 场景 CDR 5.2%–41.1%（5 个 LLM 裁判）；DDR4 Rowhammer 20 轮 campaign，CD 3/10、RA 8/10 验证，中位 15.2s/窗口",
+        "limitations": "物理验证仅在 CPU 后端 DDR4 上完成，GPU Rowhammer 端到端未做；全占用状态下预测退化为概率性；依赖暂停引擎等较强假设",
+        "takeaway": "KV 块映射/前缀缓存/卸载元数据与数据面同等关键，设计多租户 KV 管理时应做分配校验或实例级隔离",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.25945v1/fig8a_final_flip_census_lane.svg",
+          "caption": "(a) Byte lane in 4-byte block id",
+          "width": 115,
+          "height": 108,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.25945v1/fig8b_final_flip_census_bit.svg",
+          "caption": "(b) Bit offset within the byte",
+          "width": 130,
+          "height": 108,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.25945v1/fig8c_final_flip_census_heatmap.png",
+          "caption": "(c) Byte-lane/bit-offset heatmap",
+          "width": 130,
+          "height": 108,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2611.40469@88b45a5e": {
+      "key": "8e59d9e464cba845",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "页内4-bit指数编码+有界escape记录、双池residency与混合格式融合注意力，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理与长上下文推理服务，含分页生命周期与decode带宽优化"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "4090/L40S真实测量，对比六个无损codec与stock vLLM，含消融与escape率敏感性"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "指数编码与融合解压已有先例，增量在页局部独立恢复与raw/compressed混合注意力"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文推理中驻留KV cache占用显存且decode注意力受KV读取带宽限制，近似压缩会损精度",
+        "summary": "KVSeal把无损压缩作为驻留KV cache的存储形式：利用BF16指数集中性做页局部4-bit指数编码加固定容量escape记录，配双池页生命周期与raw/compressed混合融合注意力，在解码时边读边重建。实现于vLLM+FA2，在RTX 4090/L40S上取得约1.3倍KV压缩、最高1.27倍注意力加速和1.19倍端到端decode加速，LongBench分数差<0.21。",
+        "verdict": "值得读：机制清晰、真实GPU测量扎实，是KV cache无损压缩与融合注意力的具体系统设计。",
+        "highlights": [
+          "页局部固定长度格式：4-bit指数码+每页escape记录，页面可独立恢复与回收",
+          "raw/compressed双池与OPEN/SEALED/COMPRESSED/RAW状态机，逻辑页接口不变",
+          "混合格式融合注意力：K/V交叉流水重叠解压与加载，LSE合并两路部分结果"
+        ],
+        "evidence": "4090/L40S，128K上下文融合注意力1.25-1.27倍FA2；96K时1.13-1.19倍decode加速；容量提升24-26%（Llama-8B 108K→137K）；encode/decode 542/532 GB/s",
+        "limitations": "仅MHA/GQA，prefill长查询需回落materialization，高带宽加速器上可能只省容量不提速；预取/抢占等集成未评估",
+        "takeaway": "把压缩格式做成页局部自包含、解码时在片上重建并与注意力融合，是让KV压缩转化为带宽收益的关键",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.3,
+          8.1
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.40469v1/global_exponent_top16_coverage.svg",
+          "caption": "Figure 1. Global BF16 exponent distributions of K/V activations. Four panels show BF16 exponent distributions for Keys and Values in Llama-3.1-8B-Instruct and Qwen3-30B-A3B-Instruct-2507, with a global contiguous Top-16 interval highlighted after aggregating all layers and KV heads.",
+          "width": 476,
+          "height": 262,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40469v1/attention_share_profile.svg",
+          "caption": "Figure 2. Attention-core share versus cached context length. Two side-by-side line plots show attention-core time share versus cached context length for decode and prefill with 256 or 1024 new queries in Llama-3.1-8B and Qwen3-4B.",
+          "width": 476,
+          "height": 239,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40469v1/kv_lossless_system_overview.svg",
+          "caption": "Figure 3. Overview of KVSeal. The figure separates an offline profiler from an online server. The profiler calibrates KV exponents and escape-count statistics. A new request enters the online server, whose lossless compressor feeds a residency layer with raw and compressed pools; the attention engine reads that state through fused attention paths, a raw/compressed mixed path, and consumer-aligned K/V layouts.",
+          "width": 476,
+          "height": 273,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40469v1/head_page_lossless_format.svg",
+          "caption": "Figure 4. Example head-page layout with 16 tokens and head dimension 128. The figure shows a head-page with a fixed dense region and a page-local escape-record region. The expanded group uses one cell for each exponent bit and sign/mantissa bit, with thicker boundaries separating values and groups.",
+          "width": 429,
+          "height": 407,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40469v1/head_page_decode_horizontal.svg",
+          "caption": "Figure 5. Page-local encoding and two-stage decoding. Panel (a) shows how the exponent window determines the dense code and whether a BF16 value also requires an escape record. Panel (b) reconstructs BF16 values from the dense fields, then applies the escape records at their recorded positions.",
+          "width": 476,
+          "height": 319,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40469v1/kv_lifecycle_residency_attention.png",
+          "caption": "Figure 6. RAW and COMPRESSED page production and consumption. Left (a) shows page-state transitions during prefill; right (b) shows mixed-attention data flow. A two-panel figure. Panel (a) shows logical pages being sealed during prefill and assigned to compressed or raw storage. Panel (b) shows the pages routed through corresponding attention paths before their partial softmax states are merged.",
+          "width": 476,
+          "height": 221,
+          "alt": "A two-panel figure. Panel (a) shows logical pages being sealed during prefill and assigned to compressed or raw storage. Panel (b) shows the pages routed through corresponding attention paths before their partial softmax states are merged.",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.21497@88b45a5e": {
+      "key": "7254c42be3c3627d",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.28,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "PPT/CVT/RDT 组织变长独立可解码 chunk 并跨帧打包，机制具体但依赖未实现的硬件编解码路径"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "正中 KV cache 存储与流量优化，覆盖权重与 KV 的无损压缩、虚拟内存组织与 DRAM 流量"
+          },
+          "experiments": {
+            "score": 5.5,
+            "reason": "仅 checkpoint 尺寸统计与 Ramulator 两层回放，无端到端原型；A100 仅用于校准 roofline 投影"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对 LCP 的变长 chunk 与跨帧打包、共享字典及在线 KV 重编码有实质增量，但编解码本身沿用已有指数压缩思路"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM 推理中权重与 KV cache 的显存容量和带宽压力，需在保持位精确的前提下压缩存储与传输",
+        "summary": "本文提出 Page Parcels：对 BF16/FP8 权重与 KV 仅重编码指数位（固定宽度码+离群值流），以变长独立可解码 chunk、Chunk Vector 索引、跨物理帧打包和共享字典组织成虚拟内存表示，在访存路径上解码回原生值。四个模型上 BF16 净占用降至 70.9–71.2%，两层 DRAM 回放流量降 24.7–28.7%，roofline 投影 decode 加速 1.26–1.40×，但无硬件原型与端到端测量。",
+        "verdict": "机制设计清晰、KV 覆盖是亮点，但全部性能结论为回放与投影，缺少真实系统验证，值得读机制不值得当实测结果引用。",
+        "highlights": [
+          "仅重编码指数位，固定 3-bit 码+离群流，chunk 独立可解码支持并行重建",
+          "PPT/CVT/RDT 三层元数据，parcel 可跨物理帧打包，权重离线与 KV 在线共用同一组织",
+          "Parcels-WK 消融显示 KV 覆盖使 batch 16 时流量节省从 5% 提升到 25%"
+        ],
+        "evidence": "4 个模型（Gemma2/Llama3.1/Qwen3/DSv2），BF16 净占用 70.9–71.2%，CVT+打包开销 1.02%；Ramulator 2.0 HBM3/DDR5 回放流量因子 0.713–0.753；A100 vLLM 校准误差 3.7–4.4%，投影 1.26–1.40×",
+        "limitations": "无 RTL/原型，编解码吞吐、面积、能耗均未测；仅两层回放，未验证跨帧 parcel 与并发分配；LCP 对比未做受控实验",
+        "takeaway": "把压缩表示下沉到虚拟内存层、让 kernel 无感知地拿到原生值，并用 chunk 向量支持并行解码，这一分层思路可迁移到 KV 卸载与分离式部署",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.21497v1/figure1_updated.svg",
+          "caption": "Figure 1 . Page Parcels. (a) Insight: For BF16, seven exponents cover about 93–97% of weight and KV-cache values. (b) Design: We recode weights and KV-cache values to reduce memory footprint and bandwidth, then decode them before computation. Exponent distributions motivate recoding weights and KV values. The diagram follows data from the xPU through recoding, compact page parcels, and decoding back to native values.",
+          "width": 476,
+          "height": 127,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21497v1/recoding_example.png",
+          "caption": "(a)",
+          "width": 476,
+          "height": 135,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21497v1/chunk_data_layout_horizontal.png",
+          "caption": "(b)",
+          "width": 405,
+          "height": 267,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21497v1/page_parcel_chunk_vector.png",
+          "caption": "(c)",
+          "width": 476,
+          "height": 85,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21497v1/ppt_cvt_pt.png",
+          "caption": "Figure 3 . Page parcel and chunk mapping in PT hierarchy A page-table hierarchy routes virtual pages through PPT entries and chunk vectors to page parcels packed in physical frames.",
+          "width": 357,
+          "height": 303,
+          "alt": "A page-table hierarchy routes virtual pages through PPT entries and chunk vectors to page parcels packed in physical frames.",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21497v1/ppt_entry_64b.png",
+          "caption": "Figure 4 . Page Parcel Table Entry fields. B B is the PFN ’s starting index, determined by virtual page size. The 64-bit entry has physical frame number, offset, metadata index, data type, multi-frame, recoded, and valid fields.",
+          "width": 310,
+          "height": 40,
+          "alt": "The 64-bit entry has physical frame number, offset, metadata index, data type, multi-frame, recoded, and valid fields.",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.22447@88b45a5e": {
+      "key": "a6355b0dc75e1f18",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "用流隔离+按字节上限分块提交，配合后端特定 issuance boundary，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "KV 卸载/恢复传输与 confidential serving 的尾延迟干扰，正中 KV cache 管理方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "H100 NVL CC 真实测量，20 次启动、因子消融、双模型双框架，但 CC/NonCC 配置不一致"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "识别 legacy-stream 与同向占用两种干扰并给出残差占用模型，增量明确但属工程调度层"
+          }
+        },
+        "red_flags": [],
+        "problem": "机密计算下后台 KV cache GPU↔CPU 迁移会拖慢并发解码的尾延迟与吞吐",
+        "summary": "论文在 H100 开启 GPU 机密计算时发现，后台 KV 淘汰/恢复传输使 vLLM 解码吞吐下降约 30%，并定位两种干扰：CUDA legacy 默认流隐式同步，以及同方向大传输阻塞小传输（延迟≈剩余传输时长）。BOLT-KV 用流隔离消除前者，并把 KV 迁移拆成按字节上限、在后端 issuance boundary 逐块提交的单元。SGLang 吞吐从 78.5% 恢复到 99.7%，ITL p99 从 101 降到 8 ms。",
+        "verdict": "值得读：机制清晰、真实 H100 CC 测量扎实，对 KV 卸载/恢复的传输粒度控制有直接借鉴价值。",
+        "highlights": [
+          "识别 legacy-stream 与同向占用两类干扰，残差模型 α≈1.001、R²≈1",
+          "字节上限分块提交，保留传输顺序与完成依赖，work-conserving 无优先级门",
+          "流隔离与分块互补，正交互作用约 +0.08",
+          "H2D 恢复对比 Reprefill，暴露完成时间与前台响应的权衡"
+        ],
+        "evidence": "H100 NVL CC，Qwen3-8B/Llama-Nemotron-8B，SGLang R 0.785→0.997、ITL p99 101→8 ms；vLLM KV-store R 0.801→0.885、p99 74→41 ms；8K 恢复前台进度 9.9%→22.7%",
+        "limitations": "仅单一 H100 CC 平台；CC/NonCC 驱动与 VM 配置不同，对比仅为关联；SGLang 用受控重放；无确定性延迟上界",
+        "takeaway": "把后台 KV 迁移拆成字节受限的小提交单元，比流优先级更能压低前台尾延迟",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.1
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.22447v1/boltkv_overview.png",
+          "caption": "Figure 1 : Interference from background KV movement and BOLT-KV’s bounded submissions. (a) An active bulk D2H transfer blocks legacy-stream operations. (b) Stream isolation removes this coupling, but mandatory D2H readback can still wait behind a same-direction transfer. (c) BOLT-KV introduces boundaries between submissions, creating opportunities for readback to proceed without explicitly prioritizing foreground work; servicing readback delays subsequent KV movement.",
+          "width": 452,
+          "height": 167,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22447v1/h2d_exposure_vs_unit.svg",
+          "caption": "(a) H2D victim latency versus submission size.",
+          "width": 476,
+          "height": 186,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22447v1/sglang_pressure.svg",
+          "caption": "(b) SGLang under increasing offered movement load.",
+          "width": 476,
+          "height": 183,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.40264@88b45a5e": {
+      "key": "6a4a7f386e394766",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "闭环I/P链低秩残差编码+按头rank分配+融合重建kernel，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：混合模型前缀缓存压缩、GPU编码/重建与淘汰"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "三模型四负载真实A800测量，对比SGLang/vLLM/Marconi，含消融与预算扫描"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将视频I/P帧闭环编码迁移到循环状态检查点，属新范式但基于已有低秩量化"
+          }
+        },
+        "red_flags": [],
+        "problem": "混合LLM循环状态检查点过大，前缀缓存容量受限导致大量重算",
+        "summary": "PrefixChain针对混合LLM（GDN/KDA）前缀缓存中循环状态检查点过大问题，借鉴视频I/P帧编码，将检查点组织为锚点I态与闭环低秩残差P态链，离线按头readout误差分配rank，并配以层分组异步编码、单kernel融合链重建和依赖感知淘汰。在三个模型四个负载上压缩31.3–55.7倍，TTFT最高降5.03倍，质量接近BF16。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是KV/状态缓存压缩的可迁移设计",
+        "highlights": [
+          "闭环I/P链低秩残差编码，抑制多步误差累积",
+          "离线按头readout误差贪心分配rank",
+          "单kernel反向遍历链在寄存器累加，消除中间写回",
+          "依赖感知引用计数淘汰与KV缓存协同"
+        ],
+        "evidence": "A800×4，Qwen3.5-9B/3.8-27B/Kimi-Linear，SWE-agent等四负载；压缩31.3–55.7×，TTFT最高5.03×，重建融合加速2.54–3.18×，编码开销TTFT<6.3%",
+        "limitations": "仅GPU驻留未做CPU卸载；依赖GDN/KDA衰减结构；Kimi-Linear部分负载无增益",
+        "takeaway": "用跨检查点时间冗余做闭环残差编码，可把状态缓存容量问题转化为压缩问题",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.40264v1/x1.png",
+          "caption": "Figure 1: KV cache and recurrent state for prefix caching. (a) Token-indexed KV cache allows prefix reuse by slicing. (b) The recurrent state is overwritten in place.",
+          "width": 628,
+          "height": 375,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40264v1/x2.svg",
+          "caption": "Figure 2: A hybrid LLM architecture, using Qwen3.8-27B as an example: (a) the layer stack and a GDN decoder block; (b) GDN dataflow. Q/K L2 Norm, Q/K head sharing, intermediate reshaping, and the final RMSNorm are omitted for clarity.",
+          "width": 663,
+          "height": 357,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40264v1/x3.svg",
+          "caption": "Figure 3: Dynamic prefix hit patterns in different LLM workloads, including multi-branch exploration in Tree-of-Thoughts [ 61 ] and history revision in SWE-agent [ 54 ] .",
+          "width": 698,
+          "height": 410,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40264v1/m1_budget.svg",
+          "caption": "Figure 4: Prefix caching for Qwen3.8-27B on SWE-agent (up to 128 active sessions, BF16 states). (a) Fraction of reusable tokens recomputed. (b) Per-request P99 recomputed tokens.",
+          "width": 698,
+          "height": 336,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40264v1/m2_compressibility.svg",
+          "caption": "Figure 5: Recurrent-state compressibility on eight NarrativeQA documents with Qwen3.8-27B. (a) Residual coding lowers readout error by up to 50% relative to direct coding. (b) Encoding with decoded states lowers error by 43%.",
+          "width": 698,
+          "height": 358,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40264v1/head_sensitivity.svg",
+          "caption": "Figure 6: RMS readout error under uniform residual compression in Qwen3.8-27B (layer 32). Each bar is normalized by the median across all 48 heads.",
+          "width": 558,
+          "height": 274,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.12029@88b45a5e": {
+      "key": "531380c581d99fc0",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "共享读hit attention把GQA头与新token堆进tile、INT8 engine-native KV免转换、按读KV时间组step，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：前缀缓存、量化格式、调度与TPOT SLO，属LLM serving核心"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "Xeon AMX真实硬件，vLLM/SGLang/Sarathi/SLOs-Serve/P-D五基线，8负载+消融+硬件计数器"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "指出GPU KV缓存两前提在CPU失效，INT8免转换与共享读组合是实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "CPU矩阵引擎上前缀缓存命中请求反复读KV、量化需类型转换，导致TPOT SLO被击穿",
+        "summary": "TileKV针对CPU+AMX的LLM服务重设计KV cache：共享读hit attention把新token与GQA头堆入tile，使前缀只读几次；INT8 engine-native KV带每token每头scale，矩阵引擎直接乘免转换；按预测读KV时间组step保TPOT SLO。在vLLM+AMX上goodput最高提升48.3x，精度与16-bit KV持平。",
+        "verdict": "值得读：机制清晰、真实AMX硬件测量充分，是CPU侧KV cache设计的少见系统工作",
+        "highlights": [
+          "共享读hit attention：99新token/8K前缀从52次读降到2次",
+          "INT8 engine-native KV：每token每KV头scale，免类型转换，容量1.94x",
+          "上下文感知step formation：成本模型含缓存读时间，误差从50%降到10%"
+        ],
+        "evidence": "Xeon Gold 5512U 28核AMX，Qwen3-8B/Llama-3.1-8B/Qwen3-30B-A3B，LooGLE goodput 48.3x，warm 16K 4.12x，TPOT达标96.2% vs 69.9%",
+        "limitations": "仅Intel AMX实现，其他矩阵引擎需重排布局；未做跨实例前缀复制与SSD分层",
+        "takeaway": "把KV cache优化目标从容量转向读KV时间，并让量化格式匹配硬件乘法单元",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.12029v1/fig_cmp.svg",
+          "caption": "Figure 1: Comparison to vLLM for a step with two decode requests and a hit request of 99 new tokens over 8K cached tokens. ❶ vLLM makes 52 passes over the prefix, and TileKV two. ❷ vLLM converts FP8 KV at every read, and TileKV multiplies 8-bit KV as stored. ❸ TileKV counts the time of reading cached tokens, not only new tokens, to keep the TPOT SLO.",
+          "width": 668,
+          "height": 113,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.12029v1/fig_motiv_interf.svg",
+          "caption": "(a) Hit interference",
+          "width": 335,
+          "height": 234,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.12029v1/fig_motiv_kvbytes.svg",
+          "caption": "(b) FP8 KV on a CPU",
+          "width": 335,
+          "height": 232,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.12029v1/fig_overview.svg",
+          "caption": "Figure 3: TileKV architecture.",
+          "width": 327,
+          "height": 217,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.12029v1/fig_hit.svg",
+          "caption": "Figure 4: Example of shared-read hit attention. Each tile of vLLM makes its own pass over the cached prefix, and the ten tiles of TileKV share one pass split across the cores.",
+          "width": 331,
+          "height": 173,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.12029v1/fig_format.svg",
+          "caption": "Figure 5: Engine-native KV. FP8 KV is converted to BF16 before the matrix engine multiplies it. TileKV stores INT8 values with one scale per token and KV head, which the matrix engine multiplies as stored.",
+          "width": 321,
+          "height": 146,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.02036@88b45a5e": {
+      "key": "1a80ace106ab1190",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 9.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "块封存+短窗CPTC trellis编码、块均值减法BMS、融合反量化注意力，机制具体可迁移"
+          },
+          "fit": {
+            "score": 10.0,
+            "reason": "正中KV cache压缩/量化与vLLM serving加速核心方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H100/H200真实vLLM端到端，多baseline+消融，64K吞吐2.81-3.44x"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将trellis编码在线化用于KV cache，BMS为可迁移新观察"
+          }
+        },
+        "red_flags": [],
+        "problem": "低比特KV cache压缩难以同时兼顾质量、显存与真实serving加速",
+        "summary": "SealKV将trellis编码(CPTC)引入在线KV cache：按块封存后统一编码，用短窗L=10降低搜索开销，并发现旋转后仍残留的跨token共享通道偏移，用块均值减法(BMS)去除；融合反量化-注意力kernel在寄存器内重建，不写回HBM。无校准下3/4bit近无损，2bit为最优，vLLM 64K解码吞吐达BF16的2.81-3.44倍。",
+        "verdict": "值得精读：机制清晰、真实硬件端到端数据扎实，BMS与封存思路可直接迁移",
+        "highlights": [
+          "块封存解耦trellis编码与最新token，跨层批量编码",
+          "BMS去除旋转无法消除的共享通道偏移，可提升现有量化器最多32点",
+          "融合kernel在寄存器内查表重建，无HBM写回，2.81-3.44x吞吐"
+        ],
+        "evidence": "H100上Qwen3-8B 64K：K4V4/K2V2峰值吞吐2.81x/3.44x BF16；K2V2 2.41bit/value省6.6x显存，14B仅降0.37点；GPT-OSS-120B BMS提升AIME 16.7-18.3点",
+        "limitations": "kernel受共享内存查表指令发射限制，2bit与4bit加速差异仅12%；需128 sink+256窗口BF16",
+        "takeaway": "块级统计量(均值)可在封存时一次性计算并折叠进注意力，几乎零读时开销",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.02036v1/intro_win.svg",
+          "caption": "Figure 1: 3 and 4 bits are effectively lossless and 2 bits beat all evaluated 2-bit baselines, while every setting reaches 2.81–3.44× BF16 decode throughput at 64K context, ahead of all baselines. SealKV (K2V2, K4V2, K4V4) versus low-bit KV-cache baselines (gray) on Qwen3-8B. (a) Block-sealed KV caching; RHT, BMS, and per-token scaling; and fused on-chip attention. (b) Mean accuracy change from BF16 versus bits/value; (c) Peak end-to-end decode throughput at 64K context.",
+          "width": 548,
+          "height": 184,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02036v1/rms_std_comparison.svg",
+          "caption": "Figure 2: Channel offsets persist after RHT. Per-layer averages of per-(head, channel) RMS and standard deviation of keys and values over all tokens of 24 AIME-25 traces for Qwen3-8B, before (a,b) and after (c,d) RHT; the cross-layer non-zero mean motivates BMS in the rotated basis.",
+          "width": 548,
+          "height": 163,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02036v1/sealkv_main.svg",
+          "caption": "Figure 3: One decode step in SealKV. (1) The sink P P and recent window W W stay in BF16; the sealed middle 𝖬 \\mathsf{M} holds low-bit codes. (2) A completed block B × D B\\times D supplies a per-channel mean, subtracted before the row is scaled per token and CPTC-coded. (3) Lookups and attention share one online softmax on chip; one inverse rotation yields O O , with no K/V writeback to HBM.",
+          "width": 466,
+          "height": 210,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02036v1/attention_mass.png",
+          "caption": "Figure 4: Attention, and the error it amplifies, concentrate on the earliest positions. Left: attention mass by key position. Right: cache share of the beginning tokens against their share of attention-output error under 2-bit key quantization.",
+          "width": 302,
+          "height": 114,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02036v1/rht_distribution.png",
+          "caption": "Figure 5: RHT and scaling reshape activation distributions. Qwen3-8B on AIME-25, layer 16, head 0: raw activations (a, d), after RHT (b, e), and after RHT and per-token scaling (c, f); dashed curves are the fitted Gaussians, labeled by μ , σ \\mu,\\sigma (raw) or 𝒩 ⁡ ( μ , σ 2 ) \\mathcal{N}(\\mu,\\sigma^{2}) .",
+          "width": 494,
+          "height": 196,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.02036v1/results_pareto.svg",
+          "caption": "Figure 6: SealKV sets the quality–storage frontier on Qwen3-4B, -8B, and -14B: six-task mean accuracy (reasoning, coding, retrieval) versus bits/value. Triangles mark methods below the plotted range, means beside them; per-task scores and uncertainties: Table 7 (Appendix A ).",
+          "width": 521,
+          "height": 180,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.14411@88b45a5e": {
+      "key": "eb7b678dec6b0dd4",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "稀疏按行空间版本化+无锁页表/增量哈希表，稠密按时间日志+共享前缀折叠，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache/状态管理方向：分支共享、前缀缓存、speculative回滚、GPU显存池与CUDA graph"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "RTX 4090与H100 NVL真实测量，对比full-copy/COW/OneLA/TreeWY，含消融与planner准确率"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "多级版本树+共享前缀折叠+OperatorIR生成kernel组合，相对单级COW与专用dense kernel有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "固定大小循环状态（SDM/GDN等）在并行采样与beam search分支时需整块复制，显存爆炸",
+        "summary": "StateCake为分支式LLM推理中的固定大小循环状态提供精确版本化运行时与编译器：稀疏状态按行共享继承、写前复制，用无锁页表或增量哈希表定位；稠密状态记录逐token转移日志并折叠共享前缀为检查点。编译器从3-5行OperatorIR规则生成Triton kernel，planner按显存预算选布局。SDM beam峰值状态降152倍、采样降32.5倍，GDN beam降5.8倍，输出精确且延迟接近或优于原生。",
+        "verdict": "值得读：机制清晰、真实GPU测量充分，是分支推理状态共享的可复现系统设计。",
+        "highlights": [
+          "稀疏状态按行空间版本化：无锁页表与两级增量哈希表，元数据降32倍",
+          "稠密状态时间版本化：转移日志+共享前缀折叠，避免每分支私有矩阵",
+          "OperatorIR+VersionSpec编译生成Triton kernel，planner按显存预算选布局"
+        ],
+        "evidence": "RTX 4090/H100 NVL；SDM 6层1.5GiB与7B 4GiB；beam峰值降152倍、采样降32.5倍、GDN降5.8倍；planner 379/380场景无OOM，平均延迟开销3.1%",
+        "limitations": "仅覆盖循环状态层，注意力KV cache未改动；部分场景（如无共享token的并行采样）full-copy仍最快",
+        "takeaway": "按每token变化维度选择版本化方向（稀疏按行、稠密按时间）并让编译器生成布局特化kernel，是可迁移的设计范式",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.14411v1/intro_branching.svg",
+          "caption": "Figure 1: Full copying exhausts GPU memory, whereas StateCake shares inherited state and stores per-branch updates.",
+          "width": 698,
+          "height": 395,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14411v1/motivation.svg",
+          "caption": "Figure 2: RTX 4090 branch-state memory for (a) SDM page sizes and sampling metadata, and (b) dense logs.",
+          "width": 698,
+          "height": 408,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14411v1/overview.svg",
+          "caption": "Figure 3: Overview of StateCake . The planner picks layouts, the compiler generates Triton kernels, and the runtime manages state.",
+          "width": 698,
+          "height": 238,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14411v1/mechanisms.svg",
+          "caption": "Figure 4: Page-table copy-on-write from fork to decode. Steps ❷ to ❹ replay in one CUDA graph.",
+          "width": 698,
+          "height": 408,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14411v1/compiler_lowering.svg",
+          "caption": "Figure 6: Generating a Triton kernel from an OperatorIR rule and a VersionSpec.",
+          "width": 698,
+          "height": 741,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14411v1/eval_memory.svg",
+          "caption": "Figure 7: Branches of one SDM layer fitting in 16 ​ GiB 16\\text{~GiB} , and peak branch-state memory on calibrated SDM and FwPKM.",
+          "width": 698,
+          "height": 325,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.39994@88b45a5e": {
+      "key": "972c8b05dd47e6af",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "复用draft attention作前缀重要性代理，稀疏加载KV chunk+周期性全注意力回滚重验，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：选择性加载、chunk粒度、回滚与跨步摊销，属推理系统核心"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "6模型3基准+LongBench，vLLM实机Jetson Thor/H200验证，但主NPU结果为周期级仿真"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "draft attention代理与两阶段无损重验相对SpecPV/SpecAttn有明确增量，ISU为轻量硬件扩展"
+          }
+        },
+        "red_flags": [],
+        "problem": "移动边缘设备上树状投机解码验证阶段需每步重载全前缀KV cache，成为带宽与能耗瓶颈",
+        "summary": "Glimpse观察到draft模型注意力的累积分数可作为前缀重要性代理，据此设计两阶段验证：有损阶段仅加载Top-K chunk（压缩比8）的KV，周期性无损阶段回滚KV缓存并对合并链+缩减树做全注意力重验，保证输出与目标模型贪心一致。硬件上在边缘NPU加2.7%面积的ISU做片上分数累积与Top-K选择。相对EAGLE-3在2K–64K上提速1.33–1.74×、能效1.40–1.76×，且τ_bw约翻倍。",
+        "verdict": "值得读：把投机解码里被浪费的验证带宽变成可回收资源，算法与硬件机制清晰且有真实GPU验证。",
+        "highlights": [
+          "draft attention跨步累积为1D前缀重要性profile，无需额外打分",
+          "chunk级Top-K选择保证连续DRAM burst，避免scatter-gather",
+          "无损阶段回滚checkpoint并合并链+缩减树，单次全KV加载提交约20.9 token"
+        ],
+        "evidence": "6模型3基准，C_r=8/C_s=8/T_y=24；GSM8K Llama3.1-8B τ_bw 10.43 vs EAGLE-3 5.35；ISU 0.18mm²/30.6mW；Thor 2.36×、H200 1.32×加速。",
+        "limitations": "有损阶段精度可崩至17.4%；无损阶段τ_step降20–50%，短上下文收益有限；主NPU性能为周期级仿真。",
+        "takeaway": "复用已有计算副产物（draft注意力）做重要性信号，并用周期性精确重验把近似误差摊销掉，这套'近似提议+精确提交'模式可迁移到稀疏KV加载与卸载。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.1
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.39994v1/Sec1-Glimpse_highlights-upd.svg",
+          "caption": "Fig. 1: Glimpse overview. The algorithm treats draft attention as a free proxy for prefix importance, pairing a fast lossy pass that loads only important KV with an exact lossless pass that restores the target output. The hardware realizes this with a tiny Importance Selection Unit (ISU) inside the edge NPU.",
+          "width": 476,
+          "height": 208,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39994v1/Sec2-Tree_SD_example.svg",
+          "caption": "Fig. 2: One decode step of tree-based speculative decoding. A lightweight draft model autoregressively expands a token tree over the current prefix, and the target model then verifies all candidate paths in a single forward pass, accepting the longest matching prefix as the step output.",
+          "width": 476,
+          "height": 181,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39994v1/Sec2-SpD_profile_rtx3090-left-model-right-reb.svg",
+          "caption": "Fig. 3: Normalized decode-step time breakdown of (a)(b) EAGLE-3 and (c)(d) four tree-based SD pipelines with different draft models and tree configurations. Verify Attention dominates increasingly with boosted contexts.",
+          "width": 476,
+          "height": 141,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39994v1/Sec2-SpD_region.png",
+          "caption": "Fig. 4: Verification attention heatmap (Layer 15, Verify Step 15, averaged over all 32 heads) from EAGLE-3 on Llama-3.1-8B-Instruct with a GSM8K sample. The colored bar on top marks the three regions. We observe consistent patterns across different verify steps, layers, and input samples.",
+          "width": 452,
+          "height": 232,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39994v1/Sec3-Algo_cmp-upd.svg",
+          "caption": "Fig. 5: Comparison of decoding strategies from autoregressive (AR) decoding to Glimpse. (a) AR verifies one token per step. (b) EAGLE-3 verifies a draft tree in one step. (c) Glimpse-lossy loads only a sparse KV subset selected by the draft model’s attention. (d) Glimpse-lossless periodically re-verifies a merged chain + reduced-tree structure under full KV, yielding either full-chain acceptance with tree extension or early chain rejection, and always matches the target model’s greedy output. (e) provides a temporal view of the three decoding processes, where Glimpse buffers tokens across successive lossy verifications and commits them only after a periodic full-attention pass that both corrects and extends the chain.",
+          "width": 476,
+          "height": 121,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39994v1/Sec3-Draft_attention-reb.svg",
+          "caption": "Fig. 6: Per-layer attention coverage of Draft Attention and Target Oracle on Llama3.1-8B and Qwen3-1.7B at three compression ratios, averaged over all verification steps of 50 GSM8K [ 18 ] samples.",
+          "width": 476,
+          "height": 130,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.11419@88b45a5e": {
+      "key": "341b6d7654dc85da",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.3,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "history stabilizer 在 serving 路径延迟并批量应用 agent 的 elision，保守重置+1.15x增长界，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 KV cache 细分方向：前缀缓存失效、淘汰、驻留调度、CPU KV tier 与 llm-d/vLLM 集成"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H100+vLLM 真实测量，393 AgentX/5997 SWE-agent 回放，ThunderAgent 组合与 100 个 SWE-bench 任务成功率"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "把 agent 内已知的批量 elision 移到 serving 层，并量化 rewrite 与 eviction 的互补性，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "Agent 每轮重发全上下文，前缀缓存因历史改写（elision）和显存淘汰而失效，prefill 被重复计算",
+        "summary": "论文测量 agent 流量中前缀缓存的两类损失：跨请求重拼写（罕见）与会话内历史改写（elision、工具短名单），并指出 rewrite 损失在无限缓存下仍存在。作者在 llm-d 路由层实现 history stabilizer，延迟并批量应用 agent 的占位符替换，配合驻留调度器；在 100 个 SWE-bench 任务上 prefill 降 40% 且成功率无显著变化，与 ThunderAgent 组合再降 38%。",
+        "verdict": "值得读：机制清晰、真实 H100 测量充分，且给出 rewrite 与 eviction 互补这一可迁移 insight。",
+        "highlights": [
+          "history stabilizer 在 IPP 插件中延迟 elision 并批量应用，不改 agent",
+          "量化 rewrite 损失在无限缓存下仍存在，与驻留调度互补",
+          "19 个 harness 源码调查 + 真实 SWE-bench 成功率等价性检验"
+        ],
+        "evidence": "H100+vLLM，393 AgentX/5997 SWE-agent 回放；stabilizer 使 SWE-agent 命中率 70%→81.5%，prefill 降 40%（3010→1794 tokens/call），与 ThunderAgent 组合降 52%",
+        "limitations": "滑动 elision 在当前版本为 opt-in，回放固定 agent 动作，无生产流量验证，成功率仅排除 >5 点差异",
+        "takeaway": "在 serving 层做字节稳定性（延迟批量改写）可与驻留调度正交叠加，且需先测量冗余再决定是否规范化",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.11419v2/arch2.svg",
+          "caption": "Figure 1: Our components (blue) in the llm-d stack, based on llm-d’s own architecture diagram. The router’s proxy calls the IPP, which runs our two plugins. It then calls the EPP over ext-proc. The EPP admits the session ( thunder-agent ) and picks a vLLM pod. vLLM Agentic API runs no model. It stores conversations and sends stateless requests to the router, as in llm-d’s agentic guide.",
+          "width": 698,
+          "height": 510,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11419v2/agentxcache.svg",
+          "caption": "Figure 2: All 393 AgentX sessions replayed into one simulated exact-prefix cache with LRU eviction (64-token trace blocks; a single shared cache is the best case). The dotted line is the unbounded cache that produces Table 2 . At 4M tokens, 96% of the concurrent miss is eviction and 84% of the spread miss; the divergence share of the miss rises from 1% to 19% as the cache grows.",
+          "width": 698,
+          "height": 451,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.02487@88b45a5e": {
+      "key": "648af14faf2c8438",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.35,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "mmap MAP_NORESERVE 首次写提交 + MADV_DONTNEED 释放 + 代理按 header 预留准入，机制具体但为已有手段组合"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "正中 KV cache 显存/内存管理与淘汰策略，但聚焦 CPU 端 llama.cpp 服务而非 GPU serving"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "Intel/ARM 三台机器、1–14B 模型、cgroup 封顶、199 项预注册预测、消融与多 baseline"
+          },
+          "novelty": {
+            "score": 5.0,
+            "reason": "三项机制均有先例（vAttention/Orca/TensorRT-LLM），贡献在于 CPU 多用户场景的整合与测量"
+          }
+        },
+        "red_flags": [],
+        "problem": "CPU LLM 服务器在启动时零填充并提交整个 KV cache，导致大量未用物理内存被占用、并发受限。",
+        "summary": "论文用 /proc/pagemap 与 soft-dirty 写跟踪量化了 llama.cpp 零填充和启动 wipe 造成的 KV 物理内存提交，提出首次写提交、请求结束用 MADV_DONTNEED 归还页、外部代理按模型 header 预留最坏 KV 的准入三件套。实测峰值内存降至 stock 的 1/12.3，吞吐无显著差异，CPU 未饱和时并发提升带来 1.17–1.26x 吞吐，饱和后仅首 token 等待从 362s 降到 2.6s。",
+        "verdict": "机制朴素但测量扎实、预注册与消融齐全，是 CPU 端 KV 内存管理的可复现工程参考，值得一读。",
+        "highlights": [
+          "用 soft-dirty 写保护从内核侧把 KV 提交量与模型 header 预测对齐（误差 0.016%）",
+          "MADV_DONTNEED 惰性 wipe + 按页归还，解决启动自检与 slot 残留内存",
+          "外部代理按 cgroup 预算做最坏情况 KV 预留准入，不改服务器接口",
+          "预注册 199 项服务结果预测，179 项命中，含失败分析"
+        ],
+        "evidence": "Qwen2.5-1.5B 16k/slot 同负载峰值 12.3x 差距；14GiB 内可放 12 台服务器 vs stock 3 台；6GiB 下并发吞吐 1.17–1.26x，TTFT p50 362→2.6s；统一 KV 仅达 0.60–0.65x 吞吐。",
+        "limitations": "320MiB 余量为经验值不保证不 OOM；FIFO 准入使短请求排队；release 破坏前缀复用；64 用户额外 250–290MiB 增长未解释。",
+        "takeaway": "在 CPU/主机内存侧，用内核惰性提交 + 显式归还 + 最坏情况预留准入，比页表分页更省事地让物理内存跟随实际请求。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.75,
+          7.35,
+          7.25
+        ]
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.14381@88b45a5e": {
+      "key": "57924c6fdb98059e",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "以compaction plan统一驱动准入/驱逐，引擎在prefix lookup处按缓存存活条件应用，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：前缀缓存、驱逐、上下文压缩与agent serving并发控制"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "RTX PRO 6000/5000真实GPU回放，5配对种子，多baseline与消融，含任务质量研究"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将计划中的上下文缩减提前用于准入与驱逐，区别于ReCAP/Contexture的时机决策"
+          }
+        },
+        "red_flags": [],
+        "problem": "固定GPU显存下agent会话前缀缓存增长导致驱逐-重算循环与吞吐崩塌，压缩又破坏缓存复用",
+        "summary": "CARTA在vLLM上协调会话准入、上下文压缩与缓存驱逐：harness为idle会话生成掩码计划并预测重取成本，引擎仅在可复用前缀不被破坏时于prefix lookup应用计划，准入按压缩后footprint估算并发上限，驱逐按即时释放+持续节省/重算成本排序。SWE-bench回放中吞吐较同引擎Concur提升14–32%，任务质量研究上下文token降36%而解决率仅降0.9个百分点。",
+        "verdict": "值得读：机制清晰、真实GPU测量充分，是KV cache与agent serving交叉的扎实系统工作",
+        "highlights": [
+          "计划先行：压缩计划在应用前即用于准入与驱逐决策",
+          "引擎内prefix lookup检查，保证不失效可复用缓存并回传harness保持一致历史",
+          "重取感知定价：按未来token节省与重取成本决定掩码哪些工具结果",
+          "驱逐评分结合即时释放、持续节省与重算成本"
+        ],
+        "evidence": "Qwen3.5-9B/27B，RTX PRO 6000 96GB，10.9–34GiB池；吞吐5.82 vs Concur 4.80 req/s；106 forks解决率71.7% vs 72.6%，累计上下文0.64×",
+        "limitations": "仅单引擎、会话历史不共享；驱逐模块主要靠时序模型评估；任务质量置信区间未证明等价",
+        "takeaway": "把逻辑上下文缩减作为可提前使用的资源预算，而非事后重写，可同时指导准入与驱逐",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.14381v1/fig_intro_v8.svg",
+          "caption": "Figure 1: CARTA’s planned context reductions guide admission and eviction before any context is rewritten. (a) Without compaction, S2 rebuilds its full context and S4 waits. (b) Admission counts S2 at its planned compacted size and admits S4. Eviction releases S2’s resident cache, and the engine applies its plan at a later prefix lookup so S2 rebuilds a smaller context.",
+          "width": 698,
+          "height": 413,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14381v1/fig_motiv_cliff.svg",
+          "caption": "Figure 2: Throughput cliff without compaction (base library). Top: requests per second and completed-cohort counts normalized to 246. Bottom: fraction of cold returns. Hatching marks all-cold runs, sparse hatching marks when only one of two runs is all-cold.",
+          "width": 489,
+          "height": 378,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14381v1/fig_motiv_compaction.svg",
+          "caption": "Figure 3: Context reduction and prefill cost in long sessions. Existing policies use their best static caps, while CARTA uses its admission policy (Appendix C.1 ). (a) Prompt tokens per request. (b) Share of prefill attributed to compaction, including summary calls. (c) Tokens re-prefilled per cache loss. Light bars show uncompacted prompts. Policies differ in selection and timing.",
+          "width": 524,
+          "height": 270,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14381v1/fig_loop_b40.svg",
+          "caption": "Figure 4: Cache state can change after request submission. Base library without compaction. Under memory pressure, running requests leave little capacity for queued requests’ evictable prefixes (a), and cache lifetime can fall below engine queue waiting time (b).",
+          "width": 517,
+          "height": 314,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14381v1/fig_motiv_both.svg",
+          "caption": "Figure 5: Compaction supports higher concurrency, but adding it to the tested Concur configuration provides no throughput gain. Left: requests per second. Right: mean live sessions. Hatched: all-cold.",
+          "width": 524,
+          "height": 359,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14381v1/fig_overview_v7.svg",
+          "caption": "Figure 6: An eviction-and-compaction example in CARTA. The engine combines cache sizes, pending context reductions, and predicted return times to select S4’s cache for reclamation. When S4 returns, its request applies the plan at prefix lookup. S3 retains a reusable prefix that extends beyond its first planned edit and therefore runs without compaction. Admission uses the same plans independently (Figure 8 ).",
+          "width": 698,
+          "height": 174,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.26106@88b45a5e": {
+      "key": "a5f18626486d12e1",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "共享FP4载荷+非对称K/V缩放，PV-first量化拟合K块scale，K-scale多缓冲与V-scale预取解耦生命周期"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中KV cache压缩与MLA解码kernel，含SGLang端到端serving与PD分离KV传输"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "8卡CC10.3真实测量，40配置对比5基线，含消融、Nsight SMEM/DRAM剖析与GPQA精度"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "相对CAKE/SageMLA的实质增量：单载荷双视图缩放+scale交付流水，但沿用SnapMLA折叠思路"
+          }
+        },
+        "red_flags": [],
+        "problem": "MLA共享latent上FP4块缩放与QK/PV归约轴不匹配，导致V反量化开销或缓存重复存储",
+        "summary": "AscMLA针对MLA解码中FP4 KV cache的缩放轴冲突，提出共享E2M1载荷配每16通道K块scale与每token V scale的非对称表示：先按V量化得到共享码，再最小二乘拟合K scale；PV将V scale折入概率并用MXFP8-MXFP4 MMA直接消费FP4码。配合K-scale四槽TMEM多缓冲与V-scale四级SMEM预取，缓存降至356B/token（比FP8少38.2%），40配置几何平均加速1.35x/1.26x，Kimi-K2.6服务吞吐高18.8%。",
+        "verdict": "值得读：机制具体、真实硬件测量充分，是FP4 MLA KV cache的实用kernel级方案",
+        "highlights": [
+          "共享FP4载荷+非对称K/V缩放，避免V反量化与缓存重复",
+          "PV-first量化后最小二乘拟合K块scale，消融显示QK-first使V误差+138%",
+          "按scale生命周期区分K多缓冲与V多级预取，消融掉速至0.69x"
+        ],
+        "evidence": "8卡CC10.3，B=16-128/T=16-256K/H=64-128共40配置；64x256K延迟1454us vs Cake 1794us；SMEM store 0.285GB vs Cake 1.384GB；GPQA 89.4%/92.8%",
+        "limitations": "注意力输出误差13.37%高于Cake的11.88%，稀疏离群输入下per-token amax敏感；仅MLA架构",
+        "takeaway": "共享量化载荷可配多套scale视图，按消费者生命周期分别设计缓冲与预取以隐藏scale交付延迟",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.26106v1/fig1_scale_axes.svg",
+          "caption": "Fig. 1: NVFP4 scale-group mismatch in MLA. (a) The 16 channels in the blue row share one cached scale, which native QK MMA can use directly. (b) The 16 tokens in the orange column have separate cached scales, whereas native PV MMA requires one shared scale for the entire group.",
+          "width": 476,
+          "height": 270,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26106v1/fig2_overview.svg",
+          "caption": "Fig. 2: Overview of AscMLA. PV-first quantization produces a shared FP4 payload Z Z and per-token V scales a a . QK-scale fitting derives block K scales k k without changing Z Z . The payload is loaded into K/V SMEM layouts Z K Z_{K} and Z V Z_{V} for native NVFP4 QK and MXFP8–MXFP4 PV. V scales are folded into probabilities before PV.",
+          "width": 476,
+          "height": 103,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26106v1/fig3_scale_pipeline.svg",
+          "caption": "Fig. 3: Consumer-specific scale delivery. Four K-scale TMEM slots remove overwrite waits between QK MMAs. V scales reach registers before waiting for scores, freeing SMEM slots for prefetching while register copies feed probability conversion. Here a i a_{i} is the token-scale vector for KV tile i i . REG denotes registers.",
+          "width": 476,
+          "height": 248,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26106v1/fig4_decode_performance.svg",
+          "caption": "Fig. 4: AscMLA speedup over FP8 CuTe-MLA under cold-L2 CUDA Graph replay.",
+          "width": 476,
+          "height": 119,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26106v1/fig5_attention_accuracy.svg",
+          "caption": "Fig. 5: Mean attention-output error across five input distributions.",
+          "width": 476,
+          "height": 174,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26106v1/fig6_serving_throughput_refined_v2.svg",
+          "caption": "Fig. 6: Kimi-K2.6 serving throughput with 64K input and 4K output tokens per request. Crosses mark SLO violations.",
+          "width": 476,
+          "height": 296,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.26857@88b45a5e": {
+      "key": "ef91d4f0aae129c7",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.45,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "RoPE前减去每KV头均值c，只存内容残差，用相位引擎按位置重算qᵀR(s)c，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache低比特压缩与推理加速方向，含硬件KV路径与DRAM带宽分析"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "四模型RULER/LongBench/PPL真实测量，含消融；硬件数据来自性能模型而非流片"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "指出旋转载波使centering/Hadamard失效，提出RoPE前分解+片上再生，区别于KVQuant/NSNQuant"
+          }
+        },
+        "red_flags": [],
+        "problem": "4-bit KV cache（NVFP4）在长上下文下精度骤降，因键能量大部分是随位置旋转的载波",
+        "summary": "论文发现缓存键61%-73%能量来自RoPE旋转的每头常量载波，它主导NVFP4块scale使内容残差损失约5dB SQNR。CarrierKV在RoPE前减去该载波只存残差，并用相位引擎按位置重算载波得分项。同缓存大小下Qwen3-4B 32K RULER从79.4升至91.1，硬件面积+2.9%、能耗+0.12%。",
+        "verdict": "值得读：机制清晰、消融充分，低比特KV压缩的可迁移insight强，但硬件数据为性能模型",
+        "highlights": [
+          "RoPE前减去每KV头均值c，消除静态与旋转载波，元数据仅0.0002 bit/元素",
+          "相位引擎用28位相位累加器+256项cos表，每周期再生一个键的载波项",
+          "分解后再做Hadamard旋转，避免旋转把主导分量摊到各块"
+        ],
+        "evidence": "Qwen3-4B 32K RULER 79.4→91.1（BF16 92.6），32K PPL增量0.917→0.199；3-bit TurboQuant 69.7→0.76；面积+2.9%、能耗+0.12%",
+        "limitations": "硬件面积/能耗来自SCALE-Sim+Ramulator性能模型而非流片；Llama-3.2-3B上3.5-bit收益有限",
+        "takeaway": "低比特KV量化前先剥离可解析重建的共享分量，把比特留给内容残差",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.26857v1/fig1_key_pair.png",
+          "caption": "Fig. 1: (a) 4-bit KV caches reduce the bytes per decode token but degrade accuracy, which CarrierKV restores at the same cache size. (b)–(d) Most key energy is a positional carrier: Qwen3-4B keys of one RoPE pair (layer 18) lie on the carrier’s circle after RoPE, and a small residual remains once their mean c c is removed before RoPE.",
+          "width": 476,
+          "height": 279,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26857v1/fig2_energy_centering.svg",
+          "caption": "Fig. 2: (a) Key energy in the residual and the static and rotating carrier on PG19; (b) 32K PPL increase for FP8 or NVFP4 keys and NVFP4 values.",
+          "width": 476,
+          "height": 147,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26857v1/fig3_recency_pulse.svg",
+          "caption": "Fig. 3: Score from the carrier relative to the nearest key, for the mean query of one Qwen3-4B head: (a) four pairs, periods in tokens; (b) all pairs.",
+          "width": 476,
+          "height": 115,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26857v1/fig4_algorithm.png",
+          "caption": "Fig. 4: One Qwen3-4B KV head under three treatments: the cached keys over positions (left), the key at position 1649 after H H with its carrier part in red and each NVFP4 block’s range (middle), and its block with the largest scale on the E2M1 grid (right).",
+          "width": 476,
+          "height": 324,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26857v1/fig5_arch.svg",
+          "caption": "Fig. 5: CarrierKV accelerator: (a) the accelerator, (b) its attention engine and (c) the carrier unit.",
+          "width": 476,
+          "height": 184,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.26857v1/fig6_cache_length.svg",
+          "caption": "Fig. 6: PPL increase over the BF16 KV cache by cache length on PG19: (a) 32K windows in 4K segments; (b) 64K windows in 8K segments.",
+          "width": 476,
+          "height": 123,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.27596@88b45a5e": {
+      "key": "cb8813af3dc5be11",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "miss twin 路由+随机门/虚拟请求槽位，机制具体可迁移，含定理与证明"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 KV 前缀缓存复用、prefill 分离部署与缓存感知路由的时序侧信道"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "8 张 L40S 真实测量，探针优势≤0.07 vs 0.98，含消融与商业 API 测试"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次定义 load visibility 并给出 miss twin 释放时间框架，增量实质"
+          }
+        },
+        "red_flags": [],
+        "problem": "前缀缓存命中造成响应提前，泄露跨请求/跨账户的 prompt 使用情况，而按账户隔离又损失复用吞吐",
+        "summary": "Isonomy 让所有请求共享一个 KV 缓存，但默认按请求隔离，仅隐藏组外命中：网关用可见缓存为请求选出 miss twin 实例，再由预测模式（线性步时模型+随机门）或执行模式（虚拟请求槽位由其他请求填充）把命中请求的释放时间对齐到 miss twin。在 8 张 L40S 上探针优势≤0.07（无保护达 0.98），预测模式保留 0.984 无保护吞吐，超过按账户隔离的 0.945。",
+        "verdict": "值得读：KV 前缀缓存时序侧信道的完整系统机制、定理与真实硬件测量，且几乎不损吞吐",
+        "highlights": [
+          "miss twin 路由：网关只用组内可见缓存决定实例，避免命中改变队列",
+          "随机门释放规则：按 miss 残差分布构造门，容忍预测误差且不抬高 miss 延迟",
+          "执行模式虚拟请求槽位：用等待请求或 dummy token 填充命中跳过的计算，保持步形状"
+        ],
+        "evidence": "8×L40S Llama-3.1-8B，7168/16384 token 命中探针优势≤0.07 vs 0.98；饱和吞吐 0.984 vs 按账户 0.945；P90 TTFT 增≤0.25s",
+        "limitations": "依赖低 load visibility 前提（商业 API 实测），MoE/多 GPU 仅小规模验证，执行模式 dummy 浪费大",
+        "takeaway": "把安全目标形式化为释放时间分布不可区分，并用 miss twin 的调度重放来定目标，可迁移到其他共享资源侧信道",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.27596v2/goodput-slo8.svg",
+          "caption": "Figure 3 : Open-loop goodput on eight instances, relative to unprotected sharing’s saturated throughput.",
+          "width": 672,
+          "height": 192,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.27596v2/ttft-cdf-g.svg",
+          "caption": "Figure 4 : Time to first token on eight instances.",
+          "width": 320,
+          "height": 144,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.27596v2/scale-reuse.svg",
+          "caption": "Figure 5 : Estimated throughput per instance relative to the no-reuse baseline, for a cluster of M M instances; H H is the reusable share of prompt tokens.",
+          "width": 320,
+          "height": 192,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.30417@88b45a5e": {
+      "key": "7495a81cbe3478b0",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "GPU 计算命中、PNM 计算未命中，更新与当前步解耦；30% 更新上限、ESB 复用读流、自适应 cache factor 三机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 KV cache 管理：CXL-PNM 卸载、稀疏注意力命中/未命中划分、前缀局部性与 GPU 缓存更新"
+          },
+          "experiments": {
+            "score": 7.5,
+            "reason": "H100 实测 kernel 延迟 + M2NDP 周期级 PNM 仿真，对比 HiSparse/PNM baseline 并做消融，但 PNM 侧非真实硬件"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 PNM-centric 与 HiSparse 的增量明确：把更新变为未来局部性投资并限定在饱和点，ESB 捕获读流"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文稀疏注意力下 KV cache 超出 GPU 显存，CXL-PNM 带宽远低于 HBM，PNM-centric 执行使 GPU 空转",
+        "summary": "ANOR 提出 GPU-PNM 协同的稀疏注意力执行：GPU 用缓存处理命中项，PNM 就地处理未命中项，使缓存更新脱离当前步关键路径。它用 30% 更新上限、8MiB Early Streaming Buffer 复用 PNM 读流、以及按负载自适应的 cache factor 解决链路带宽、DRAM 冗余读与 HBM 容量权衡。在 Qwen3-4B/30B 与三个 agentic 负载上，解码吞吐较 HiSparse 提升 2.3×、较 PNM baseline 提升 2.0×，P99 完成延迟降低 2.8×/2.2×。",
+        "verdict": "值得读：机制清晰、数字扎实，是 KV cache 分层与 CXL-PNM 协同的典型系统设计，但 PNM 侧依赖仿真。",
+        "highlights": [
+          "命中/未命中划分使缓存更新脱离当前步关键路径，更新量成为可调参数",
+          "实测局部性饱和点约 30% 更新比，达全量更新 95-98.5% 命中率",
+          "ESB 从 PNM 注意力读流捕获更新数据，避免冗余 DRAM 读，8MiB 足够",
+          "自适应 cache factor 按批大小与 HBM 余量动态调整，高负载降因子扩批"
+        ],
+        "evidence": "H100 NVL + 4×CXL-PNM(200GB/s,512GB) 建模；Top-2K 预算、512 步 trace；吞吐 2.3×/2.0×，P99 延迟 2.8×/2.2×，静态划分最优仍慢 1.43×；ESB 8MiB 溢出近 0，硬件开销 2.01mm²/186mW",
+        "limitations": "PNM 延迟来自 M2NDP 仿真而非真实 CXL-PNM 硬件；假设 PCIe P2P DMA 平台支持；仅评估稀疏注意力场景",
+        "takeaway": "把“未命中就地计算”与“缓存更新仅服务未来局部性”解耦，是卸载系统里可复用的关键设计思路。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.30417v1/inactive_kv.svg",
+          "caption": "Figure 1. (a) Sparse attention via an indexer. (b) Share of the KV cache left unselected at each step on Qwen3-4B-Thinking with a Top-2K budget.",
+          "width": 429,
+          "height": 353,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.30417v1/sparse_attn_new_v2.svg",
+          "caption": "Figure 2. Sparse attention with a GPU cache. Of the entries that the indexer selects, hits are read directly from HBM, whereas a miss is first fetched from host DRAM over PCIe.",
+          "width": 476,
+          "height": 260,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.30417v1/gpu_pnm_system.svg",
+          "caption": "Figure 3. A GPU system with a CXL-PNM device.",
+          "width": 395,
+          "height": 106,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.30417v1/pnm_centric_attention.svg",
+          "caption": "Figure 4. Attention execution imbalance between the GPU and CXL-PNM under PNM-centric partitioning.",
+          "width": 452,
+          "height": 182,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.30417v1/gpu_residency_opportunity.svg",
+          "caption": "Figure 5. Selection locality of sparse attention. (a) Overlap between the KV entries selected at adjacent decoding steps. (b) GPU cache hit ratio over increasing cache factor.",
+          "width": 452,
+          "height": 227,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.30417v1/redundant_DDR_read.svg",
+          "caption": "Figure 6. (a) Internal and GPU-facing bandwidth of a CXL-PNM device. (b) Extra DRAM reads for cache updates.",
+          "width": 429,
+          "height": 351,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.40457@88b45a5e": {
+      "key": "fc50f3c42e20c6c5",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "会话打包+延迟回收、按擦除计数选块、权重-KV周期轮换三机制具体且可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属KV cache存储层管理（HBF块分配/回收/磨损均衡），贴合存储与推理系统交叉"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "仅trace驱动模拟器，无真实HBF硬件；但16组合、逐机制消融、WAF与擦除计数测量较完整"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首个无FTL的HBF运行时磨损均衡，权重-KV轮换为新颖机制"
+          }
+        },
+        "red_flags": [],
+        "problem": "全HBF LLM服务中KV逐请求淘汰导致写放大、擦除不均、权重块不参与磨损，寿命远低于擦除预算",
+        "summary": "TAMER在服务运行时实现无硬件FTL的HBF磨损均衡：会话打包与延迟垃圾回收把WAF降到≤1.01，按擦除计数选块均衡KV块磨损，每24小时将权重轮换到高磨损块共享擦除预算。四个模型四个生产trace上寿命提升8.5×–123.1×，额外擦除≤0.6%，元数据仅7–9MB/3TiB。",
+        "verdict": "机制清晰、消融完整，但仅模拟器验证且依赖HBF这一未落地硬件，值得读设计思路而非复现",
+        "highlights": [
+          "会话打包+延迟回收使块整体失效，WAF从7.5–84降至≤1.01",
+          "按擦除计数选块，KV块擦除变异系数从23–95%降至0.2–2.4%",
+          "权重-KV周期轮换回收7–24%闲置擦除预算，额外擦除≤0.6%"
+        ],
+        "evidence": "模拟器：3072平面×512块×512页、3TiB、10万次擦除；4模型×4trace，寿命0.2–1.1年→2–100+年，WAF≤1.01，GC拷贝≤0.4%",
+        "limitations": "无真实HBF硬件，寿命由擦除计数外推；未考虑读带宽/延迟受打包与轮换影响",
+        "takeaway": "把磨损均衡从设备FTL上移到运行时，利用请求生命周期可见性做冷热数据与擦除计数联合调度",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.40457v1/fig1_positioning.svg",
+          "caption": "Fig. 1: Wear management in (a) an SSD, (b) existing HBF designs, and (c) TAMER. Existing designs lack wear leveling, and the flash cannot be replaced. TAMER lowers write amplification and levels wear in the serving runtime.",
+          "width": 476,
+          "height": 313,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40457v1/fig2_workload.svg",
+          "caption": "Fig. 2: KV writes in LLM serving, showing (a) the daily volume per device, (b) the tokens per request, and (c) the blocks per session on the To-C trace.",
+          "width": 476,
+          "height": 255,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40457v1/fig3_single_column.svg",
+          "caption": "Fig. 3: Organization of an HBF stack into dies, planes, blocks, and pages. Pages are read and programmed individually, and a block is erased as a whole.",
+          "width": 476,
+          "height": 393,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40457v1/fig4_wear_challenges.svg",
+          "caption": "Fig. 4: Three wear challenges in a full-HBF system, marked C1 to C3, which are write amplification from per-request eviction, uneven wear across KV blocks, and weight blocks that do not share the wear.",
+          "width": 476,
+          "height": 193,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40457v1/fig5_evidence.svg",
+          "caption": "Fig. 5: Wear under a basic KV manager, showing write amplification in (a)–(b), uneven wear across KV blocks in (c)–(d), and idle weight blocks in (e)–(f). Panels (c)–(e) use the To-C trace.",
+          "width": 476,
+          "height": 322,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.40457v1/fig6_arch.svg",
+          "caption": "Fig. 6: Overview of TAMER. (a) The serving runtime only reads and writes HBF, keeps the state, erase count, and valid pages of every block, and rewrites the physical locations of KV entries and weights when data move. (b) Where T1–T3 act. Full blocks hold one session and are striped over the planes, writes and erases go to the least erased blocks while the most erased rest, and weights swap places with resting blocks. (c) Life cycle of a block.",
+          "width": 476,
+          "height": 130,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.11674@88b45a5e": {
+      "key": "68fac1ba86c2f649",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "按请求在GPU上自适应选择union/extent转换，转换warp组隐藏于持久注意力kernel，有序claiming保证部分驻留不死锁"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：FP8 KV延迟物化、稀疏注意力prefill、vLLM集成"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "8卡数据中心GPU回放agentic trace，多baseline含BF16上界，逐项消融，bitwise一致验证"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将列存late materialization引入KV转换，per-request GPU决策+融合隐藏+有界ring为实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "Agentic append prefill中FP8 KV转BF16：全量转换浪费3-20倍，逐query转换重复约11次",
+        "summary": "Sieve针对agentic prefill中append只读长上下文5-31%且高度重叠的特点，在GPU上按请求选择转换union或全extent，用独立converter warp组在持久注意力kernel内隐藏转换，写入固定大小ring，并以有序claiming在部分驻留下无死锁。输出与全量转换bitwise一致，trace上append步骤快1.43倍、平均1.32倍。",
+        "verdict": "值得精读：机制具体、实验扎实、可直接迁移到FP8/低比特KV的稀疏注意力serving系统。",
+        "highlights": [
+          "per-request GPU自适应策略：容量/复用规则+线性计数估计union覆盖率",
+          "converter warp组与注意力warp组同块，寄存器内转换写ring，不占shared memory",
+          "有序claiming+全局计数器保证部分驻留下无死锁，可让出SM给通信kernel",
+          "固定大小ring按位置索引，避免union映射表在gather关键路径"
+        ],
+        "evidence": "8卡节点回放Hy4 trace，k=2048，8路CP；append步骤1.43x、全trace 1.32x、短append 1.56x，比per-query快1.96x；转换字节中位数22%；planner 0.04-0.17ms",
+        "limitations": "仅评估DSA+MLA单模型单节点；短append注意力太短仍难完全隐藏转换；依赖indexer输出",
+        "takeaway": "把列存late materialization思想用于KV反量化：按请求决策+融合隐藏+有界缓冲，可推广到4/2-bit KV",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.11674v1/f2_approaches_1col.svg",
+          "caption": "Figure 1. Sieve converts only the entries that an append reads, each once, inside the attention kernel. On an append with 192 queries on one GPU and a 300K-token context, whole-context conversion converts all 300K entries, per-query conversion 393K across its queries, and Sieve only the 28.9K-entry union, once.",
+          "width": 476,
+          "height": 243,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11674v1/f1_workload_2col.png",
+          "caption": "Figure 2. Agentic prefill traffic is dominated by appends. (a) New and cached tokens of each request of an agentic trace. (b) Each type’s share of the requests, of the new tokens, and of the entries that whole-context conversion converts. (c) Share of prefill steps that contain each type; mixed steps contain two or three types.",
+          "width": 476,
+          "height": 123,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11674v1/f3_overlap_2col.svg",
+          "caption": "Figure 3. The queries of an append read a small, overlapping, and scattered part of its context. (a) Coverage ρ \\rho : the share of its extent that a request reads; whole-context conversion converts all of it. (b) Share of selections that two queries of an append have in common, against the distance between them. (c) Coverage of short appends and the share of 64-token pages that their selections touch, as medians with interquartile ranges.",
+          "width": 476,
+          "height": 129,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11674v1/f4_overview_2col.svg",
+          "caption": "Figure 4. Sieve on two example requests: an append A and a fresh prefill B. (c) On every SM, converters \\scriptsize1⃝ claim chunks in order, \\scriptsize2⃝ convert them into the request’s ring slot, and \\scriptsize3⃝ count converted chunks per group; a query of group g g \\scriptsize4⃝ starts once groups 0 through g g are complete and gathers its entries from the ring; after its last Q ​ K ⊤ QK^{\\top} it \\scriptsize5⃝ adds itself to the slot’s readers, which a later request mapped to the same slot waits for.",
+          "width": 476,
+          "height": 148,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11674v1/f5_policy_1col.svg",
+          "caption": "Figure 5. The faster mode depends on both coverage and context length. Time that union mode saves over extent mode for a single request with 8K new tokens, against its coverage, on synthetic selections. The dashed line is the threshold on the estimated coverage (§ 5.2 ); shading marks the appends of Figure 3 a with L ≥ 64 L\\geq 64 K.",
+          "width": 476,
+          "height": 262,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11674v1/f6_kernel_2col.svg",
+          "caption": "Figure 6. Converters fit beside the BF16 attention pipeline in one block and run ahead of it. (a) One block: each HBM object sits in the row of the warp group that uses it; on-chip memory is partitioned as in the BF16 kernel. (b) Schematic timeline on three SMs: converters run ahead in query-group order, and the attention of a group starts at the event that completes it.",
+          "width": 476,
+          "height": 147,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.19709@88b45a5e": {
+      "key": "8fdb14b2babb883b",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.45,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "定位key共享offset占53-78%能量，提出pre-RoPE均值减除+按位置旋转加回，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中KV cache量化与推理引擎（vLLM/llama.cpp）核心方向"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "六模型族、三格式、256K上下文，vLLM原型+吞吐测量，含消融与失败案例"
+          },
+          "novelty": {
+            "score": 6.5,
+            "reason": "SageAttention/NSNQuant已减均值，CarrierKV独立提出同思路，增量在pre-RoPE与引擎落地"
+          }
+        },
+        "red_flags": [],
+        "problem": "推理引擎token-wise KV量化因key共享大offset耗尽量化范围，导致模型精度崩塌",
+        "summary": "论文发现vLLM TurboQuant/int4与llama.cpp q4_0等token-wise KV量化格式崩溃的共同原因是每个key携带占53-78%能量的共享offset。PRO-KV在RoPE前从首个prefill chunk估计每层每KV头的均值，量化前按位置旋转后减除、反量化后精确加回，不改缓存格式、无需校准。实验在六模型族、256K上下文下将Qwen3-4B AIME从1/60恢复到38/60，GSM8K从0%恢复到约80%，并匹配或超过vLLM的层跳过方案。",
+        "verdict": "值得读：机制清晰、引擎内可落地、有真实硬件测量，是KV量化中少见的根因分析+轻量修复。",
+        "highlights": [
+          "定位key共享offset为token-wise量化崩溃根因，给出1/(1-ρ)误差缩减理论",
+          "pre-RoPE均值按位置旋转加回，避免post-RoPE均值失效",
+          "vLLM原型验证，解码仅慢1.04-1.06倍，int4 prefill反而更快"
+        ],
+        "evidence": "Qwen3-4B AIME 1→38/60；Qwen2.5-7B GSM8K 0%→78.9%；Llama-3.1-8B 128K multi-key 26%→48%；RTX PRO 6000吞吐测量",
+        "limitations": "长上下文仍有残余损失（Llama-3.1-8B 48% vs 68%），原型需关闭prefix caching，多数实验用PyTorch重实现",
+        "takeaway": "量化前先剥离跨token共享分量、且必须在RoPE前做，是低成本高收益的通用技巧",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.19709v1/fig_heatmap_rho.png",
+          "caption": "Figure 1: Offset Share of Key Energy ( ρ \\rho ) for Every Layer and KV Head, measured before RoPE on WikiText-2. White: Gemma-4-12B’s full-attention layers have one KV head. Qwen3.5-9B caches keys only in its 8 full-attention layers.",
+          "width": 476,
+          "height": 199,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.22271@88b45a5e": {
+      "key": "3ec3cff0e4b8d71a",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "KV block 作为一等对象，用 versioned handle、六类 primitive、hyperedge barrier 与 address-stability/epoch 回退机制统一建模跨层迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "直击 KV cache 分层管理与 prefill/decode 分离下的 KV 传输，属推理服务系统核心方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A800/H100 上对 vLLM 实测，TTFT/TBT MAPE 0.6%/0.2%，对比 Vidur/Frontier/Charon，含消融与三层 KV 实测"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "在 CUDA graph 粒度做 KV 生命周期仿真并给出地址稳定不变量，属明确增量，但仿真框架本身非全新范式"
+          }
+        },
+        "red_flags": [],
+        "problem": "部署前预测 LLM 服务在调度、并行、KV 分层溢出与投机解码下的延迟，避免长期占用集群做实测调参",
+        "summary": "TierSim 把 KV cache block 当作一等执行状态，用 versioned handle、Alloc/Read/Write/Migrate/Release/RefCnt 六类 primitive 与 hyperedge barrier 把跨 HBM/DRAM/SSD 的迁移放进与 CUDA graph replay 同一时间线，并给出 address-stability 不变量决定何时回退 eager。在 A800/H100 上对 vLLM 实测 TTFT/TBT 误差 0.6%/0.2%，并统一建模连续批处理、TP/EP/PP、PD 分离 KV 传输、分层缓存与投机解码，坐标下降以约 5% 评估量达到穷举最优。",
+        "verdict": "值得读：KV 生命周期与 CUDA graph 时间线耦合的建模思路清晰，对做 KV 分层/PD 分离系统有直接借鉴",
+        "highlights": [
+          "versioned handle + epoch 的 address-stability 不变量，明确 graph replay 何时失效回退 eager",
+          "hyperedge barrier 让一个迁移原语同时解除多个等待步骤，KV 流量归因到具体 step",
+          "以实际 CUDA graph 融合 launch 为最小仿真单元，避开算子求和误差（Roofline 89.4% MAPE）",
+          "三层 KV 实测显示 DRAM→HBM 拷贝 15–37ms/请求，容量本身几乎无影响，退化来自排队"
+        ],
+        "evidence": "A800 Qwen3-30B-A3B TP=4 对 vLLM v0.18.0：TTFT 0.6%、TBT 0.2% MAPE；Vidur 67%/Frontier 271%。投机 K=4 使 TBT 2.47→0.593ms；PD 分离 QPS=30 时 TBT 513ms vs 2.5ms。",
+        "limitations": "主实验仅一个 MoE 模型一平台，PP/EP 与多节点未实测；块放置/淘汰/抢占策略不在模型内；表与引擎版本/设备/TP 绑定",
+        "takeaway": "把 KV block 迁移作为带 ready-time 的调度原语挂到计算时间线上，而非加一个带宽项——这个建模方式可直接迁移到自己的 KV 卸载/PD 分离系统分析",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.85,
+          7.85,
+          7.95
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.22271v1/fig1_landscape_composite.svg",
+          "caption": "Figure 1: Why TierSim’s design point is both unoccupied and accurate. (a) Simulator landscape: squares are training simulators, circles inference simulators, the triangle a cross-generation predictor. TierSim sits in the full-stack online-serving quadrant. (b) Capability comparison, detailed in Table 3 . (c) Llama-2-13B prefill (nt=512, A800): the Roofline falls 52% below the replayed layer, operator sums sit 31% above it. (d) Over 10 configurations, analytical prediction errs by 47% on average and fused kernel lookup by < < 0.1%.",
+          "width": 698,
+          "height": 247,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22271v1/fig_architecture_wide_kv.svg",
+          "caption": "Figure 2: TierSim architecture. The scheduler dispatches prefill and decode requests to separate clusters; prefill caches reach decode nodes by RDMA transfer, and per-kernel times come from one of three backends.",
+          "width": 698,
+          "height": 204,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22271v1/fig_accuracy.svg",
+          "caption": "Figure 3: Predicted over measured step time against decode batch size, and MAPE over 1103 decode steps (Qwen3-30B-A3B, A800). The graph-level ratio sits at 1 for the profiled shapes; the end-to-end agreement is in Table 4 .",
+          "width": 698,
+          "height": 408,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22271v1/fig_case_studies.svg",
+          "caption": "Figure 4: Case studies. (a) TBT P50 against draft length for four acceptance rates; the dashed line is decode without speculation (2.47 ms), and triangles mark series that leave the plotted range. P99 rises sharply beyond K = 4 K{=}4 , which is where the tail optimum sits. (b) TTFT P50 against chunk size for two prefill lengths; the rightmost point is the unchunked run.",
+          "width": 698,
+          "height": 395,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22271v1/fig_qps_sweep.svg",
+          "caption": "Figure 5: TBT and TTFT P50 against offered load, co-located versus disaggregated (Qwen3-30B-A3B, A800, TP=4). Disaggregation holds TBT flat while the co-located deployment accumulates head-of-line blocking.",
+          "width": 698,
+          "height": 395,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22271v1/fig_kv_tiers.svg",
+          "caption": "Figure 6: Tiered KV management on one A800 (Qwen3-30B-A3B, 1024-token prompts, 128 output tokens, QPS=2, 1000 requests per arm, 200 discarded warm-up requests). control reserves a 64 GiB DRAM tier and tiered a 2 GiB one; the suffix is the number of distinct prompts, so the working set is 1.5 GB at 16 and 6.1 GB at 64. Dots are the two seeds; bars are their mean. (b) is the whole-run read traffic on the rotational disk, against the roughly 96 GB of KV the requests touch in all.",
+          "width": 698,
+          "height": 371,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.26085@88b45a5e": {
+      "key": "3cdf895e47104b55",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "ACK 对账的全 prompt 容量准入、≤2 副本亲和评分、老化 spill 与单目标排空，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 KV cache 方向：P/D 分离下 DPA decode rank 的 KV 容量准入、前缀复用与跨 rank spill"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "40 张 H200、GLM-5.3、生产 trace 回放，7 个 baseline 含 Dynamo/SMG，含逐模块消融与 EP barrier profiling"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "把准入控制、前缀亲和与反饥饿排空组合进 intra-instance 控制器，相对 SMG/Dynamo 有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "P/D 分离 DPA 解码实例中，前缀亲和路由会打满热门 rank 的 KV 池并造成本地队列阻塞，纯负载均衡又浪费前缀缓存",
+        "summary": "EvoDP 在解码实例内部控制器上做 rank 调度：用累计 ACK 对账的完整 prompt 容量门控避免异步快照下的超额提交，用控制器本地派发历史在至多两个偏好 rank 上估计前缀复用并统一打分，再用老化阈值触发跨 rank spill 与单目标排空防止大 prompt 饥饿。在 40 张 H200 上回放生产 trace，逻辑 KV 流量降 45.6%、4s TTFT goodput 升 3.9%，内存压力下 4s 达标率 92.0%（SMG 61.5%），TTFT p99 降 44.6%–89.8%。",
+        "verdict": "值得读：机制清晰、真实 H200 大规模测量、消融完整，是 KV 容量感知 rank 调度的扎实系统工作",
+        "highlights": [
+          "累计 ACK 账本消除异步快照窗口的超额提交，且不引入同步 RPC",
+          "仅用控制器本地派发历史估计前缀命中，免去跨主机 eviction 事件流",
+          "老化 spill + 单目标排空解决大 prompt 被小请求反复插队饥饿",
+          "副本提升降低 MoE EP barrier 的 rank 间注意力偏斜（DeepEP 等待降 29%）"
+        ],
+        "evidence": "40×H200、GLM-5.3 FP8 KV、16 rank DPA；生产 trace 15,042 请求：逻辑 KV 34.2 vs 62.8 TiB，TTFT p99 22.8s vs SMG 41.1s；压力下 4s 达标 92.0% vs 84.3%/61.5%",
+        "limitations": "单 16-rank 解码实例、单一模型与私有 trace；head protection 原型在 alternate-release 场景会误延迟，需解耦",
+        "takeaway": "准入用完整冷启动预算而非扣减预测前缀命中，可把内存安全与前缀缓存状态漂移解耦",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.26085v1/intro_overview.svg",
+          "caption": "Figure 1 : Decode rank scheduling problem in disaggregated DPA serving. (a) Binding requests to workers without KV capacity admission either stalls behind saturated hot ranks or re-transfers cached prefixes on cold ranks. (b) At an intra-instance controller, stale periodic snapshots cause concurrent overcommitment while incremental KV releases let small arrivals bypass and starve large prompts. (c) The resulting three scheduling questions and EvoDP’s corresponding controller modules.",
+          "width": 476,
+          "height": 342,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26085v1/figure1_3p2d.svg",
+          "caption": "Figure 3 : Production multi-turn trace replay across a 16-rank DPA decode instance (two-run means, Section 6.1 ). (a) SMG cuts logical KV transfer by 53% and median TTFT by 9% over Token, yet raises TTFT p99 by 66%. (b) Requests per run waiting ≥ 4 \\geq 4 s in local decode preallocation queues across the 16 sorted ranks.",
+          "width": 476,
+          "height": 377,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26085v1/strategy_comparison.svg",
+          "caption": "Figure 7 : Seven policies on the production trace replay across two runs (top/dark for Run 1, bottom/pale for Run 2). Logical KV totals all completed requests per run (Table 4 ), and dashed lines separate SGLang policies from separate-stack NVIDIA Dynamo 1.6.1 ( ∗ ).",
+          "width": 476,
+          "height": 257,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26085v1/critical_ttft_tail.svg",
+          "caption": "Figure 8 : TTFT tail CCDF at fixed arrivals under calibrated decode pressure. EvoDP’s tail drops steeply past t ≈ 1.5 t\\approx 1.5 s, matching ∼ 0.5 {\\sim}0.5 s prefill execution plus the τ s = 1 \\tau_{s}=1 s spill threshold.",
+          "width": 476,
+          "height": 280,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26085v1/fixed_prefill_kv.svg",
+          "caption": "Figure 9 : Decode token hit rate and logical P-to-D KV traffic under identical pinned prefill placement (numbers denote two-run means).",
+          "width": 476,
+          "height": 196,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26085v1/pressure_ablation.svg",
+          "caption": "Figure 10 : Sequential ablation under decode memory pressure, showing TTFT p99 across the 1,668 common completions on the left (Base affinity leaves 7 large prompts uncompleted) and requests meeting the 4 s target out of 1,675 (dotted line) on the right.",
+          "width": 476,
+          "height": 212,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.26616@88b45a5e": {
+      "key": "cc558b6be8a9c520",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "无共识B=16块条带映射统一分片MLA KV/index_k/MTP，配零置换scratch与双流预取，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中KV cache管理：CP下HBM/HiCache/P→D三层去冗余与分片，属LLM serving核心"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "两套企业GPU集群真实测量，含Native/Layer-split基线、块大小扫描与Null-AllGather消融"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "块条带本身类似vLLM PCP/DCP，增量在统一index_k/MTP、零置换装配与三层折叠"
+          }
+        },
+        "red_flags": [],
+        "problem": "CP预填下各rank复制完整KV，导致HBM/HiCache/P→D三层冗余，1M上下文放不下",
+        "summary": "针对MoE+MLA+DSA长上下文CP预填的KV容量墙，提出页正交的B=16块条带分片，统一分片MLA KV、DSA index_k与MTP状态，配合零置换scratch装配、双流层前预取、动态scratch、1/N_cp HiCache折叠与P→D发送缓冲暂存。在GLM-5.3两套集群上HBM扩容6.68×（338.7K→2.26M），256K–512K L1 TTFT较Layer-split快2.28–2.43×，多轮并发提升3.5×。",
+        "verdict": "值得读：机制清晰、真实集群测量充分，是CP预填KV分片的可复现工程参考",
+        "highlights": [
+          "无共识B=16块条带映射，统一MLA KV/index_k/MTP，避免1.41×单元膨胀",
+          "零置换rank正则化scratch+双流层前AllGather预取，等待停顿<0.5%层时间",
+          "1/N_cp Host HiCache折叠与P→D发送缓冲暂存，消除三层冗余"
+        ],
+        "evidence": "Cluster A TP8+CP8：338.7K→2.26M tokens(6.68×)，256K/512K L1 TTFT快2.43×/2.28×；Cluster B 4P+4D：SLA并发24→84(3.5×)，峰值吞吐2.14×；Null-AG消融±2%",
+        "limitations": "Decode池563K限制端到端1M；256K以上或跨节点RDMA CP时AllGather可能暴露；PP仅验证容量无延迟",
+        "takeaway": "把分片放在逻辑页之下、保持全局层索引不变，可同时折叠L1/L2/P→D并兼容PP与MTP",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.26616v2/fig0_cp_motivation.svg",
+          "caption": "Figure 1 : Empirical Motivation for Context Parallelism Over Pure TP and DP Attention. (a) Clean prefill latency normalized to pure TP=8 ( 1.00 × 1.00\\times ) on an 8-GPU enterprise node (GLM-5.1 FP8, BF16 KV): enabling CP=8 reduces 128K prefill latency to 0.443 × 0.443\\times ( 2.26 × 2.26\\times end-to-end speedup, − 55.7 % -55.7\\% ; 1.49 1.49 – 2.26 × 2.26\\times across 8K–128K). (b) 64K kernel-replay speedup breakdown: CP accelerates fp8_mqa_logits ( 9.01 × 9.01\\times ), sparse FlashMLA ( 8.73 × 8.73\\times ), wq_b ( 6.75 × 6.75\\times ), and wkv ( 5.32 × 5.32\\times ), while the non-CP control projection q_b_proj stays invariant ( 1.01 × 1.01\\times ). (c) Single-request CP vs. DP attention scaling normalized to 16K CP ( 1.00 × 1.00\\times ) on an 8-GPU enterprise node (GLM-5.2 with half-layer weight sharing for compute-only benchmarking; bs=1 , chunk = 32 ​ K =32\\text{K} ): DP leaves peer ranks idle during attention, trailing CP by 3.87 × 3.87\\times at 16K ( 3.87 × 3.87\\times vs. 1.00 × 1.00\\times ) up to 6.74 × 6.74\\times at 128K ( 24.41 × 24.41\\times vs. 3.62 × 3.62\\times ; 6.74 × 6.74\\times lower throughput).",
+          "width": 448,
+          "height": 147,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26616v2/fig1_redundancy_modeling.svg",
+          "caption": "Figure 2 : Parametric System Memory Modeling & Cascading Three-Tier Redundancy for GLM-5.3 FP8 ( W model = 703.7 W_{\\mathrm{model}}{=}703.7 GB, c kv = 47.7 c_{\\mathrm{kv}}{=}47.7 KB/token). (a) Hardware-agnostic logical KV pool scaling vs. normalized per-GPU net KV budget u = M gpu / ( 1 ​ M ⋅ c kv / N pp ) u=M_{\\mathrm{gpu}}/(1\\text{M}\\cdot c_{\\mathrm{kv}}/N_{\\mathrm{pp}}) : Native CP scales at 1 × 1\\times and stays below 1M tokens whenever u < 1 u<1 , whereas CP-KV Sharding multiplies capacity by N cp ​ ( 1 − ρ ) N_{\\mathrm{cp}}(1{-}\\rho) (expanding Cluster A at u = 0.3387 u{=}0.3387 from 338.7 338.7 K to 2.26 2.26 M tokens, 6.68 × 6.68\\times ). Right inset summarizes the parametric per-GPU HBM budget decomposition. (b) Native CP replication cascades N cp × N_{\\mathrm{cp}}\\times redundancy from GPU HBM (L1) into Host HiCache (L2) and P → \\to D transfer; CP-KV Sharding eliminates redundancy across all three tiers simultaneously.",
+          "width": 476,
+          "height": 297,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26616v2/fig2_layout_comparison.svg",
+          "caption": "Figure 3 : Comparison of Persistent KV Storage Architectures under Context Parallelism. Left: Native Replication stores N cp × N_{\\mathrm{cp}}\\times identical copies across HBM and Host HiCache, capping Cluster A’s logical capacity at 338.7 338.7 K tokens. Center: Layer-split shards by layer ( L / N cp L/N_{\\mathrm{cp}} layers/rank) but broadcasts each layer’s entire allocated KV pool ( O ⁡ ( C L1 ) O(C_{\\mathrm{L1}}) regardless of sequence length) and encounters PP and simultaneous HiCache+MTP integration constraints ( † engineering layer-index coupling; see text). Right: CP-KV Sharding shards orthogonally by B = 16 B{=}16 token blocks, gathers only the active S hit S_{\\mathrm{hit}} cached prefix tokens ( O ⁡ ( S hit ) O(S_{\\mathrm{hit}}) ) via dual-stream prefetch, folds Host HiCache by 1 / N cp 1/N_{\\mathrm{cp}} , and composes with PP and HiCache+MTP.",
+          "width": 476,
+          "height": 221,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26616v2/fig2b_design_space_visual.svg",
+          "caption": "Figure 4 : Design-Space Comparison of Persistent KV Architectures under CP ( N cp = 8 N_{\\mathrm{cp}}{=}8 , Cluster A). (a) Qualitative normalized six-axis capability radar illustrating structural trade-offs (complementing the quantitative scorecard in (b)): Native Replication collapses along HBM and L2 capacity, while Layer-split supports standalone L2 HiCache but sacrifices read communication efficiency, cold-miss efficiency, and PP/joint HiCache+MTP stack composability; CP-KV Sharding achieves a balanced near-maximal envelope across all six axes. (b) Icon-coded architecture scorecard summarizing quantitative capacity, communication complexity, P → \\to D egress balance, and production stack support.",
+          "width": 476,
+          "height": 187,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26616v2/fig3_sharding_pipeline.svg",
+          "caption": "Figure 5 : CP-KV Sharding Core Execution Mechanism. (a) Consensus-free B = 16 B{=}16 block-striped ownership mapping (showing two illustrative B = 16 B{=}16 logical stripe cycles Cy2 – Cy3 starting at g = 128 g{=}128 , past the 2 ​ B = 32 2B{=}32 reserved alignment/sentinel rows r0..31 per rank) and regularized two-slot scratch assembly ( _slots[0/1] ): each rank gathers only the active request’s S hit S_{\\mathrm{hit}} cached prefix tokens (padded to n pad = 32 n_{\\mathrm{pad}}{=}32 via protected row 0 0 ) into a contiguous rank-regularized buffer so AllGather executes directly without post-gather permute copies. (b) Dual-stream layer-ahead prefetch timeline: kv_gather_stream overlaps layer ℓ + 1 \\ell{+}1 ’s AllGather with layer ℓ \\ell ’s sparse MLA + MoE compute on the compute stream, holding inter-layer synchronization stall to < 0.5 % <0.5\\% of layer compute time.",
+          "width": 476,
+          "height": 266,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.26616v2/fig4_capacity_scaling.svg",
+          "caption": "Figure 6 : Logical KV Pool Capacity Scaling. (a) Per-node HBM (L1) logical token capacity on Cluster A (8-GPU prefill node): CP-KV Sharding expands TP8+CP8 capacity by 6.68 × 6.68\\times ( 338.7 338.7 K → \\to 2.26 2.26 M tokens) and supports Pipeline Parallelism (TP4 × \\times PP2+CP4: 3.30 × 3.30\\times , 543.6 543.6 K → \\to 1.79 1.79 M tokens), where upstream Layer-split is unsupported on GPU. (b) Combined L1 (HBM) + L2 (folded Host HiCache) logical capacity reaches 6.79 6.79 M tokens on Cluster A (TP8+CP8) and expands 4 × 4\\times ( ∼ 5 {\\sim}5 M → \\to ∼ 20 {\\sim}20 M tokens) on Cluster B (4P+4D, CP4).",
+          "width": 476,
+          "height": 171,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.27994@88b45a5e": {
+      "key": "8b5cead3f8dd73fe",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "用PTC残余执行图重算到达分布，并据此做CPU/HBM放置与Bulk+Layerwise两段恢复"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：卸载、预取、恢复与计算重叠，属LLM serving核心"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "H200+Qwen3-32B真实测量，Continuum/TokenCake/vLLM基线，含预测与SplitReload消融"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次把PTC残余程序结构作为KV放置与预取信号，增量明确但建立在已有卸载机制上"
+          }
+        },
+        "red_flags": [],
+        "problem": "工具调用等待期间KV cache占HBM或卸载后恢复延迟，现有工具级时长预测不准",
+        "summary": "ToolKV面向程序化工具调用(PTC)agent，用未完成执行图实时重算下次模型请求的到达分布，并据此在CPU/HBM间做代价排序的KV放置；再用已知prompt后缀长度决定Bulk预取与Layerwise恢复的切分。在H200上Qwen3-32B实测，模型服务时间较Continuum降34.1-47.9%，JCT降2.8-10.5%，预测器接入TokenCake也降JCT 12.3%。",
+        "verdict": "值得读：机制具体、真实硬件测量充分，KV卸载与恢复重叠设计可直接迁移",
+        "highlights": [
+          "残余执行图重算到达分布，首次更新后中位误差0.608s→0.053s",
+          "后缀token下界决定Bulk/Layerwise切分，同一CPU表示双路径读取",
+          "放置目标显式计入迁移、阻塞与排队代价，物理可行性门控"
+        ],
+        "evidence": "H200 140GiB、Qwen3-32B BF16、CPU KV 32GiB；4档到达率0.0167-0.5 jobs/s；Hybrid较Bulk延迟降11.2-25.8%，流水线降32.0%",
+        "limitations": "仅单模型单GPU、24任务小规模；依赖PTC程序可观测与历史时长样本",
+        "takeaway": "把应用层执行进度暴露给KV控制器，用后缀计算窗口决定预取量而非全量预取",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/native_and_ptc.png",
+          "caption": "Figure 1: Native tool calling (a) versus programmatic tool calling (b). PTC moves tool orchestration and intermediate processing into a code runtime, reducing model round trips in this travel-budget example.",
+          "width": 457,
+          "height": 212,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/fig_toolkv_architecture.svg",
+          "caption": "Figure 2: ToolKV overview. Residual-program forecasts guide cache placement; the returning prompt and shared cache state guide suffix-aware restoration.",
+          "width": 467,
+          "height": 229,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/fig_residual_program.svg",
+          "caption": "Figure 3: Residual-plan updates for tool operations A A – D D : A A precedes parallel B , C B,C , followed by D D . Completions remove operations; C ′ C^{\\prime} denotes unfinished C C after a progress update.",
+          "width": 476,
+          "height": 315,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/fig_cache_migration.svg",
+          "caption": "Figure 4: HBM-to-CPU demotion reserves CPU space and retains the HBM source until all ranks acknowledge completion. Shared blocks are freed only after their final reference is released.",
+          "width": 476,
+          "height": 376,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/fig_hybrid_restoration.svg",
+          "caption": "Figure 5: Prefetch timing errors with full-prefix prefetch (a,b) and SplitReload (c,d). Each column shares predicted and actual return times; SplitReload starts its smaller Bulk prefetch later. Layerwise begins after both tool return and Bulk completion.",
+          "width": 476,
+          "height": 455,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/fig_load_curve.svg",
+          "caption": "Figure 6: Mean task completion and model-serving time across four arrival rates (24 tasks).",
+          "width": 476,
+          "height": 337,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.05370@88b45a5e": {
+      "key": "a65ddcd0701b742a",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "层优先KV布局+AIV load/store替代SDMA+层流水预取，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache卸载/前缀复用与prefill-decode分离下的KV传输"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "CloudMatrix384真实8-NPU测TTFT，含bulk/layer-wise SDMA基线，但仅12轮单实例"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "层流水思想已有，增量在AIV细粒度传输与UB架构协同设计"
+          }
+        },
+        "red_flags": [],
+        "problem": "前缀KV缓存从CPU DRAM到NPU HBM的传输阻塞TTFT，批量SDMA需等全部层到达",
+        "summary": "针对CloudMatrix384的UB互联，将KV cache改为层优先布局，用AIV load/store替代SDMA做细粒度H2D传输并层内融合，配合层流水预取把后续层传输与计算重叠。实测Mooncake传输P50降45.2%，Qwen3-32B 6912-token前缀warm-start TTFT降11.4%。",
+        "verdict": "值得读：真实硬件上把KV传输与层执行重叠的机制清晰，数字扎实，但依赖特定UB/AIV硬件",
+        "highlights": [
+          "层优先KV布局使Layer 0可独立取回，打破全层到达屏障",
+          "AIV load/store绕过SDMA启动开销，层内融合多slice为单次kernel launch",
+          "contention-aware AIV block数选择，平衡传输延迟与计算干扰"
+        ],
+        "evidence": "8-NPU TP8 Qwen3-32B，6912-token前缀864MiB INT8 KV；Mooncake P50 45.3→24.8ms；TTFT 159.77→141.53ms(11.4%)；36消息16KiB AIV 154 vs SDMA 243μs",
+        "limitations": "仅单实例、12轮测量，依赖CloudMatrix UB/AIV特性，未覆盖多租户与跨节点场景",
+        "takeaway": "把KV传输粒度对齐模型逐层消费顺序，并用低开销细粒度传输路径替代批量DMA，是隐藏传输延迟的通用思路",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          7.1,
+          8.1
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.05370v1/layerwise-aiv-overview.svg",
+          "caption": "Figure 1 . Conventional bulk loading vs. layer-wise loading. Conventional loading transfers all KV-cache layers before computation, while layer-wise loading starts Layer 0 computation and overlaps it with transfers of later layers.",
+          "width": 476,
+          "height": 245,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.05370v1/cloudmatrix-node-embedded.svg",
+          "caption": "Figure 2 . Logical overview of an Ascend 910 node in CloudMatrix384. Reproduced from Zuo et al. ( Zuo and others, 2025 ) , Fig. 4. An Ascend node containing CPU and NPU boards connected through switches on the unified bus plane.",
+          "width": 452,
+          "height": 254,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.05370v1/img/block-major.png",
+          "caption": "(a) Conventional block-major organization.",
+          "width": 476,
+          "height": 229,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.05370v1/img/layer-major.png",
+          "caption": "(b) Our layer-major organization.",
+          "width": 476,
+          "height": 229,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.05370v1/sdma-vs-aiv-h2d.svg",
+          "caption": "Figure 4 . Local H2D paths. SDMA submits KV cache slices through the DMA engine; AIV load/store reads mapped CPU memory and writes directly to NPU HBM. The SDMA path moves CPU data to HBM through the SDMA engine, while the AIV path uses AIV cores to load CPU data and store it into HBM.",
+          "width": 476,
+          "height": 246,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.05370v1/img/npu_npu_directionality_reported_vs_measured.png",
+          "caption": "Figure 5 . Measured NPU–NPU bandwidth compared with official reports. Grouped bars compare reported and measured read and write bandwidth for unidirectional and bidirectional NPU communication.",
+          "width": 476,
+          "height": 278,
+          "alt": "Grouped bars compare reported and measured read and write bandwidth for unidirectional and bidirectional NPU communication.",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.14893@88b45a5e": {
+      "key": "418319f930034c41",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.9,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "单次轻量prefill前向同时产出语义向量与长度预测，SPR用EMA质心+负载惩罚替代前缀索引，LDR按预测KV容量过滤并A-SRLF调度"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache方向：PD分离下的前缀复用路由、KV容量感知放置与解码调度"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "8×A100真实部署，SGLang/vLLM/Preble-PD基线，含消融、参数敏感性与开销分解（7ms，0.3%）"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "语义质心替代前缀树+共享一次前向摊销两路信号，相对SGLang/Preble/MAPS有实质增量但组件多为已有组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "PD分离LLM服务中，prefill路由需兼顾KV前缀复用与负载均衡，decode路由需在输出长度未知下避免KV内存拥塞",
+        "summary": "Prism在集群入口用一次轻量LLM（Vicuna-160M）prefill前向，同时提取均值池化语义向量与末token隐状态。前者驱动SPR：以每prefiller的EMA语义质心+PCA降维+归一化负载惩罚做路由，路由状态恒定4.5KB；后者经MLP预测输出长度，驱动LDR按预测KV容量过滤decoder并按剩余工作量放置，配合A-SRLF做实例内调度。8×A100上E2E P99最高降95.7%，路由延迟约22μs，总开销约7ms。",
+        "verdict": "值得读：机制具体、真实A100测量充分，语义质心替代前缀索引的思路可迁移到自己的路由/缓存系统",
+        "highlights": [
+          "单次轻量prefill前向同时产出语义与长度两路路由信号，开销仅7ms（0.3%）",
+          "SPR用固定维度语义质心+负载惩罚替代前缀索引，路由状态4.5KB vs 18.3MB，延迟22μs vs 570μs",
+          "LDR按预测KV容量过滤decoder并A-SRLF防饥饿/防重算，消融显示RR放置使P99从5.7s升至18s"
+        ],
+        "evidence": "8×A100，4 prefill+4 decode（4:2:2:1容量比），Llama-3.1-8B/Qwen3-14B，ToolBench/APPS；E2E P99降70.5–95.7%，goodput最高5.18×，LPH MAE 105 vs S3 182",
+        "limitations": "语义相似仅为前缀复用代理，依赖工作负载前缀-语义相关性；仅单机8卡，跨机KV传输与大规模集群未实测",
+        "takeaway": "用轻量模型隐状态做路由信号、以固定大小质心状态替代随前缀多样性增长的路由索引，是网关侧可扩展性的关键取舍",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.9,
+          7.55,
+          8.0
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.14893v1/intro.png",
+          "caption": "Fig. 1: Workload skew in PD-disaggregated serving. (a) Prefix popularity in ToolBench [ 9 ] and NarrativeQA (LongBench [ 10 ] ). (b) Output length distributions of three LLMs from one-day production traffic [ 11 ] , truncated at 800 tokens. (c)–(d) Prefill and decode load imbalance on our 8 × \\times A100 Llama-3.1-8B testbed under a 40 req/s Poisson replay of ToolBench, using SGLang cache-aware routing and round-robin dispatch, respectively.",
+          "width": 476,
+          "height": 339,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14893v1/overview.png",
+          "caption": "Fig. 2: Overview of Prism for PD-disaggregated LLM serving. Prism uses one lightweight prefill only pass to derive semantic and length signals, which guide prefill and decode routing, respectively.",
+          "width": 476,
+          "height": 241,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14893v1/spr.png",
+          "caption": "Fig. 3: Overview of Semantic-Aware Prefill Router (SPR).",
+          "width": 476,
+          "height": 254,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14893v1/LDR.png",
+          "caption": "Fig. 4: Architecture of the Length-Aware Decode Router (LDR).",
+          "width": 476,
+          "height": 284,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14893v1/skew.png",
+          "caption": "Fig. 5: Prefill routing performance on ToolBench as the request count scales from 5K to 300K.",
+          "width": 476,
+          "height": 187,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14893v1/sca.png",
+          "caption": "Fig. 6: Semantic locality and routing overhead on ToolBench.",
+          "width": 476,
+          "height": 176,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2611.41720@88b45a5e": {
+      "key": "3d4d63226958915e",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "三步修复：固定文本离线编译、按问题注意力重算20%、按块均值传播位移，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中KV cache管理：位置无关缓存、跨请求复用、重算与SGLang服务测量"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "4模型3基准12格、8方法统一复现、H20上SGLang端到端吞吐与延迟、消融齐全"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "三步均为已有机制组合，但首次系统诊断推理模型下PIC损伤并给出可迁移配方"
+          }
+        },
+        "red_flags": [],
+        "problem": "位置无关缓存(PIC)在推理模型上虽降低TTFT，却因缓存损伤导致准确率下降与推理token膨胀，端到端反而更慢",
+        "summary": "本文统一复现8种PIC修复方法，发现推理模型下低于50%重算时多数方法准确率下降且生成更多token，服务中甚至比全prefill更晚完成。通过replay诊断将损伤归因于独立编译的KV位移，提出三步免训练配方：固定Wikipedia文本离线编译、按问题注意力重算20%、将重算行均值位移传播到未选行。在H20上达到全prefill峰值吞吐的1.6–2.5倍。",
+        "verdict": "值得读：对KV cache复用与推理服务有直接可复现的机制洞察和真实GPU测量",
+        "highlights": [
+          "揭示TTFT指标在推理模型上的误导性：额外推理token可抵消prefill节省",
+          "固定长自然文本离线编译可消除42–58%的共享KV位移，优于sink抑制",
+          "重算行均值位移传播（key半强度、value全强度）再降28–42%损伤"
+        ],
+        "evidence": "4模型×3基准12格，H20单卡SGLang 0.5.11，20%配方峰值吞吐1.6–2.5×全prefill，低负载完成时间0.31–0.49×",
+        "limitations": "固定编译文本依赖Wikipedia语料，重算20%仍损失3/12格准确率，需40%才无显著损失",
+        "takeaway": "评估KV复用必须看端到端完成时间与生成token数，而非仅TTFT；离线编译上下文可补偿共享位移",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.41720v2/fig1-served.svg",
+          "caption": "Figure 1 : Time to first token (TTFT, hollow) and mean completion time (filled) at low load in SGLang on one H20, as multiples of full prefill’s; both repairs at 20% recompute.",
+          "width": 476,
+          "height": 238,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.41720v2/fig-framework.svg",
+          "caption": "Figure 2 : Where a PIC repair acts: offline, (1) compiling each chunk behind a context whose rows are then dropped; online, (2) recomputing selected chunk rows and (3) propagating a shift to the other rows. In italics, the revisited repairs that act at each step; the drawing shows the recipe’s choice. A bar is one token’s KV row.",
+          "width": 476,
+          "height": 126,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.41720v2/fig2-revisiting.svg",
+          "caption": "Figure 3 : The eight repairs vs. full prefill. (a) Thinking off (Qwen3-8B, 2WikiMQA-E, HotpotQA-E): share of the loss from compiling alone recovered. (b, c) Thinking on, 12 cells: score change and generated tokens, one mark per cell (filled: resolved, hollow: level).",
+          "width": 476,
+          "height": 141,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.41720v2/fig3-steps.svg",
+          "caption": "Figure 4 : (a) Replay damage and (b) the likelihood of “Wait” (squares: “So” or “Therefore”) where full prefill’s thinking starts a sentence or line, relative to full prefill’s cache, after each step of Figure 2 . Hollow circles: chunks compiled after prefix P P alone.",
+          "width": 476,
+          "height": 275,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.41720v2/fig-mechanism.png",
+          "caption": "Figure 5 : What each step acts on. (a) Pre-RoPE K/V squared error behind the fixed text vs. four real contexts ( × 4 / 5 \\times 4/5 noise-corrected over 8 settings, Appendix B ), relative to prefix P P alone. (b) Replay damage of six 20% selection rules over question attention (+heads: reading oracle with chunk heads; key-error: reading-weighted key-error oracle). (c) Post-recompute damage over no propagation (keys only: half-strength key shift; propagation: online mean shift; true mean: oracle per-chunk mean shift; exact rows: oracle full-prefill rows; dashed: no fixed text). (b, c) Qwen3-8B, R1-Distill-Llama-8B on RULER 32K; Nemotron-Nano-8B on 2WikiMQA-E.",
+          "width": 476,
+          "height": 155,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.41720v2/fig-time.svg",
+          "caption": "Figure 6 : Estimated request time on one H20 at batch 1, from the first token (hollow) to completion (filled), beside each setting’s score change against full prefill (diamonds, filled where resolved), on the two cells where the published repairs were timed.",
+          "width": 476,
+          "height": 128,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.07778@88b45a5e": {
+      "key": "7a6a8f8fde3d2813",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.25,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "提出(p,k)父子引用+新块数的身份编码与重命名等变串行重放定理，机制具体但偏trace格式而非缓存策略"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "直击KV cache前缀共享身份、淘汰重放与SGLang引擎对照，属推理系统核心但偏测量方法学"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "六条真实trace、12组PrefixSim对比覆盖11亿块，SGLang GB300 pilot仅单token且部分记录不可复现"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "身份契约+并发需调度反例是明确增量，但压缩布局与LRU重放多为已有方法组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "KV cache trace如何以最小身份信息无损重放前缀共享与淘汰行为，并发重放还缺什么",
+        "summary": "论文定义KV-cache trace的身份契约：每请求仅存(父节点,新块数)即可重建完整前缀共享关系，并证明在标签等变转移下串行重放等价。实测六条公开trace上源与解码结果在命中、驱逐与hole摘要上完全一致，压缩身份字节比排序trie少10-26%；同时用反例说明并发重放还需调度信息，SGLang pilot聚合误差<0.36%但逐请求仅91-92%一致。",
+        "verdict": "值得读：KV cache trace压缩与重放正确性的机制清晰，并发调度缺失的反例对做trace驱动评测很有价值。",
+        "highlights": [
+          "(p,k)父子引用编码，仅存拓扑不存边符号，压缩后省10-26%字节",
+          "重命名等变下串行重放等价定理，明确哪些策略tie-break会破坏等价",
+          "并发反例：同trace同LRU，worker宽度1与2给出(3,0,6)与(2,2,0)",
+          "SGLang GB300 pilot揭示聚合误差小但逐请求顺序差异大"
+        ],
+        "evidence": "六trace、12组x86 PrefixSim对比，每策略1,113,046请求/1,293,782,180块；TraceB压缩省24.7-26.3%；8,192块LRU宽度1→128命中率变化；SGLang Qwen3-0.6B 131k KV池，聚合误差≤0.36%。",
+        "limitations": "并发重放所需事件字段未给出；SGLang pilot仅单token、部分原始记录不可复现；无隐私保证。",
+        "takeaway": "设计KV cache trace或回放器时，用(父,新块数)编码并保证策略转移标签等变，同时显式记录准入调度事件。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.07778v2/kv-cache-trace-encoding.svg",
+          "caption": "Figure 1: Chronological encoding of four requests. Each ( p , k ) (p,k) pair identifies the shared prefix by its terminal node p p and gives the number k k of new nodes to append.",
+          "width": 390,
+          "height": 252,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.07778v2/cache-timeline.svg",
+          "caption": "Figure 2: The same arrivals under LRU with four cache blocks. Worker width changes when e ​ f ​ g ​ h efgh attempts admission and whether a ​ b ab finds its prefix resident.",
+          "width": 476,
+          "height": 278,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.07778v2/block_hit_rate_worker_width.svg",
+          "caption": "Figure 3: Change in served-block and offered-block hit rates from one to 128 workers under timestamp LRU at 8,192 blocks.",
+          "width": 476,
+          "height": 232,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.14344@88b45a5e": {
+      "key": "2fcd03184a440bb3",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.58,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "统一排序规则(uncached/weight)+Prefill Reservation预测队列+程序状态驱动的共享write-back CPU池，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：跨实例共享池、程序级KV保留/淘汰、路由-调度-KV协同"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "2 H100/4 A100、两模型两trace、vLLM/ThunderAgent/MORI基线，含消融与开销测量"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "共享write-back池与KV共享非首创，但路由预测调度顺序+程序状态驱动淘汰是实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "高并发agent程序中，路由/调度/缓存独立决策导致部分程序反复丢失KV、完成时间被拉长",
+        "summary": "Tandem针对agent程序（多步LLM请求+工具调用）的KV cache管理，提出路由与实例调度共享的排序规则（uncached prompt length/服务类权重），用Prefill Reservation让路由器预测实例队列顺序，配合准入控制、Cancel-On-Safe避免不必要暂停，以及程序状态驱动的共享write-back CPU KV池跨实例保留可复用KV。在C=80时最大程序完成时间降低1.8–4.9倍，最老未完成程序年龄降低1.7–7.7倍，完成程序数多3–65%。",
+        "verdict": "值得读：KV复用与调度/路由协同的机制讲得清楚，真实H100/A100测量充分，可直接借鉴到agent serving系统",
+        "highlights": [
+          "统一排序规则uncached/weight同时服务KV复用与服务分级",
+          "Prefill Reservation让路由器预测实例重排后的实际等待",
+          "程序状态驱动共享write-back CPU池，写回量比基线少1.1–6.8倍"
+        ],
+        "evidence": "2xH100 94GB、Llama-3.1-8B与Qwen3-30B-A3B、BeyondSWE/SWE-bench Pro，C=80时max完成时间70.8–131.1min vs 基线234.2–358.9min，KV命中率95–97%",
+        "limitations": "依赖ThunderAgent程序级调度框架；C=50时Qwen3-30B-A3B上vLLM略优；未覆盖非编码类agent负载",
+        "takeaway": "把KV保留/淘汰决策与路由、队列排序统一到同一代价度量，并用程序状态而非LRU指导淘汰",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.14344v1/headline_llama_beyondswe_6h.svg",
+          "caption": "Figure 1 : Tandem against prior agent-serving systems as the number of concurrent programs C C grows (Llama-3.1-8B, BeyondSWE, two H100 GPUs, 6 hour runs). Left: maximum program completion time. Middle: Age of the oldest unfinished program (lower is better). Right: Programs completed (higher is better). Bold labels: change at C = 80 C=80 relative to the best baseline.",
+          "width": 698,
+          "height": 277,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14344v1/x1.png",
+          "caption": "Figure 2 : Decode generates the output. The agent orchestrator uses it and the agent’s rules to return a final answer, run a tool, or continue with another request.",
+          "width": 698,
+          "height": 393,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14344v1/context_kv_steps.svg",
+          "caption": "Figure 3 : Context (left) and KV cache (right) of one SWE-bench Pro program, served with Llama-3.1-8B, over its 100 steps.",
+          "width": 698,
+          "height": 347,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14344v1/x2.png",
+          "caption": "(a) Prefix caching: request k + 1 k{+}1 reuses the blocks it shares with request k k and prefills only the rest.",
+          "width": 698,
+          "height": 331,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14344v1/x3.png",
+          "caption": "(b) Eviction: freed blocks are reused from the head of an LRU queue, so the program longest in a tool call loses its cache first, from the end of its context.",
+          "width": 698,
+          "height": 327,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.14344v1/x4.png",
+          "caption": "Figure 5 : Where the KV for a step’s reusable context is found when the request runs, at 80 concurrent programs (Llama-3.1-8B, 2x H100s). For each category in the legend, we sum its associated tokens over all requests in a run and divide by the total reusable context across steps in the run. Recomputed KV cache is the sum of KV lost before arrival and KV lost while waiting in vLLM’s queue.",
+          "width": 698,
+          "height": 413,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "asplos25-3707256@88b45a5e": {
+      "key": "b31d0d0399a450cc",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 9.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "用CUDA VMM解耦虚拟/物理内存，保留KV虚拟连续，并加后台预映射、延迟回收、64KB页驱动扩展"
+          },
+          "fit": {
+            "score": 10.0,
+            "reason": "正中KV cache显存管理与分页分配核心，直接对比PagedAttention/vLLM"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "A100/H100真实测量，FA2/FlashInfer/vLLM多baseline，含消融与端到端负载"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将GPU VMM demand paging用于KV cache，并改开源驱动支持小页，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "PagedAttention为动态分配物理内存而破坏KV cache虚拟连续性，导致kernel重写、框架冗余与性能开销",
+        "summary": "vAttention用CUDA虚拟内存管理API把KV cache的虚拟内存预分配与物理页按需映射解耦，保持虚拟连续同时避免物理碎片。针对VMM API高延迟与2MB大页碎片，提出后台线程重叠分配、延迟回收+预分配、以及修改开源NVIDIA驱动支持64KB页。在A100/H100上，长上下文prefill吞吐提升最高1.24x，端到端吞吐最高1.23x，并可直接支持未改动的FlashAttention-3。",
+        "verdict": "值得精读：机制清晰、可复现（开源artifact），是KV cache内存管理的重要替代范式",
+        "highlights": [
+          "虚拟内存预分配+物理页按需映射，KV保持虚拟连续，无需改attention kernel",
+          "后台线程重叠分配、延迟回收复用reqId、预分配隐藏VMM API延迟",
+          "修改开源NVIDIA驱动支持64KB页，实测无TLB thrashing",
+          "FlashAttention-3零改动即支持，端到端吞吐最高1.23x"
+        ],
+        "evidence": "A100/H100，Yi-6B/Llama-3-8B/Yi-34B，arXiv-Summarization长上下文；prefill最高1.24x，端到端1.18-1.23x，FA3再增1.35x；64KB页分配带宽7.6GB/s",
+        "limitations": "依赖修改NVIDIA驱动；未实现KV卸载/前缀共享；decode仅与最佳paged持平",
+        "takeaway": "用GPU VMM把虚拟连续性与物理按需分配解耦，可让新kernel零改动接入动态内存管理",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2405.04437v3/pa_address_translation2-cropped.png",
+          "caption": "Figure 1 . PagedAttention involves two layers of memory management: one in user space and one in OS kernel space.",
+          "width": 452,
+          "height": 163,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2405.04437v3/figure_2.svg",
+          "caption": "Figure 2 . Overhead of PagedAttention in prefill kernels (model: Llama-3-8B, one A100 GPU). Numbers on top show overhead over the corresponding non-paged implementation of FlashAttention-2 (FA2) and FlashInfer (FI).",
+          "width": 429,
+          "height": 229,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2405.04437v3/figure_3.svg",
+          "caption": "Figure 3 . Latency of vLLM’s paged decode kernel is sensitive to block size (model: Llama-3-8B, one A100 GPU).",
+          "width": 429,
+          "height": 200,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2405.04437v3/figure_4_throughput.svg",
+          "caption": "(a) Decode throughput.",
+          "width": 476,
+          "height": 171,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2405.04437v3/figure_4_alloc_rate.svg",
+          "caption": "(b) Rate of memory allocation.",
+          "width": 476,
+          "height": 171,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2405.04437v3/vattention.svg",
+          "caption": "Figure 5 . Dynamic memory management in vAttention for a single K cache (or V cache) tensor. (a) shows a virtual tensor for a batch of two requests with no physical memory allocation yet. (b) R1 is allocated one physical page. (c) R1 is allocated two pages and R2 is allocated one page. (d) R1 has completed but vAttention does not reclaim its memory (deferred reclamation). (e) when R3 arrives, vAttention assigns R1 ’s tensor to it which is already backed by physical memory.",
+          "width": 429,
+          "height": 96,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "atc25-wang-jiahao@88b45a5e": {
+      "key": "8c1ff8bd25794465",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 7.7,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "WA策略以拟合指数分布ReuseProb(t,life)加Offset构成优先级元组，去除Frequency；机制具体，但本质是GDFS改造。"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache方向：生产trace的复用、生命周期、容量与淘汰策略，并在vLLM集成CPU-GPU KV缓存。"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "8×A800真实测量，LRU/FIFO/LFU/S3-FIFO/GDFS基线，命中率+1.5–3.9%、QTTFT降28–42%，有消融。"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首个生产KV cache workload刻画，指出单轮请求贡献97%复用、跨用户命中极少，策略增量有限。"
+          }
+        },
+        "red_flags": [],
+        "problem": "缺乏真实生产trace下KV cache复用模式的理解，LRU等通用淘汰策略与真实负载不匹配。",
+        "summary": "本文系统刻画阿里云两个生产LLM服务trace的KV cache复用模式，发现复用高度偏斜、单轮API请求贡献97%命中、跨用户命中极少、KV生命周期极短且复用时间分布可按请求类别拟合为指数分布。据此提出workload-aware淘汰策略，用拟合的复用概率分布加前缀偏移作为优先级，并在vLLM中实现CPU-GPU分层缓存，命中率提升1.5–3.9%、QTTFT降低28.3–41.9%。",
+        "verdict": "值得读：首个大规模生产KV cache trace刻画加可落地的淘汰策略，数据与机制都扎实。",
+        "highlights": [
+          "生产trace发现单轮请求贡献97%复用、跨用户命中极少",
+          "按请求类别拟合指数复用分布，优先级为(ReuseProb(t,life), -Offset)",
+          "KV生命周期短，去除Frequency并加life调节，消融+2.4%命中",
+          "优先级队列将淘汰复杂度从O(N)降到O(W)，单次79µs"
+        ],
+        "evidence": "8×A800，Qwen2-7B/Llama2-13B/Llama3-70B，Trace A/B缩放；WA命中率高1.5–3.9%（相对基线8.1–23.9%），QTTFT降28.3–41.9%。",
+        "limitations": "仅一周两个trace；Trace B几乎退化为LRU；全局调度层未扩展；无压缩/量化KV场景。",
+        "takeaway": "用生产trace按请求类别拟合复用时间分布驱动淘汰，比LRU/LFU更贴合LLM负载；短生命周期使LFU失效。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.7,
+          7.7,
+          7.7
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "mlsys25-332477aa-4@88b45a5e": {
+      "key": "a7c9788b2a0efceb",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 6.75,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 5.0,
+            "reason": "无新压缩机制，仅指出压缩与FlashAttention/PagedAttention不兼容及长度膨胀问题"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache压缩与LLM serving吞吐/延迟评估核心方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A6000/H800真实测量，TRL/FA/LMDeploy对比，含TP与消融，但仅4种算法"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "长度分布偏移与负样本分析视角较新，但属评估性再审视而非新方法"
+          }
+        },
+        "red_flags": [],
+        "problem": "KV cache压缩算法在真实生产serving中吞吐收益被高估，且存在响应变长与负样本问题",
+        "summary": "本文系统综述并实测KIVI、GEAR、H2O、StreamingLLM等压缩方法，发现与FlashAttention/PagedAttention集成后吞吐收益大幅缩水，压缩导致响应变长（>20%样本长度增1.5倍）抵消加速，且LongBench上存在大量负样本。作者提供吞吐预测器、长度预测器与负样本基准，并用请求路由将端到端延迟加速1.45-1.80倍。",
+        "verdict": "值得读：提供KV cache压缩落地失败的系统性负面证据与可复用的评估维度，但无新压缩机制。",
+        "highlights": [
+          "揭示压缩与FlashAttention/PagedAttention的结构性不兼容（多pass、长度波动）",
+          "量化压缩导致响应变长，端到端延迟收益被抵消",
+          "负样本基准与吞吐/长度预测器驱动的请求路由"
+        ],
+        "evidence": "A6000/H800上LLaMA-7B/70B，TP=1-4；H2O prefill仅0.51-0.58x；>20%样本长度增1.5倍；路由延迟加速1.45-1.80x",
+        "limitations": "仅评估4种算法与LLaMA/Mistral家族，未提出新的压缩机制或kernel优化",
+        "takeaway": "评估KV cache压缩必须同时看吞吐、响应长度分布与逐样本负样本，而非固定长度吞吐",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2503.24000v1/frw_legend.svg",
+          "caption": "(a) Decode, KV Length 256",
+          "width": 216,
+          "height": 19,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2503.24000v1/frw_thr_qaunt_16_policy_None_phase_decoding_promptlen_2048.svg",
+          "caption": "(b) Decode, KV Length 2048",
+          "width": 148,
+          "height": 84,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2503.24000v1/frw_speedup_16_StreamingLLM_normal_phase_decoding_promptlen_1024.svg",
+          "caption": "(c) Decode, KV Length 1024",
+          "width": 148,
+          "height": 83,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2503.24000v1/frw_speedup_16_StreamingLLM_normal_phase_decoding_promptlen_2048.svg",
+          "caption": "(d) Decode, KV Length 2048",
+          "width": 148,
+          "height": 92,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2503.24000v1/normal_phase_prefill_promptlen_1024.svg",
+          "caption": "(e) Prefill, Prompt 1024",
+          "width": 148,
+          "height": 82,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2503.24000v1/normal_phase_prefill_bsz_1.svg",
+          "caption": "(f) Prefill, Batch 1",
+          "width": 148,
+          "height": 78,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "icml25-sun25b@88b45a5e": {
+      "key": "d636303deefcec84",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 9.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "pre-RoPE key 在线 SVD 低秩压缩留 GPU、V 卸载 CPU，landmark 选块+outlier 静态缓存，多流重叠重建与取数"
+          },
+          "fit": {
+            "score": 10.0,
+            "reason": "正中 KV cache 管理：压缩、卸载、稀疏选择、前缀/命中缓存，属 LLM serving 核心"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "A100 真实测量，RULER/LongBench/NIAH 多模型，Quest/InfiniGen/Loki 双变体 baseline，含消融与延迟分解"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 InfiniGen 离线 SVD 选 KV，改为在线 prompt 相关 SVD 压缩 K 且只取 V，机制有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文 LLM 推理中 KV cache 显存占用大、解码访存慢，稀疏注意力与卸载难以兼顾显存、延迟与精度",
+        "summary": "ShadowKV 利用 pre-RoPE key 极低秩的特性，在 prefill 阶段对 key 做在线 SVD 压缩留在 GPU、把 value 卸载到 CPU，并用 chunk 均值 landmark 选 top-k 块、少量 outlier 块静态驻留 GPU。解码时多流重叠 key 重建与 value 取数，配合时间局部性缓存。在 A100 上支持 6× 更大 batch、吞吐最高 3.04×，精度基本无损。",
+        "verdict": "值得精读：机制清晰可迁移，真实硬件测量充分，是长上下文 KV 管理的代表性系统工作",
+        "highlights": [
+          "pre-RoPE key 低秩（rank 160 约 6× 压缩）留 GPU，V 卸载 CPU",
+          "chunk 均值 landmark 选块 + 0.3% outlier 静态缓存保精度",
+          "多流重叠 K 重建与 V 取数，命中率约 60% 降开销",
+          "等效带宽分析：A100 上理论 7.2 TB/s"
+        ],
+        "evidence": "A100 上 Llama-3.1-8B 122K 上下文吞吐 80.78→245.90 tok/s（3.04×），batch 4→24；RULER 128K 平均 86.88 vs 全注意力 86.68；SVD 开销随长度降至 0.97%",
+        "limitations": "依赖 pre-RoPE key 低秩假设，chunk 大小与 rank 需调参；未与量化方法联合评估；多轮/生成 token 扩展仅附录简测",
+        "takeaway": "把低秩压缩与卸载解耦：只压缩可压缩的 K 留 GPU、卸载不可压缩的 V，并用多流重叠隐藏重建延迟",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "mlsys25-b6c33e10-1@88b45a5e": {
+      "key": "2a4ed3fe11e21ab1",
+      "date": "2026-12-18",
+      "deep": {
+        "score": 8.75,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "radix tree 投机插入识别纯输入前缀+FLOP效率感知驱逐，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中KV cache管理：前缀缓存、准入/驱逐策略、Hybrid模型状态复用"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "8xA100真实测量，vLLM+/SGLang+基线，含缓存竞争/层比例/状态维度消融"
+          },
+          "novelty": {
+            "score": 8.5,
+            "reason": "首个Hybrid LLM前缀缓存系统，准入与FLOP感知驱逐均为新设计"
+          }
+        },
+        "red_flags": [],
+        "problem": "Hybrid LLM中SSM状态原地更新导致前缀缓存只能精确匹配，细粒度checkpoint产生大量稀疏命中大条目，缓存抖动",
+        "summary": "Marconi针对SSM-Attention混合模型的前缀缓存难题：SSM状态不可回滚，细粒度checkpoint产生大量低复用大条目。它用radix tree投机插入识别纯输入共享前缀，仅准入高复用SSM状态，并用FLOP效率感知驱逐策略在recency与计算节省间权衡。在LMSys/ShareGPT/SWEBench上token命中率提升4.5-34.4倍，P95 TTFT降低最高71.1%（617ms）。",
+        "verdict": "值得读：首个Hybrid LLM前缀缓存系统，机制清晰、真实A100测量充分、开源可复现",
+        "highlights": [
+          "投机插入radix tree识别纯输入共享前缀，仅准入分支点与末token的SSM状态",
+          "FLOP效率=节省FLOP/状态内存，驱逐时与recency加权，偏向长序列",
+          "chunked state passing或两遍prefill获取精确前缀SSM状态"
+        ],
+        "evidence": "8xA100-40GB，7B Hybrid(4A/24SSM/28MLP)与Jamba-1.5-Mini；token命中率提升4.5-34.4x，P95 TTFT降36.1-71.1%(103-617ms)；FLOP感知驱逐较LRU提升19-219.7%",
+        "limitations": "纯输入前缀需第三次出现才受益；仅评估Mamba/SSM代表架构；依赖α网格搜索调参",
+        "takeaway": "缓存条目价值应按计算节省/内存占用归一化，而非仅按recency或大小",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2411.19379v3/model_arch_overview.svg",
+          "caption": "(a) Different model architectures. Hybrid models usually mix in one Attention layer for every 6-10 SSM layers.",
+          "width": 673,
+          "height": 432,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2411.19379v3/ssm.svg",
+          "caption": "(b) SSMs update their states recurrently and in place.",
+          "width": 673,
+          "height": 284,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2411.19379v3/prefix_caching.png",
+          "caption": "Figure 2: Prefix caching reuses model states of common prefixes (green) across requests, accelerating inference. Fine-grained checkpointing results in many sparsely-hit entries (blue).",
+          "width": 606,
+          "height": 334,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2411.19379v3/cache_usage_breakdown.svg",
+          "caption": "(a) Token block reuse rate comparison between KVs and SSM states.",
+          "width": 673,
+          "height": 606,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2411.19379v3/vllm_memory_overhead.svg",
+          "caption": "(b) Total size of a Hybrid model’s cache entries as sequence length scales.",
+          "width": 673,
+          "height": 427,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2411.19379v3/spec_insertion.svg",
+          "caption": "Figure 4: Marconi performs a speculative insertion to check if inserting the prefill segment of a sequence results in an intermediate node. If so, the SSM states at the branch point are checkpointed. States at the last decoded token are checkpointed in any case. For ease of visualization, we associate model states with nodes rather than edges.",
+          "width": 666,
+          "height": 340,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
     }
   }
 }
