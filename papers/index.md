@@ -1,24 +1,30 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **126** 篇 · 最近更新 2026-12-17
+> 由 arxiv-digest 自动维护 · 共 **132** 篇 · 最近更新 2026-12-18
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 56 | 2026-12-17 | 9.1 · [Coda: Efficient Long-Context LLM Serving via Lo…](2612.22688.md) |
+| LLM Serving & Inference | 58 | 2026-12-18 | 9.1 · [Coda: Efficient Long-Context LLM Serving via Lo…](2612.22688.md) |
 | AI Compiler & Kernels | 19 | 2026-12-17 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
+| LLM, Agents & Reasoning | 18 | 2026-12-18 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
 | Training & Distributed Systems | 17 | 2026-12-06 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
-| LLM, Agents & Reasoning | 15 | 2026-12-17 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
-| Agent Runtime & Sandbox | 8 | 2026-11-07 | 8.7 · [Octopus: One Brain, Many Branches for Latent-KV…](2611.06956.md) |
+| Agent Runtime & Sandbox | 9 | 2026-12-18 | 8.85 · [Shale: Co-Virtualizing Memory and Layered Stora…](2612.20824.md) |
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 | GPU & Accelerator Systems | 4 | 2026-11-20 | 8.7 · [Dissecting an Unexplored SASS Control-Code Fiel…](2611.24437.md) |
 | ML Models & Methods | 2 | 2026-12-02 | 8.6 · [Are AI Watermarks Valid?](2611.41706.md) |
 
-## 2026 年 12 月（49 篇）
+## 2026 年 12 月（55 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-18 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving](https://arxiv.org/abs/2612.29390) · [详情](2612.29390.md) | 值得精读：机制定理清晰、真实引擎测量扎实，直接可迁移到 prefix cache 准入控制设计 |
+| 2026-12-18 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | Agent Runtime & Sandbox | [Shale: Co-Virtualizing Memory and Layered Storage for Forkable MicroVM Agent Sandboxes](https://arxiv.org/abs/2612.20824) · [详情](2612.20824.md) | 值得精读：机制清晰、真实硬件测量充分，是 forkable microVM 存储虚拟化的强系统工作。 |
+| 2026-12-18 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [ScaleShift: Shifting Block Scales to Accelerate Decode Attention on NVFP4 KV Caches](https://arxiv.org/abs/2612.20134) · [详情](2612.20134.md) | 值得读：机制清晰、B200真实测量充分，是NVFP4解码注意力kernel优化的高质量系统工作 |
+| 2026-12-18 | 8.35 | 洞 8.5 · 重 8.5 · 证 8.5 · 新 7.5 | LLM, Agents & Reasoning · ICLR 2027 | [Curse of Corpus: Do Models Reason Beyond Counting and Composition?](https://arxiv.org/abs/2612.29403) · [详情](2612.29403.md) | 值得读：对 PRM 评估方法的一次严格证伪，给出可复现的替代指标与协议，直接可用于自己的评测设计。 |
+| 2026-12-18 | 8.05 | 洞 8 · 重 8 · 证 9 · 新 7 | LLM, Agents & Reasoning | [WAMology: What Matters in World Action Modeling](https://arxiv.org/abs/2612.29375) · [详情](2612.29375.md) | 值得精读：这是WAM领域少见的受控大规模消融，结论可直接指导你的策略设计与算力分配。 |
+| 2026-12-18 | 8.05 | 洞 8 · 重 8 · 证 9 · 新 7 | LLM, Agents & Reasoning | [Reliable Activation Steering under Sampling](https://arxiv.org/abs/2612.27282) · [详情](2612.27282.md) | 值得读：把steering可靠性问题定义清楚，方法简单有效且证据扎实，是评估与干预设计的重要参考。 |
 | 2026-12-17 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Coda: Efficient Long-Context LLM Serving via Lossless KV Cache Offloading](https://arxiv.org/abs/2612.22688) · [详情](2612.22688.md) | 值得精读：机制清晰、真实硬件测量充分，是KV卸载与投机解码协同设计的标杆工作 |
 | 2026-12-17 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [BigRabbit: Concurrent Local MoE Serving with Dynamic Right-Sized Batching](https://arxiv.org/abs/2612.22935) · [详情](2612.22935.md) | 值得精读：机制清晰、有定理支撑、真实硬件测量充分，是本地MoE服务调度的可复现范本 |
 | 2026-12-17 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [White-Box Model Serving at Scale](https://arxiv.org/abs/2612.21589) · [详情](2612.21589.md) | 值得精读：机制清晰、真实硬件大规模测量充分，是白盒serving的系统级参考实现。 |

@@ -156,6 +156,16 @@
       "checked": "2026-12-17",
       "papers": 3330,
       "matched": 80
+    },
+    "mlsys-2026": {
+      "checked": "2026-12-18",
+      "papers": 135,
+      "matched": 135
+    },
+    "mlsys-2025": {
+      "checked": "2026-12-18",
+      "papers": 61,
+      "matched": 61
     }
   },
   "pending": {
@@ -301,7 +311,17 @@
       "year": 2026,
       "source_name": "OSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Training trillion-parameter models relies on pipeline parallelism to scale across thousands of accelerators. However, architectures exemplified by the Qwen family are evolving from uniform Transformer blocks into heterogeneous compositions that combine sparse Mixture-of-Experts (MoE) with different attention variants. This heterogeneity breaks the uniformity assumption behind existing pipeline systems: partitions chosen from serial layer costs become imbalanced after communication is overlapped with computation, because different layer combinations hide different fractions of their communication. Furthermore, at the scale of 10K+ GPUs, MoE routing variation adds a runtime source of stalls, creating transient idle slots that static plans cannot anticipate. We present Tessera, a framework that co-optimizes partitioning and overlap scheduling for heterogeneous pipeline training, and adapts to runtime dynamics. Tessera introduces: (1) an overlap scheduler that synthesizes fine-grained interleavings for each layer combination; (2) an overlap-aware partitioner that uses profiled post-overlap cost to select partitions balanced for parallel execution; and (3) a dynamic bubble optimizer that fills routing-induced idle slots with movable tasks at runtime. Deployed on production clusters for pre-training Qwen3 and Qwen3-Next, Tessera improves throughput by 20%–33% over our production baseline across five workloads at scales from 4,096 to 12,288 GPUs, reaching 39% MFU on a trillion-parameter model. In controlled experiments against Megatron-Core MoE with public recipes, Tessera achieves up to 1.24× higher MFU.",
+      "score": 8.5,
+      "why": "异构 MoE 流水线分区与通信重叠联合优化，10K+ GPU 上处理路由抖动导致的瞬时空闲。",
+      "scored_on": "2026-12-18",
+      "topic": "训练 / 分布式系统",
+      "tags": [
+        "pipeline-parallelism",
+        "moe",
+        "training"
+      ]
     },
     "osdi26-li-haoyang": {
       "id": "osdi26-li-haoyang",
@@ -383,7 +403,17 @@
       "year": 2026,
       "source_name": "OSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "To achieve high throughput, low latency, and high CPU efficiency, userspace network runtimes must perform three types of scheduling: 1) request preemption to minimize tail latency, 2) CPU allocation among services to avoid wasting CPU cycles when the load is low, and 3) request load balancing across worker cores to achieve work conservation. However, prior designs rely on centralized components, which inevitably become scalability bottlenecks as the number of CPU workers increases, limiting system performance scaling. This paper presents SBB, a purely decentralized userspace network runtime that simultaneously delivers high performance, high CPU efficiency, and high scalability by advancing in both system mechanism and scheduling policy. For system mechanism, SBB leverages the emerging User Interrupt mechanism in a novel way, delivering two types of device interrupts to the userspace runtime: 1) user-level timer interrupts for request preemption, and 2) user-level NIC interrupts for packet arrival to perform CPU allocation. For scheduling policy, SBB introduces a two-level algorithm, which marries flow migration (for persistent imbalance) with task stealing (for temporary imbalance), challenging the conventional wisdom that centralized load balancing outperforms decentralized approaches. Evaluation shows that SBB achieves 1.7× to 5.2× higher throughput when scaling to 48 cores, while meeting the same tail latency target.",
+      "score": 8.0,
+      "why": "用 User Interrupt 做纯去中心化用户态网络运行时调度，消除集中式瓶颈并兼顾尾延迟与 CPU 效率。",
+      "scored_on": "2026-12-18",
+      "topic": "存储 / 网络 / 数据基础设施",
+      "tags": [
+        "userspace-networking",
+        "scheduling",
+        "scalability"
+      ]
     },
     "osdi26-wang-yun": {
       "id": "osdi26-wang-yun",
@@ -948,7 +978,18 @@
       "year": 2026,
       "source_name": "OSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "With the widening gap between compute and memory operation latencies, data movement optimizations have become increasingly important for DNN compilation. Current optimizations such as layout transformations and operator fusion only target a subset of tensor operators and consequently miss important opportunities for reducing data movement in contemporary DNN workloads, including large language models. We introduce VTC, a novel tensor compilation framework that for the first time eliminates all unnecessary data movement by targeting the full spectrum of data movement operators. VTC proposes the concept of virtual tensors to track data movement between compute operators via index mappings rather than expensive physical data transfers to and from global memory, which can seamlessly interoperate with existing computation kernels and handle arbitrary tensor operator compositions. We also introduce a novel data movement elimination algorithm to automatically identify a profitable virtual tensor creation strategy. Evaluation on a variety of DNNs shows that VTC can outperform existing ML compilers by up to 1.93× (1.28× on average) on NVIDIA GPUs with up to 60% (17.5% on average) inference memory savings.",
+      "score": 8.8,
+      "why": "虚拟张量以索引映射消除全局内存数据搬运，覆盖全谱系数据移动算子，可迁移到 LLM 编译。",
+      "scored_on": "2026-12-18",
+      "topic": "编译器 / Kernel",
+      "tags": [
+        "compiler",
+        "data-movement",
+        "tensor-ir"
+      ],
+      "arxiv_id": "2604.09558"
     },
     "osdi26-chai": {
       "id": "osdi26-chai",
@@ -994,7 +1035,17 @@
       "year": 2026,
       "source_name": "OSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Serverless computing promises effortless resource elasticity, yet this vision remains fundamentally limited by cold-start delays. Despite years of optimization, many function invocations still incur delays of tens to hundreds of milliseconds, often exceeding the function’s actual execution time. Existing systems attempt to avoid redundant initialization by snapshotting functions after startup and restoring them on demand, but they still struggle to deliver consistently low-latency startup from disk. We show that these limitations stem from a lack of OS support for snapshot restoration. Current memory primitives, tailored for incremental process startup, force a trade-off between efficient on-disk layout and cheap virtual address space reconstruction. Furthermore, the kernel lacks a bulk-restore mechanism for process metadata, forcing expensive, fine-grained reconstruction from userspace. To address this, we introduce the Snapshot Hybrid ELF (SHELF) format and a co-designed kernel primitive, the spliceVMA , which decouple a snapshot’s physical layout on storage from the process’s virtual-memory layout. This enables the efficient overlay of sparse and reordered pages, reliable prefetching, and the elimination of unnecessary I/O, copies, and faults. In parallel, we build an efficient process-metadata restore path that reconstructs process state in bulk rather than using a large number of system calls from userspace. We implement these mechanisms in Spice, restoring and running functions from disk within 0.6–18ms of warm-invocation latency (compared to 3.6–1197ms in existing systems). For representative Java, Python, and Node.js functions, Spice reduces end-to-end latency by 7.5× and 9.5× on average over state-of-the-art process- and VM-based systems, respectively.",
+      "score": 8.6,
+      "why": "指出快照恢复缺 OS 支持，提出批量恢复进程元数据与磁盘布局机制，直击冷启动根因。",
+      "scored_on": "2026-12-18",
+      "topic": "Agent 运行时 / Serverless",
+      "tags": [
+        "serverless",
+        "snapshot",
+        "os-support"
+      ]
     },
     "osdi26-li-tianyu": {
       "id": "osdi26-li-tianyu",
@@ -1124,7 +1175,17 @@
       "year": 2026,
       "source_name": "OSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "CXL allows multiple hosts to share memory. However, the hardware is expected to provide cache coherence only for a small region of CXL memory and it is difficult for hosts to share data in the non-coherent region. Recent work proposes using the small coherent region (SCR) to track coherence metadata and enables coherent and correct sharing of data in the software. We find that this approach suffers from poor performance for large datasets as it cannot fit the metadata in SCR. We propose MEGALON, a new data-sharing approach for CXL that uses a novel split approach, where big but infrequently updated metadata is logically shared via replication, and only small and heavily updated metadata is shared via SCR. This enables MEGALON to support much larger datasets with high performance. MEGALON augments the split approach with novel techniques enabled by a CXL shared log that unlock high performance under many workloads.",
+      "score": 8.2,
+      "why": "CXL 部分一致内存的元数据拆分共享：大元数据复制、小热元数据走 SCR，支持更大数据集。",
+      "scored_on": "2026-12-18",
+      "topic": "存储 / 网络 / 数据基础设施",
+      "tags": [
+        "cxl",
+        "memory-disaggregation",
+        "coherence"
+      ]
     },
     "osdi26-xin": {
       "id": "osdi26-xin",
@@ -1628,18 +1689,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "nsdi26-keynote-vahdat": {
-      "id": "nsdi26-keynote-vahdat",
-      "title": "The Physics of Thought and the Architecture of Intelligence",
-      "authors": "Amin Vahdat",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/keynote-vahdat",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-keynote-vahdat.pdf",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "nsdi26-shen": {
       "id": "nsdi26-shen",
       "title": "BURST: Seeking High-performance, Interoperability and Scalability in Soft-RDMA",
@@ -1744,7 +1793,17 @@
       "year": 2026,
       "source_name": "NSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Large language models (LLMs) have revolutionized artificial intelligence, exhibiting remarkable performance in various tasks. Training these models demands extensive computational resources, which are often economically and physically prohibitive. Cross-cluster training can balance infrastructure costs, alleviate physical and resource constraints, better match workload demands, and sustain higher efficiency through geo-distributed deployment. However, challenges arise from network variability, heterogeneous computational resources, and intrinsic training instability. To address these issues, we present Di-PS, a novel framework for cross-cluster LLM training at scale. The core of Di-PS is the system-algorithm co-design of a parameter server paradigm, to achieve heterogeneous, asynchronous, and resilient training across decentralized clusters. We make several innovative contributions in Di-PS, including (i) an efficient parameter server design for cross-cluster communication of LLM parameters, (ii) a pseudo-gradient penalty strategy for convergence stability enhancement of asynchronous two-stage optimization, and (iii) a resilience mechanism for fault tolerance in cross-cluster training. Results from the controlled experimental setting demonstrate that Di-PS improves training efficiency by up to 4.67× over synchronous cross-cluster approaches while maintaining model quality, and achieving near-linear scalability in heterogeneous training resources. Di-PS has been deployed in the production environment, involving dynamic training scales with up to 9 clusters and more than 10,000 NPUs. At this scale, Di-PS enables successful cross-cluster training of a 100B-parameter LLM with only 6% overhead compared to single-cluster training, and effectively handles frequent failures and resource changes.",
+      "score": 8.3,
+      "why": "跨集群异步参数服务器与算法协同设计，应对网络波动、异构算力与训练不稳定。",
+      "scored_on": "2026-12-18",
+      "topic": "训练 / 分布式系统",
+      "tags": [
+        "cross-cluster",
+        "parameter-server",
+        "training"
+      ]
     },
     "nsdi26-lou": {
       "id": "nsdi26-lou",
@@ -1800,18 +1859,6 @@
       "authors": "Tianyuan Wu; Lunxi Cao; Hanfeng Lu; Xiaoxiao Jiang; Yinghao Yu; Siran Yang; Guodong Yang; Jiamang Wang; Lin Qu; Liping Zhang; Wei Wang",
       "url": "https://www.usenix.org/conference/nsdi26/presentation/wu-tianyuan",
       "pdf": "https://www.usenix.org/system/files/nsdi26-wu-tianyuan.pdf",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "nsdi26-krentsel": {
-      "id": "nsdi26-krentsel",
-      "title": "CrossCheck: Input Validation for WAN Control Systems",
-      "authors": "Alexander Krentsel; Rishabh Iyer; Isaac Keslassy; Bharath Modhipalli; Sylvia Ratnasamy; Anees Shaikh; Rob Shakir",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/krentsel",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-krentsel.pdf",
       "venue": "NSDI 2026",
       "year": 2026,
       "source_name": "NSDI",
@@ -2008,18 +2055,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "nsdi26-li-haonan": {
-      "id": "nsdi26-li-haonan",
-      "title": "CStar Gateway: Augmenting Public Cloud Infrastructure for Heterogeneous Network Function Virtualization",
-      "authors": "Haonan Li; Tian Pan; Jin Ke; Baohai Hu; Changgang Zheng; Enge Song; Zhi Xu; Ye Yang; Bowen Yang; Donglin Lai; Yisong Qiao; Bengbeng Xue; Jianyuan Lu; Xiaoqing Sun; Shize Zhang; Zihao Fan; Mingxin Li; Yang Song; Jun Liang; Xionglie Wei; Biao Lyu; Rong Wen; Zhigang Zong; Jiao Zhang; Tao Huang; Shunmin Zhu",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/li-haonan",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-li-haonan.pdf",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "nsdi26-zhu-ruidong": {
       "id": "nsdi26-zhu-ruidong",
       "title": "DistRS: Disaggregated Reward Service for RLVR with Batch-Level Constraint",
@@ -2196,7 +2231,17 @@
       "year": 2026,
       "source_name": "NSDI",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Modern computing systems rely on caching to reduce access latency and optimize resource utilization. However, in heterogeneous storage and cloud environments, non-uniform access latencies across storage tiers, network locations, and intermediary caches undermine traditional caching. Moreover, modern cache algorithms that attempt to capture multiple access patterns, recency, frequency, and burstiness, often become complex and difficult to maintain. As a key contribution, we propose an adaptive caching architecture that treats caching strategies as a pipeline of simple, orthogonal policies, each focused on a distinct access bias. This modular design is easier to expand, debug, and integrate, and it self-adjusts the memory resources allocated to each stage to optimize overall workload performance. New heuristics can be introduced dynamically without disrupting existing behaviors. In addition, in latency-aware caching, one often encounters the phenomenon of delayed hits, where items not yet available in the cache are requested repeatedly. We introduce the Least Bursty Used (LBU) heuristic, which retains items exhibiting high burstiness even when they are neither recent nor frequent, thereby mitigating delayed hits that degrade request latency. We embed LBU within our pipeline and derive the Recency–Frequency–Burstiness (RFB) policy, which balances resources among recency, frequency, and burstiness. Evaluations on thirteen real-world storage traces from IBM, Twitter and Meta using latencies drawn from real-life deployments show that RFB reduces average request latency by 10% compared to the best state-of-the-art alternative, while maintaining consistent performance, with a low standard deviation across bursty and non-bursty workloads.",
+      "score": 7.5,
+      "why": "把缓存策略拆成正交策略流水线并自适应分配内存，处理延迟异构与延迟命中问题。",
+      "scored_on": "2026-12-18",
+      "topic": "存储 / 网络 / 数据基础设施",
+      "tags": [
+        "caching",
+        "pipeline",
+        "latency"
+      ]
     },
     "nsdi26-ruan-cortex": {
       "id": "nsdi26-ruan-cortex",
@@ -2830,18 +2875,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "fast26-wang": {
-      "id": "fast26-wang",
-      "title": "Cost-efficient Archive Cloud Storage with Tape: Design and Deployment",
-      "authors": "Qing Wang; Fan Yang; Qiang Liu; Geng Xiao; Yongpeng Chen; Hao Lan; Leiming Chen; Bangzhu Chen; Chenrui Liu; Pingchang Bai; Bin Huang; Zigan Luo; Mingyu Xie; Yu Wang; Youyou Lu; Huatao Wu; Jiwu Shu",
-      "url": "https://www.usenix.org/conference/fast26/presentation/wang",
-      "pdf": "https://www.usenix.org/system/files/fast26-wang.pdf",
-      "venue": "FAST 2026",
-      "year": 2026,
-      "source_name": "FAST",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "fast26-zheng": {
       "id": "fast26-zheng",
       "title": "SolidAttention: Low-Latency SSD-based Serving on Memory-Constrained PCs",
@@ -2978,7 +3011,17 @@
       "year": 2026,
       "source_name": "FAST",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Flexible Data Placement (FDP) promises to reduce write amplification by steering writes across reclaim unit handles (RUHs), yet outcomes vary widely across devices. This paper presents WARP, the first open emulator and comprehensive study of FDP SSDs. Our cross-device, cross-workload characterization shows that FDP sustains near-1 WAF when RUH isolation aligns with object lifetimes, but fails under misclassification, RUH interference, or adversarial invalidations. WARP reproduces hardware WAF trends while exposing per-RUH dynamics and configurable policies hidden in real devices. With WARP, we explore the firmware design space for FDP and demonstrate policies that reduce WAF beyond current hardware. By combining empirical characterization with a transparent emulator, this work advances FDP research from anecdotal reports to principled understanding and provides a platform for future FDP-aware system design.",
+      "score": 7.5,
+      "why": "首个开源FDP SSD仿真器，跨设备刻画WAF失效条件并探索固件策略空间",
+      "scored_on": "2026-12-18",
+      "topic": "存储/数据基础设施",
+      "tags": [
+        "ssd",
+        "fdp",
+        "emulator"
+      ]
     },
     "fast26-ahn": {
       "id": "fast26-ahn",
@@ -3002,18 +3045,6 @@
         "manycore"
       ]
     },
-    "fast26-seo": {
-      "id": "fast26-seo",
-      "title": "DPAS: A Prompt, Accurate and Safe I/O Completion Method for SSDs",
-      "authors": "Dongjoo Seo; Jihyeon Jung; Yeohwan Yoon; Ping-Xiang Chen; Yongsoo Joo; Sung-Soo Lim; Nikil Dutt",
-      "url": "https://www.usenix.org/conference/fast26/presentation/seo",
-      "pdf": "https://www.usenix.org/system/files/fast26-seo.pdf",
-      "venue": "FAST 2026",
-      "year": 2026,
-      "source_name": "FAST",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "fast26-wang-li": {
       "id": "fast26-wang-li",
       "title": "CoFS: A Filesystem for Fast Container Startup",
@@ -3024,7 +3055,17 @@
       "year": 2026,
       "source_name": "FAST",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "The running of applications in containers has emerged as a popular trend in the industry. The cold start of a container involves a sequential time-consuming process of image downloading and image unpacking. The high cold-start latency significantly prolongs the startup time of containerized applications and could potentially violate responsiveness SLAs in serverless computing or during service automatic scaling to handle burst requests. To accelerate container startup, state-of-the-art systems pull the container image on demand. Unfortunately, they suffer from userspace I/O interposition overhead, maintainability, and/or performance fluctuation. This paper presents CoFS, a novel filesystem based on extended FUSE for fast container startup. The insight is that the container image is built only once with a fixed read-only filesystem tree from the perspective of containers. This motivates CoFS to construct a minimal perfect hash function (MPHF) at image building time and to store metadata of files in a container image in a dense array indexed by their hash value. MPHF is collision-free and space-optimal. Leveraging the excellent properties of MPHF, CoFS accomplishes lookup request through less than one single I/O operation in most cases (unless the filename is excessively long) from kernel space, effectively avoiding the costly userspace lookup process in FUSE. Furthermore, CoFS constructs another MPHF that enables parallel lookup based on full path hashing, so as to further accelerate the path resolution. For data access, CoFS leverages sparse files provided by the in-kernel host filesystem to implement fine-grained data caching, and accesses cached data from kernel space. The evaluation shows that CoFS outperforms state-of-the-art systems that achieve fast container startup, and compared to fuse-loopback, a FUSE-based loopback filesystem, the lookup performance improves by up to 86%.",
+      "score": 7.6,
+      "why": "基于扩展FUSE的只读镜像文件系统，规避用户态I/O拦截开销加速容器冷启动",
+      "scored_on": "2026-12-18",
+      "topic": "Agent 运行时/沙箱",
+      "tags": [
+        "container",
+        "filesystem",
+        "serverless"
+      ]
     },
     "fast26-qiu": {
       "id": "fast26-qiu",
@@ -3088,18 +3129,6 @@
       "authors": "Yekang Zhan; Tianze Wang; Zheng Peng; Haichuan Hu; Jiahao Wu; Xiangrui Yang; Qiang Cao; Hong Jiang; Jie Yao",
       "url": "https://www.usenix.org/conference/fast26/presentation/zhan",
       "pdf": "https://www.usenix.org/system/files/fast26-zhan.pdf",
-      "venue": "FAST 2026",
-      "year": 2026,
-      "source_name": "FAST",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "fast26-wang-shuyang": {
-      "id": "fast26-wang-shuyang",
-      "title": "FailureMiner: A Joint Key Decision Mining Scheme for Practical SSD Failure Prediction and Analysis",
-      "authors": "Shuyang Wang; Yuqi Zhang; Haonan Luo; Kangkang Liu; Gil Kim; JongSung Na; Claude Kim; Geunrok Oh; Kyle Choi; Ni Xue; Xing He",
-      "url": "https://www.usenix.org/conference/fast26/presentation/wang-shuyang",
-      "pdf": "https://www.usenix.org/system/files/fast26-wang-shuyang.pdf",
       "venue": "FAST 2026",
       "year": 2026,
       "source_name": "FAST",
@@ -4178,7 +4207,9 @@
       "year": 2026,
       "source_name": "SOSP",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "sosp26-3843906": {
       "id": "sosp26-3843906",
@@ -4253,8 +4284,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-25"
     },
     "sosp26-3843884": {
       "id": "sosp26-3843884",
@@ -4267,8 +4298,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-25"
     },
     "sosp26-3843872": {
       "id": "sosp26-3843872",
@@ -4341,7 +4372,9 @@
       "year": 2026,
       "source_name": "SOSP",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "sosp26-3843888": {
       "id": "sosp26-3843888",
@@ -4354,8 +4387,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-25"
     },
     "sosp26-3843877": {
       "id": "sosp26-3843877",
@@ -4619,7 +4652,9 @@
       "year": 2026,
       "source_name": "EuroSys",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "eurosys26-3803598": {
       "id": "eurosys26-3803598",
@@ -4644,7 +4679,17 @@
       "year": 2026,
       "source_name": "EuroSys",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Serving LLMs with a cluster of GPUs is common nowadays, where the serving system must meet strict latency SLOs required by applications. However, the stateful nature of LLM serving requires maintaining huge states (i.e., KVCache) in limited GPU memory. Under spikes in real-world workloads, GPU memory can be easily throttled, leading to orders of magnitude higher response latency due to queuing introduced by waiting for KVCache to be reclaimed. Prior KVCache-centric approaches handle load throttling by dropping, migrating, or swapping KVCache. These methods fail to release sufficient memory quickly with requests still queued. This paper proposes the first parameter-centric approach to handling throttling by selectively dropping replicated parameters to instantly free memory for requests, based on an unnoticed observation that model parameters are commonly replicated across GPUs for serving LLMs. With additional memory, all requests can be served with a larger batch without queuing. To make the parameter-centric approach correct and efficient, we cooperatively execute requests on GPUs with a complete copy of parameters using pipeline parallelism, and derive an appropriate drop plan without unnecessary cooperation. We also design techniques to minimize the performance overhead due to pipeline parallelism with the execution patterns of requests under drop. Evaluations show that {\\sys} reduces the tail TTFT of requests under throttling by up to 72.2 times compared to the state-of-the-art systems including Llumnix, vLLM and InferCept.",
+      "score": 8.8,
+      "why": "参数副本选择性丢弃即时释放显存，缓解KV cache抖动下的排队延迟，机制新颖",
+      "scored_on": "2026-12-18",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "serving",
+        "memory-management"
+      ]
     },
     "eurosys26-3803570": {
       "id": "eurosys26-3803570",
@@ -4682,8 +4727,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-25"
     },
     "eurosys26-3769393": {
       "id": "eurosys26-3769393",
@@ -4747,19 +4792,6 @@
       "added": "2026-12-04",
       "attempts": 2,
       "next_try": "2026-12-24"
-    },
-    "eurosys26-3769347": {
-      "id": "eurosys26-3769347",
-      "title": "NecoFuzz: Effective Fuzzing of Nested Virtualization via Fuzz-Harness Virtual Machines",
-      "authors": "Reima Ishii; Takaaki Fukai; Takahiro Shinagawa",
-      "url": "https://doi.org/10.1145/3767295.3769347",
-      "arxiv_id": "2512.08858",
-      "via_arxiv": true,
-      "venue": "EuroSys 2026",
-      "year": 2026,
-      "source_name": "EuroSys",
-      "section": "infra",
-      "added": "2026-12-04"
     },
     "eurosys26-3769379": {
       "id": "eurosys26-3769379",
@@ -4959,8 +4991,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-13"
+      "attempts": 2,
+      "next_try": "2026-12-25"
     },
     "eurosys26-3769367": {
       "id": "eurosys26-3769367",
@@ -5533,7 +5565,9 @@
       "year": 2026,
       "source_name": "ASPLOS",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "asplos26-3790121": {
       "id": "asplos26-3790121",
@@ -5577,19 +5611,6 @@
       "authors": "Ruibo Fan; Xiangrui Yu; Xinglin Pan; Zeyu Li; Weile Luo; Qiang Wang; Wei Wang; Xiaowen Chu",
       "url": "https://doi.org/10.1145/3779212.3790250",
       "arxiv_id": "2603.17435",
-      "via_arxiv": true,
-      "venue": "ASPLOS 2026",
-      "year": 2026,
-      "source_name": "ASPLOS",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "asplos26-3790159": {
-      "id": "asplos26-3790159",
-      "title": "Evaluating Compiler Optimization Impacts on zkVM Performance",
-      "authors": "Thomas Gassmann; Stefanos Chaliasos; Thodoris Sotiropoulos; Zhendong Su",
-      "url": "https://doi.org/10.1145/3779212.3790159",
-      "arxiv_id": "2508.17518",
       "via_arxiv": true,
       "venue": "ASPLOS 2026",
       "year": 2026,
@@ -5707,7 +5728,9 @@
       "year": 2026,
       "source_name": "ASPLOS",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "asplos26-3790197": {
       "id": "asplos26-3790197",
@@ -5732,7 +5755,9 @@
       "year": 2026,
       "source_name": "ASPLOS",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "asplos26-3790153": {
       "id": "asplos26-3790153",
@@ -5797,7 +5822,17 @@
       "year": 2026,
       "source_name": "ASPLOS",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "The increasing size and complexity of modern deep neural networks (DNNs) pose significant challenges for on-device inference on mobile GPUs, with limited memory and computational resources. Existing DNN acceleration frameworks primarily deploy a weight preloading strategy, where all model parameters are loaded into memory before execution on mobile GPUs. We posit that this approach is not adequate for modern DNN workloads that comprise very large model(s) and possibly execution of several distinct models in succession. In this work, we introduce FlashMem, a memory streaming framework designed to efficiently execute large-scale modern DNNs and multi-DNN workloads while minimizing memory consumption and reducing inference latency. Instead of fully preloading weights, FlashMem statically determines model loading schedules and dynamically streams them on demand, leveraging 2.5D texture memory to minimize data transformations and improve execution efficiency. Experimental results on 11 models demonstrate that FlashMem achieves 2.0x to 8.4x memory reduction and 1.7x to 75.0x speedup compared to existing frameworks, enabling efficient execution of large-scale models and multi-DNN support on resource-constrained mobile GPUs.",
+      "score": 8.2,
+      "why": "移动GPU上按需流式加载权重，利用2.5D纹理内存降低大模型与多模型推理延迟",
+      "scored_on": "2026-12-18",
+      "topic": "端侧/异构推理",
+      "tags": [
+        "mobile-gpu",
+        "memory-hierarchy",
+        "dnn-inference"
+      ]
     },
     "asplos26-3790194": {
       "id": "asplos26-3790194",
@@ -6827,7 +6862,17 @@
       "year": 2026,
       "source_name": "SIGMOD",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "High-throughput inference serving is essential for applications built on large language models (LLMs). Existing serving frameworks reduce request-level and batch-level bubbles through batching and scheduling, but often overlook bubbles within each decode iteration. Tokens generated in the same iteration may incur different costs because they depend on KV caches of different lengths; tokens with long KV caches can become bottlenecks and delay the next iteration. We propose AlignedServe, an LLM serving framework built around prefix-aware batching. It groups requests with similar KV-cache lengths into the same batch to reduce iteration-level bubbles. To support this policy efficiently, AlignedServe uses large CPU memory to maintain sufficient in-flight requests for batching and applies a batch-level scheduling policy to reduce batch-level bubbles. It also introduces a GPU-Prefetch-For-GPU architecture, where one GPU prefetches KV cache for another to reduce CPU-to-GPU transfer latency. Experiments on synthetic and application workloads show that AlignedServe improves decoding throughput by up to 1.98 times and reduces latency by up to 7.4 times over state-of-the-art systems.",
+      "score": 7.8,
+      "why": "按 KV 长度对齐分组批处理，消除 decode 迭代内长 KV 请求造成的批内气泡，机制清晰。",
+      "scored_on": "2026-12-18",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "batching",
+        "serving"
+      ]
     },
     "sigmod26-11453803527": {
       "id": "sigmod26-11453803527",
@@ -6900,7 +6945,9 @@
       "year": 2026,
       "source_name": "SIGMOD",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "sigmod26-11453803530": {
       "id": "sigmod26-11453803530",
@@ -6937,7 +6984,9 @@
       "year": 2026,
       "source_name": "SIGMOD",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "sigmod26-11453802025": {
       "id": "sigmod26-11453802025",
@@ -6949,7 +6998,9 @@
       "year": 2026,
       "source_name": "SIGMOD",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "sigmod26-11453786661": {
       "id": "sigmod26-11453786661",
@@ -7010,7 +7061,9 @@
       "year": 2026,
       "source_name": "SIGMOD",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "sigmod26-11453802129": {
       "id": "sigmod26-11453802129",
@@ -7185,51 +7238,12 @@
         "storage"
       ]
     },
-    "vldb26-efb2c1fe9e": {
-      "id": "vldb26-efb2c1fe9e",
-      "title": "Breaking the Isolation-Freshness Trade-off: Joint Adaptive Storage Optimization for HTAP Systems",
-      "authors": "Zhenghao Ding; Xinyi Zhang; Chao Zhang; Yishen Sun; Kai Xu; Wei Lu; Xiaoyong Du",
-      "url": "https://www.vldb.org/pvldb/vol19/p1142-ding.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p1142-ding.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "vldb26-efed121a8d": {
-      "id": "vldb26-efed121a8d",
-      "title": "TVA: A Version-aware Temporal Graph Storage System for Real-time Analytics",
-      "authors": "Wenhao Li; Zhanhao Zhao; Jinhao Dong; Jiamin Hou; Wei Lu; Yunhai Wang; Xiaoyong Du",
-      "url": "https://www.vldb.org/pvldb/vol19/p2536-li.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p2536-li.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "vldb26-f11216ac3f": {
       "id": "vldb26-f11216ac3f",
       "title": "ORBITFLOW: SLO-Aware Long-Context LLM Serving with Fine-Grained KV Cache Reconfiguration",
       "authors": "Xinyue Ma; Heelim Hong; Taegeon Um; Jongseop Lee; Seoyeong Choy; Woo-Yeon Lee; Myeongjae Jeon",
       "url": "https://www.vldb.org/pvldb/vol19/p1046-ma.pdf",
       "pdf": "https://www.vldb.org/pvldb/vol19/p1046-ma.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "vldb26-e25d93c311": {
-      "id": "vldb26-e25d93c311",
-      "title": "Aker: Density-Aware Approximate Caching for Vector Search",
-      "authors": "Sukjoon Oh; Minki Kang; Dohyun Kim; Baotong Lu; Jing Liu; Qianxi Zhang; Qi Chen; Youjip Won",
-      "url": "https://www.vldb.org/pvldb/vol19/p2727-oh.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p2727-oh.pdf",
       "via_arxiv": false,
       "venue": "VLDB 2026",
       "year": 2026,
@@ -7267,32 +7281,6 @@
       "authors": "Qiheng Sun; Hongwei Zhang; Junxu Liu; Haocheng Xia; Jinfei Liu; Kui Ren; Haibo Hu",
       "url": "https://www.vldb.org/pvldb/vol19/p2154-hu.pdf",
       "pdf": "https://www.vldb.org/pvldb/vol19/p2154-hu.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "vldb26-d7ded40280": {
-      "id": "vldb26-d7ded40280",
-      "title": "MGRAG: Semantic Subgraph Matching and Graph-Aware Caching for Multimodal Retrieval-Augmented Generation",
-      "authors": "Yubo Wang; Haoyang Li; Lei Chen",
-      "url": "https://www.vldb.org/pvldb/vol19/p2480-wang.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p2480-wang.pdf",
-      "via_arxiv": false,
-      "venue": "VLDB 2026",
-      "year": 2026,
-      "source_name": "VLDB",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "vldb26-b753b6f4a1": {
-      "id": "vldb26-b753b6f4a1",
-      "title": "Pisco: An Isolation Bug Case Reduction and Deduplication Framework",
-      "authors": "Siyang Weng; Hongyu Yang; Zirui Hu; Rong Zhang; Zhicheng Pan; Chengcheng Yang; Xuan Zhou; Yuxing Chen; Xiaolong He; Anqun Pan",
-      "url": "https://www.vldb.org/pvldb/vol19/p1413-weng.pdf",
-      "pdf": "https://www.vldb.org/pvldb/vol19/p1413-weng.pdf",
       "via_arxiv": false,
       "venue": "VLDB 2026",
       "year": 2026,
@@ -7644,7 +7632,9 @@
       "year": 2026,
       "source_name": "ISCA",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "isca26-isca66397-2026-00180": {
       "id": "isca26-isca66397-2026-00180",
@@ -7802,7 +7792,9 @@
       "year": 2026,
       "source_name": "ISCA",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "isca26-isca66397-2026-00061": {
       "id": "isca26-isca66397-2026-00061",
@@ -7838,7 +7830,9 @@
       "year": 2026,
       "source_name": "ISCA",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "isca26-isca66397-2026-00018": {
       "id": "isca26-isca66397-2026-00018",
@@ -8150,7 +8144,9 @@
       "year": 2026,
       "source_name": "ISCA",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "isca26-isca66397-2026-00026": {
       "id": "isca26-isca66397-2026-00026",
@@ -9127,7 +9123,9 @@
       "year": 2026,
       "source_name": "HPCA",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "hpca26-hpca68181-2026-11408612": {
       "id": "hpca26-hpca68181-2026-11408612",
@@ -9196,18 +9194,6 @@
       "title": "BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache",
       "authors": "Dayou Du; Shijie Cao; Jianyi Cheng; Luo Mai; Ting Cao; Mao Yang",
       "url": "https://doi.org/10.1109/hpca68181.2026.11408481",
-      "via_arxiv": true,
-      "venue": "HPCA 2026",
-      "year": 2026,
-      "source_name": "HPCA",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "hpca26-hpca68181-2026-11408461": {
-      "id": "hpca26-hpca68181-2026-11408461",
-      "title": "IVE: An Accelerator for Single-Server Private Information Retrieval Using Versatile Processing Elements",
-      "authors": "Sangpyo Kim; Hyesung Ji; Jongmin Kim; Wonseok Choi; Jaiyoung Park; Jung Ho Ahn",
-      "url": "https://doi.org/10.1109/hpca68181.2026.11408461",
       "via_arxiv": true,
       "venue": "HPCA 2026",
       "year": 2026,
@@ -9335,7 +9321,9 @@
       "year": 2026,
       "source_name": "HPCA",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "hpca26-hpca68181-2026-11408564": {
       "id": "hpca26-hpca68181-2026-11408564",
@@ -9430,7 +9418,9 @@
       "year": 2026,
       "source_name": "HPCA",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "attempts": 1,
+      "next_try": "2026-12-25"
     },
     "hpca26-hpca68181-2026-11408480": {
       "id": "hpca26-hpca68181-2026-11408480",
@@ -11827,50 +11817,6 @@
         "serving"
       ]
     },
-    "iclr26-36ecc1d1b8": {
-      "id": "iclr26-36ecc1d1b8",
-      "title": "Zero-shot HOI Detection with MLLM-based Detector-agnostic Interaction Recognition",
-      "authors": "Shiyu Xuan; Dongkai Wang; Zechao Li; Jinhui Tang",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/36ecc1d1b883afc0e882876cbdd123ab-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-371355cd42": {
-      "id": "iclr26-371355cd42",
-      "title": "Zero-shot Human Pose Estimation using Diffusion-based Inverse solvers",
-      "authors": "Sahil Bhandary Karnoor; Romit Roy Choudhury",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/371355cd42caaf83412c3fbef4688979-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-387982dbf2": {
-      "id": "iclr26-387982dbf2",
-      "title": "OwlEye: Zero-Shot Learner for Cross-Domain Graph Data Anomaly Detection",
-      "authors": "Lecheng Zheng; Dongqi Fu; Zihao Li; Jingrui He",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/387982dbf23d9975c7fc45813dd3dabc-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-3afaa2102f": {
-      "id": "iclr26-3afaa2102f",
-      "title": "Attention Is All You Need for KV Cache in Diffusion LLMs",
-      "authors": "Quan Nguyen-Tri; Mukul Ranjan; Zhiqiang Shen",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/3afaa2102fb8ea44cbadc13e45bba718-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "iclr26-3ba7c8c36b": {
       "id": "iclr26-3ba7c8c36b",
       "title": "SPIRAL: Self-Play on Zero-Sum Games Incentivizes Reasoning via Multi-Agent Multi-Turn Reinforcement Learning",
@@ -13885,42 +13831,6 @@
         "eviction"
       ]
     },
-    "icml26-chen26dn": {
-      "id": "icml26-chen26dn",
-      "title": "XSpecMesh: Quality-Preserving Auto-Regressive Mesh Generation Acceleration via Multi-Head Speculative Decoding",
-      "authors": "Dian Chen; Yansong Qu; Xinyang Li; Ming Li; Shengchuan Zhang",
-      "url": "https://proceedings.mlr.press/v306/chen26dn.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26dn/chen26dn.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-chen26ex": {
-      "id": "icml26-chen26ex",
-      "title": "QiMeng-PerceptOS: Semantic-Aware Kernel Optimization for OS-Intensive Workloads via Hardware-Software Alignment",
-      "authors": "Huilai Chen; Yuanbo Wen; Liangfeng Li; Shaohui Peng; Jingzhe Zhu; Jun Bi; Xuzhi Zhang; Qi Guo; Ling Li; Yunji Chen",
-      "url": "https://proceedings.mlr.press/v306/chen26ex.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26ex/chen26ex.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-chen26ff": {
-      "id": "icml26-chen26ff",
-      "title": "AMDP: Asynchronous Multi-Directional Pipeline Parallelism for Large-Scale Models Training",
-      "authors": "Ling Chen; Houming Wu; Wenjie Yu",
-      "url": "https://proceedings.mlr.press/v306/chen26ff.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26ff/chen26ff.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "icml26-chen26fm": {
       "id": "icml26-chen26fm",
       "title": "NanoSpec: Accelerating Speculative Decoding using Minimalist In-Context Vocabularies",
@@ -13931,7 +13841,17 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "The massive vocabulary sizes of large language models, often exceeding 100k tokens, impose a computational bottleneck on the final linear projection layer during speculative decoding. Existing vocabulary pruning solutions rely on static or coarsely-grained sub-vocabularies that necessitate large active sizes ($\\sim$30k) to maintain draft quality. We propose NanoSpec, a novel training-free approach that breaks this trade-off by dynamically constructing a minimalist, context-aware active vocabulary for each generation step. Leveraging the inherent temporal locality of language generation, NanoSpec achieves high coverage while slashing the average vocabulary size by over $40\\times$ (to $<$3k tokens) without requiring any auxiliary trained parameters. To realize the theoretical benefits of such high sparsity on modern hardware, we introduce a system-algorithm co-design that overcomes the inefficiencies of sparse memory access through asynchronous gathering and GPU-resident state management. As a complementary plug-and-play module, NanoSpec cuts draft time by an average of 51.6%, delivering a $1.17$-$1.29\\times$ end-to-end speedup over the state-of-the-art speculative decoding methods EAGLE-2 and EAGLE-3 across 7 tasks and outperforming complex training-based pruning baselines.",
+      "score": 7.8,
+      "why": "上下文感知极简词表把投机解码词表缩40倍，含系统-算法协同设计",
+      "scored_on": "2026-12-18",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "speculative-decoding",
+        "vocabulary",
+        "co-design"
+      ]
     },
     "icml26-chen26ft": {
       "id": "icml26-chen26ft",
@@ -16980,6 +16900,2347 @@
       "source_name": "ICML",
       "section": "infra",
       "added": "2026-12-04"
+    },
+    "mlsys26-b558c0b3-7": {
+      "id": "mlsys26-b558c0b3-7",
+      "title": "DriftBench: Measuring and Predicting Infrastructure Drift in LLM Serving Systems",
+      "authors": "Gianluigi Vitale",
+      "url": "https://mlsys.org/2026/papers/b558c0b3-7a2e-573c-8c89-02d84d82b562",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-77bdba65-7": {
+      "id": "mlsys26-77bdba65-7",
+      "title": "AccelOpt: A Self-Improving LLM Agentic System for AI Accelerator Kernel Optimization",
+      "authors": "Genghan Zhang; Shaowei Zhu; Anjiang Wei; Zhenyu Song; Allen Nie; Zhen Jia; Nandita Vijaykumar; Yida Wang; Kunle Olukotun",
+      "url": "https://mlsys.org/2026/papers/77bdba65-7717-5286-97ce-5b3d1ef45e33",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-6b03f475-1": {
+      "id": "mlsys26-6b03f475-1",
+      "title": "StreamDiffusionV2: A Streaming System for Dynamic and Interactive Video Generation",
+      "authors": "Tianrui Feng; Zhi Li; Shuo Yang; Haocheng Xi; Muyang Li; Xiuyu Li; Lvmin Zhang; Keting Yang; Kelly Peng; Song Han; Maneesh Agrawala; Kurt Keutzer; Akio Kodaira; Chenfeng Xu",
+      "url": "https://mlsys.org/2026/papers/6b03f475-1f4f-5192-b9ad-d3950a348316",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-004f721d-7": {
+      "id": "mlsys26-004f721d-7",
+      "title": "LEANN: A Low-Storage Overhead Vector Index",
+      "authors": "Yichuan Wang; Zhifei Li; Shu Liu; Yongji Wu; Ziming Mao; Yilong Zhao; Xiao Yan; Zhiying Xu; Yang Zhou; Ion Stoica; Sewon Min; Matei Zaharia; Joseph Gonzalez",
+      "url": "https://mlsys.org/2026/papers/004f721d-7a1a-5835-a6aa-1b07b22c7b25",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2026-12-25"
+    },
+    "mlsys26-d4f7d255-2": {
+      "id": "mlsys26-d4f7d255-2",
+      "title": "BLASST: Dynamic BLocked Attention Sparsity via Softmax Thresholding",
+      "authors": "Jiayi Yuan; Cameron Shinn; Kai Xu; Jingze Cui; George Klimiashvili; Guangxuan Xiao; Perkz Zheng; Bo Li; Zhou Yuxin; Zhouhai Ye; Weijie You; Tian Zheng; Dominic Brown; Pengbo Wang; Markus Hoehnerbach; Richard Cai; Julien Demouth; John D. Owens; Xia Hu; Song Han; Timmy Liu; Huizi Mao",
+      "url": "https://mlsys.org/2026/papers/d4f7d255-2abf-55be-b89d-83950780ca39",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-62a9aa46-1": {
+      "id": "mlsys26-62a9aa46-1",
+      "title": "ExecuTorch - A Unified PyTorch Solution to Run ML Models On-Device",
+      "authors": "Mergen Nachin; Digant Desai; Sicheng Jia; Chen Lai; Mengwei Liu; Jacob Szwejbka; Raziel Alvarez; Robert Ascani; Dave Bort; Manuel Candales; Andrew Caples; Yanan Cao; Zhengxu Chen; Soumith Chintala; Gregory Comer; Tanvir Islam; Songhao Jia; Tarun Karuturi; Jack Khuu; Abhinay Kukkadapu; Tugsbayasgalan Manlaibaatar; Andrew Or; Kimish Patel; Siddartha Pothapragada; Lucy Qiu; Supriya Rao; Orion Reblitz-Richardson; Max Ren; Scott Roy; Anthony Shoumikhin; Scott Wolchok; Guang Yang; Angela Yi; Martin Yuan; Hansong Zhang; Jack Zhang; Zhenrui Zhang; Shunting Zhang; Cemal Bilgin",
+      "url": "https://mlsys.org/2026/papers/62a9aa46-17e4-5287-8614-bcb4805857f0",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-7f5fea40-f": {
+      "id": "mlsys26-7f5fea40-f",
+      "title": "OSWorld-Human: Benchmarking the Efficiency of Computer-Use Agents",
+      "authors": "Reyna Abhyankar; Qi Qi; Yiying Zhang",
+      "url": "https://mlsys.org/2026/papers/7f5fea40-f686-565a-b578-4c8a9a9dd970",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-7e9c09d9-2": {
+      "id": "mlsys26-7e9c09d9-2",
+      "title": "ContextPilot: Fast Long-Context Inference via Context Reuse",
+      "authors": "Yinsicheng Jiang; Yeqi Huang; Liang Cheng; Cheng Deng; Xuan Sun; Luo Mai",
+      "url": "https://mlsys.org/2026/papers/7e9c09d9-22d9-51d1-8513-a086c35eb31d",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-697c49cd-4": {
+      "id": "mlsys26-697c49cd-4",
+      "title": "VeriMoA: A Mixture-of-Agents Framework for Spec-to-HDL Generation",
+      "authors": "Heng Ping; Arijit Bhattacharjee; Peiyu Zhang; Shixuan Li; Wei Yang; Anzhe Cheng; Xiaole Zhang; Jesse Thomason; Ali Jannesari; Nesreen Ahmed; Paul Bogdan",
+      "url": "https://mlsys.org/2026/papers/697c49cd-4267-5136-a43d-810a6d6f1178",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-f1b667c5-c": {
+      "id": "mlsys26-f1b667c5-c",
+      "title": "db-SP: Accelerating Sparse Attention for Visual Generative Models with Dual-Balanced Sequence Parallelism",
+      "authors": "Siqi Chen; Ke Hong; Tianchen Zhao; Ruiqi Xie; Zhenhua Zhu; Xudong Zhang; Yu Wang",
+      "url": "https://mlsys.org/2026/papers/f1b667c5-c217-5003-ac6b-364bd38198d2",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-be897ce5-2": {
+      "id": "mlsys26-be897ce5-2",
+      "title": "When Enough is Enough: Rank-Aware Early Termination for Vector Search",
+      "authors": "Jianan Lu; Asaf Cidon; Michael Freedman",
+      "url": "https://mlsys.org/2026/papers/be897ce5-29d4-582b-95c6-9015bd8e50e1",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-a51fa8aa-f": {
+      "id": "mlsys26-a51fa8aa-f",
+      "title": "SwiftGS: Algorithm and System Co-Optimization for Fast 3D Gaussian Splatting on GPUs",
+      "authors": "Lingjun Gao; Zhican Wang; Zhiwen Mo; Hongxiang Fan",
+      "url": "https://mlsys.org/2026/papers/a51fa8aa-fd91-56cc-8b09-c093745369e9",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-70f7474e-7": {
+      "id": "mlsys26-70f7474e-7",
+      "title": "Optimizing PyTorch Inference with LLM-Based Multi-Agent Systems",
+      "authors": "Kirill Nagaitsev; Luka Grbcic; Samuel Williams; Costin Iancu",
+      "url": "https://mlsys.org/2026/papers/70f7474e-72d3-5275-ad02-764b3e4716c9",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-ee9e8894-d": {
+      "id": "mlsys26-ee9e8894-d",
+      "title": "TriInfer: Hybrid EPD Disaggregation for Efficient Multimodal Large Language Model Inference",
+      "authors": "Xianzhe Dong; Tongxuan Liu; Yuting Zeng; Weizhe Huang; Xiaoyang Zhao; Siyu Wu; Liangyu Liu; Liu Yang; Yu Wu; Hailong Yang; Ke Zhang; Jing Li",
+      "url": "https://mlsys.org/2026/papers/ee9e8894-dfb4-56d6-8b31-9842c39cae85",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-ee862996-a": {
+      "id": "mlsys26-ee862996-a",
+      "title": "Matrix: Peer-to-Peer Multi-Agent Synthetic Data Generation Framework",
+      "authors": "Dong Wang; Yang Li; Ansong Ni; Ching-Feng Yeh; Youssef Emad; Xinjie Lei; Liam Robbins; Karthik Padthe; Hu Xu; Xian Li; Asli Celikyilmaz; Ramya Raghavendra; LIFEI HUANG; Carole-Jean Wu; Shang-Wen Li",
+      "url": "https://mlsys.org/2026/papers/ee862996-a15b-560b-a782-2145abf543de",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-30649bb4-d": {
+      "id": "mlsys26-30649bb4-d",
+      "title": "TiDAR: Think in Diffusion, Talk in Autoregression",
+      "authors": "Jingyu Liu; Xin Dong; Zhifan Ye; Rishabh Mehta; Yonggan Fu; vartika singh; Ce Zhang; Pavlo Molchanov",
+      "url": "https://mlsys.org/2026/papers/30649bb4-d400-5c58-9868-211e5a888f3a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-7faa4324-2": {
+      "id": "mlsys26-7faa4324-2",
+      "title": "Hippocampus: An Efficient and Scalable Memory Module for Agentic AI",
+      "authors": "Yi Li; Lianjie Cao; Faraz Ahmed; Puneet Sharma; Bingzhe Li",
+      "url": "https://mlsys.org/2026/papers/7faa4324-2cce-513b-8b40-60d4524a0eb5",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-241f1a7f-2": {
+      "id": "mlsys26-241f1a7f-2",
+      "title": "Stream2LLM: Overlap Context Streaming and Prefill for Reduced Time-to-First-Token",
+      "authors": "Rajveer Bachkaniwala; Chengqi Luo; Richard So; Divya Mahajan; Kexin Rong",
+      "url": "https://mlsys.org/2026/papers/241f1a7f-2307-50d9-bbd4-71866591045d",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-748d6781-4": {
+      "id": "mlsys26-748d6781-4",
+      "title": "SuperInfer: SLO-Aware Rotary Scheduling and Memory Management for LLM Inference on Superchips",
+      "authors": "Jiahuan Yu; Mingtao Hu; Zichao Lin; Minjia Zhang",
+      "url": "https://mlsys.org/2026/papers/748d6781-43c0-5395-98d8-932bfb5ae88d",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-7d3843f5-1": {
+      "id": "mlsys26-7d3843f5-1",
+      "title": "AgenticCache: Cache-Driven Asynchronous Planning for Embodied AI Agents",
+      "authors": "Hojoon Kim; Yuheng Wu; Thierry Tambe",
+      "url": "https://mlsys.org/2026/papers/7d3843f5-185d-5b40-a819-3800b88b4259",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-16e2a5ed-6": {
+      "id": "mlsys26-16e2a5ed-6",
+      "title": "TeleRAG: Efficient Retrieval-Augmented Generation Inference with Lookahead Retrieval",
+      "authors": "Chien-Yu Lin; Keisuke Kamahori; Yiyu Liu; Xiaoxiang Shi; Madhav Kashyap; Yile Gu; Rulin Shao; Zihao Ye; Kan Zhu; Rohan Kadekodi; Stephanie Wang; Arvind Krishnamurthy; Luis Ceze; Baris Kasikci",
+      "url": "https://mlsys.org/2026/papers/16e2a5ed-6778-5a5e-a298-344549ed6d3b",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-616cc647-9": {
+      "id": "mlsys26-616cc647-9",
+      "title": "PLA-Serve: A Prefill-Length-Aware LLM Serving System",
+      "authors": "Jianshu She; Zonghang Li; HONGCHAO DU; Shangyu Wu; Wenhao Zheng; Eric Xing; Zhengzhong Liu; Huaxiu Yao; Chun Jason Xue; Qirong Ho",
+      "url": "https://mlsys.org/2026/papers/616cc647-92b8-5563-944b-9ca744c6683e",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-fe2bb913-b": {
+      "id": "mlsys26-fe2bb913-b",
+      "title": "FlashAgents: Accelerating Multi-Agent LLM Systems via Streaming Prefill Overlap",
+      "authors": "Taosong Fang; Zhen Zheng; Zhengzhao Ma; Yaojie Lu; Hongyu Lin; Xianpei Han; Le Sun",
+      "url": "https://mlsys.org/2026/papers/fe2bb913-b6d5-5411-ab15-add66e3ef043",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-4f16824a-7": {
+      "id": "mlsys26-4f16824a-7",
+      "title": "TokenWeave: Efficient Compute-Communication Overlap for Distributed LLM Inference",
+      "authors": "Raja Gond; Nipun Kwatra; Ramachandran Ramjee",
+      "url": "https://mlsys.org/2026/papers/4f16824a-7e2f-5365-82ec-a715188ec3d7",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-a12c1ef7-5": {
+      "id": "mlsys26-a12c1ef7-5",
+      "title": "Ontology-Guided Long-Term Agent Memory for Conversational RAG",
+      "authors": "Sharon Cao; Rui Li",
+      "url": "https://mlsys.org/2026/papers/a12c1ef7-5585-54c2-8363-7fe14e243774",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-1dd604df-a": {
+      "id": "mlsys26-1dd604df-a",
+      "title": "From Tokens to Layers: Redefining Stall-Free Scheduling for MoE Serving with Layered Prefill",
+      "authors": "Gunjun Lee; Jiwon Kim; Jaiyoung Park; Younjoo Lee; Jung Ho Ahn",
+      "url": "https://mlsys.org/2026/papers/1dd604df-ab33-501f-b218-c0955f22bf86",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-fc63c685-a": {
+      "id": "mlsys26-fc63c685-a",
+      "title": "SONAR: Benchmarking Topology and Collaboration in Decentralized Learning",
+      "authors": "Joyce Yuan; Yichuan Shi; Abhishek Singh; Rishi Sharma; Ramesh Raskar; Jonas Blanc; Martin Jaggi",
+      "url": "https://mlsys.org/2026/papers/fc63c685-abc5-5abf-a05f-34bc3f02c1e4",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-14feba50-5": {
+      "id": "mlsys26-14feba50-5",
+      "title": "G-HEMP: FAST MULTI-GPU PRIVATE INFERENCE FOR LARGE-SCALE GCNS WITH HOMOMORPHIC ENCRYPTION",
+      "authors": "Ran Ran; Zhaoting Gong; Zhaowei Li; Xianting Lu; Jiajia Li; Wujie Wen",
+      "url": "https://mlsys.org/2026/papers/14feba50-5936-55c1-a14f-281343dbc181",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-3b7977dd-0": {
+      "id": "mlsys26-3b7977dd-0",
+      "title": "ProToken: Token-Level Attribution for Federated Large Language Models",
+      "authors": "Waris Gill; Ahmad Humayun; Ali Anwar; Muhammad Ali Gulzar",
+      "url": "https://mlsys.org/2026/papers/3b7977dd-06f1-51e9-aa13-87ef828b0887",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-877bc109-d": {
+      "id": "mlsys26-877bc109-d",
+      "title": "CSLE: A Reinforcement Learning Platform for Autonomous Security Management",
+      "authors": "Kim Hammar",
+      "url": "https://mlsys.org/2026/papers/877bc109-dbd3-5bbd-bbaa-4e6dc0281cd3",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-3c4c5368-d": {
+      "id": "mlsys26-3c4c5368-d",
+      "title": "FLoRIST: Singular Value Thresholding for Efficient and Accurate Federated Fine-Tuning of Large Language Models",
+      "authors": "Hariharan Ramesh; Jyotikrishna Dass",
+      "url": "https://mlsys.org/2026/papers/3c4c5368-d49a-5d8d-9d6b-7223df9f202b",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-2057ed3a-b": {
+      "id": "mlsys26-2057ed3a-b",
+      "title": "Privatar: Scalable Privacy-preserving Multi-user VR via Secure Offloading",
+      "authors": "Jianming Tong; Hanshen Xiao; Krishna Nair; Hao Kang; Ashish Sirasao; Ziqi Zhang; G. Edward Suh; Tushar Krishna",
+      "url": "https://mlsys.org/2026/papers/2057ed3a-b446-565b-badf-456a5ec5ba0d",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-98089324-b": {
+      "id": "mlsys26-98089324-b",
+      "title": "DisAgg: Distributed Aggregators for Efficient Secure Aggregation",
+      "authors": "Haaris Mehmood; Giorgos Tatsis; Dimitrios Alexopoulos; Karthikeyan Saravanan; Jie Xi; Anastasios Drosou; Mete Ozay",
+      "url": "https://mlsys.org/2026/papers/98089324-b82a-57e7-b959-4888392261c2",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-b2e0d78a-8": {
+      "id": "mlsys26-b2e0d78a-8",
+      "title": "ZK-APEX: ZERO-KNOWLEDGE APPROXIMATE PERSONALIZED UNLEARNING WITH EXECUTABLE PROOFS",
+      "authors": "Mohammadmahdi Maheri; Sunil Cotterill; Alex Davidson; Hamed Haddadi",
+      "url": "https://mlsys.org/2026/papers/b2e0d78a-887d-5a80-b807-b2016f0dea5e",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-e24ef923-2": {
+      "id": "mlsys26-e24ef923-2",
+      "title": "PLayer-FL: A Principled Approach to Personalized Layer-wise Cross-Silo Federated Learning",
+      "authors": "Ahmed Elhussein; Florent Pollet; Gamze Gursoy",
+      "url": "https://mlsys.org/2026/papers/e24ef923-23df-5f2b-8d21-b2f3821ddc68",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-e46ce878-2": {
+      "id": "mlsys26-e46ce878-2",
+      "title": "Blueprint, Bootstrap, and Bridge: A Security Look at NVIDIA GPU Confidential Computing",
+      "authors": "Zhongshu Gu; Enriquillo Valdez; Salman Ahmed; Julian James stephen; Michael Le; Hani Jamjoom; Shixuan Zhao; Zhiqiang Lin",
+      "url": "https://mlsys.org/2026/papers/e46ce878-24fc-5948-9631-b83eae11cc07",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-3efaa878-a": {
+      "id": "mlsys26-3efaa878-a",
+      "title": "Zero redundancy distributed learning with differential privacy",
+      "authors": "Zhiqi Bu; Justin Chiu; Ruixuan Liu; Sheng Zha; George Karypis",
+      "url": "https://mlsys.org/2026/papers/3efaa878-a53b-50cd-99e6-9c254b40383e",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-0f27a856-2": {
+      "id": "mlsys26-0f27a856-2",
+      "title": "Toward Principled LLM Safety Testing: Solving the Jailbreak Oracle Problem",
+      "authors": "Shuyi Lin; Anshuman Suri; Alina Oprea; Cheng Tan",
+      "url": "https://mlsys.org/2026/papers/0f27a856-2902-528c-8c78-c13fdac60e41",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d80699e7-5": {
+      "id": "mlsys26-d80699e7-5",
+      "title": "BEAM: Joint Resource–Power Optimization for Energy-Efficient LLM Inference under SLO contraints",
+      "authors": "Hyunjae Lee; Sangjin Choi; Seungjae Lim; Youngjin Kwon",
+      "url": "https://mlsys.org/2026/papers/d80699e7-574c-5732-a8b7-d9b821254c0e",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-5fc4fdbc-8": {
+      "id": "mlsys26-5fc4fdbc-8",
+      "title": "BOOST: BOttleneck-Optimized Scalable Training Framework for Low-Rank Large Language Models",
+      "authors": "Zhengyang Wang; Ziyue Liu; Ruijie Zhang; Avinash Maurya; Bogdan Nicolae; Paul Hovland; Franck Cappello; zheng Zhang",
+      "url": "https://mlsys.org/2026/papers/5fc4fdbc-8d4a-5ce8-b7f6-e14aab7a77d6",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-37df5158-d": {
+      "id": "mlsys26-37df5158-d",
+      "title": "Unleashing Scalable Context Parallelism for Foundation Models Pre-Training via FCP",
+      "authors": "Yilong Zhao; Xiaonan Nie; Kan Zhu; Shuang Ma; Zhichao Lai; Hongxiang Hao; Yang Zhou; Baris Kasikci; Ion Stoica",
+      "url": "https://mlsys.org/2026/papers/37df5158-dc2c-5ecc-8283-1acf173ad54c",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-fcec5a01-0": {
+      "id": "mlsys26-fcec5a01-0",
+      "title": "MorphServe: Efficient and Workload-Aware LLM Serving via Runtime Quantized Layer Swapping and KV Cache Resizing",
+      "authors": "Zhaoyuan Su; Zeyu Zhang; Tingfeng Lan; Zirui Wang; Haiying Shen; Juncheng Yang; Yue Cheng",
+      "url": "https://mlsys.org/2026/papers/fcec5a01-062d-592d-9561-6209c259c0b1",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-8808f9cb-6": {
+      "id": "mlsys26-8808f9cb-6",
+      "title": "ProTrain: Efficient LLM Training via Automatic Memory Management",
+      "authors": "Hanmei Yang; Jin Zhou; Yao Fu; Xiaoqun Wang; Ramine Roane; Hui Guan; Tongping Liu",
+      "url": "https://mlsys.org/2026/papers/8808f9cb-65ba-5106-97a2-bdee6648346c",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-c7137122-8": {
+      "id": "mlsys26-c7137122-8",
+      "title": "BOute: Cost-Efficient LLM Serving with Heterogeneous LLMs and GPUs via Multi-Objective Bayesian Optimization",
+      "authors": "YOUHE JIANG; Fangcheng Fu; Eiko Yoneki",
+      "url": "https://mlsys.org/2026/papers/c7137122-897d-5406-9f1b-e2c32c5a94c9",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-114ca71a-a": {
+      "id": "mlsys26-114ca71a-a",
+      "title": "Locality-Aware Beam Scheduling for Efficient Test-Time Compute with a Consumer-grade GPU",
+      "authors": "Hsing-Ti Wang; Hung-Tso Shiao; Chia-Lin Yang",
+      "url": "https://mlsys.org/2026/papers/114ca71a-aad1-5de1-bb7c-08a26b013c8c",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-85dfeb8e-c": {
+      "id": "mlsys26-85dfeb8e-c",
+      "title": "MTraining: Distributed Dynamic Sparse Attention for Efficient Ultra-Long Context Training",
+      "authors": "Wenxuan Li; Chengruidong Zhang; Huiqiang Jiang; Yucheng Li; Yuqing Yang; Lili Qiu",
+      "url": "https://mlsys.org/2026/papers/85dfeb8e-c160-5ae1-924a-324bb86aba95",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-c7d2464c-c": {
+      "id": "mlsys26-c7d2464c-c",
+      "title": "Breaking the Ice: Analyzing Cold Start Latency in vLLM",
+      "authors": "Huzaifa Shaaban Kabakibo; Animesh Trivedi; Lin Wang",
+      "url": "https://mlsys.org/2026/papers/c7d2464c-c08f-50de-b1aa-9c650b607640",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-e1dcd2de-2": {
+      "id": "mlsys26-e1dcd2de-2",
+      "title": "NEST: Network- and Memory-Aware Device Placement for Distributed Deep Learning",
+      "authors": "Irene Wang; Vishnu Venkata; Arvind Krishnamurthy; Divya Mahajan",
+      "url": "https://mlsys.org/2026/papers/e1dcd2de-2c92-58c3-9f5c-4475a5d1eab7",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-1b36a43e-1": {
+      "id": "mlsys26-1b36a43e-1",
+      "title": "FaaScale: Unlocking Fast LLM Scaling for Serverless Inference",
+      "authors": "Minchen Yu; Rui Yang; Chaobo Jia; Zhaoyuan Su; Sheng Yao; Tingfeng Lan; Yuchen Yang; Zirui Wang; Yue Cheng; Wei Wang; Ao Wang; Ruichuan Chen",
+      "url": "https://mlsys.org/2026/papers/1b36a43e-177a-5566-a9fc-b669d839d600",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-74c05bf1-4": {
+      "id": "mlsys26-74c05bf1-4",
+      "title": "Efficient Long-Context Language Model Training by Core Attention Disaggregation",
+      "authors": "Yonghao Zhuang; Junda Chen; Bo Pang; Yi Gu; Yibo Zhu; Yimin Jiang; Ion Stoica; Hao Zhang; Eric Xing",
+      "url": "https://mlsys.org/2026/papers/74c05bf1-4d6f-55d1-8550-ea0030a2edfa",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-9db8c96c-d": {
+      "id": "mlsys26-9db8c96c-d",
+      "title": "SkipKV: Selective Skipping of KV Generation and Storage for Efficient Inference with Large Reasoning Models",
+      "authors": "Jiayi Tian; Seyedarmin Azizi; Yequan Zhao; Erfan Potraghloo; Sean McPherson; Sharath Nittur Sridhar; Zhengyang Wang; zheng Zhang; Massoud Pedram; Souvik Kundu",
+      "url": "https://mlsys.org/2026/papers/9db8c96c-dfe1-551a-9152-1b4068a32f2c",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-da477018-e": {
+      "id": "mlsys26-da477018-e",
+      "title": "FlashInfer-Bench: Building the Virtuous Cycle for AI-driven LLM Systems",
+      "authors": "Shanli Xing; Vivian Zhai; Alexander Jiang; Yixin Dong; Yong Wu; Zihao Ye; Charlie Ruan; Yingyi Huang; Yineng Zhang; Liangsheng Yin; Aksara Bayyapu; Luis Ceze; Tianqi Chen",
+      "url": "https://mlsys.org/2026/papers/da477018-ea01-5706-894f-9f396a8eb950",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d19477d1-d": {
+      "id": "mlsys26-d19477d1-d",
+      "title": "OPKV: A High-Throughput Plugin-Driven Framework for Recallable Sparsity in Paged KV Cache Systems",
+      "authors": "Huazheng Lao; Xiaofeng Li; Rui Xu; Long Chen; Xia Zhu; Jinquan Zhang",
+      "url": "https://mlsys.org/2026/papers/d19477d1-d050-58e7-942f-432eb4724837",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-0f657a9c-4": {
+      "id": "mlsys26-0f657a9c-4",
+      "title": "Virtual Machine NUMA Placement at Scale: Learning the Norm, Shielding the Tail",
+      "authors": "Yibo Zhao; Tianyuan Wu; HUI XUE; Qi Chen; Zhenhua Han; Zikai Xu; Yuntai Chang; Rui Gao; Steve Deng; Jui-Hao Chiang; Mingxia Li; Yuqing Yang; Cheng Tan; Fan Yang; Peng Cheng; Yongqiang Xiong; Lili Qiu; Lidong Zhou",
+      "url": "https://mlsys.org/2026/papers/0f657a9c-49b8-581f-83f8-37ff833f102f",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-3177e054-9": {
+      "id": "mlsys26-3177e054-9",
+      "title": "FlexiCache: Leveraging Temporal Stability of Attention Heads for Efficient KV Cache Management",
+      "authors": "Nazmul Takbir; Hamidreza Alikhani Koshkak; Nikil Dutt; Sangeetha Abdu Jyothi",
+      "url": "https://mlsys.org/2026/papers/3177e054-9531-54b7-8c07-50966f03043b",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-f72de14f-2": {
+      "id": "mlsys26-f72de14f-2",
+      "title": "When Machine Learning Isn’t Sure: Building Resilient ML-Based Computer Systems by Embracing Uncertainty",
+      "authors": "Varun Gohil; Nevena Stojkovic; Noman Bashir; Sundar Dev; Gaurang Upasani; David Lo; Parthasarathy Ranganathan; Christina Delimitrou",
+      "url": "https://mlsys.org/2026/papers/f72de14f-27d7-570f-b25f-aa7958d232ea",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d376d314-2": {
+      "id": "mlsys26-d376d314-2",
+      "title": "MAC-Attention: a Match--Amend--Complete scheme for fast and accurate attention computation",
+      "authors": "Jinghan Yao; Sam Jacobs; Walid Krichene; Masahiro Tanaka; Dhabaleswar Panda",
+      "url": "https://mlsys.org/2026/papers/d376d314-2128-5579-b75c-d4d838e6c73a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-745e10cc-e": {
+      "id": "mlsys26-745e10cc-e",
+      "title": "Practical Adversarial Multi-Armed Bandits with Sublinear Runtime",
+      "authors": "Kasper Overgaard Mortensen; Ama Bembua Bainson; Mathias Tversted; Kristoffer Strube; Renata Borovica-Gajic; Andrea Paudice; Davide Mottin; Panagiotis Karras",
+      "url": "https://mlsys.org/2026/papers/745e10cc-eaec-5b7d-9f59-622bb14139ae",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-0fd222b5-f": {
+      "id": "mlsys26-0fd222b5-f",
+      "title": "Unified LLM Model for Power, Performance, and Area Prediction from Hardware Code",
+      "authors": "Armin Abdollahi; Mehdi Kamal; Massoud Pedram",
+      "url": "https://mlsys.org/2026/papers/0fd222b5-f893-56e3-83ad-7ecaf6d68313",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-7b088146-b": {
+      "id": "mlsys26-7b088146-b",
+      "title": "Using Span Queries to Optimize Cache and Attention Locality",
+      "authors": "Paul Castro; Nick Mitchell; Nathan Ordonez; Thomas Parnell; Mudhakar Srivatsa; Antoni Viros i Martin",
+      "url": "https://mlsys.org/2026/papers/7b088146-b88e-55db-8f7b-5378ef7a2313",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-b157afb3-3": {
+      "id": "mlsys26-b157afb3-3",
+      "title": "Automated Algorithm Design for Auto-Tuning Optimizers",
+      "authors": "Floris-Jan Willemsen; Niki van Stein; Ben van Werkhoven",
+      "url": "https://mlsys.org/2026/papers/b157afb3-3b43-5f1a-ae12-0bb928d8a556",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-4f50cbc9-f": {
+      "id": "mlsys26-4f50cbc9-f",
+      "title": "Kitty: Accurate and Efficient 2-bit KV Cache Quantization with Dynamic Channel-wise Precision Boost",
+      "authors": "Haojun Xia; Xiaoxia Wu; Jisen Li; Tsai-chuan Wu; Junxiong Wang; Jue Wang; Chenxi Li; Aman Singhal; Alay Dilipbhai Shah; Alpay Ariyak; Donglin Zhuang; Zhongzhu Zhou; Ben Athiwaratkun; Zhen Zheng; Shuaiwen Song",
+      "url": "https://mlsys.org/2026/papers/4f50cbc9-fb0d-50d5-ac49-525ccf448e7a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-444e5921-3": {
+      "id": "mlsys26-444e5921-3",
+      "title": "RaidServe: High-performance Resilient Serving",
+      "authors": "Ziyi Xu; Zhiqiang Xie; Swapnil Gandhi; Christos Kozyrakis",
+      "url": "https://mlsys.org/2026/papers/444e5921-3612-5b45-a654-c4d693b5a55a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d0db0001-9": {
+      "id": "mlsys26-d0db0001-9",
+      "title": "ReSpec: Towards Optimizing Speculative Decoding in Reinforcement Learning Systems",
+      "authors": "Qiaoling Chen; Zijun Liu; Peng Sun; Shenggui Li; Guoteng Wang; Ziming Liu; Yonggang Wen; Siyuan Feng; Tianwei Zhang",
+      "url": "https://mlsys.org/2026/papers/d0db0001-9cf4-5a91-89a4-be232af03479",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-7a50661e-7": {
+      "id": "mlsys26-7a50661e-7",
+      "title": "HetRL: Efficient Reinforcement Learning for LLMs in Heterogeneous Environments",
+      "authors": "Yongjun He; Shuai Zhang; Jiading Gai; Xiyuan Zhang; Boran Han; Bernie Wang; Huzefa Rangwala; George Karypis",
+      "url": "https://mlsys.org/2026/papers/7a50661e-7c3c-5707-a2d9-47097b8adaa0",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-630a5d04-e": {
+      "id": "mlsys26-630a5d04-e",
+      "title": "fabric-lib: RDMA Point-to-Point Communication for LLM Systems",
+      "authors": "Nandor Licker; Kevin Hu; Vladimir Zaytsev; Lequn Chen",
+      "url": "https://mlsys.org/2026/papers/630a5d04-ef47-58c6-9584-667d0309a50d",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-37ee62ef-b": {
+      "id": "mlsys26-37ee62ef-b",
+      "title": "Pylo: Towards Accessible Learned Optimizers in PyTorch",
+      "authors": "Paul Janson; Benjamin Thérien; Quentin Anthony; Xiaolong Huang; Abhinav Moudgil; Eugene Belilovsky",
+      "url": "https://mlsys.org/2026/papers/37ee62ef-b930-50cd-b63b-3bea36c4d9d2",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-8bca7cf1-3": {
+      "id": "mlsys26-8bca7cf1-3",
+      "title": "Demystifying the Mixture of Experts Serving Tax",
+      "authors": "Pratyush Patel; Dayeol Lee; Shintaro Iwasaki; Arvind Krishnamurthy",
+      "url": "https://mlsys.org/2026/papers/8bca7cf1-300b-5f59-8074-7f2bd31e2157",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-f324e15a-6": {
+      "id": "mlsys26-f324e15a-6",
+      "title": "Learning from Less: Measuring the Effectiveness of RLVR in Low Data and Compute Regimes",
+      "authors": "Justin Bauer; Thomas Walshe; Derek Pham; Harit Vishwakarma; Armin Parchami; Frederic Sala; Paroma Varma",
+      "url": "https://mlsys.org/2026/papers/f324e15a-6012-55a5-87e8-105d1429ae6a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d2276df3-6": {
+      "id": "mlsys26-d2276df3-6",
+      "title": "FarSkip-Collective: Unhobbling Blocking Communication in Mixture of Experts Models",
+      "authors": "Yonatan Dukler; Guihong Li; Deval Shah; Jiang Liu; Vikram Appia; Emad Barsoum",
+      "url": "https://mlsys.org/2026/papers/d2276df3-6827-5adc-90c6-72666a5a4088",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-676d45a3-9": {
+      "id": "mlsys26-676d45a3-9",
+      "title": "FlexTrain: Scalable Hybrid-Parallel Training with Elastic Resource Utilization and Consistent Accuracy",
+      "authors": "Weilin Cai; Diandian Gu; Baoquan Zhong; Jun Wang; Zhuolin Zheng; Gaohong Liu; Jiang Kaihua; Shuguang Wang; Wencong Xiao; Jiayi Huang",
+      "url": "https://mlsys.org/2026/papers/676d45a3-9b57-587f-8707-7e64e30f870a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-614df6f7-b": {
+      "id": "mlsys26-614df6f7-b",
+      "title": "GhostServe: A Lightweight Checkpointing System in the Shadow for Fault-Tolerant LLM Serving",
+      "authors": "Shakya Jayakody; Youpeng Zhao; Chinmay Dhanraj Nehate; Jun Wang",
+      "url": "https://mlsys.org/2026/papers/614df6f7-b417-5cdf-87b6-27c6e9bb772d",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-f2fa91d2-4": {
+      "id": "mlsys26-f2fa91d2-4",
+      "title": "Beat the long tail: Distribution-Aware Speculative Decoding for RL Training",
+      "authors": "Zelei Shao; Vikranth Srivatsa; Sanjana Srivastava; Qingyang Wu; Alpay Ariyak; Xiaoxia Wu; Ameen Patel; Jue Wang; Percy Liang; Tri Dao; Ce Zhang; Yiying Zhang; Ben Athiwaratkun; Chenfeng Xu; Junxiong Wang",
+      "url": "https://mlsys.org/2026/papers/f2fa91d2-41f9-5a4a-b4f0-d5bce188dbcd",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-fbd5f5cc-a": {
+      "id": "mlsys26-fbd5f5cc-a",
+      "title": "CRAFT: Fine-Grained Cost-Aware Expert Replication For Efficient Mixture-of-Experts Serving",
+      "authors": "Adrian Zhao; Zhenkun Cai; Zhenyu Song; Lingfan Yu; Haozheng Fan; Jun Wu; Yida Wang; Nandita Vijaykumar",
+      "url": "https://mlsys.org/2026/papers/fbd5f5cc-a5a7-59b7-aafc-a94ab192e596",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-42ecf342-c": {
+      "id": "mlsys26-42ecf342-c",
+      "title": "Zorse: Optimizing LLM Training Efficiency on Heterogeneous GPU Clusters",
+      "authors": "Runsheng Guo; Utkarsh Anand; Khuzaima Daudjee; Rathijit Sen",
+      "url": "https://mlsys.org/2026/papers/42ecf342-c081-52be-a339-5aeb24cbadbf",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-01582ab0-0": {
+      "id": "mlsys26-01582ab0-0",
+      "title": "GriNNder: Breaking the Memory Capacity Wall in Full-Graph GNN Training with Storage Offloading",
+      "authors": "Jaeyong Song; Seongyeon Park; Hongsun Jang; Jaewon Jung; Hunseong Lim; Junguk Hong; Jinho Lee",
+      "url": "https://mlsys.org/2026/papers/01582ab0-001e-583c-a09f-011542fc2601",
+      "abstract": "Full-graph training of graph neural networks (GNNs) is widely used as it enables direct validation of algorithmic improvements by preserving complete neighborhood information. However, it typically requires multiple GPUs or servers, incurring substantial hardware and inter-device communication costs. While existing single-server methods reduce infrastructure requirements, they remain constrained by GPU and host memory capacity as graph sizes increase. To address this limitation, we introduce GriNNder, which is the first work to leverage storage devices to enable full-graph training even with limited memory. Because modern NVMe SSDs offer multi-terabyte capacities and bandwidths exceeding 10 GB/s, they provide an appealing option when memory resources are scarce. Yet, directly applying storage-based methods from other domains fails to address the unique access patterns and data dependencies in full-graph GNN training. GriNNder tackles these challenges by structured storage offloading (SSO), a framework that manages the GPU-host-storage hierarchy through coordinated cache, (re)gather, and bypass mechanisms. To realize the framework, we devise (i) a partition-wise caching strategy for host memory that exploits the observation on cross-partition dependencies, (ii) a regathering strategy for gradient computation that eliminates redundant storage operations, and (iii) a lightweight partitioning scheme that mitigates the memory requirements of existing graph partitioners. In experiments performed over various models and datasets, GriNNder achieves up to 9.78x speedup over state-of-the-art baselines and throughput comparable to distributed systems, enabling previously infeasible large-scale full-graph training even on a single GPU.",
+      "arxiv_id": "2605.11517",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18",
+      "score": 8.0,
+      "why": "用NVMe SSD卸载突破全图GNN训练显存墙，针对图访问模式设计存储方案",
+      "scored_on": "2026-12-18",
+      "topic": "存储/数据基础设施",
+      "tags": [
+        "storage-offloading",
+        "gnn-training",
+        "nvme"
+      ]
+    },
+    "mlsys26-ecfaeab3-9": {
+      "id": "mlsys26-ecfaeab3-9",
+      "title": "Shannonic: Efficient Entropy-Optimal Compression for ML Workloads",
+      "authors": "Kareem Ibrahim; Mohammadjavad Maheronnaghsh; Andreas Moshovos",
+      "url": "https://mlsys.org/2026/papers/ecfaeab3-93b1-5adc-9896-67b3073873e5",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-eceedc12-f": {
+      "id": "mlsys26-eceedc12-f",
+      "title": "HexiScale: Facilitating Large Language Model Training over Heterogeneous Hardware",
+      "authors": "Ran Yan; YOUHE JIANG; Xiaonan Nie; Fangcheng Fu; Bin CUI; Binhang Yuan",
+      "url": "https://mlsys.org/2026/papers/eceedc12-f5e4-51a5-a425-131d08170d07",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d4902c0d-3": {
+      "id": "mlsys26-d4902c0d-3",
+      "title": "Once-for-All Channel Mixers (HyperTinyPW): Generative Compression for TinyML",
+      "authors": "Yassien Shaalan",
+      "url": "https://mlsys.org/2026/papers/d4902c0d-3084-5887-b2da-345434468e03",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-0802c803-3": {
+      "id": "mlsys26-0802c803-3",
+      "title": "MixLLM: LLM Quantization with Global Mixed-precision between Output-features and Highly-efficient System Design",
+      "authors": "Zhen Zheng; Xiaonan Song; Chuanjie Liu",
+      "url": "https://mlsys.org/2026/papers/0802c803-3967-5a83-b56b-76ac3bbd218f",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-da629454-d": {
+      "id": "mlsys26-da629454-d",
+      "title": "A Lightweight High-Throughput Collective-Capable NoC for Large-Scale ML Accelerators",
+      "authors": "Luca Colagrande; Lorenzo Leone; Chen Wu; Tim Fischer; Raphael Roth; Luca Benini",
+      "url": "https://mlsys.org/2026/papers/da629454-dbc0-571c-9b0d-71631ed47913",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-24cb572b-c": {
+      "id": "mlsys26-24cb572b-c",
+      "title": "DreamDDP: Accelerating Low-Bandwidth Geo-Distributed LLM Training with Layer-wise Partial Synchronization",
+      "authors": "Zhenheng Tang; Zichen TANG; Junlin Huang; Xinglin Pan; Rudan Yan; Yuxin Wang; Amelie Zhou; Shaohuai Shi; Xiaowen Chu; Bo Li",
+      "url": "https://mlsys.org/2026/papers/24cb572b-c86b-59d1-9466-19bce356101a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-19d49629-0": {
+      "id": "mlsys26-19d49629-0",
+      "title": "Search Your Block Floating Point Scales!",
+      "authors": "Tanmaey Gupta; Hayden Prairie; Xiaoxia Wu; Reyna Abhyankar; Qingyang Wu; Austin Silveria; Pragaash Ponnusamy; Jue Wang; Ben Athiwaratkun; Shuaiwen Song; Tri Dao; Daniel Fu; Christopher De Sa",
+      "url": "https://mlsys.org/2026/papers/19d49629-0ae6-59a9-a01f-cad3cd3558f7",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-3684f886-4": {
+      "id": "mlsys26-3684f886-4",
+      "title": "FP8-Flow-MoE: A Casting-Free FP8 Recipe without Double Quantization Error",
+      "authors": "Fengjuan Wang; Zhiyi Su; Xingzhu Hu; Cheng Wang; Sun Mou",
+      "url": "https://mlsys.org/2026/papers/3684f886-45f4-5129-a4b4-e2006616ff8f",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-9440f9fa-f": {
+      "id": "mlsys26-9440f9fa-f",
+      "title": "ADR: AN AGENTIC DETECTION SYSTEMFORENTERPRISE AGENTIC AI SECURITY",
+      "authors": "Chenning Li; Pan Hu; Justin Xu; Baris Ozbas; Olivia Liu; Caroline Van; Manxue Li; Wei Zhou; Mohammad Alizadeh; Pengyu Zhang; KK Sriramadhesikan; Ming Zhang",
+      "url": "https://mlsys.org/2026/papers/9440f9fa-fbcc-5794-bf5f-c4f6978030e9",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-152ac4f3-2": {
+      "id": "mlsys26-152ac4f3-2",
+      "title": "PRISM: Parametrically Refactor Inference for Speculative Decoding Draft Models",
+      "authors": "Xuliang Wang; Yuetao Chen; Maochan Zhen; Fang LIU; Xinzhou Zheng; Xingwu Liu; Hong Xu; Ming Li",
+      "url": "https://mlsys.org/2026/papers/152ac4f3-2a12-5d47-bcff-4073b2f8e9b1",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-bdb6c3ac-f": {
+      "id": "mlsys26-bdb6c3ac-f",
+      "title": "PROMPTS: PeRformance Optimization via Multi-Agent Planning for LLM Training and Serving",
+      "authors": "Yuran Ding; Ruobing Han; Xiaofan Zhang; Xinwei Chen",
+      "url": "https://mlsys.org/2026/papers/bdb6c3ac-f65a-5804-a12a-18ab2f6b4386",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-3cec53c2-d": {
+      "id": "mlsys26-3cec53c2-d",
+      "title": "CDLM: Consistency Diffusion Language Models for Faster Sampling",
+      "authors": "Minseo Kim; Chenfeng Xu; Coleman Hooper; Harman Singh; Ben Athiwaratkun; Ce Zhang; Kurt Keutzer; Amir Gholami",
+      "url": "https://mlsys.org/2026/papers/3cec53c2-d08f-593c-8bc3-cc7744d0c13e",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-9f21c6e5-8": {
+      "id": "mlsys26-9f21c6e5-8",
+      "title": "Agentic Operator Generation for ML ASICs",
+      "authors": "Alec Hammond; Aram Markosyan; Aman Dontula; Simon Mahns; Zacharias Fisches; Dmitrii Pedchenko; Keyur Muzumdar; Natacha Supper; Site Cao; Haishan Zhu; Mark Saroufim; Joe Isaacson; Laura Wang; Warren Hunt; Kaustubh Gondkar; Roman Levenstein; Gabriel Synnaeve; Richard Li; Jacob Kahn; Ajit Mathews",
+      "url": "https://mlsys.org/2026/papers/9f21c6e5-8a51-5ccf-ae8f-541a37919ae4",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d63161db-8": {
+      "id": "mlsys26-d63161db-8",
+      "title": "Speculative Decoding: Performance or Illusion?",
+      "authors": "Xiaoxuan Liu; Jiaxiang Yu; Jongseok Park; Ion Stoica; Alvin Cheung",
+      "url": "https://mlsys.org/2026/papers/d63161db-809d-540d-928a-f130d0d83038",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-8a985756-c": {
+      "id": "mlsys26-8a985756-c",
+      "title": "Cost-aware Duration Prediction for Software Upgrades in Datacenters",
+      "authors": "Yi Ding; Aijia Gao; Thibaud Ryden; Michal Sedlak; Essam Ewaisha; Igor Marnat; Henry (Hank) Hoffmann",
+      "url": "https://mlsys.org/2026/papers/8a985756-ccd1-582d-9932-866989badf36",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d2802796-9": {
+      "id": "mlsys26-d2802796-9",
+      "title": "SpecDiff-2: Scaling Diffusion Drafter Alignment For Faster Speculative Decoding",
+      "authors": "Jameson Sandler; Jacob K Christopher; Tom Hartvigsen; Ferdinando Fioretto",
+      "url": "https://mlsys.org/2026/papers/d2802796-99df-5b05-9c5b-e2242f46bf2f",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-8682e0d9-9": {
+      "id": "mlsys26-8682e0d9-9",
+      "title": "The OpenHands Software Agent SDK: A Composable and Extensible Foundation for Production Agents",
+      "authors": "Xingyao Wang; Simon Rosenberg; Juan Michelini; Calvin Smith; Hoang Tran; Engel Nyst; Rohit Malhotra; Xuhui Zhou; Valerie Chen; Robert Brennan; Graham Neubig",
+      "url": "https://mlsys.org/2026/papers/8682e0d9-9e21-5935-b70b-674de6ec7529",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-f3fcf5c6-c": {
+      "id": "mlsys26-f3fcf5c6-c",
+      "title": "Accelerating Large-Scale Reasoning Model Inference with Sparse Self-Speculative Decoding",
+      "authors": "Yilong Zhao; Jiaming Tang; Kan Zhu; Zihao Ye; Chi-Chih Chang; Chaofan Lin; Jongseok Park; Guangxuan Xiao; Mohamed Abdelfattah; Mingyu Gao; Baris Kasikci; Song Han; Ion Stoica",
+      "url": "https://mlsys.org/2026/papers/f3fcf5c6-c948-5c0f-942f-45428336c8fd",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-248694f6-c": {
+      "id": "mlsys26-248694f6-c",
+      "title": "HELIOS : Adaptive Model And Early-Exit Selection for Efficient LLM Inference Serving",
+      "authors": "Avinash Kumar; Shashank Nag; Jason Clemons; LIZY JOHn; Poulami Das",
+      "url": "https://mlsys.org/2026/papers/248694f6-c59f-5fcb-a521-2bf8ecf7b544",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-bc56abe8-0": {
+      "id": "mlsys26-bc56abe8-0",
+      "title": "SHIP: SRAM-Based Huge Inference Pipelines for Fast LLM Serving",
+      "authors": "Andrew Bitar; Aravind Vayalapra; Baorui Zhou; Matthew Boyd; Charlie Wang; Sahil Parmar; Eugene Sha; Gautam Rayaprolu; Peter Hicks; Alex Bowe; Roberto DiCecco; Santosh Raghavan; Evan Patrick; Josip Smolcic; David Han; Kris Kang; Andy Rock; Josh Hay; Mohamed Eldafrawy; Mikhail Kandel; Daulet Zhanguzin; Omar Kilani; Liming Gong; Andrew Paprotskyi; Arash Taheri-Dezfouli; Josh Fender; Andrew Ling",
+      "url": "https://mlsys.org/2026/papers/bc56abe8-0aa2-5e6d-a783-0f7f11de045e",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-9f7b79bc-6": {
+      "id": "mlsys26-9f7b79bc-6",
+      "title": "IntAttention: A Fully Integer Attention Pipeline for Efficient Edge Inference",
+      "authors": "Wanli Zhong; Haibo Feng; Zirui Zhou; Hanyang Peng; Shiqi Yu",
+      "url": "https://mlsys.org/2026/papers/9f7b79bc-6303-54b9-9ebd-640130b1322c",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-0cda52eb-0": {
+      "id": "mlsys26-0cda52eb-0",
+      "title": "BatchLLM: Optimizing Large Batched LLM Inference with Global Prefix Sharing and Throughput-oriented Token Batching",
+      "authors": "Zhen Zheng; Xin Ji; Taosong Fang; Fanghao Zhou; Chuanjie Liu; Gang Peng",
+      "url": "https://mlsys.org/2026/papers/0cda52eb-0778-55b9-ac78-6af2b246f128",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-a12f2799-8": {
+      "id": "mlsys26-a12f2799-8",
+      "title": "REPARO: LOSS-RESILIENT GENERATIVE CODEC FOR VIDEO CONFERENCING",
+      "authors": "Tianhong Li; Vibhaalakshmi Sivaraman; Pantea Karimi; Lijie Fan; Mohammad Alizadeh; Dina Katabi",
+      "url": "https://mlsys.org/2026/papers/a12f2799-835c-59e1-9bd8-687145b2e7b1",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-7ed65244-e": {
+      "id": "mlsys26-7ed65244-e",
+      "title": "Beyond the Buzz: A Pragmatic Take on Inference Disaggregation",
+      "authors": "Tiyasa Mitra; Ritika Borkar; Nidhi Bhatia; Shivam Raj; hongkuan zhou; Yan Ru Pei; Vishwanath Venkatesan; Kyle Kranen; Ramon Matas; Dheevatsa Mudigere; Ritchie Zhao; Maximilian Golub; Arpan Dutta; Suresh Nambi; Sailaja Madduri; Dharmesh Jani; Brian Pharris; Itay Neeman; Bita Darvish Rouhani",
+      "url": "https://mlsys.org/2026/papers/7ed65244-e025-5eb4-9371-c70de15a2664",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-1394da65-f": {
+      "id": "mlsys26-1394da65-f",
+      "title": "Rethinking DVFS for Mobile LLMs: Unified Energy-Aware Scheduling with CORE",
+      "authors": "Zongpu Zhang; Pranab Dash; Qiang Xu; Y. Charlie Hu; Jian Li; Haibing Guan",
+      "url": "https://mlsys.org/2026/papers/1394da65-f29f-5bf8-b9fd-8c810585d8ec",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-2e8ec38b-c": {
+      "id": "mlsys26-2e8ec38b-c",
+      "title": "Optimizing Deployment Configurations for LLM Inference",
+      "authors": "Sungmin Cho; Jaewon Lee; Chunqiang Tang; Yejin Lee; Geonhwa Jeong; Anca Agape; Scott Batura; Vincent Boivin; Stephen Chen; Renfei Chen; Sijia Chen; Yan Cui; Bradley Davis; Summer Deng; Nick Egebo; Emad El-Haraty; Sebastien Estienne; Lu Fang; Lu Fang; Joshua Fromm; Raj Ganapathy; Vedanuj Goswami; Liangpeng Guo; Ye Hu; Chenheli Hua; Jianyu Huang; Aya Ibrahim; Niranjan Jagannath; Hongyi Jia; Changkyu Kim; Shikai Li; Brandon Liu; Jiawen Liu; Ajit Mathews; Xiaozhu Meng; Vlad Tiberiu Mihailescu; Amit Nagpal; Maxim Naumov; Michal Ostrowski; Jialin Ouyang; Jason Park; Sarunya Pumma; Ye Qi; Zixi Qi; Jeremy Francis Reizenstein; Rajasi Saha; Nandhini Santhanam; Zhan Shu; Ruan Silva; Grigory Sizov; Jon Swenson; Brandon Taylor; Chris Thi; Adolfo Victoria; Yunfan Wang; Pengchao Wang; Wenchen Wang; Xiaodong Wang; Bram Wasti; Wei Xu; Qirui Yang; Jingyi Yang; Hector Yuen; Zhengyuan Zhang; Jing Zhang; Yi Zhen; Yanjun Zhou",
+      "url": "https://mlsys.org/2026/papers/2e8ec38b-c867-5cdb-b9fa-05cd21f54e8a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-4e5327f1-1": {
+      "id": "mlsys26-4e5327f1-1",
+      "title": "EarthSight: A Distributed Framework for Low-Latency Satellite Intelligence",
+      "authors": "Ansel Erol; Seungjun Lee; Divya Mahajan",
+      "url": "https://mlsys.org/2026/papers/4e5327f1-1c61-5fc0-83ce-78e7cd0159d8",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-5e1c886a-d": {
+      "id": "mlsys26-5e1c886a-d",
+      "title": "Scaling Up Large Language Models Serving Systems for Semantic Job Search",
+      "authors": "Kayhan Behdin; Qingquan Song; Sriram Vasudevan; Jian Sheng; Xiaojing Ma; Zhengze Zhou; Chuanrui Zhu; Guoyao Li; Chanh Nguyen; Sayan Ghosh; Hejian Sang; Ata Fatahi; Sundara Ramachandran; Xiaoqing Wang; Qing Lan; Vinay S; Qi Guo; Caleb Johnson; Zhipeng Wang; Fedor Borisyuk",
+      "url": "https://mlsys.org/2026/papers/5e1c886a-d051-5a98-9138-911d11a68032",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-5686c1d9-4": {
+      "id": "mlsys26-5686c1d9-4",
+      "title": "Sparing Strategies to Minimize Reliability Impact On Large Training Jobs",
+      "authors": "Kevin Quirk; Matthew Lennie; Ehsan K. Ardestani; Satyajeet Ahuja; Matthew Bergeron; Andrew Grier; Zhaodong Wang; Mustafa Ozdal; Xu Zhang; Abhinav Triguna; Ying Zhang; Mathew Oldham; Chunqiang Tang",
+      "url": "https://mlsys.org/2026/papers/5686c1d9-4a6b-5874-b33b-7de4e26b6102",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-ebdb5af6-c": {
+      "id": "mlsys26-ebdb5af6-c",
+      "title": "Massive-Scale Out-Of-Core UMAP on the GPU",
+      "authors": "Jinsol Park; Corey Nolet; Edward Raff; Tim Oates; Akira Naruse",
+      "url": "https://mlsys.org/2026/papers/ebdb5af6-c8f2-53a4-bcb5-1f15f52f8421",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d22ffb18-5": {
+      "id": "mlsys26-d22ffb18-5",
+      "title": "Charon: A Unified and Fine-Grained Simulator for Large-Scale LLM Training and Inference",
+      "authors": "Mengtian Yang; Zhekun Zhang; Mingheng Wu; jianwen yan; Hanshi Sun; Li-Wen Chang",
+      "url": "https://mlsys.org/2026/papers/d22ffb18-5733-5ba2-a970-30e2954f206f",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-0931dd22-1": {
+      "id": "mlsys26-0931dd22-1",
+      "title": "veScale-FSDP: Flexible and High-Performance FSDP at Scale",
+      "authors": "Zezhou Wang; Youjie Li; Zhiqi Lin; Jiacheng Yang; Cong Xie; Guanyu Feng; ZHENG ZHONG; Ziyue Huang; Hongyu Zhu; Zhi Zhang; Yanghua Peng; Xin Liu",
+      "url": "https://mlsys.org/2026/papers/0931dd22-134c-5303-914c-2e3a33e8b996",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-62baee65-3": {
+      "id": "mlsys26-62baee65-3",
+      "title": "AXLearn: Modular, Hardware-Agnostic Large Model Training",
+      "authors": "Mark Lee; Chang Lan; Tom Gunter; John Peebles; Hanzhi Zhou; Xuan Zou; Sneha Bangalore; Chung-Cheng Chiu; Nan Du; Xianzhi Du; Philipp Dufter; Liang He; Ruixuan Hou; Haoshuo Huang; Dongseong Hwang; Xiang Kong; Jinhao Lei; Tao Lei; Meng Li; Li Li; Jiarui Lu; Zhiyun Lu; Yiping Ma; David Qiu; Vivek Rathod; Senyu Tong; Zhucheng Tu; Chong Wang; Jianyu Wang; Yongqiang Wang; Zirui Wang; Floris Weers; Sam Wiseman; Guoli Yin; Bowen Zhang; Xiyou Zhou; Danyang Zhuo; Cheng Leong; Ruoming Pang",
+      "url": "https://mlsys.org/2026/papers/62baee65-37a3-5e94-93b0-7945253451f2",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-a503aba0-b": {
+      "id": "mlsys26-a503aba0-b",
+      "title": "Hawkeye: Reproducing GPU-Level Non-Determinism",
+      "authors": "Erez Badash; Dan Boneh; Ilan Komargodski; Megha Srivastava",
+      "url": "https://mlsys.org/2026/papers/a503aba0-bb21-58be-913e-3d8414298eb6",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-9af26e21-8": {
+      "id": "mlsys26-9af26e21-8",
+      "title": "GUARD: SCALABLE STRAGGLER DETECTION AND NODE HEALTH MANAGEMENT FOR LARGE-SCALE TRAINING",
+      "authors": "guanliang liu; Abhinandan Patni; congzhu lin; Zoe Zeng; Jack Wittmayer; Yinghong Liu; josh wu; Anthony Ko; Alexander Zhipa; Ashvin Nihalani; Binxuan Huang; Cong Cheng; Mi Sun; Vijay rajakumar; Rejith Joseph; Parthasarathy Govindarajen",
+      "url": "https://mlsys.org/2026/papers/9af26e21-8ba1-51a8-a436-20d0a5daf066",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d2062ca3-0": {
+      "id": "mlsys26-d2062ca3-0",
+      "title": "MoEBlaze: Breaking the Memory Wall for Efficient MoE Training on Modern GPUs",
+      "authors": "Jiyuan Zhang; Yining Liu; Siqi Yan; Lisen Deng; Jennifer Cao; Shuqi Yang; Bi Xue; Min Ni; Shen Li",
+      "url": "https://mlsys.org/2026/papers/d2062ca3-0696-5e5b-9fa5-948fc1cdd6ed",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-245a40dc-e": {
+      "id": "mlsys26-245a40dc-e",
+      "title": "PARROT: Persuasion and Agreement Robustness Rating of Output Truth — A Sycophancy Robustness Benchmark for LLMs",
+      "authors": "Yusuf Çelebi; Özay Ezerceli; Mahmoud ElHussieni",
+      "url": "https://mlsys.org/2026/papers/245a40dc-e1a8-5237-9019-29c4f862f9b4",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-9454b422-1": {
+      "id": "mlsys26-9454b422-1",
+      "title": "FreeScale: Distributed Training for Sequence Recommendation Models with Minimal Scaling Cost",
+      "authors": "Chenhao Feng; Haoli Zhang; Shakhzod Ali-zade; Yanli Zhao; Liang Luo; Jennifer Cao; Lisen Deng; Siqiao Chen; Chenyu Zhao; Tristan Rice; Daniel Johnson; Min Si; Tiantu Xu; Yi Zhang; Evgenii Kolpakov; Siqi Yan; Chuanhao Zhuge; Min Ni; Bi Xue; Qunshu Zhang; Shen Li",
+      "url": "https://mlsys.org/2026/papers/9454b422-1d9b-515a-8130-91bb3ee74feb",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-66324bf5-b": {
+      "id": "mlsys26-66324bf5-b",
+      "title": "ParallelKittens: Systematic and Practical Simplification of Multi-GPU AI Kernels",
+      "authors": "Stuart H. Sul; Simran Arora; Benjamin Spector; Christopher Ré",
+      "url": "https://mlsys.org/2026/papers/66324bf5-be2e-5ede-8d6e-e356e5c8d255",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-f3d3db44-1": {
+      "id": "mlsys26-f3d3db44-1",
+      "title": "XProf: An Open, Scalable, and Extensible Profiling System for the Modern ML Stack",
+      "authors": "Robert Hundt; Naveen Kumar; Jose Baiocchi Paredes; Scott Goodson; Clive Verghese; Prasanna Rengasamy; Kelvin Le; Jiya Zhang; Charles Alaras; Yin Zhang; Kan Cai; Jiten Thakkar; Sai Ganesh Bandiatmakuri; Yogesh SY; Ani Udipi; Vikas Agarwal",
+      "url": "https://mlsys.org/2026/papers/f3d3db44-1d41-5934-aa5a-0d290b6f2a21",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-46ef4a0a-9": {
+      "id": "mlsys26-46ef4a0a-9",
+      "title": "Event Tensor: A Unified Abstraction for Compiling Dynamic Megakernel",
+      "authors": "Hongyi Jin; Bohan Hou; Guanjie Wang; Ruihang Lai; Jinqi Chen; Zihao Ye; Yaxing Cai; Yixin Dong; Xinhao Cheng; Zhihao Zhang; Yilong Zhao; Yingyi Huang; Lijie Yang; Jinchen Jiang; Gabriele Oliaro; Jianan Ji; Xupeng Miao; Vinod Grover; Todd Mowry; Zhihao Jia; Tianqi Chen",
+      "url": "https://mlsys.org/2026/papers/46ef4a0a-9d6a-5a42-acc4-808b04aec6c2",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d75d9c1a-9": {
+      "id": "mlsys26-d75d9c1a-9",
+      "title": "AIRS: Scaling Live Inference in Resource Constrained Environments",
+      "authors": "Nilesh Jagnik; Xiaohao Yang; Tuan Do; Chelsea Chen; Harshvardhan GM",
+      "url": "https://mlsys.org/2026/papers/d75d9c1a-9d1f-5c69-aad6-af11052a87b1",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-2af2a84e-9": {
+      "id": "mlsys26-2af2a84e-9",
+      "title": "SAKURAONE: An Open Ethernet–Based AI HPC System and Its Observed Workload Dynamics in a Single-Tenant LLM Development Environment",
+      "authors": "Fumikazu KONISHI; Yuuki Tsubouchi; Hirofumi Tsuruta",
+      "url": "https://mlsys.org/2026/papers/2af2a84e-94b0-5d0d-9f54-25d7d02d39d9",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-c9435fb6-d": {
+      "id": "mlsys26-c9435fb6-d",
+      "title": "DynaFlow: Transparent and Flexible Intra-Device Parallelism via Programmable Operator Scheduling",
+      "authors": "Yi Pan; Yile Gu; Luo Jinbin; Yibo Wu; Ziren Wang; Hongtao Zhang; Ziyi Xu; Shengkai Lin; Baris Kasikci; Stephanie Wang",
+      "url": "https://mlsys.org/2026/papers/c9435fb6-d85a-52fe-bffc-6ab2dbc42aec",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-f9abc0c4-7": {
+      "id": "mlsys26-f9abc0c4-7",
+      "title": "MLCommons Chakra: Advancing Performance Benchmarking and Co-design using Standardized Execution Traces",
+      "authors": "Srinivas; Andrey Balogh; Brad B; Brian Coutinho; Louis Feng; Sheng Fu; Sanshan Gao; Mehryar Garakani; Taekyung Heo; David Kanter; Josh Ladd; Ziwei Li; Winston Liu; Changhai Man; Dan Mihailescu; Spandan More; Joongun Park; Ashwin Ramachandran; Vinay Ramakrishnaiah; Saeed Rashidi; Vijay Janapa Reddi; Puneet Sharma; Phio Tian; William Won; Hanjiang Wu; Huan Xu; Jinsun Yoo; Tushar Krishna",
+      "url": "https://mlsys.org/2026/papers/f9abc0c4-7c78-5e94-9210-138affd2f72b",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-89a362e9-4": {
+      "id": "mlsys26-89a362e9-4",
+      "title": "ApproxMLIR : Accuracy-Aware Compiler for Compound ML System",
+      "authors": "Hao Ren; Yi Mu; Sasa Misailovic",
+      "url": "https://mlsys.org/2026/papers/89a362e9-4f1f-5ce6-ab33-e20861c61753",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-8c0890c5-a": {
+      "id": "mlsys26-8c0890c5-a",
+      "title": "ProfInfer: An eBPF-based Fine-Grained LLM Inference Profiler",
+      "authors": "Bohua Zou; Debayan Roy; Dhimankumar Airao; Weihao Xu; Binqi Sun; Yutao Liu; Haibo Chen",
+      "url": "https://mlsys.org/2026/papers/8c0890c5-aa6b-52f3-a15b-c0947d72ac0a",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-73f96e9e-4": {
+      "id": "mlsys26-73f96e9e-4",
+      "title": "HipKittens: Fast and Furious AMD Kernels",
+      "authors": "William Hu; Drew Wadsworth; Sean Siddens; Stanley Winata; Daniel Fu; Ryan Swann; Muhammad Osama; Christopher Ré; Simran Arora",
+      "url": "https://mlsys.org/2026/papers/73f96e9e-4661-5357-ad6b-bc8dbeef4a16",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-972c978d-d": {
+      "id": "mlsys26-972c978d-d",
+      "title": "Machine Learning Fleet Efficiency: Improving TPU Systems at Scale with ML Productivity Goodput",
+      "authors": "Arissa Wongpanich; Tayo Oguntebi; Jose Baiocchi Paredes; Yu Wang; Phitchaya Phothilimthana; Ritwika Mitra; Zongwei Zhou; Naveen Kumar; Vijay Janapa Reddi",
+      "url": "https://mlsys.org/2026/papers/972c978d-d179-5fc5-8c13-b7c6bb89ec6b",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-925834b6-e": {
+      "id": "mlsys26-925834b6-e",
+      "title": "Dataflow Is All You Need",
+      "authors": "Darshan Gandhi; Pushkar Nandkar; David Koeplinger; Nasim Farahini; Romy Tsoupidi; Samuel Rydh; Matheen Musaddiq; Tuowen Zhao; Reid Goodbar; Nathan Sheeley; Leon Zhang; Matthew Shaffer; John Long; Han Wang; Angela Wang; Arjun Sabnis; Joshua Brot; Yun Du; Håkan Zeffer; Mingran Wang; Raghu Prabhakar",
+      "url": "https://mlsys.org/2026/papers/925834b6-e766-59dd-b3b5-2a80dd8669e9",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-d37e59ff-c": {
+      "id": "mlsys26-d37e59ff-c",
+      "title": "Spira: Exploiting Voxel Data Structural Properties for Efficient Sparse Convolution in Point Cloud Networks",
+      "authors": "Dionysios Adamopoulos; Anastasia Poulopoulou; Georgios Goumas; Christina Giannoula",
+      "url": "https://mlsys.org/2026/papers/d37e59ff-c4b1-57fb-99a1-77c63f5dbb69",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-8dd4cd7f-0": {
+      "id": "mlsys26-8dd4cd7f-0",
+      "title": "Efficient, VRAM-Constrained xLM Inference on Clients",
+      "authors": "Aditya Ukarande; Deep Shekhar; Marc Blackstein; Ram Rangan",
+      "url": "https://mlsys.org/2026/papers/8dd4cd7f-0bdc-5f26-9ac1-4dcc031fbd24",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-07798543-b": {
+      "id": "mlsys26-07798543-b",
+      "title": "Attribution-based Sparse Activation in Large Language Models",
+      "authors": "Jifeng Song; Xiangyu Yin; Boyuan Yang; Kai Huang; Weichen Liu; Wei Gao",
+      "url": "https://mlsys.org/2026/papers/07798543-b462-5b94-b011-47fc44723e23",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-e3b325b4-b": {
+      "id": "mlsys26-e3b325b4-b",
+      "title": "Wave: A Symbolic Python DSL And Compiler for High-Performance Machine Learning",
+      "authors": "Harsh Menon; Oleksandr Zinenko; Gaurav Verma; Stanley Winata; Ivan Butygin; Nithin Meganathan; Sanket Pandit; William Gallard Hatch; Surya Jasper; Megan Kuo; Sahil FAIZAL; Ashay Rane; Aurore De Spirlet; Martin P. Lücke",
+      "url": "https://mlsys.org/2026/papers/e3b325b4-b40a-5428-8cde-6c48e033473f",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-7580aba3-f": {
+      "id": "mlsys26-7580aba3-f",
+      "title": "Flashlight: PyTorch Compiler Extensions to Accelerate Attention Variants",
+      "authors": "Bozhi You; Irene Wang; Zelal Mustafaoglu; Abhinav Jangda; Angélica Moreira; Roshan Dathathri; Divya Mahajan; Keshav Pingali",
+      "url": "https://mlsys.org/2026/papers/7580aba3-f630-5e69-a549-045728dd77a9",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-a32fcf59-5": {
+      "id": "mlsys26-a32fcf59-5",
+      "title": "CATWILD: Compiler Autotuning for TPU workloads in the Wild",
+      "authors": "Ignacio Cano; Yu Wang; Mike Burrows; Ziqiang Feng; Matheus Camargo; Chao Wang; David Liu; Tengyu Sun; Alexander Wertheim; Arissa Wongpanich; Christof Angermueller; Hyojun Kim; Wenqi Cao; Aleksey Orekhov; Amit Sabne; Emma Sevastian; Mehrdad Khani; Karthik Murthy; Berkin Ilbeyi; Subhankar Shah; Ryan Lefever; Arjun Khare; Ankit Sinha; Peter Ma; Matt Bierbaum; Jeremiah Wilke; Emily Donahue; Sami Abu-El-Haija; Nikhil Sarda; Vineetha Govindaraj; Shobha Vasudevan; Kirill Gugaev; Idan Nachman; Jie Sun; Jose Baiocchi Paredes; Samrat Ghosh; Domagoj Babic; Zongwei Zhou; Naveen Kumar; Phitchaya Phothilimthana",
+      "url": "https://mlsys.org/2026/papers/a32fcf59-536d-5cfa-9e37-31a2fb9c10d6",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys26-0c877a5e-b": {
+      "id": "mlsys26-0c877a5e-b",
+      "title": "FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling",
+      "authors": "Ted Zadouri; Markus Hoehnerbach; Jay Shah; Vijay Thakkar; Tri Dao",
+      "url": "https://mlsys.org/2026/papers/0c877a5e-b3eb-51cf-8893-ed41748ecc9d",
+      "via_arxiv": true,
+      "venue": "MLSys 2026",
+      "year": 2026,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-7f586ad8-d": {
+      "id": "mlsys25-7f586ad8-d",
+      "title": "DiffServe: Efficiently Serving Text-to-Image Diffusion Models with Query-Aware Model Scaling",
+      "authors": "Sohaib Ahmad; Qizheng Yang; Haoliang Wang; Ramesh Sitaraman; Hui Guan",
+      "url": "https://mlsys.org/2025/papers/7f586ad8-de27-5538-a50f-a3b9616fcf02",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-26a9efb2-1": {
+      "id": "mlsys25-26a9efb2-1",
+      "title": "FastTree: Optimizing Attention Kernel and Runtime for Tree-Structured LLM Inference",
+      "authors": "Zaifeng Pan; Yitong Ding; Yue Guan; Zheng Wang; Zhongkai Yu; Xulong Tang; Yida Wang; Yufei Ding",
+      "url": "https://mlsys.org/2025/papers/26a9efb2-1060-55d6-b7cc-610166e2a128",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-dfe2400c-0": {
+      "id": "mlsys25-dfe2400c-0",
+      "title": "LeanAttention: Hardware-Aware Scalable Attention Mechanism for the Decode-Phase of Transformers",
+      "authors": "Rya Sanovar; Srikant Bharadwaj; Renée St. Amant; Victor Ruehle; Saravan Rajmohan",
+      "url": "https://mlsys.org/2025/papers/dfe2400c-0219-5d8f-b625-56270409f27a",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-e26673ff-5": {
+      "id": "mlsys25-e26673ff-5",
+      "title": "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving",
+      "authors": "Zihao Ye; Lequn Chen; Ruihang Lai; Wuwei Lin; Yineng Zhang; Stephanie Wang; Tianqi Chen; Baris Kasikci; Vinod Grover; Arvind Krishnamurthy; Luis Ceze",
+      "url": "https://mlsys.org/2025/papers/e26673ff-5d33-581e-b0ac-72b55f99ee02",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-332477aa-4": {
+      "id": "mlsys25-332477aa-4",
+      "title": "Rethinking Key-Value Cache Compression Techniques for Large Language Model Serving",
+      "authors": "Wei Gao; Xinyu Zhou; Peng Sun; Tianwei Zhang; Yonggang Wen",
+      "url": "https://mlsys.org/2025/papers/332477aa-4622-5345-a8c7-3bf0b07a1955",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-193689b8-9": {
+      "id": "mlsys25-193689b8-9",
+      "title": "Rubick: Exploiting Job Reconfigurability for Deep Learning Cluster Scheduling",
+      "authors": "Xinyi Zhang; Hanyu Zhao; Wencong Xiao; Xianyan Jia; Fei Xu; Yong Li; Wei Lin; Fangming Liu",
+      "url": "https://mlsys.org/2025/papers/193689b8-9c89-5ff4-bf72-9b7b8866a9d6",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-acac7fcb-d": {
+      "id": "mlsys25-acac7fcb-d",
+      "title": "AdaParse: An Adaptive Parallel PDF Parsing and Resource Scaling Engine",
+      "authors": "Carlo Siebenschuh; Kyle Hippe; Ozan Gokdemir; Alexander Brace; Arham Khan; Khalid Hossain; Yadu Babuji; Nicholas Chia; Venkatram Vishwanath; Arvind Ramanathan; Rick Stevens; Ian Foster; Robert Underwood",
+      "url": "https://mlsys.org/2025/papers/acac7fcb-dfd8-5e70-b083-338fb5b45a41",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-f08bdf78-f": {
+      "id": "mlsys25-f08bdf78-f",
+      "title": "Context Parallelism for Scalable Million-Token Inference",
+      "authors": "Amy Yang; Jingyi Yang; Aya Ibrahim; Xinfeng Xie; Bangsheng Tang; Grigory Sizov; Jongsoo Park; Jianyu Huang",
+      "url": "https://mlsys.org/2025/papers/f08bdf78-f83b-5c9c-894d-26c4cbca001a",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-b7421527-9": {
+      "id": "mlsys25-b7421527-9",
+      "title": "GSplit: Scaling Graph Neural Network Training on Large Graphs via Split-Parallelism",
+      "authors": "Sandeep Polisetty; Juelin Liu; Yi Fung; Seung-Hwan Lim; Hui Guan; Marco Serafini",
+      "url": "https://mlsys.org/2025/papers/b7421527-92e6-5d68-bc1f-2d6606831d54",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-563ff9b3-b": {
+      "id": "mlsys25-563ff9b3-b",
+      "title": "PipeFill: Using GPUs During Bubbles in Pipeline-parallel LLM Training",
+      "authors": "Daiyaan Arfeen; Zhen Zhang; Xinwei Fu; Gregory R. Ganger; Yida Wang",
+      "url": "https://mlsys.org/2025/papers/563ff9b3-b8e2-5c9a-8f38-4cb905726698",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-b3a37925-1": {
+      "id": "mlsys25-b3a37925-1",
+      "title": "Radius: Range-based Gradient Sparsity for Large Foundation Model Pre-training",
+      "authors": "Mingkai Zheng; Zhao Zhang",
+      "url": "https://mlsys.org/2025/papers/b3a37925-1ce4-5f41-b926-880e97271ace",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-5deaa7a4-5": {
+      "id": "mlsys25-5deaa7a4-5",
+      "title": "Enabling Unstructured Sparse Acceleration on Structured Sparse Accelerators",
+      "authors": "Geonhwa Jeong; Po-An Tsai; Abhimanyu Rajeshkumar Bambhaniya; Stephen Keckler; Tushar Krishna",
+      "url": "https://mlsys.org/2025/papers/5deaa7a4-5b37-5c7e-bd64-6c3b46e6b248",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-b169cc82-4": {
+      "id": "mlsys25-b169cc82-4",
+      "title": "QServe:W4A8KV4 Quantization and System Co-design for Efficient LLM Serving",
+      "authors": "Yujun Lin; Haotian Tang; Shang Yang; Zhekai Zhang; Guangxuan Xiao; Chuang Gan; Song Han",
+      "url": "https://mlsys.org/2025/papers/b169cc82-482c-58b0-a529-d82a243b0ad2",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-0d605427-8": {
+      "id": "mlsys25-0d605427-8",
+      "title": "Self-Data Distillation for Recovering Quality in Pruned Large Language Models",
+      "authors": "Vithursan Thangarasa; Ganesh Venkatesh; Mike Lasby; Nish Sinnadurai; Sean Lie",
+      "url": "https://mlsys.org/2025/papers/0d605427-8ea2-5a32-a68d-6945281b9809",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-30111399-7": {
+      "id": "mlsys25-30111399-7",
+      "title": "MiLo: Efficient Quantized MoE Inference with Mixture of Low-Rank Compensators",
+      "authors": "Beichen Huang; Yueming Yuan; Zelei Shao; Minjia Zhang",
+      "url": "https://mlsys.org/2025/papers/30111399-7bb6-5962-93dc-89bb725f77d2",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-f6516b16-5": {
+      "id": "mlsys25-f6516b16-5",
+      "title": "AI Metropolis: Scaling Large Language Model-based Multi-Agent Simulation with Out-of-order Execution",
+      "authors": "Zhiqiang Xie; Hao Kang; Ying Sheng; Tushar Krishna; Kayvon Fatahalian; Christos Kozyrakis",
+      "url": "https://mlsys.org/2025/papers/f6516b16-5a08-55cf-90b8-f01c855ac53d",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-e91ddc8d-8": {
+      "id": "mlsys25-e91ddc8d-8",
+      "title": "Know Where You’re Uncertain When Planning with Multimodal Foundation Models: A Formal Framework",
+      "authors": "Neel P. Bhatt; Yunhao Yang; Rohan Siva; Daniel Milan; Ufuk Topcu; Atlas Wang",
+      "url": "https://mlsys.org/2025/papers/e91ddc8d-8a75-59e6-8e0b-d29d3fc35234",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-0cc94558-f": {
+      "id": "mlsys25-0cc94558-f",
+      "title": "Interference-aware Edge Runtime Prediction with Conformal Matrix Completion",
+      "authors": "Tianshu Huang; Arjun Ramesh; Emily Ruppel; Nuno Pereira; Anthony Rowe; Carlee Joe-Wong",
+      "url": "https://mlsys.org/2025/papers/0cc94558-f30b-5b6e-af71-7a95ae7920ec",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-b1580a47-5": {
+      "id": "mlsys25-b1580a47-5",
+      "title": "AIOpsLab: A Holistic Framework to Evaluate AI Agents for Enabling Autonomous Clouds",
+      "authors": "Yinfang Chen; Manish Shetty; Gagan Somashekar; Minghua Ma; Yogesh Simmhan; Jonathan Mace; Chetan Bansal; Rujia Wang; S R",
+      "url": "https://mlsys.org/2025/papers/b1580a47-5c60-5afd-8f89-6e442519c37b",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-ccc1d4ee-b": {
+      "id": "mlsys25-ccc1d4ee-b",
+      "title": "The Hidden Bloat in Machine Learning Systems",
+      "authors": "Huaifeng Zhang; Ahmed Ali-Eldin Hassan",
+      "url": "https://mlsys.org/2025/papers/ccc1d4ee-b795-58f0-a771-1f38a8faec7e",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-69034672-0": {
+      "id": "mlsys25-69034672-0",
+      "title": "SOLA: Optimizing SLO Attainment for Large Language Model Serving with State-Aware Scheduling",
+      "authors": "Ke Hong; Xiuhong Li; Lufang Chen; Qiuli Mao; Guohao Dai; Xuefei Ning; Shengen Yan; Yun Liang; Yu Wang",
+      "url": "https://mlsys.org/2025/papers/69034672-0e03-53c5-9574-b70219539db0",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-2a5ed20a-4": {
+      "id": "mlsys25-2a5ed20a-4",
+      "title": "HyC-LoRA: Memory Efficient LoRA Fine-tuning with Hybrid Activation Compression",
+      "authors": "Yujin Wang; Shunan Dong; Zongle Huang; Yichen You; Liu He; Huazhong Yang; Yongpan Liu; Hongyang Jia",
+      "url": "https://mlsys.org/2025/papers/2a5ed20a-42d1-5442-9e2b-c7f9813eb7b9",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-22fb8848-1": {
+      "id": "mlsys25-22fb8848-1",
+      "title": "APOLLO: SGD-like Memory, AdamW-level Performance",
+      "authors": "Hanqing Zhu; Zhenyu Zhang; Wenyan Cong; Xi Liu; Sem Park; Vikas Chandra; Bo Long; David Pan; Atlas Wang; Jinwon Lee",
+      "url": "https://mlsys.org/2025/papers/22fb8848-1f09-597b-acd9-f77fcd791f3b",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-161f76a8-e": {
+      "id": "mlsys25-161f76a8-e",
+      "title": "Efficient On-Device Machine Learning with a Biologically-Plausible Forward-Only Algorithm",
+      "authors": "Baichuan Huang; Amir Aminifar",
+      "url": "https://mlsys.org/2025/papers/161f76a8-e31d-5e2f-9ab2-c061322c8926",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-503258ce-0": {
+      "id": "mlsys25-503258ce-0",
+      "title": "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models",
+      "authors": "Yixin Dong; Charlie Ruan; Yaxing Cai; Ziyi Xu; Yilong Zhao; Ruihang Lai; Tianqi Chen",
+      "url": "https://mlsys.org/2025/papers/503258ce-0d56-5747-8428-1d451e247081",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-a683ef4f-c": {
+      "id": "mlsys25-a683ef4f-c",
+      "title": "MEADOW: Memory-efficient Dataflow and Data Packing for Low Power Edge LLMs",
+      "authors": "Abhishek Moitra; Arkapravo Ghosh; Shrey Agrawal; Aporva Amarnath; Karthik Swaminathan; Priyadarshini Panda",
+      "url": "https://mlsys.org/2025/papers/a683ef4f-ce9c-50ac-8264-fa2eacbfd01e",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-af6ecf8d-8": {
+      "id": "mlsys25-af6ecf8d-8",
+      "title": "Lumos: Efficient Performance Modeling and Estimation for Large-scale LLM Training",
+      "authors": "Mingyu Liang; Hiwot Kassa; Wenyin Fu; Brian Coutinho; Louis Feng; Christina Delimitrou",
+      "url": "https://mlsys.org/2025/papers/af6ecf8d-8353-5edf-8913-6d45f174c107",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-d71de8c8-1": {
+      "id": "mlsys25-d71de8c8-1",
+      "title": "Lightweight Software Kernels and Hardware Extensions for Efficient Sparse Deep Neural Networks on Microcontrollers",
+      "authors": "Francesco Daghero; Daniele Jahier Pagliari; Francesco Conti; Luca Benini; Massimo Poncino; Alessio Burrello",
+      "url": "https://mlsys.org/2025/papers/d71de8c8-155a-5ebc-bbd5-9ab897c8bd30",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-28ace2b8-4": {
+      "id": "mlsys25-28ace2b8-4",
+      "title": "FedProphet: Memory-Efficient Federated Adversarial Training via Robust and Consistent Cascade Learning",
+      "authors": "Minxue Tang; Yitu Wang; Jingyang Zhang; Louis DiValentin; Aolin Ding; Amin Hass; Yiran Chen; Hai Li",
+      "url": "https://mlsys.org/2025/papers/28ace2b8-4c68-5614-a58f-8c678762b563",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-8e8ba35b-8": {
+      "id": "mlsys25-8e8ba35b-8",
+      "title": "TurboAttention: Efficient attention approximation for high throughputs llm",
+      "authors": "Hao Kang; Srikant Bharadwaj; James Hensman; Tushar Krishna; Victor Ruehle; Saravan Rajmohan",
+      "url": "https://mlsys.org/2025/papers/8e8ba35b-83c1-5ea1-bf64-30130a59ff75",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-56b515ce-7": {
+      "id": "mlsys25-56b515ce-7",
+      "title": "MAS-ATTENTION: MEMORY-AWARE STREAM PROCESSING FOR ATTENTION ACCELERATION ON RESOURCE-CONSTRAINED EDGE DEVICES",
+      "authors": "Mohammadali Shakerdargah; Shan Lu; Chao Gao; Di Niu",
+      "url": "https://mlsys.org/2025/papers/56b515ce-7683-5297-89fe-5abdc5f881fe",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-e26407ac-3": {
+      "id": "mlsys25-e26407ac-3",
+      "title": "LServe: Efficient Long-sequence LLM Serving with Unified Sparse Attention",
+      "authors": "Shang Yang; Junxian Guo; Haotian Tang; Qinghao Hu; Guangxuan Xiao; Jiaming Tang; Yujun Lin; Zhijian Liu; Yao Lu; Song Han",
+      "url": "https://mlsys.org/2025/papers/e26407ac-3c1e-508d-b680-0892775b0659",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-c96518eb-8": {
+      "id": "mlsys25-c96518eb-8",
+      "title": "ProtoRAIL: A Risk-cognizant Imitation Agent for Adaptive vCPU Oversubscription In the Cloud",
+      "authors": "Lu Wang; Mayukh Das; Fangkai Yang; Bo Qiao; Hang Dong; Si Qin; Victor Ruehle; Chetan Bansal; Eli Cortez; Íñigo Goiri; S R; Qingwei Lin; Dongmei Zhang",
+      "url": "https://mlsys.org/2025/papers/c96518eb-8134-5921-a964-35b2154e4bb2",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-ebdaacbe-d": {
+      "id": "mlsys25-ebdaacbe-d",
+      "title": "SampleAttention: Near-Lossless Acceleration of Long Context LLM Inference with Adaptive Structured Sparse Attention",
+      "authors": "Qianchao Zhu; Jiangfei Duan; Chang Chen; Siran Liu; Xiuhong Li; Guanyu Feng; Xin Lv; Xiao Chuanfu; Dahua Lin; Chao Yang",
+      "url": "https://mlsys.org/2025/papers/ebdaacbe-d26d-5e68-921f-2c4c7d270312",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-403a5b2f-a": {
+      "id": "mlsys25-403a5b2f-a",
+      "title": "Photon: Federated LLM Pre-Training",
+      "authors": "Lorenzo Sani; Alex Iacob; Zeyu Cao; Royson Lee; Bill Marino; Yan Gao; Wanru Zhao; Dongqi Cai; Zexi Li; Xinchi Qiu; Nic Lane",
+      "url": "https://mlsys.org/2025/papers/403a5b2f-a024-5c5d-864d-f9f578a40b53",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-b6c33e10-1": {
+      "id": "mlsys25-b6c33e10-1",
+      "title": "Marconi: Prefix Caching for the Era of Hybrid LLMs",
+      "authors": "Rui Pan; Zhuang Wang; Zhen Jia; Can Karakus; Luca Zancato; Tri Dao; Yida Wang; Ravi Netravali",
+      "url": "https://mlsys.org/2025/papers/b6c33e10-1f45-502e-89e5-da29ba191cb9",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-cc27f273-7": {
+      "id": "mlsys25-cc27f273-7",
+      "title": "FlexInfer: Flexible LLM Inference with CPU Computations",
+      "authors": "Seonjin Na; Geonhwa Jeong; Byung Hoon Ahn; Aaron Jezghani; Jeffrey Young; Christopher Hughes; Tushar Krishna; Hyesoon Kim",
+      "url": "https://mlsys.org/2025/papers/cc27f273-7abf-59b7-a9a2-e8d72e9194a3",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-31888fe6-f": {
+      "id": "mlsys25-31888fe6-f",
+      "title": "FlexAttention: A Programming Model for Generating Fused Attention Variants.",
+      "authors": "Juechu Dong; BOYUAN FENG; Driss Guessous; Yanbo Liang; Horace He",
+      "url": "https://mlsys.org/2025/papers/31888fe6-fc2a-5ee3-9600-45d9114e9143",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-37dae219-2": {
+      "id": "mlsys25-37dae219-2",
+      "title": "Venn: Resource Management For Collaborative Learning Jobs",
+      "authors": "Jiachen Liu; Fan Lai; Eric Ding; Yiwen Zhang; Mosharaf Chowdhury",
+      "url": "https://mlsys.org/2025/papers/37dae219-2f9e-5f6c-ac8c-11cd25aff3c3",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-b0497ed0-8": {
+      "id": "mlsys25-b0497ed0-8",
+      "title": "VoLUT: Efficient Volumetric streaming enhanced by LUT-based super-resolution",
+      "authors": "Chendong Wang; Anlan Zhang; Yifan Yang; Lili Qiu; Yuqing Yang; XINYANG JIANG; Feng Qian; Suman Banerjee",
+      "url": "https://mlsys.org/2025/papers/b0497ed0-8461-58e8-94c5-fca9efb03040",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-da380b9f-8": {
+      "id": "mlsys25-da380b9f-8",
+      "title": "A Bring-Your-Own-Model Approach for ML-Driven Storage Placement in Warehouse-Scale Computers",
+      "authors": "Chenxi Yang; Yan Li; Martin Maas; Mustafa Uysal; Ubaid Hafeez; Arif Merchant; Richard McDougall",
+      "url": "https://mlsys.org/2025/papers/da380b9f-8292-524c-a207-75dfce0526f8",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-86091c64-a": {
+      "id": "mlsys25-86091c64-a",
+      "title": "ReaL: Efficient RLHF Training of Large Language Models with Parameter Reallocation",
+      "authors": "Zhiyu Mei; WEI FU; Kaiwei Li; Guangju Wang; Huanchen Zhang; Yi Wu",
+      "url": "https://mlsys.org/2025/papers/86091c64-acb5-50d4-8f65-314882a21e2c",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-89dd17da-d": {
+      "id": "mlsys25-89dd17da-d",
+      "title": "Graph Learning at Scale: Characterizing and Optimizing Pre-Propagation GNNs",
+      "authors": "Zichao Yue; Chenhui Deng; Zhiru Zhang",
+      "url": "https://mlsys.org/2025/papers/89dd17da-d8e4-506b-9f12-657bf06a7522",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-02c902cd-e": {
+      "id": "mlsys25-02c902cd-e",
+      "title": "Optimizing LLM Queries in Relational Data Analytics Workloads",
+      "authors": "Shu Liu; Asim Biswal; Audrey Cheng; Amog Kamsetty; Luis Gaspar Schroeder; Liana Patel; Shiyi Cao; Xiangxi Mo; Ion Stoica; Joseph Gonzalez; Matei Zaharia",
+      "url": "https://mlsys.org/2025/papers/02c902cd-efcf-5a5d-8709-df05725607b7",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-c3fd8810-0": {
+      "id": "mlsys25-c3fd8810-0",
+      "title": "SparseTransX: Efficient Training of Translation-Based Knowledge Graph Embeddings Using Sparse Matrix Operations",
+      "authors": "Md Saidul Hoque Anik; Ariful Azad",
+      "url": "https://mlsys.org/2025/papers/c3fd8810-0528-580d-b908-4f1519b63450",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-37fcc672-3": {
+      "id": "mlsys25-37fcc672-3",
+      "title": "ThunderServe: High-performance and Cost-efficient LLM Serving in Cloud Environments",
+      "authors": "YOUHE JIANG; Fangcheng Fu; Xiaozhe Yao; Taiyi Wang; Bin CUI; Ana Klimovic; Eiko Yoneki",
+      "url": "https://mlsys.org/2025/papers/37fcc672-3b3a-509f-a7cc-a8f1aa5d820c",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-bd3da62a-4": {
+      "id": "mlsys25-bd3da62a-4",
+      "title": "Balancing Pipeline Parallelism with Vocabulary Parallelism",
+      "authors": "Man Tsung Yeung; Penghui Qi; Min Lin; Xinyi Wan",
+      "url": "https://mlsys.org/2025/papers/bd3da62a-423b-5757-85f9-bdb17fa20151",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-495683fd-4": {
+      "id": "mlsys25-495683fd-4",
+      "title": "ScaleFusion: Scalable Inference of Spatial-Temporal Diffusion Transformers for High-Resolution Long Video Generation",
+      "authors": "Jiacheng Yang; Jun Wu; Zhen Zhang; Xinwei Fu; Zhiying Xu; Zhen Jia; Yida Wang; Gennady Pekhimenko",
+      "url": "https://mlsys.org/2025/papers/495683fd-4957-5c4d-9fde-36c5600e732c",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-81ff57c9-8": {
+      "id": "mlsys25-81ff57c9-8",
+      "title": "COMET: Fine-grained Computation-communication Overlapping for Mixture-of-Experts",
+      "authors": "Shulai Zhang; Ningxin Zheng; Haibin Lin; Ziheng Jiang; Wenlei Bao; Chengquan Jiang; Qi Hou; Weihao Cui; Size Zheng; Li-Wen Chang; Quan Chen; Xin Liu",
+      "url": "https://mlsys.org/2025/papers/81ff57c9-8c58-5ae0-a1d2-8b603eb92544",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-b2504072-c": {
+      "id": "mlsys25-b2504072-c",
+      "title": "Supply-Chain Attacks in Machine Learning Frameworks",
+      "authors": "Yue Gao; Ilia Shumailov; Kassem Fawaz",
+      "url": "https://mlsys.org/2025/papers/b2504072-cb86-59df-9673-a8a95545ff09",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-8f4aeacb-6": {
+      "id": "mlsys25-8f4aeacb-6",
+      "title": "NEO: Saving GPU Memory Crisis with CPU Offloading for Online LLM Inference",
+      "authors": "Xuanlin Jiang; Yang Zhou; Shiyi Cao; Ion Stoica; Minlan Yu",
+      "url": "https://mlsys.org/2025/papers/8f4aeacb-6bd6-53bf-a031-b19a8005dc27",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-cce44f02-9": {
+      "id": "mlsys25-cce44f02-9",
+      "title": "Scaling Deep Learning Training with MPMD Pipeline Parallelism",
+      "authors": "Anxhelo Xhebraj; Sean Lee; Hanfeng Chen; Vinod Grover",
+      "url": "https://mlsys.org/2025/papers/cce44f02-9892-5e28-b8dd-f6941b76e267",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-d24921ac-8": {
+      "id": "mlsys25-d24921ac-8",
+      "title": "Efficient LLM Inference using Dynamic Input Pruning and Cache-Aware Masking",
+      "authors": "Marco Federici; Davide Belli; Mart van Baalen; Amir Jalalirad; Andrii Skliar; Bence Major; Markus Nagel; Paul Whatmough",
+      "url": "https://mlsys.org/2025/papers/d24921ac-8fb1-5512-bd15-84ca100c0cef",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-bd4504de-e": {
+      "id": "mlsys25-bd4504de-e",
+      "title": "Seesaw: High-throughput LLM Inference via Model Re-sharding",
+      "authors": "Qidong Su; Wei Zhao; Xin Li; Muralidhar Andoorveedu; Chenhao Jiang; Zhanda Zhu; Kevin Song; Christina Giannoula; Gennady Pekhimenko",
+      "url": "https://mlsys.org/2025/papers/bd4504de-e06c-5ebd-acfd-a25ddff7235e",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-368c0272-6": {
+      "id": "mlsys25-368c0272-6",
+      "title": "Training Ultra Long Context Language Model with Fully Pipelined Distributed Transformer",
+      "authors": "Jinghan Yao; Sam Jacobs; Masahiro Tanaka; Olatunji Ruwase; Hari Subramoni; Dhabaleswar Panda",
+      "url": "https://mlsys.org/2025/papers/368c0272-6aea-5da8-9705-938b731835f7",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-1d2eb367-6": {
+      "id": "mlsys25-1d2eb367-6",
+      "title": "On Distributed Larger-Than-Memory Subset Selection With Pairwise Submodular Functions",
+      "authors": "Maximilian Böther; Abe Sebastian; Pranjal Awasthi; Ana Klimovic; Srikumar Ramalingam",
+      "url": "https://mlsys.org/2025/papers/1d2eb367-61f2-5ea4-849b-0cdf059bc91c",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-feb4d58c-f": {
+      "id": "mlsys25-feb4d58c-f",
+      "title": "TileLink: Generating Efficient Compute-Communication Overlapping Kernels using Tile-Centric Primitives",
+      "authors": "Size Zheng; Jin Fang; Xuegui Zheng; Qi Hou; Wenlei Bao; Ningxin Zheng; Ziheng Jiang; Dongyang Wang; Jianxi Ye; Haibin Lin; Li-Wen Chang; Xin Liu",
+      "url": "https://mlsys.org/2025/papers/feb4d58c-f27a-5534-be85-a632b4f955ff",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-f0775042-d": {
+      "id": "mlsys25-f0775042-d",
+      "title": "FLStore: Efficient Federated Learning Storage for non-training workloads",
+      "authors": "Ahmad Faraz Khan; Samuel Fountain; Ahmed Mohamed Abdelmoniem Sayed; Ali R. Butt; Ali Anwar",
+      "url": "https://mlsys.org/2025/papers/f0775042-dcc5-5fc2-b736-1e7611450ee3",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-75395ec8-8": {
+      "id": "mlsys25-75395ec8-8",
+      "title": "SwiftVI: Time-Efficient Planning and Learning with MDPs",
+      "authors": "Kasper Overgaard Mortensen; Konstantinos Skitsas; Emil Morre Christensen; Mohammad Sadegh Talebi; Andreas Pavlogiannis; Davide Mottin; Panagiotis Karras",
+      "url": "https://mlsys.org/2025/papers/75395ec8-81a7-5132-897c-e71bb8337d7e",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-e1fc77a7-3": {
+      "id": "mlsys25-e1fc77a7-3",
+      "title": "Youmu: Efficient Columnar Data Pipeline for LLM Training",
+      "authors": "Tianle Zhong; Jiechen Zhao; Qiang Su; Geoffrey Fox",
+      "url": "https://mlsys.org/2025/papers/e1fc77a7-38d2-5d39-b786-11171da03994",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
+    },
+    "mlsys25-622cc1de-2": {
+      "id": "mlsys25-622cc1de-2",
+      "title": "LAVA: Lifetime-Aware VM Allocation with Learned Distributions and Adaptation to Mispredictions",
+      "authors": "Jianheng Ling; Pratik Worah; Yawen Wang; Yunchuan Kong; Chunlei Wang; Clifford Stein; Diwakar Gupta; Jason Behmer; Logan Bush; Prakash Ramanan; Rajesh Kumar; Thomas Chestna; Yajing Liu; Ying Liu; Ye Zhao; Kathryn S. McKinley; Meeyoung Park; Martin Maas",
+      "url": "https://mlsys.org/2025/papers/622cc1de-285f-5d7c-9cfa-1e6a9c17242c",
+      "via_arxiv": true,
+      "venue": "MLSys 2025",
+      "year": 2025,
+      "source_name": "MLSys",
+      "section": "infra",
+      "added": "2026-12-18"
     }
   },
   "done": {
@@ -17462,7 +19723,122 @@
       "date": "2026-12-17",
       "outcome": "picked",
       "score": 8.45
+    },
+    "fast26-seo": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 7.2
+    },
+    "vldb26-b753b6f4a1": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 5.5
+    },
+    "iclr26-36ecc1d1b8": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 2.5
+    },
+    "icml26-chen26dn": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 5.2
+    },
+    "nsdi26-keynote-vahdat": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 3.0
+    },
+    "vldb26-d7ded40280": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 4.5
+    },
+    "iclr26-371355cd42": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 2.2
+    },
+    "icml26-chen26ex": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 5.8
+    },
+    "nsdi26-krentsel": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 6.0
+    },
+    "fast26-wang": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 6.8
+    },
+    "eurosys26-3769347": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 6.4
+    },
+    "asplos26-3790159": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 7.0
+    },
+    "vldb26-e25d93c311": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 7.2
+    },
+    "iclr26-387982dbf2": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 2.0
+    },
+    "icml26-chen26ff": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 7.4
+    },
+    "nsdi26-li-haonan": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 7.0
+    },
+    "vldb26-efb2c1fe9e": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 6.5
+    },
+    "iclr26-3afaa2102f": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 6.6
+    },
+    "fast26-wang-shuyang": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 5.5
+    },
+    "vldb26-efed121a8d": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 6.3
+    },
+    "hpca26-hpca68181-2026-11408461": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 6.2
+    },
+    "mlsys26-025a7553-1": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 4.5
+    },
+    "mlsys26-07225a5e-8": {
+      "date": "2026-12-18",
+      "outcome": "below_abstract",
+      "score": 6.8
     }
   },
-  "last_run": "2026-12-17"
+  "last_run": "2026-12-18"
 }

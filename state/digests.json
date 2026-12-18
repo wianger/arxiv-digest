@@ -2570,6 +2570,92 @@
       "must_read": [
         "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving"
       ]
+    },
+    "2026-12-18": {
+      "picked": 6,
+      "titles": [
+        {
+          "id": "2612.29390",
+          "title": "Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.20824",
+          "title": "Shale: Co-Virtualizing Memory and Layered Storage for Forkable MicroVM Agent Sandboxes",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "Agent Runtime & Sandbox",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.20134",
+          "title": "ScaleShift: Shifting Block Scales to Accelerate Decode Attention on NVFP4 KV Caches",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.29403",
+          "title": "Curse of Corpus: Do Models Reason Beyond Counting and Composition?",
+          "score": 8.35,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.5,
+            "importance": 8.5,
+            "experiments": 8.5,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "2612.29375",
+          "title": "WAMology: What Matters in World Action Modeling",
+          "score": 8.05,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "novelty": 7.0
+          }
+        },
+        {
+          "id": "2612.27282",
+          "title": "Reliable Activation Steering under Sampling",
+          "score": 8.05,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "novelty": 7.0
+          }
+        }
+      ],
+      "must_read": [
+        "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning"
+      ]
     }
   }
 }
