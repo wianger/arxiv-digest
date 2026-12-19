@@ -2656,6 +2656,55 @@
       "must_read": [
         "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning"
       ]
+    },
+    "2026-12-19": {
+      "picked": 3,
+      "titles": [
+        {
+          "id": "2612.26609",
+          "title": "PD Next: Reconciling Prefill and Decode for High-Goodput Sparse-Attention MoE Serving",
+          "score": 8.78,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.28558",
+          "title": "Let It Go: Reliable Online Evolution of System Policies with Humans Out of the Loop",
+          "score": 8.75,
+          "section": "infra",
+          "topic": "Agent Runtime & Sandbox",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 8.0,
+            "experiments": 9.0,
+            "novelty": 9.0
+          }
+        },
+        {
+          "id": "eurosys26-3769348",
+          "title": "KUNSERVE: Parameter-centric Memory Management for Efficient Memory Overloading Handling in LLM Serving",
+          "score": 8.75,
+          "url": "https://doi.org/10.1145/3767295.3769348",
+          "source": "venue",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 8.5,
+            "novelty": 8.5
+          }
+        }
+      ],
+      "must_read": [
+        "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs"
+      ]
     }
   }
 }
