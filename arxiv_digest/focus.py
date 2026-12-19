@@ -3,6 +3,8 @@
 和日报完全分开：抓取窗口、已读、已推送、顺延和会议论文队列都记在 state/focus.json，
 精读缓存在 state/focus_deep_cache.json（日报不碰这两个文件，两边可以同时运行）；不进周报、不归档 papers/、不写 digests.json / pushed.json。打分、深读、配图、渲染复用日报的各阶段，
 只是提示词的兴趣画像后面多一段专题说明（RunContext.extra_interests）。
+日报已经精读过的论文沿用日报的分项（只重评专题归属与方向契合，见 fulltext.focus_from_daily），
+两边同一篇论文的机制 / 实验 / 新意分一致。
 """
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ from .context import RunContext, Selection, Thresholds
 from .core import StageTimer, fatal, local_date, log
 from .delivery import deliver, notify
 from .fetch import fetch_topic
-from .fulltext import cacheable_figures, selection_pool
+from .fulltext import cacheable_figures, reusable_daily_ids, selection_pool
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .pipeline import _mark_seen, add_paper_info, compute_lookback_hours, dedup, render_outputs
 from .scoring import rank_candidates
@@ -111,13 +113,18 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
     candidates = {p["id"]: {**p, "section": section, "topics": [name]} for p in papers}
     add_paper_info(ctx, candidates)
     scored = score_papers(ctx, dedup(ctx, candidates))
-    # 专题窄，名额不按日报的“摘要前几名”：摘要分够得上的都读全文
+    # 专题窄，名额不按日报的“摘要前几名”：摘要分够得上的都读全文。
+    # 日报已经精读过的沿用日报的结果（只重评专题归属与契合度），不占名额
     eligible = sorted((p for p in scored if p["score"] >= MIN_SCORE - DEEP_BAND),
                       key=lambda p: (-p["score"], p["id"]))
-    for paper in eligible[DEEP_MAX:]:
+    reuse = reusable_daily_ids(cfg, eligible, section)
+    fresh = [p for p in eligible if p["id"] not in reuse]
+    for paper in fresh[DEEP_MAX:]:
         paper["unscored"] = True
-    deep_read_sections(ctx, eligible[:DEEP_MAX], Thresholds(MIN_SCORE, MIN_SCORE),
-                       pool={section: (DEEP_MAX, 0)})
+    quota = {p["id"] for p in fresh[:DEEP_MAX]}
+    to_read = [p for p in eligible if p["id"] in reuse or p["id"] in quota]
+    deep_read_sections(ctx, to_read, Thresholds(MIN_SCORE, MIN_SCORE),
+                       pool={section: (len(to_read), 0)})
 
     pushed = st.setdefault("pushed", {})
     hold_cutoff = (date.fromisoformat(today) - timedelta(days=HOLD_DAYS)).isoformat()

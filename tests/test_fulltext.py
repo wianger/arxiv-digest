@@ -379,3 +379,67 @@ class RevoteTest(unittest.TestCase):
         with patch_all("llm_json", side_effect=RuntimeError("502")):
             out = _revote_if_boundary({}, self._deep(8.0), [], "infra", 8.0)
         self.assertEqual(out, self._deep(8.0))
+
+
+class FocusReusesDailyTest(unittest.TestCase):
+    """专题遇到日报精读过的论文：沿用分项和评语，只判断专题归属、重评方向契合。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def _read(self, paper, section="infra", extra="", reply=None, daily_prompt="daily"):
+        stats = {}
+
+        def prompt(sec="infra", extra_interests=""):
+            return (daily_prompt if not extra_interests else "focus") + sec
+        with patch_all("ROOT", Path(self.tmp.name)), \
+                patch_all("_deep_prompt", prompt), \
+                patch_all("fetch_fulltext", return_value=("x" * 5000, "html", [])) as fetch, \
+                patch_all("llm_chat", return_value=reply or rubric_deep(section, scores=(9, 8, 7, 6))) as chat:
+            ok = deep_read_candidates({}, [paper], section, today="2026-12-19",
+                                      stats=stats, extra_interests=extra)
+        return ok, stats, fetch.call_count, chat
+
+    @staticmethod
+    def _paper():
+        paper = make_paper(id="2612.44444", score=8.0)
+        paper.pop("deep")
+        return paper
+
+    def test_reuses_daily_items_and_rescores_fit(self):
+        self._read(self._paper())                                  # 日报：机制 9 契合 8 实验 7 新意 6
+        paper = self._paper()
+        fit = '{"in_focus": true, "fit": {"score": 10, "reason": "正中"}, "reason": "r"}'
+        ok, stats, fetches, chat = self._read(paper, extra="专题", reply=fit)
+        self.assertEqual((ok, fetches, chat.call_count, stats["deep_reused"]), (1, 0, 1, 1))  # 不读全文
+        rubric = paper["deep"]["rubric"]
+        self.assertEqual([rubric[k]["score"] for k in ("mechanism", "fit", "experiments", "novelty")],
+                         [9, 10, 7, 6])
+        self.assertEqual(paper["deep"]["score"], 8.4)              # 0.4*9 + 0.25*10 + 0.2*7 + 0.15*6
+        self.assertEqual(paper["deep"]["summary"], "s")            # 评语照搬
+        self.assertIn("专题", chat.call_args.args[1][0]["content"])  # 提示词带专题说明
+        _, stats, _, chat = self._read(self._paper(), extra="专题", reply=fit)
+        self.assertEqual((chat.call_count, stats["deep_cached"]), (0, 1))  # 专题重跑命中自己的缓存
+
+    def test_not_in_focus_is_capped(self):
+        self._read(self._paper())
+        paper = self._paper()
+        reply = '{"in_focus": false, "fit": {"score": 9, "reason": "x"}, "reason": "主要讲训练"}'
+        self._read(paper, extra="专题", reply=reply)
+        self.assertEqual(paper["deep"]["score"], 5.0)
+        self.assertEqual(paper["deep"]["uncapped_score"], 8.15)
+        self.assertIn("不属于本专题", paper["deep"]["verdict"])
+
+    def test_ai_section_keeps_every_item(self):
+        self._read(self._paper(), section="ai")
+        paper = self._paper()
+        self._read(paper, section="ai", extra="专题", reply='{"in_focus": true, "reason": "r"}')
+        self.assertEqual(paper["deep"]["score"], 7.9)              # 四项都沿用：0.4*9 + 0.25*8 + 0.2*7 + 0.15*6
+
+    def test_stale_daily_entry_is_read_again(self):
+        self._read(self._paper(), daily_prompt="old")               # 日报用的是旧提示词
+        paper = self._paper()
+        _, stats, fetches, _ = self._read(paper, extra="专题")
+        self.assertEqual((fetches, stats.get("deep_reused")), (1, None))
+        self.assertNotIn("from_daily", paper["deep"])

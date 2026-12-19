@@ -13,8 +13,8 @@ from html.parser import HTMLParser
 
 from .core import RateLimiter, clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
-from .prompts import _deep_prompt, wrap_paper_data
-from .rubric import parse_rubric, weighted_score
+from .prompts import _deep_prompt, _focus_fit_prompt, wrap_paper_data
+from .rubric import RED_FLAG_CAP, _num, parse_rubric, weighted_score
 from .store import load_doc, save_doc
 
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
@@ -478,15 +478,22 @@ def _deep_read_one(cfg: dict, paper: dict, system: str,
                    limiter: RateLimiter, stop: threading.Event,
                    cache: dict | None = None, cache_key: str = "",
                    section: str = "infra", threshold: float | None = None,
-                   slot: str = "") -> tuple[str, object]:
-    """单篇深读（在线程池里跑）：命中缓存直接返回 → 否则取全文 → LLM 深读。
-    返回 (状态, 结果)：ok / cached → (deep, 来源, 配图)；no_fulltext → 失败原因列表。
+                   slot: str = "", daily: dict | None = None,
+                   extra_interests: str = "") -> tuple[str, object]:
+    """单篇深读（在线程池里跑）：命中缓存直接返回 → 日报读过（daily，专题用）就沿用 →
+    否则取全文 → LLM 深读。
+    返回 (状态, 结果)：ok / cached / reused → (deep, 来源, 配图)；no_fulltext → 失败原因列表。
     异常原样抛给主线程处理。cache 在这里只读，写入由主线程统一做。"""
     if stop.is_set():
         return "skipped", None
     hit = (cache or {}).get(slot or paper["id"])
     if hit and hit.get("key") == cache_key and hit.get("deep"):
         return "cached", (hit["deep"], hit.get("source") or "html", hit.get("figures") or [])
+    if daily:
+        if budget_left() < 30:
+            return "budget", None
+        deep = focus_from_daily(cfg, paper, daily["deep"], section, extra_interests)
+        return "reused", (deep, daily.get("source") or "html", daily.get("figures") or [])
     if budget_left() < 90:
         return "budget", None
     limiter.wait()  # 对 arXiv 友好：全文请求之间保持最小间隔
@@ -536,6 +543,71 @@ def _revote_if_boundary(cfg: dict, deep: dict, messages: list[dict],
     chosen = dict(ordered[(len(ordered) - 1) // 2])
     chosen["votes"] = [float(d["score"]) for d in votes]
     return chosen
+
+
+# ── 专题沿用日报的精读 ───────────────────────────────────────────────
+# 机制、实验、新意（AI 前沿的四项都是）不随读者兴趣变：专题遇到日报已经精读过的论文，
+# 沿用日报的分项和评语，只判断是否属于专题、重评「方向契合」，两边的分数就一致，
+# 也省一次读全文。日报的精读缓存在这里只读。
+
+def daily_deep_hit(cfg: dict, paper: dict, section: str, daily_cache: dict) -> dict | None:
+    """日报精读缓存里这篇论文的结果；提示词、模型或论文版本变了（缓存键不同）时为 None。"""
+    hit = daily_cache.get(paper["id"])
+    if hit and hit.get("deep") and hit.get("key") == deep_cache_key(cfg, paper, _deep_prompt(section)):
+        return hit
+    return None
+
+
+def reusable_daily_ids(cfg: dict, papers: list[dict], section: str) -> set[str]:
+    """日报已经精读过、专题可以沿用的论文（不占专题的精读名额）。"""
+    daily_cache = load_doc("deep_cache")["papers"]
+    return {p["id"] for p in papers if daily_deep_hit(cfg, p, section, daily_cache)}
+
+
+def parse_focus_fit(content: str, section: str) -> dict:
+    match = re.search(r"\{.*\}", content, re.S)
+    if not match:
+        raise ValueError("模型输出里找不到 JSON")
+    obj = json.loads(match.group(0))
+    if not isinstance(obj.get("in_focus"), bool):
+        raise ValueError("缺少 in_focus")
+    out: dict = {"in_focus": obj["in_focus"], "reason": clean(str(obj.get("reason") or ""))[:120]}
+    if section != "ai":
+        entry = obj.get("fit")
+        score = _num(entry.get("score") if isinstance(entry, dict) else entry)
+        if score is None:
+            raise ValueError("缺少 fit 分")
+        reason = clean(str(entry.get("reason") or "")) if isinstance(entry, dict) else ""
+        out["fit"] = {"score": round(score, 2), "reason": reason[:120]}
+    return out
+
+
+def focus_from_daily(cfg: dict, paper: dict, daily: dict, section: str, extra_interests: str) -> dict:
+    """用日报的精读结果给专题打分：只调一次模型（不读全文）判断是否属于专题、重评方向契合；
+    其他分项、红旗项和评语照搬，总分按同样的权重算。不属于专题的封顶 5 分。"""
+    user_msg = wrap_paper_data(
+        f"标题：{paper['title']}\n"
+        f"摘要：{paper['abstract'][:1200]}\n\n"
+        f"日报精读：{daily.get('problem') or ''} {daily.get('summary') or ''}\n"
+        f"要点：{'；'.join(daily.get('highlights') or [])}"
+    ) + "\n\n请按系统提示输出 JSON。"
+    messages = [{"role": "system", "content": _focus_fit_prompt(section, extra_interests)},
+                {"role": "user", "content": user_msg}]
+    check = llm_json(cfg, messages, lambda content: parse_focus_fit(content, section), max_tokens=400)
+    rubric = {k: dict(v) for k, v in daily["rubric"].items()}
+    if "fit" in check:
+        rubric["fit"] = check["fit"]
+    flags = list(daily.get("red_flags") or [])
+    uncapped = weighted_score(rubric, [], section)
+    score = weighted_score(rubric, flags, section)
+    if not check["in_focus"]:
+        score = min(score, RED_FLAG_CAP)
+    deep = {k: v for k, v in daily.items() if k not in ("votes", "model_score")}
+    deep.update(score=score, uncapped_score=uncapped if score < uncapped else None,
+                rubric=rubric, red_flags=flags, from_daily=True, in_focus=check["in_focus"])
+    if not check["in_focus"]:
+        deep["verdict"] = f"不属于本专题：{check['reason']}"
+    return deep
 
 
 # ── 精读缓存 ─────────────────────────────────────────────────────────────
@@ -588,6 +660,10 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     cache_doc = load_doc(cache_name) if use_cache else {"papers": {}}
     cache: dict = dict(cache_doc["papers"])
     keys = {p["id"]: deep_cache_key(cfg, p, system) for p in candidates} if use_cache else {}
+    daily: dict[str, dict] = {}
+    if extra_interests and use_cache:  # 专题：日报已经精读过的沿用（见 focus_from_daily）
+        daily_cache = load_doc("deep_cache")["papers"]
+        daily = {p["id"]: h for p in candidates if (h := daily_deep_hit(cfg, p, section, daily_cache))}
     # 两个专题读同一篇论文时各占一个缓存位，互不覆盖（否则每天都要重新精读）
     suffix = "@" + hashlib.sha256(extra_interests.encode()).hexdigest()[:8] if extra_interests else ""
     cache_dirty = False
@@ -618,7 +694,8 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 futures[i] = pool.submit(_deep_read_one, cfg, candidates[i], system,
                                          limiter, stop, cache,
                                          keys.get(candidates[i]["id"], ""), section,
-                                         threshold, candidates[i]["id"] + suffix)
+                                         threshold, candidates[i]["id"] + suffix,
+                                         daily.get(candidates[i]["id"]), extra_interests)
 
         for i in range(workers):
             submit(i)
@@ -664,7 +741,13 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
             if status == "cached":
                 log(f"    · 命中精读缓存（{deep['score']} 分），不重复调用模型")
                 stats["deep_cached"] = stats.get("deep_cached", 0) + 1
-            elif use_cache:
+            elif status == "reused":
+                fit = (deep["rubric"].get("fit") or {}).get("score")
+                log("    · 日报已精读：沿用分项，只判断专题归属"
+                    + (f"、重评契合度（{fit:g}）" if fit is not None else "")
+                    + f" → {deep['score']} 分" + ("" if deep.get("in_focus") else "（不属于本专题，封顶）"))
+                stats["deep_reused"] = stats.get("deep_reused", 0) + 1
+            if status != "cached" and use_cache:
                 cache[paper["id"] + suffix] = {"key": keys[paper["id"]], "date": today,
                                       "deep": deep, "source": source,
                                       "figures": cacheable_figures(figures)}
@@ -678,7 +761,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                     "id": paper["id"], "title": paper.get("title") or "", "section": section,
                     "flags": list(deep["red_flags"]), "score": deep["score"],
                     "uncapped_score": deep.get("uncapped_score")})
-            if status != "cached" and source == "pdf" and paper.get("source") != "venue":  # 会议论文本来就读 PDF
+            if status == "ok" and source == "pdf" and paper.get("source") != "venue":  # 会议论文本来就读 PDF
                 log("    · HTML 缺失，已用 PDF 抽取回退")
             consecutive_failures = 0
             jump = deep["score"] - float(paper.get("score") or 0)

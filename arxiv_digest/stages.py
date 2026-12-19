@@ -99,6 +99,8 @@ def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds,
         log(f"[深读] 未完成：{reasons}")
     if stats.get("deep_cached"):
         log(f"[深读] 命中缓存 {stats['deep_cached']} 篇")
+    if stats.get("deep_reused"):
+        log(f"[深读] 沿用日报精读 {stats['deep_reused']} 篇（只重评专题归属与契合度）")
     if stats.get("deep_revoted"):
         log(f"[深读] 阈值附近 {stats['deep_revoted']} 篇多次打分取中位数")
     for item in stats.get("red_flags") or []:

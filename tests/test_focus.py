@@ -194,6 +194,12 @@ class FocusRunTest(unittest.TestCase):
         self.assertIn("2612.00003", self.state()["topics"]["KV Cache"]["seen"])
         self.assertNotIn("2612.00003", self.state()["topics"]["KV Cache"]["pushed"])
 
+    def test_papers_read_by_the_daily_do_not_use_the_cap(self):
+        with patch_all("DEEP_MAX", 1), patch_all("reusable_daily_ids", return_value={"2612.00001"}):
+            self.run_focus(self.papers(1, 2, 3))
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(set(st["seen"]), {"2612.00001", "2612.00002"})  # 日报读过的不占名额，第 3 篇下次读
+
     def test_corrupt_state_stops_and_alerts(self):
         (self.root / "state" / "focus.json").write_text("{broken", encoding="utf-8")
         with patch_all("notify") as notify:
