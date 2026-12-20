@@ -2705,6 +2705,53 @@
       "must_read": [
         "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs"
       ]
+    },
+    "2026-12-20": {
+      "picked": 3,
+      "titles": [
+        {
+          "id": "2612.26085",
+          "title": "EvoDP: Capacity- and Prefix-Aware Decode Rank Scheduling for Disaggregated LLM Serving",
+          "score": 8.7,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 9.0,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "2612.23532",
+          "title": "CoKV: Accelerating Multi-Agent Serving with KV Page Ownership",
+          "score": 8.7,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 9.0,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "2612.24905",
+          "title": "FlashFix: Live Failure Recovery for Distributed Training via Node Hot-Swapping",
+          "score": 8.65,
+          "section": "infra",
+          "topic": "Training & Distributed Systems",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 8.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "TVM Unity / Relax — End-to-end ML compilation with dynamic shapes"
+      ]
     }
   }
 }
