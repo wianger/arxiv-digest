@@ -2,20 +2,20 @@
   "topics": {
     "KV Cache": {
       "seen": {
-        "2612.29397": "2026-12-19",
-        "2612.29390": "2026-12-19",
-        "2612.28884": "2026-12-19",
-        "2612.28848": "2026-12-19",
-        "2612.28783": "2026-12-19",
-        "2612.28739": "2026-12-19",
-        "2612.28608": "2026-12-19",
-        "2612.28330": "2026-12-19",
-        "2612.27978": "2026-12-19",
-        "2612.27532": "2026-12-19",
-        "2612.27517": "2026-12-19",
-        "2612.27335": "2026-12-19",
-        "2612.27215": "2026-12-19",
-        "2612.26372": "2026-12-19",
+        "2612.29397": "2026-12-20",
+        "2612.29390": "2026-12-20",
+        "2612.28884": "2026-12-20",
+        "2612.28848": "2026-12-20",
+        "2612.28783": "2026-12-20",
+        "2612.28739": "2026-12-20",
+        "2612.28608": "2026-12-20",
+        "2612.28330": "2026-12-20",
+        "2612.27978": "2026-12-20",
+        "2612.27532": "2026-12-20",
+        "2612.27517": "2026-12-20",
+        "2612.27335": "2026-12-20",
+        "2612.27215": "2026-12-20",
+        "2612.26372": "2026-12-20",
         "2612.26137": "2026-12-19",
         "2612.25352": "2026-12-19",
         "2612.25314": "2026-12-19",
@@ -67,7 +67,7 @@
         "2612.14422": "2026-12-19",
         "2612.14279": "2026-12-19",
         "2612.14237": "2026-12-19",
-        "2612.14202": "2026-12-19",
+        "2612.14202": "2026-12-20",
         "2612.14019": "2026-12-19",
         "2612.14014": "2026-12-19",
         "2612.13607": "2026-12-19",
@@ -152,7 +152,7 @@
         "2611.36517": "2026-12-19",
         "2611.36210": "2026-12-19",
         "2611.36044": "2026-12-19",
-        "2612.04377": "2026-12-19",
+        "2612.04377": "2026-12-20",
         "2611.35704": "2026-12-19",
         "2611.35534": "2026-12-19",
         "2611.35314": "2026-12-19",
@@ -162,7 +162,7 @@
         "2611.33896": "2026-12-19",
         "2611.33625": "2026-12-19",
         "2611.33325": "2026-12-19",
-        "2611.32954": "2026-12-19",
+        "2611.32954": "2026-12-20",
         "2611.32634": "2026-12-19",
         "2611.32397": "2026-12-19",
         "2611.32295": "2026-12-19",
@@ -206,14 +206,14 @@
         "2611.24379": "2026-12-18",
         "2611.24301": "2026-12-18",
         "2611.24276": "2026-12-18",
-        "2612.28038": "2026-12-19",
-        "2612.27994": "2026-12-19",
-        "2612.27983": "2026-12-19",
-        "2612.27785": "2026-12-19",
-        "2612.27520": "2026-12-19",
-        "2612.26616": "2026-12-19",
-        "2612.26615": "2026-12-19",
-        "2612.26528": "2026-12-19",
+        "2612.28038": "2026-12-20",
+        "2612.27994": "2026-12-20",
+        "2612.27983": "2026-12-20",
+        "2612.27785": "2026-12-20",
+        "2612.27520": "2026-12-20",
+        "2612.26616": "2026-12-20",
+        "2612.26615": "2026-12-20",
+        "2612.26528": "2026-12-20",
         "2612.26085": "2026-12-19",
         "2612.25827": "2026-12-19",
         "2612.24831": "2026-12-19",
@@ -267,10 +267,10 @@
         "2611.25945": "2026-12-19",
         "asplos25-3707256": "2026-12-18",
         "hpca26-hpca68181-2026-11408481": "2026-12-18",
-        "2612.29155": "2026-12-19",
-        "2612.28635": "2026-12-19",
-        "2612.27765": "2026-12-19",
-        "2612.26609": "2026-12-19",
+        "2612.29155": "2026-12-20",
+        "2612.28635": "2026-12-20",
+        "2612.27765": "2026-12-20",
+        "2612.26609": "2026-12-20",
         "2612.25912": "2026-12-19",
         "2612.22714": "2026-12-19",
         "2612.18227": "2026-12-19",
@@ -326,6 +326,18 @@
         "2612.15197": {
           "date": "2026-12-19",
           "title": "UnifiedSparse: Cross-Phase KV Pooling for Disaggregated Sparse LLM Serving"
+        },
+        "2612.14202": {
+          "date": "2026-12-20",
+          "title": "Unifying Mixed-Precision KV Cache Policies for LLM Serving with Allotrope"
+        },
+        "2612.04377": {
+          "date": "2026-12-20",
+          "title": "Dovetail: Enabling FP4 KV Cache for Efficient LLM Serving on FP8-Capable GPUs"
+        },
+        "2611.32954": {
+          "date": "2026-12-20",
+          "title": "LoomKV: Lossless KV Cache Compression from GPU Memory to SSD for LLM Serving"
         }
       },
       "venues": {
@@ -1782,374 +1794,6 @@
         }
       },
       "held": {
-        "2612.14202": {
-          "id": "2612.14202",
-          "title": "Unifying Mixed-Precision KV Cache Policies for LLM Serving with Allotrope",
-          "abstract": "Long-context workloads, e.g., multi-turn dialogue, RAG, and agentic tasks, inflate KV cache memory and limit serving performance. Mixed-precision KV cache quantization policies save memory by keeping sensitive regions in high precision and insensitive ones in low precision. However, existing implementations rarely turn memory savings into serving gains, often lagging behind production engines. This gap arises because dynamic, heterogeneous KV caches break homogeneous storage and compute designs, forcing each policy into a custom backend that loses engine optimizations. We present Allotrope, a unified layer that supports mixed-precision policies on production engines without per-policy re-engineering. A format abstraction represents policies uniformly and decouples them from a shared backend, based on the insight that they are combinations of four precision dimensions. Behind this abstraction, unified slab storage dynamically shares GPU memory across heterogeneous pages mapped by a virtual page table. A composable attention backend reuses FlashAttention and FlashInfer for native formats while switching non-native formats between fused decode and native prefill. We integrate Allotrope into vLLM and SGLang and evaluate nine policies across four models and two GPU platforms. Against FP8 production baselines, policies running on Allotrope deliver up to 3.81$\\times$ higher throughput, sustain up to 1.84$\\times$ higher request rates under 90% latency SLOs, and reduce P90 TTFT and TPOT by up to 53.2$\\times$ and 6.05$\\times$. Compared to their original open-source implementations, they achieve 7.2--46.4$\\times$ higher throughput while preserving accuracy.",
-          "authors": [
-            "Minghao Gan",
-            "He Sun",
-            "Yapeng Jiang",
-            "Chuan Wu",
-            "Shinan Liu"
-          ],
-          "published": "2026-12-09T02:32:46Z",
-          "updated": "2026-12-09T02:32:46Z",
-          "primary_category": "cs.OS",
-          "categories": [
-            "cs.OS"
-          ],
-          "comment": "",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.14202",
-          "url": "https://arxiv.org/abs/2612.14202",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 9.1,
-          "score_source": "deep",
-          "pick_why": "值得精读：KV cache混合精度系统化的关键工作，机制清晰、实验扎实、可复现",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "quantization",
-            "serving",
-            "abstraction"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.14202v1/intro.png",
-              "caption": "Figure 1: Allotrope is a unified layer that connects diverse mixed-precision policies to mainstream serving engines.",
-              "width": 698,
-              "height": 344,
-              "alt": "Refer to caption",
-              "kind": "raster"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.14202v1/motivation.svg",
-              "caption": "Figure 2: Serving profile of vLLM and mixed-precision systems (*: local adaptations). (a) Concurrency and throughput. (b) GPU time breakdown; percentages show attention share.",
-              "width": 698,
-              "height": 388,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.14202v1/kvcache_budget.svg",
-              "caption": "Figure 3: Per-format KV cache memory usage (% of peak total) over a 600 s multi-turn Codex trace. (a) Cocktail and (b) DiffKV",
-              "width": 698,
-              "height": 273,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.14202v1/overview.png",
-              "caption": "Figure 4: Allotrope bridges mixed-precision policies, serving engines, and attention backends as a unified layer.",
-              "width": 698,
-              "height": 359,
-              "alt": "Refer to caption",
-              "kind": "raster"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.14202v1/format.svg",
-              "caption": "Figure 5: Logical format assignment of an example policy. (a) A ⁡ ( b , g ) A(b,g) for an n n -layer model. (b) Logical view of page ( b 6 , g 1 ) (b_{6},g_{1}) . Pages are drawn at equal size for alignment; physical page sizes differ across formats.",
-              "width": 698,
-              "height": 373,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.14202v1/slabs.svg",
-              "caption": "Figure 6: Physical slab layout in the KV memory pool over time (A–E denote requests). Conversions, evictions, and compaction return emptied slabs to the untyped pool for cross-format reuse.",
-              "width": 698,
-              "height": 407,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 9.1,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "格式抽象+统一slab池+VPT+可组合注意力，机制具体且可迁移到任意引擎"
-              },
-              "fit": {
-                "score": 10.0,
-                "reason": "正中KV cache管理：混合精度分页存储、前缀缓存、注意力后端"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "H100与PRO6000真实测量，9策略4模型，含消融与延迟分解"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "首次把四维混合精度策略统一到共享后端，slab+VPT替代LCM分页"
-              }
-            },
-            "red_flags": [],
-            "problem": "混合精度KV cache策略各自定制后端，内存节省无法转化为serving吞吐",
-            "summary": "Allotrope把混合精度KV策略抽象为token/head/layer/intra-head四维格式组合，用统一slab存储+VPT动态共享异构页，并用可组合注意力（原生FA/FI+按query数路由的融合decode/流式restore）执行。集成vLLM/SGLang后，9个策略相对FP8基线吞吐最高3.81×，90%SLO请求率1.84×，相对原实现7.2–46.4×。",
-            "verdict": "值得精读：KV cache混合精度系统化的关键工作，机制清晰、实验扎实、可复现",
-            "highlights": [
-              "格式抽象+observe/convert原语解耦策略与后端",
-              "slab池+VPT跨格式动态共享显存，兼容PagedAttention/radix树",
-              "Query-Aware双路径：q<q*融合decode，q≥q*流式restore复用FA/FI"
-            ],
-            "evidence": "H100 TP4 Llama-70B与PRO6000 Qwen3-32B，610条Codex会话；slab浪费0.4–1.4%，暴露GPU开销0.6–1.4%，q*=3时融合decode快5.2×",
-            "limitations": "仅GPU HBM内压缩，未与卸载/分离式部署结合；部分策略在32B-FP8上精度下降9–16pp",
-            "takeaway": "用格式抽象+虚拟页表把异构页存储与注意力执行从策略中剥离，是KV cache系统可复用的分层范式",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18"
-        },
-        "2612.04377": {
-          "id": "2612.04377",
-          "title": "Dovetail: Enabling FP4 KV Cache for Efficient LLM Serving on FP8-Capable GPUs",
-          "abstract": "KV-cache quantization reduces the memory footprint of LLM serving, but four-bit compression alone does not guarantee faster execution, as dequantization overhead can offset the benefits of reduced memory traffic. We present Dovetail, a representation--kernel--runtime co-design that enables efficient FP8 attention with persistent FP4 KV storage. By combining accuracy-preserving Key transformations with hardware-aligned quantization and fused attention kernels, Dovetail bridges the gap between low-bit compression and efficient matrix execution. Its runtime supports decode and append attention over a unified compressed KV cache. On H100, Dovetail achieves peak decode-attention speedups of 1.69$\\times$ over FlashAttention-3 with FP8 KV and 2.02$\\times$ over the fastest prior 4-bit kernel. Across five models from 7B to 70B, serving concurrency and decode-step throughput reach up to 1.91$\\times$ and 1.77$\\times$ those of FP8 KV, respectively, while maintaining model quality competitive with BF16 KV.",
-          "authors": [
-            "Chengxi Liao",
-            "Yilin Liu",
-            "Ruijia Yang",
-            "Zeyi Wen"
-          ],
-          "published": "2026-11-26T12:31:17Z",
-          "updated": "2026-11-26T12:31:17Z",
-          "primary_category": "cs.AR",
-          "categories": [
-            "cs.AR"
-          ],
-          "comment": "",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.04377",
-          "url": "https://arxiv.org/abs/2612.04377",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 9.1,
-          "score_source": "deep",
-          "pick_why": "值得精读：机制清晰可迁移，真实H100+vLLM端到端数据完整，是KV cache量化与kernel协同的范本",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "quantization",
-            "kernel",
-            "serving"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.04377v1/03_section31_kernels.svg",
-              "caption": "Figure 1: Maximum batch and throughput at equal KV memory: Qwen3-8B decode on one H100, 16,896 tokens per request.",
-              "width": 673,
-              "height": 412,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.04377v1/03_section31_scale_path.svg",
-              "caption": "Figure 2: One QK MMA tile under four Key quantization layouts, reducing over channels. K q K^{q} holds the low-bit Key codes, s s the scales and z z the zero points; Σ ​ Q \\Sigma Q is the row sum of Q Q .",
-              "width": 673,
-              "height": 512,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.04377v1/03_key_stats.svg",
-              "caption": "Figure 3: Key range (top) and FP4 error (bottom) per channel under symmetric per-block and per-channel scales over 64 tokens. Qwen3-8B, layer 14, KV head 4.",
-              "width": 673,
-              "height": 491,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.04377v1/04_cache_to_compute.png",
-              "caption": "Figure 4: Dovetail from the cache write to the attention output. Steps are numbered in the order of the append kernel; the two shades mark blocks b b and b + 1 b{+}1 of one tile.",
-              "width": 673,
-              "height": 157,
-              "alt": "Refer to caption",
-              "kind": "raster"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.04377v1/04_three_method_bars.svg",
-              "caption": "Figure 5: Attention-output error and excess perplexity as each Key transformation is added (Qwen3-8B, WikiText-2); brackets give each step’s change.",
-              "width": 673,
-              "height": 372,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.04377v1/04_paged_lifecycle.svg",
-              "caption": "Figure 6: KV of one request on the compressed-history path. Full FP16 tail pages are quantized to FP4; each fused kernel reads the FP4 pages with FP8 MMA and the FP16 tokens with FP16 MMA, then merges the two.",
-              "width": 673,
-              "height": 249,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 9.1,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "E2M1码精确扩宽为E4M3，scale折叠到score/概率，无需重建KV tile"
-              },
-              "fit": {
-                "score": 10.0,
-                "reason": "正中KV cache量化+推理kernel+vLLM分页服务核心方向"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "H100真实测量，对比FA3/BitDecoding/SAW-INT4，含Nsight指令预算与消融"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "scale折叠与离线Key中心化/互逆缩放组合，相对KIVI/QServe有实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "4-bit KV cache压缩后反量化开销抵消带宽收益，且append路径需重建FP16历史",
-            "summary": "Dovetail提出表示-内核-运行时协同设计：KV以E2M1 FP4分页存储，精确扩宽为FP8 Tensor Core操作数，Key/Value scale分别折叠到QK^T后与概率操作数，避免重建高精度KV；离线校准的Key中心化与互逆Query-Key缩放恢复4-bit精度。H100上decode kernel比FA3 FP8快1.39-1.69x，vLLM中并发1.64-1.91x、decode吞吐1.25-1.77x，质量接近BF16 KV。",
-            "verdict": "值得精读：机制清晰可迁移，真实H100+vLLM端到端数据完整，是KV cache量化与kernel协同的范本",
-            "highlights": [
-              "E2M1精确扩宽为E4M3，scale折叠到score与概率，无KV重建",
-              "离线Key中心化+互逆通道缩放，保持对称block格式",
-              "decode与append共享同一FP4页布局，无需调度器改动"
-            ],
-            "evidence": "H100：decode kernel 1.39-1.69x FA3 FP8、1.15-2.02x最快4-bit；vLLM五模型并发1.64-1.91x FP8，decode吞吐1.25-1.77x；Qwen3-8B GSM8K 87.19 vs BF16 87.57",
-            "limitations": "仅H100验证，未测Blackwell原生FP4路径；RULER均值低1.15-1.29点；依赖离线校准集",
-            "takeaway": "把量化scale移到MMA归约维度之外（score/概率）而非逐元素反量化，是低比特KV kernel的关键设计规则",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18"
-        },
-        "2611.32954": {
-          "id": "2611.32954",
-          "title": "LoomKV: Lossless KV Cache Compression from GPU Memory to SSD for LLM Serving",
-          "abstract": "Large language model (LLM) serving engines offload the key/value (KV) cache from GPU memory to host DRAM and SSD so multi-turn and agent requests can reuse prompt prefixes. Capacity then limits service at two levels: external tiers govern prefix reuse before eviction, while the GPU KV pool bounds concurrent long requests, and lossy compression alters KV values and outputs. LoomKV brings lossless KV compression to both external tiers (tier mode) and the GPU pool (pool mode) on an unmodified engine. Using a calibrated per-head two-level 3-bit code over BF16 high bytes (sign and upper seven exponent bits), LoomKV stores BF16 KV at 0.71 of its raw size across nine models and FP8 KV at 0.85-0.87. In tier mode, TileStream writes exact-length records with length readback off the load path, leaving tier storage, eviction, and prefetch unchanged, and decompresses fetched records straight into scattered GPU pages. In pool mode, FragPack packs variable-length records into smaller shared-budget GPU pages read in place by a fused decode-attention kernel faster than FlashAttention-3 on BF16. Built with LMCache and vLLM, LoomKV makes compressed tiers act as 1.4x larger raw tiers on AgentX: across LMCache's LRU cliff, tier mode delivers 2.7-3.6x raw's goodput and 1.9-3.1x lower mean time-to-first-token (TTFT), shifts the cliff identically under other simulated replacement policies, and cuts repeated-prompt TTFT up to 1.7x via SSD-to-DRAM promotion. When tiers hold the working set, pool mode fits 1.31-1.34x as many GPU tokens, admitting 12 long requests with roughly raw's queue and goodput at 8. On an AI IDE trace where both tiers and the GPU pool are constrained, tier and pool modes raise goodput by 1.24x and 1.59x. Where raw capacity suffices, compression costs at most 2.2% throughput; tier mode is bit-exact with raw tiers, and pool mode matches FlashAttention-3's numerical accuracy.",
-          "authors": [
-            "Wentao Zhu",
-            "Ziao Sheng",
-            "Peng Deng",
-            "Huiqi Hu",
-            "Xuan Zhou",
-            "Xing Wei",
-            "Zhuang Wang"
-          ],
-          "published": "2026-11-24T16:54:37Z",
-          "updated": "2026-11-24T16:54:37Z",
-          "primary_category": "cs.AI",
-          "categories": [
-            "cs.AI"
-          ],
-          "comment": "16 pages, 12 figures, 5 tables",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2611.32954",
-          "url": "https://arxiv.org/abs/2611.32954",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 9.1,
-          "score_source": "deep",
-          "pick_why": "值得精读：无损KV压缩同时打通分层存储与GPU池，机制与真实测量都扎实。",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "compression",
-            "ssd-offload",
-            "serving"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2611.32954v1/motiv.svg",
-              "caption": "Fig. 1: Three observations on raw KV. (a) Goodput by tier size. (b) Requests running and waiting in vLLM. (c) Mean shares of BF16 high and low bytes covered by the top 7, next 7, and remaining 242 values. We rank high- and low-byte values separately within each tensor and average the shares over all 96 tensors (one K and one V per layer across 48 layers).",
-              "width": 685,
-              "height": 158,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.32954v1/arch.svg",
-              "caption": "Fig. 2: LoomKV in an inference engine and a KV cache server. (a) Tier mode: compression in the tiers. (b) Pool mode: compression in the GPU pool.",
-              "width": 685,
-              "height": 274,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.32954v1/bits.svg",
-              "caption": "Fig. 3: The lossless KV code on eight BF16 scalars. Low bytes stay verbatim; high bytes are coded through a calibrated two-level 3-bit codebook per KV head in each layer’s K or V tensor (entry 7 marks an escape).",
-              "width": 335,
-              "height": 129,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.32954v1/format.svg",
-              "caption": "Fig. 4: The TileStream layout (mean full-model sizes for Qwen3-30B-A3B). (a) One record spanning a 128-token chunk across 48 layers (96 K/V tensors), 4 KB aligned. (b) One 4-head K/V tensor (256 tiles; 128 tiles per rank at TP 2): first 8-tile index group with tile 3 highlighted, and full-tensor byte totals on the right. (c) The same tensor’s stored size: the totals of (b) summed against its 128 KB raw size.",
-              "width": 335,
-              "height": 255,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.32954v1/tsdec.svg",
-              "caption": "Fig. 5: TileStream decompression with explicit branchless PRMT lookup for one lane (eight BF16 scalars) inside a 32-lane warp (one 256-scalar tile). (a) Primary lookup in codebook bytes 0–7 (escape slot 7 holds 00 ). (b) Warp scan and escape lookup in bytes 8–15 plus raw fetch, placed into escaped slots via rank PRMT . (c) Bitwise OR of both PRMT outputs, interleaving with verbatim low bytes, and direct register writes to scattered engine KV pages.",
-              "width": 685,
-              "height": 206,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.32954v1/fppage.svg",
-              "caption": "Fig. 6: Compressed GPU pool and fused decode attention in pool mode. (a) One FragPack record (K or V of a block, layer, and KV head) versus its 32 KB raw size, with the three pieces of its variable part expanded. (b) One compressed page ( H = 4 H=4 , 8 records) filled in parallel completion order up to the atomic fill counter, indexed by the per-layer record map; V2 overflows to a 32 KB raw slot (length > 2 >2 KB). (c) Fused decompression and decode attention inside one CTA across GPU memory, shared memory, registers, and tensor cores, with the record-ahead Tensor Memory Accelerator (TMA)/compute timeline at the bottom.",
-              "width": 685,
-              "height": 206,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 9.1,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "两级3-bit高字节码+TileStream/FragPack布局，解压直写散页并融合decode attention，机制具体可迁移"
-              },
-              "fit": {
-                "score": 10.0,
-                "reason": "正中KV cache管理：分页显存、DRAM/SSD分层卸载、前缀复用与GPU池容量"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "H800真实vLLM+LMCache，AgentX与AI IDE trace，含消融、bit-exact验证与多baseline"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "无损KV码与融合解压attention有实质增量，但编码家族承袭ZipServ/SplitZip"
-              }
-            },
-            "red_flags": [],
-            "problem": "LLM服务中KV cache在DRAM/SSD分层与GPU池两级容量受限，有损压缩改变输出",
-            "summary": "LoomKV用校准的每头两级3-bit高字节无损码把BF16 KV压到0.71，并分两种模式落地：tier模式用TileStream精确长度对象与并行解压直写散页，pool模式用FragPack共享预算压缩页加融合decode attention。在AgentX上压缩层等效1.4倍容量，LRU悬崖处goodput提升2.7-3.6倍，GPU池可容纳1.31-1.34倍token，tier模式输出bit-exact。",
-            "verdict": "值得精读：无损KV压缩同时打通分层存储与GPU池，机制与真实测量都扎实。",
-            "highlights": [
-              "每头两级3-bit高字节码，0.71存储比且逼近熵界",
-              "TileStream按类型分流+分组tile索引，warp并行直写散页",
-              "FragPack按MMA fragment序打包，解压入寄存器融合decode attention",
-              "延迟长度回读与四缓冲流水消除同步停顿"
-            ],
-            "evidence": "H800×2、vLLM+LMCache、AgentX 64会话；640GB SSD下goodput 13.5 vs raw 4.6；pool模式S=12 goodput 15.7 vs raw 10.6；解压1182GB/s vs SplitZip 671GB/s",
-            "limitations": "仅单节点TP1/2，未测MLA/FP4/流水线并行；FP8 pool模式收益有限",
-            "takeaway": "无损压缩要变成容量，必须让分配器按精确长度/共享预算分配，并把解压融进消费端kernel。",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18"
-        },
         "2611.30027": {
           "id": "2611.30027",
           "title": "Faster than FP8 Without FP4 Hardware: 4-bit KV-Cache Decoding on Hopper GPUs",
@@ -8007,17 +7651,17 @@
           "held_on": "2026-12-19"
         }
       },
-      "last_run": "2026-12-19T04:45:34.190276+00:00"
+      "last_run": "2026-12-20T10:24:02.689976+00:00"
     },
     "Coding Benchmark": {
       "seen": {
-        "2612.29253": "2026-12-19",
-        "2612.29124": "2026-12-19",
-        "2612.28888": "2026-12-19",
-        "2612.28759": "2026-12-19",
-        "2612.28038": "2026-12-19",
-        "2612.26814": "2026-12-19",
-        "2612.26329": "2026-12-19",
+        "2612.29253": "2026-12-20",
+        "2612.29124": "2026-12-20",
+        "2612.28888": "2026-12-20",
+        "2612.28759": "2026-12-20",
+        "2612.28038": "2026-12-20",
+        "2612.26814": "2026-12-20",
+        "2612.26329": "2026-12-20",
         "2612.26120": "2026-12-19",
         "2612.25827": "2026-12-19",
         "2612.24976": "2026-12-19",
@@ -8412,7 +8056,7 @@
         }
       },
       "held": {},
-      "last_run": "2026-12-19T04:45:34.190276+00:00"
+      "last_run": "2026-12-20T10:24:02.689976+00:00"
     }
   }
 }
