@@ -1,24 +1,29 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **138** 篇 · 最近更新 2026-12-20
+> 由 arxiv-digest 自动维护 · 共 **143** 篇 · 最近更新 2026-12-21
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 62 | 2026-12-20 | 9.1 · [Coda: Efficient Long-Context LLM Serving via Lo…](2612.22688.md) |
-| AI Compiler & Kernels | 19 | 2026-12-17 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
-| LLM, Agents & Reasoning | 18 | 2026-12-18 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
+| LLM Serving & Inference | 64 | 2026-12-21 | 9.1 · [Reducing KV Cache Restoration Stalls in LLM Ser…](2612.29939.md) |
+| AI Compiler & Kernels | 20 | 2026-12-21 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
+| LLM, Agents & Reasoning | 19 | 2026-12-21 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
 | Training & Distributed Systems | 18 | 2026-12-20 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
 | Agent Runtime & Sandbox | 10 | 2026-12-19 | 8.85 · [Shale: Co-Virtualizing Memory and Layered Stora…](2612.20824.md) |
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 | GPU & Accelerator Systems | 4 | 2026-11-20 | 8.7 · [Dissecting an Unexplored SASS Control-Code Fiel…](2611.24437.md) |
-| ML Models & Methods | 2 | 2026-12-02 | 8.6 · [Are AI Watermarks Valid?](2611.41706.md) |
+| ML Models & Methods | 3 | 2026-12-21 | 8.6 · [Are AI Watermarks Valid?](2611.41706.md) |
 
-## 2026 年 12 月（61 篇）
+## 2026 年 12 月（66 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-21 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Reducing KV Cache Restoration Stalls in LLM Serving](https://arxiv.org/abs/2612.29939) · [详情](2612.29939.md) | 值得精读：根因分析扎实、机制具体可迁移，真实 H100 测量与消融完整。 |
+| 2026-12-21 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Obligo: Serving Hybrid LLM Agents via Recovery Obligations](https://arxiv.org/abs/2612.30793) · [详情](2612.30793.md) | 值得精读：机制清晰、真实硬件测量充分、消融完整，是混合模型agent serving的可复现系统设计 |
+| 2026-12-21 | 8.8 | 机 9 · 契 9 · 实 8 · 新 9 | AI Compiler & Kernels · OSDI 2026 | [Optimal Software Pipelining and Warp Specialization for Tensor Core GPUs](https://www.usenix.org/conference/osdi26/presentation/soi) · [详情](osdi26-soi.md) | 值得读：机制清晰、有最优性保证、真实硬件验证，是编译器调度方向可迁移的强工作 |
+| 2026-12-21 | 8.45 | 洞 9 · 重 8 · 证 9 · 新 7 | LLM, Agents & Reasoning | [Cannot Forget, Cannot Stop: Rounding to Nearest Stalls the Recurrent State of Hybrid Reasoning Models](https://arxiv.org/abs/2612.29580) · [详情](2612.29580.md) | 值得读：机制清晰、证据扎实，直接关系到混合推理模型的部署精度与评测可信度。 |
+| 2026-12-21 | 8.1 | 洞 8.5 · 重 8 · 证 7.5 · 新 8 | ML Models & Methods | [Why Does Rewriting Pretraining Data Improve Generalization?](https://arxiv.org/abs/2612.30115) · [详情](2612.30115.md) | 值得读：对合成数据为何有效的机制性解释，并给出反直觉的'非事实改写也有效'证据。 |
 | 2026-12-20 | 8.7 | 机 8.5 · 契 9.5 · 实 9 · 新 7.5 | LLM Serving & Inference | [EvoDP: Capacity- and Prefix-Aware Decode Rank Scheduling for Disaggregated LLM Serving](https://arxiv.org/abs/2612.26085) · [详情](2612.26085.md) | 值得读：机制清晰、真实硬件与生产 trace 测量充分，是 decode rank 调度可直接借鉴的设计 |
 | 2026-12-20 | 8.7 | 机 8.5 · 契 9.5 · 实 9 · 新 7.5 | LLM Serving & Inference | [CoKV: Accelerating Multi-Agent Serving with KV Page Ownership](https://arxiv.org/abs/2612.23532) · [详情](2612.23532.md) | 值得读：机制清晰、真实硬件与trace测量充分，KV页归属+逐层流水可直接借鉴到serving系统 |
 | 2026-12-20 | 8.65 | 机 9 · 契 9 · 实 8 · 新 8 | Training & Distributed Systems | [FlashFix: Live Failure Recovery for Distributed Training via Node Hot-Swapping](https://arxiv.org/abs/2612.24905) · [详情](2612.24905.md) | 值得精读：机制清晰、真实硬件测量充分，是训练容错方向少见的端到端系统工作 |

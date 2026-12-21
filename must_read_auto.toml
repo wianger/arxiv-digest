@@ -1,49 +1,49 @@
 # 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）
 
 [[items]]
-title = "Efficiently Scaling Transformer Inference (GPT Inference at Scale)"
-url = "https://arxiv.org/abs/2211.05102"
+title = "Pathways: Asynchronous Distributed Dataflow for ML (MLSys'22)"
+url = "https://arxiv.org/abs/2203.12533"
 kind = "paper"
-topic = "LLM Serving & Inference"
-reading = "~40 min"
-why = "系统分析大模型推理的并行切分、KV cache 与 batch 权衡，给出真实硬件测量与 roofline 推导。"
+topic = "Training & Distributed Systems"
+reading = "~35 min"
+why = "异步数据流调度与 gang scheduling 机制，讲清大规模 TPU 集群的资源利用与容错取舍。"
 
 [[items]]
-title = "Sarathi-Serve: Taming Throughput-Latency Tradeoff in LLM Inference with Chunked Prefill"
-url = "https://arxiv.org/abs/2403.02310"
+title = "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts (MLSys'23)"
+url = "https://arxiv.org/abs/2211.15841"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~30 min"
+why = "dropless MoE 的块稀疏 kernel 与负载均衡设计，真实 GPU 测量，MoE 训练必读。"
+
+[[items]]
+title = "CheckFreq: Frequent, Fine-Grained DNN Checkpointing (FAST'21)"
+url = "https://www.usenix.org/conference/fast21/presentation/mohan"
+kind = "paper"
+topic = "Storage, Network & Data Infra"
+reading = "~30 min"
+why = "细粒度异步 checkpoint 与存储带宽权衡，含真实训练负载开销测量，容错训练基础。"
+
+[[items]]
+title = "SGLang: Efficient Execution of Structured Language Model Programs"
+url = "https://arxiv.org/abs/2312.07104"
 kind = "paper"
 topic = "LLM Serving & Inference"
 reading = "~35 min"
-why = "chunked prefill + stall-free batching 的机制与 SLO 权衡讲得清楚，有真实 GPU 端到端数据。"
+why = "RadixAttention 前缀缓存与结构化程序执行，KV 复用机制清晰，可迁移到 serving 调度。"
 
 [[items]]
-title = "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving"
-url = "https://arxiv.org/abs/2401.09670"
+title = "TetriServe: Efficiently Serving Multi-Model Workloads Using Dynamic Tensor Parallelism"
+url = "https://arxiv.org/abs/2310.18426"
 kind = "paper"
 topic = "LLM Serving & Inference"
-reading = "~35 min"
-why = "PD 分离的经典系统论文，给出 goodput 建模与放置策略，实验可复现。"
+reading = "~30 min"
+why = "多模型共享 GPU 的动态张量并行与弹性伸缩，多租户推理集群调度的重要机制。"
 
 [[items]]
-title = "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning"
-url = "https://arxiv.org/abs/2201.12086"
-kind = "paper"
-topic = "Training & Distributed Systems"
-reading = "~40 min"
-why = "把并行策略搜索形式化为编译问题，跨算子切分与自动调优思路可迁移。"
-
-[[items]]
-title = "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs"
-url = "https://arxiv.org/abs/2402.15627"
-kind = "paper"
-topic = "Training & Distributed Systems"
-reading = "~40 min"
-why = "万卡集群真实运维与故障/通信瓶颈分析，含大量生产测量与失败经验。"
-
-[[items]]
-title = "TVM Unity / Relax — End-to-end ML compilation with dynamic shapes"
-url = "https://arxiv.org/abs/2311.18188"
+title = "TileLang: A Composable Tiled Programming Model for AI Systems"
+url = "https://arxiv.org/abs/2504.17577"
 kind = "paper"
 topic = "AI Compiler & Kernels"
-reading = "~35 min"
-why = "面向动态 shape 与 LLM 的编译栈设计，讲清 IR 分层与运行时集成。"
+reading = "~30 min"
+why = "可组合 tile 编程模型与 codegen，含真实 GPU 加速数据，面向新硬件的 kernel 生成。"

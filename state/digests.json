@@ -1,32 +1,5 @@
 {
   "days": {
-    "2026-10-21": {
-      "picked": 1,
-      "titles": [
-        {
-          "id": "2610.25219",
-          "title": "gKSM: GPU Memory Deduplication at Driver Layer for Serverless LLM Inference",
-          "score": 8.2,
-          "topic": "Agent Runtime & Sandbox",
-          "tags": [
-            "gpu-memory",
-            "deduplication",
-            "serverless",
-            "isolation"
-          ],
-          "why": "机制具体、有真实 GPU 测量，是少见的 GPU 侧 KSM 系统工作，值得精读。",
-          "venue": "ACM SIGOPS ATC 2026"
-        }
-      ],
-      "must_read": [
-        "Firecracker: Lightweight Virtualization for Serverless Applications (NSDI'20)"
-      ],
-      "stats": {
-        "fresh": 132,
-        "deep_read_ok": 12,
-        "min_pick": 8.0
-      }
-    },
     "2026-10-22": {
       "picked": 1,
       "titles": [
@@ -2751,6 +2724,81 @@
       ],
       "must_read": [
         "TVM Unity / Relax — End-to-end ML compilation with dynamic shapes"
+      ]
+    },
+    "2026-12-21": {
+      "picked": 5,
+      "titles": [
+        {
+          "id": "2612.29939",
+          "title": "Reducing KV Cache Restoration Stalls in LLM Serving",
+          "score": 9.1,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 10.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.30793",
+          "title": "Obligo: Serving Hybrid LLM Agents via Recovery Obligations",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "osdi26-soi",
+          "title": "Optimal Software Pipelining and Warp Specialization for Tensor Core GPUs",
+          "score": 8.8,
+          "url": "https://www.usenix.org/conference/osdi26/presentation/soi",
+          "source": "venue",
+          "section": "infra",
+          "topic": "AI Compiler & Kernels",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 8.0,
+            "novelty": 9.0
+          }
+        },
+        {
+          "id": "2612.29580",
+          "title": "Cannot Forget, Cannot Stop: Rounding to Nearest Stalls the Recurrent State of Hybrid Reasoning Models",
+          "score": 8.45,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "novelty": 7.0
+          }
+        },
+        {
+          "id": "2612.30115",
+          "title": "Why Does Rewriting Pretraining Data Improve Generalization?",
+          "score": 8.1,
+          "section": "ai",
+          "topic": "ML Models & Methods",
+          "rubric": {
+            "insight": 8.5,
+            "importance": 8.0,
+            "experiments": 7.5,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "Pathways: Asynchronous Distributed Dataflow for ML (MLSys'22)"
       ]
     }
   }
