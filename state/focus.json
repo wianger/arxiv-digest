@@ -2,15 +2,15 @@
   "topics": {
     "KV Cache": {
       "seen": {
-        "2612.29397": "2026-12-20",
-        "2612.29390": "2026-12-20",
-        "2612.28884": "2026-12-20",
-        "2612.28848": "2026-12-20",
-        "2612.28783": "2026-12-20",
-        "2612.28739": "2026-12-20",
-        "2612.28608": "2026-12-20",
-        "2612.28330": "2026-12-20",
-        "2612.27978": "2026-12-20",
+        "2612.29397": "2026-12-21",
+        "2612.29390": "2026-12-21",
+        "2612.28884": "2026-12-21",
+        "2612.28848": "2026-12-21",
+        "2612.28783": "2026-12-21",
+        "2612.28739": "2026-12-21",
+        "2612.28608": "2026-12-21",
+        "2612.28330": "2026-12-21",
+        "2612.27978": "2026-12-21",
         "2612.27532": "2026-12-20",
         "2612.27517": "2026-12-20",
         "2612.27335": "2026-12-20",
@@ -172,7 +172,7 @@
         "2611.30412": "2026-12-19",
         "2611.30404": "2026-12-19",
         "2611.30205": "2026-12-19",
-        "2611.30027": "2026-12-19",
+        "2611.30027": "2026-12-21",
         "2611.29915": "2026-12-19",
         "2611.29901": "2026-12-19",
         "2611.29709": "2026-12-19",
@@ -206,9 +206,9 @@
         "2611.24379": "2026-12-18",
         "2611.24301": "2026-12-18",
         "2611.24276": "2026-12-18",
-        "2612.28038": "2026-12-20",
-        "2612.27994": "2026-12-20",
-        "2612.27983": "2026-12-20",
+        "2612.28038": "2026-12-21",
+        "2612.27994": "2026-12-21",
+        "2612.27983": "2026-12-21",
         "2612.27785": "2026-12-20",
         "2612.27520": "2026-12-20",
         "2612.26616": "2026-12-20",
@@ -267,8 +267,8 @@
         "2611.25945": "2026-12-19",
         "asplos25-3707256": "2026-12-18",
         "hpca26-hpca68181-2026-11408481": "2026-12-18",
-        "2612.29155": "2026-12-20",
-        "2612.28635": "2026-12-20",
+        "2612.29155": "2026-12-21",
+        "2612.28635": "2026-12-21",
         "2612.27765": "2026-12-20",
         "2612.26609": "2026-12-20",
         "2612.25912": "2026-12-19",
@@ -288,7 +288,18 @@
         "2611.31105": "2026-12-19",
         "2611.29092": "2026-12-19",
         "2611.26980": "2026-12-19",
-        "2611.26435": "2026-12-19"
+        "2611.26435": "2026-12-19",
+        "2612.30841": "2026-12-21",
+        "2612.30452": "2026-12-21",
+        "2612.30315": "2026-12-21",
+        "2612.30291": "2026-12-21",
+        "2612.30101": "2026-12-21",
+        "2612.29939": "2026-12-21",
+        "2612.29870": "2026-12-21",
+        "2612.29803": "2026-12-21",
+        "2612.29796": "2026-12-21",
+        "2612.29567": "2026-12-21",
+        "icml25-sun25b": "2026-12-21"
       },
       "pushed": {
         "2612.17776": {
@@ -338,6 +349,18 @@
         "2611.32954": {
           "date": "2026-12-20",
           "title": "LoomKV: Lossless KV Cache Compression from GPU Memory to SSD for LLM Serving"
+        },
+        "2611.30027": {
+          "date": "2026-12-21",
+          "title": "Faster than FP8 Without FP4 Hardware: 4-bit KV-Cache Decoding on Hopper GPUs"
+        },
+        "icml25-sun25b": {
+          "date": "2026-12-21",
+          "title": "ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference"
+        },
+        "2612.30841": {
+          "date": "2026-12-21",
+          "title": "EmbedKV: Scalable KV Cache Compression via Embedded Transform Coding"
         }
       },
       "venues": {
@@ -1429,30 +1452,6 @@
               "quantization",
               "rope"
             ]
-          },
-          "icml25-sun25b": {
-            "id": "icml25-sun25b",
-            "title": "ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference",
-            "authors": "Hanshi Sun; Li-Wen Chang; Wenlei Bao; Size Zheng; Ningxin Zheng; Xin Liu; Harry Dong; Yuejie Chi; Beidi Chen",
-            "url": "https://proceedings.mlr.press/v267/sun25b.html",
-            "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/sun25b/sun25b.pdf",
-            "venue": "ICML 2025",
-            "year": 2025,
-            "source_name": "ICML",
-            "section": "infra",
-            "added": "2026-12-18",
-            "abstract": "With the widespread deployment of long-context large language models (LLMs), there has been a growing demand for efficient support of high-throughput inference. However, as the key-value (KV) cache expands with the sequence length, the increasing memory footprint and the need to access it for decoding both result in low throughput when serving long-context LLMs. While various dynamic sparse attention methods have been proposed to accelerate inference while maintaining generation quality, they either fail to sufficiently reduce GPU memory usage or introduce significant decoding latency by offloading the KV cache to the CPU. We present ShadowKV, a high-throughput long-context LLM inference system that stores the low-rank key cache and offloads the value cache to reduce the memory footprint for larger batch sizes and longer sequences. To minimize decoding latency, ShadowKV employs an accurate KV selection strategy that reconstructs minimal sparse KV pairs on-the-fly. By evaluating ShadowKV on benchmarks like RULER, LongBench, and models such as Llama-3.1-8B and GLM-4-9B-1M, we demonstrate that it achieves up to 6$\\times$ larger batch sizes and 3.04$\\times$ higher throughput on an A100 GPU without sacrificing accuracy, even surpassing the performance achievable with infinite batch size under the assumption of infinite GPU memory.",
-            "score": 8.6,
-            "why": "低秩key缓存+value卸载到CPU，配合稀疏索引减少解码延迟，兼顾显存与吞吐",
-            "scored_on": "2026-12-18",
-            "topic": "LLM Serving & Inference",
-            "tags": [
-              "kv-cache",
-              "offloading",
-              "sparse-attention",
-              "serving"
-            ],
-            "arxiv_id": "2410.21465"
           }
         },
         "done": {
@@ -1790,98 +1789,104 @@
             "date": "2026-12-18",
             "outcome": "picked",
             "score": 9.1
+          },
+          "icml25-sun25b": {
+            "date": "2026-12-21",
+            "outcome": "picked",
+            "score": 9.1
           }
         }
       },
       "held": {
-        "2611.30027": {
-          "id": "2611.30027",
-          "title": "Faster than FP8 Without FP4 Hardware: 4-bit KV-Cache Decoding on Hopper GPUs",
-          "abstract": "Hopper GPUs (H100, H200, H20) are widely deployed for LLM inference but have no FP4 hardware, and on them the 4-bit KV caches that vLLM ships decode more slowly than FP8. We show that this is a property of current kernels, not of the formats. At full memory bandwidth an H200 can issue only about 7 thread instructions per byte, and NVBit counts show that vLLM's 4-bit kernels execute 2--6$\\times$ that. Before the runs, this budget predicted that FlashInfer's NVFP4 kernel would keep its H200 time on an H100 (same issue rate, 30\\% less bandwidth) while FP8 slows down; both held. A kernel that cuts the instruction count to about the budget and overlaps loading with decoding is 1.10--1.48$\\times$ faster than the fastest FP8 kernels we found (TensorRT-LLM's XQA and FlashAttention-4's native FP8) at 11 shapes with the best split count per shape (1.00--1.47$\\times$ with the fixed split rule of our vLLM plugin). Because every E2M1 value is exactly an E4M3 value, K and V can also run on FP8 tensor cores; regrouping NVFP4's non-power-of-two block scale to one scale per 32-dimension step raises the margin to 1.22--1.76$\\times$. In vLLM on Llama-3.1-8B, decode steps are 1.12--1.64$\\times$ faster than FlashInfer FP8 at batch 8 and above and the cache holds 1.63$\\times$ the tokens; on Qwen3-32B one H200 sustains at least 1.20$\\times$ FP8's request rate in a test fixed in advance. Accuracy losses against BF16 KV above about 3.5 points are excluded on five models. The speed gains are for decode-dominated serving. At 120K tokens our 4-bit cache loses 15 points against BF16 KV, about as much as vLLM's default FP8 path.",
+        "2612.30315": {
+          "id": "2612.30315",
+          "title": "MappedAttention: Grouping Similar Keys into Virtual Pages for Sparse Attention",
+          "abstract": "Native sparse attention cuts attention cost by grouping tokens into pages, scoring one router key per page and attending only to the top pages. Each router has to scan every key at each decode step; for example, at one million tokens, the routers occupy 32.3% of each Qwen4-35B-A3B decode step at the batch size of 32. Enlarging contiguous pages can accelerate the scan but mixes unrelated neighboring tokens and dilutes page context. We present MappedAttention, a training-free router that enlarges pages with coherent page keys while retaining performance across multiple models on different tasks. Specifically, we propose a causal online rule to group similar blocks into virtual pages based on key similarity and rotary span with a local adjacency bonus without moving the KV cache. Split-plane NVFP4 page keys with a split refresh cadence further cut router key reads by 12.64x. At one million tokens, the in-model router runs 7.88x faster and the decode step runs 1.39x faster than its original instance. Qwen4 averages 77.6% over five reasoning, long-code and retrieval tasks, against 76.3% with its original router and 75.8% with enlarged contiguous pages. Without any calibration, MappedAttention can be generalized to DeepSeek-V4-Flash and GLM-5.3-Flash and sparsifies the full-attention layers of three hybrid models.",
           "authors": [
-            "Jian Zhang"
+            "Xiangzhong Ye",
+            "Qiuzhen Lin",
+            "Xiangtao Li",
+            "Ka-Chun Wong"
           ],
-          "published": "2026-11-23T04:29:01Z",
-          "updated": "2026-12-08T22:01:59Z",
+          "published": "2026-12-18T08:49:18Z",
+          "updated": "2026-12-18T08:49:18Z",
           "primary_category": "cs.LG",
           "categories": [
             "cs.LG",
-            "cs.DC",
-            "cs.PF"
+            "cs.AI",
+            "cs.CL"
           ],
-          "comment": "v3: revised, new title. Adds a preregistered H100 test of the issue budget, clock and SM-count tests, and a preregistered serving test (at least 1.20x FP8's sustained rate, Qwen3-32B). Corrections: v2's BitDecoding baseline decodes 32 of 128 K dims; the remaining kernel gap is an inference. Layer-0 part removed. 44 pages, 4 figures, 24 tables. Code: https://github.com/thomaszhang2661/kv4-hopper",
+          "comment": "17 pages, 3 figures",
           "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2611.30027",
-          "url": "https://arxiv.org/abs/2611.30027",
+          "pdf": "https://arxiv.org/pdf/2612.30315",
+          "url": "https://arxiv.org/abs/2612.30315",
           "section": "infra",
           "topics": [
             "KV Cache"
           ],
-          "score": 9.1,
+          "score": 8.85,
           "score_source": "deep",
-          "pick_why": "值得读：机制诊断清晰、真实硬件测量扎实、有预注册预测与消融，是KV cache低比特解码的标杆工作",
+          "pick_why": "值得读：机制清晰、真实vLLM测量扎实、免训练免校准，是KV cache路由优化的高质量系统工作",
           "pick_topic": "LLM Serving & Inference",
           "pick_tags": [
             "kv-cache",
-            "quantization",
-            "kernel",
-            "hopper"
+            "sparse-attention",
+            "paging"
           ],
           "figures": [
             {
-              "url": "https://arxiv.org/html/2611.30027v3/fig_kernel.svg",
-              "caption": "Figure 2: Kernel speed relative to the fastest FP8 decode kernel at each shape (the faster of XQA and FlashAttention-4’s native FP8; H200 SXM, Llama-3.1-8B head shape, all 11 shapes; higher is faster). Ours (paged NVFP4, C1, C2): the times of Table 17 (one job, CUDA-graph replays). FlashInfer NVFP4, vLLM’s NVFP4 KV path, comes from a second job on the same node that times it eagerly, so its bar is that job’s fastest eager FP8 time over its eager time. The comparison with FlashInfer’s FA2 FP8 kernel is in Table 19 .",
-              "width": 648,
-              "height": 265,
+              "url": "https://arxiv.org/html/2612.30315v1/fig2_score_reuse.svg",
+              "caption": "Figure 2 : Attention mass kept by the selection when page scores are refreshed only every R R decode steps on Qwen4-35B-A3B, relative to fresh scores at every step. Thick curves show MappedAttention with slow-plane reuse (NVFP4-112d keys) and with whole-score reuse; faint curves show original 4-token blocks and contiguous pages under the same two schemes.",
+              "width": 476,
+              "height": 244,
               "alt": "",
               "kind": "svg"
             },
             {
-              "url": "https://arxiv.org/html/2611.30027v3/fig_vllm.svg",
-              "caption": "Figure 3: Decode step time in vLLM (data of Table 4 ); labels give the speed-up.",
-              "width": 648,
-              "height": 230,
+              "url": "https://arxiv.org/html/2612.30315v1/fig3_router_scaling.svg",
+              "caption": "Figure 3 : Router cost of Qwen4-35B-A3B inside the full 40-layer decode step in vLLM, at batch 32 on one RTX PRO 6000. (a) Share of the step spent in the 10 sparse-layer routers. (b) Router time and the rest of the step at one million tokens, with speedups over the Original router in parentheses.",
+              "width": 476,
+              "height": 398,
               "alt": "",
               "kind": "svg"
             }
           ],
           "deep": {
-            "score": 9.1,
+            "score": 8.85,
             "uncapped_score": null,
             "rubric": {
               "mechanism": {
                 "score": 9.0,
-                "reason": "指令预算诊断+写时布局+寄存器直喂wgmma+E2M1位放置上FP8 tensor core，机制具体可迁移"
+                "reason": "因果在线分组规则（相似度+连续性奖励+RoPE跨度惩罚）加split-plane NVFP4与分频刷新，机制具体可迁移"
               },
               "fit": {
-                "score": 10.0,
-                "reason": "正中KV cache方向：4-bit KV解码kernel、分页缓存、vLLM端到端与SLO服务测量"
+                "score": 9.0,
+                "reason": "正中KV cache管理：稀疏注意力router的页键压缩与分组，不改KV cache布局"
               },
               "experiments": {
                 "score": 9.0,
-                "reason": "H200/H100/A100/L40S真实测量，NVBit计数、累积消融、预注册预测与确认性服务测试"
+                "reason": "vLLM+RTX PRO 6000真实测量，7模型、多任务、消融与配对bootstrap区间齐全"
               },
               "novelty": {
                 "score": 8.0,
-                "reason": "组合已有技术但指令预算预测与NVFP4块scale在FP8 wgmma上的重分组是实质增量"
+                "reason": "相对Quest/NSA/聚类类工作，首次在推理时因果分组且不移动KV cache，增量明确"
               }
             },
             "red_flags": [],
-            "problem": "Hopper无FP4硬件，vLLM的4-bit KV cache解码比FP8慢，如何让4-bit KV解码快于FP8",
-            "summary": "论文诊断出Hopper上4-bit KV解码慢的根因是每字节指令数超出GPU发射预算（H200约7条/字节，现有kernel超2–6倍），据此提出TMA生产者warp+双计算warpgroup、写时布局使解码值从寄存器直喂wgmma、操作数交换等设计，并利用E2M1可精确表示为E4M3把K/V送上FP8 tensor core。在H200上比最快FP8 kernel快1.10–1.48×（C2达1.22–1.76×），vLLM中decode step快1.12–1.64×、缓存容量1.63×，Qwen3-32B持续请求率至少1.20×FP8。",
-            "verdict": "值得读：机制诊断清晰、真实硬件测量扎实、有预注册预测与消融，是KV cache低比特解码的标杆工作",
+            "problem": "长上下文稀疏注意力router每步扫描全部块键，1M token时占decode步32.3%；扩大连续页会稀释页键",
+            "summary": "MappedAttention在推理时按NoPE键相似度、局部连续性奖励与RoPE跨度惩罚，将4-token块因果地在线归入最多64个虚拟页，KV cache原地不动仅存指针；页键用split-plane NVFP4并每8步刷新慢旋转平面。1M token下router快7.88x、decode步快1.39x，Qwen4五任务均值77.6%持平原router，且免校准迁移到DeepSeek-V4/GLM-5.3与三个混合模型全注意力层。",
+            "verdict": "值得读：机制清晰、真实vLLM测量扎实、免训练免校准，是KV cache路由优化的高质量系统工作",
             "highlights": [
-              "指令预算（issue budget）作为必要条件的诊断与跨GPU预注册预测",
-              "写时布局+寄存器直喂wgmma+操作数交换，累积消融2.76×",
-              "E2M1位放置到E4M3并重分组NVFP4块scale，使K/V跑FP8 tensor core",
-              "诚实报告负面结果：长上下文120K掉15点、共享前缀下XQA更优"
+              "因果在线分组：相似度+连续性奖励+RoPE跨度惩罚，O(Wd)每块，KV cache不动",
+              "split-plane NVFP4页键+慢旋转平面每8步刷新，router键读取降12.64x",
+              "免校准迁移到DeepSeek-V4/GLM-5.3及三个混合模型全注意力层，64K RULER最高+9.6"
             ],
-            "evidence": "H200 SXM，11个shape，比XQA/FA4快1.10–1.48×；vLLM Llama-3.1-8B decode step 1.12–1.64×，缓存1.63×tokens；Qwen3-32B确认性测试0.33 vs 0.275 req/s",
-            "limitations": "仅head dim 128、G=4/8，不含MLA/TP/分离式prefill；长上下文精度损失大；共享前缀场景优势消失",
-            "takeaway": "低比特kernel先算每字节指令数对照发射预算，再把布局写进缓存让解码值从寄存器直喂tensor core",
+            "evidence": "RTX PRO 6000 vLLM batch32 1M token：router 8.19→1.04ms(7.88x)，步25.37→18.20ms(1.39x)，吞吐1261→1758 tok/s；Qwen4均值77.6 vs 76.3/75.8",
+            "limitations": "单块needle合成任务仍受页均值上限限制（37.5 vs 96.6）；MiniMax-M3.1-Flash上128K RepoBench-P落后连续页",
+            "takeaway": "把页成员选择从位置改为推理时按内容因果分组，可在不移动KV cache、不改权重下同时压缩router流量与提升检索精度",
             "topic": "LLM Serving & Inference"
           },
-          "held_on": "2026-12-18"
+          "held_on": "2026-12-21"
         },
         "2612.29390": {
           "id": "2612.29390",
@@ -3332,6 +3337,129 @@
             "topic": "LLM Serving & Inference"
           },
           "held_on": "2026-12-18"
+        },
+        "2612.29939": {
+          "id": "2612.29939",
+          "title": "Reducing KV Cache Restoration Stalls in LLM Serving",
+          "abstract": "Overlapping KV cache restoration with inference is a common approach to hiding the latency of fetching KV caches from CPU memory in LLM serving. However, we find that existing approaches suffer from substantial inference stalls, with mean time to first token (TTFT) reaching up to 24$\\times$ that of ideal restoration. Our analysis reveals that these stalls stem from three sources: excessive copy submission overhead on the CPU, head-of-line blocking on the DMA engine, and resource contention on streaming multiprocessors (SMs). To address these bottlenecks, we propose Perry, a KV cache restoration engine that coordinates data movement across the CPU, DMA engine, and SMs. Perry isolates latency-critical model input transfers from bulk KV cache transfers and aggregates fine-grained copies into large DMA transfers followed by lightweight GPU-local scattering. Experimental results show that Perry reduces mean TTFT by 15%-96% and mean end-to-end latency by 5%-92% over state-of-the-art approaches, while achieving 95% of the available PCIe bandwidth.",
+          "authors": [
+            "Hyunmok Choi",
+            "Younghun Go",
+            "Jaerim Park",
+            "Minchul Kang",
+            "Chuck Yoo",
+            "Gyeongsik Yang"
+          ],
+          "published": "2026-12-18T03:06:19Z",
+          "updated": "2026-12-18T03:06:19Z",
+          "primary_category": "cs.DC",
+          "categories": [
+            "cs.DC"
+          ],
+          "comment": "7 pages, 12 figures",
+          "journal_ref": "",
+          "pdf": "https://arxiv.org/pdf/2612.29939",
+          "url": "https://arxiv.org/abs/2612.29939",
+          "section": "infra",
+          "topics": [
+            "KV Cache"
+          ],
+          "score": 8.78,
+          "score_source": "deep",
+          "pick_why": "值得读：根因分析扎实、机制具体可迁移，真实 H100 测量与消融完整。",
+          "pick_topic": "LLM Serving & Inference",
+          "pick_tags": [
+            "kv-cache",
+            "offload",
+            "serving",
+            "dma"
+          ],
+          "figures": [
+            {
+              "url": "https://arxiv.org/html/2612.29939v1/page.svg",
+              "caption": "Fig. 1: KV cache layout in LLM serving systems.",
+              "width": 381,
+              "height": 111,
+              "alt": "",
+              "kind": "svg"
+            },
+            {
+              "url": "https://arxiv.org/html/2612.29939v1/fig_2.svg",
+              "caption": "Fig. 2: Serving execution and KV restoration.",
+              "width": 429,
+              "height": 191,
+              "alt": "",
+              "kind": "svg"
+            },
+            {
+              "url": "https://arxiv.org/html/2612.29939v1/mot50_legend_third_two.svg",
+              "caption": "(a) TTFT",
+              "width": 333,
+              "height": 22,
+              "alt": "",
+              "kind": "svg"
+            },
+            {
+              "url": "https://arxiv.org/html/2612.29939v1/mot50_TPOT_third_two.svg",
+              "caption": "(b) TPOT",
+              "width": 148,
+              "height": 86,
+              "alt": "",
+              "kind": "svg"
+            },
+            {
+              "url": "https://arxiv.org/html/2612.29939v1/mot50_E2E_third_two.svg",
+              "caption": "(c) E2E latency",
+              "width": 148,
+              "height": 86,
+              "alt": "",
+              "kind": "svg"
+            },
+            {
+              "url": "https://arxiv.org/html/2612.29939v1/fig_rca_loop_v15_a.svg",
+              "caption": "(a) DMA-based restoration: vLLM",
+              "width": 429,
+              "height": 115,
+              "alt": "",
+              "kind": "svg"
+            }
+          ],
+          "deep": {
+            "score": 8.78,
+            "uncapped_score": null,
+            "rubric": {
+              "mechanism": {
+                "score": 8.5,
+                "reason": "DMA-bypass kernel 与 stage-then-scatter 双缓冲机制具体，直击 CPU 提交、DMA 队头阻塞、SM 争用三处根因"
+              },
+              "fit": {
+                "score": 9.5,
+                "reason": "正中 KV cache 卸载/恢复与 prefill 延迟方向，属 LLM serving 核心系统问题"
+              },
+              "experiments": {
+                "score": 9.0,
+                "reason": "H100 真实测量，vLLM/Strata/ideal 三基线，含微基准与参数消融，TTFT 降 15-96%"
+              },
+              "novelty": {
+                "score": 8.0,
+                "reason": "首次系统刻画重叠恢复仍致 stall 的三类根因，并给出跨 CPU/DMA/SM 协同的新恢复路径"
+              }
+            },
+            "red_flags": [],
+            "problem": "KV cache 从 CPU 恢复到 GPU 时，即使与推理重叠仍造成严重 TTFT/TPOT 停顿",
+            "summary": "论文发现 vLLM 的 DMA 恢复与 Strata 的 SM 恢复分别因 CPU 提交队列溢出、DMA 队头阻塞和 SM 争用导致 TTFT 达理想值 24x/7.5x。Perry 用 DMA-bypass kernel 在 SM 上做小输入拷贝绕开 DMA 队列，并用 stage-then-scatter 将每页一次拷贝聚合为每块一次大 DMA 传输加 GPU 内散射，双缓冲重叠两阶段。在 H100 上 TTFT 降 15-96%，E2E 降 5-92%，达 95% PCIe 带宽。",
+            "verdict": "值得读：根因分析扎实、机制具体可迁移，真实 H100 测量与消融完整。",
+            "highlights": [
+              "三类 stall 根因量化：CPU 提交队列 29K 上限、DMA 队头阻塞 155ms、SM 争用 36%",
+              "DMA-bypass kernel 用单 SM 做输入拷贝，DMA 侧延迟降至 0.03ms 以下",
+              "stage-then-scatter 每块一次 DMA 加全 SM 散射，双缓冲用 CUDA event 同步"
+            ],
+            "evidence": "H100 PCIe Gen5，Qwen2.5-7B/Phi-3-14B，LooGLE 6K 请求，TTFT 降 18-96% vs vLLM、15-95% vs Strata，恢复吞吐 52.9GB/s（95% PCIe）",
+            "limitations": "仅 PCIe 单/双卡场景，未涉及 NVLink/CXL 或分离式部署下的 KV 传输；依赖 vLLM 页式布局",
+            "takeaway": "把延迟敏感的小拷贝从 DMA 队列剥离到 SM，并用大块 DMA 加 GPU 内散射替代细粒度拷贝，是通用思路",
+            "topic": "LLM Serving & Inference"
+          },
+          "held_on": "2026-12-21"
         },
         "2612.26085": {
           "id": "2612.26085",
@@ -7651,15 +7779,15 @@
           "held_on": "2026-12-19"
         }
       },
-      "last_run": "2026-12-20T10:24:02.689976+00:00"
+      "last_run": "2026-12-21T04:45:36.174593+00:00"
     },
     "Coding Benchmark": {
       "seen": {
-        "2612.29253": "2026-12-20",
-        "2612.29124": "2026-12-20",
-        "2612.28888": "2026-12-20",
-        "2612.28759": "2026-12-20",
-        "2612.28038": "2026-12-20",
+        "2612.29253": "2026-12-21",
+        "2612.29124": "2026-12-21",
+        "2612.28888": "2026-12-21",
+        "2612.28759": "2026-12-21",
+        "2612.28038": "2026-12-21",
         "2612.26814": "2026-12-20",
         "2612.26329": "2026-12-20",
         "2612.26120": "2026-12-19",
@@ -7803,7 +7931,16 @@
         "2611.24636": "2026-12-18",
         "2611.24357": "2026-12-18",
         "2611.24324": "2026-12-18",
-        "iclr25-94074dd5a0": "2026-12-19"
+        "iclr25-94074dd5a0": "2026-12-19",
+        "2612.31111": "2026-12-21",
+        "2612.30824": "2026-12-21",
+        "2612.30813": "2026-12-21",
+        "2612.30583": "2026-12-21",
+        "2612.30546": "2026-12-21",
+        "2612.30161": "2026-12-21",
+        "2612.29579": "2026-12-21",
+        "2612.29492": "2026-12-21",
+        "2612.29491": "2026-12-21"
       },
       "pushed": {
         "2612.01106": {
@@ -8056,7 +8193,7 @@
         }
       },
       "held": {},
-      "last_run": "2026-12-20T10:24:02.689976+00:00"
+      "last_run": "2026-12-21T04:45:36.174593+00:00"
     }
   }
 }

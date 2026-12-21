@@ -9162,6 +9162,422 @@
           "kind": "svg"
         }
       ]
+    },
+    "2612.29939@88b45a5e": {
+      "key": "7ecc3efb8b88dfce",
+      "date": "2026-12-21",
+      "deep": {
+        "score": 8.78,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "DMA-bypass kernel 与 stage-then-scatter 双缓冲机制具体，直击 CPU 提交、DMA 队头阻塞、SM 争用三处根因"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 KV cache 卸载/恢复与 prefill 延迟方向，属 LLM serving 核心系统问题"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H100 真实测量，vLLM/Strata/ideal 三基线，含微基准与参数消融，TTFT 降 15-96%"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次系统刻画重叠恢复仍致 stall 的三类根因，并给出跨 CPU/DMA/SM 协同的新恢复路径"
+          }
+        },
+        "red_flags": [],
+        "problem": "KV cache 从 CPU 恢复到 GPU 时，即使与推理重叠仍造成严重 TTFT/TPOT 停顿",
+        "summary": "论文发现 vLLM 的 DMA 恢复与 Strata 的 SM 恢复分别因 CPU 提交队列溢出、DMA 队头阻塞和 SM 争用导致 TTFT 达理想值 24x/7.5x。Perry 用 DMA-bypass kernel 在 SM 上做小输入拷贝绕开 DMA 队列，并用 stage-then-scatter 将每页一次拷贝聚合为每块一次大 DMA 传输加 GPU 内散射，双缓冲重叠两阶段。在 H100 上 TTFT 降 15-96%，E2E 降 5-92%，达 95% PCIe 带宽。",
+        "verdict": "值得读：根因分析扎实、机制具体可迁移，真实 H100 测量与消融完整。",
+        "highlights": [
+          "三类 stall 根因量化：CPU 提交队列 29K 上限、DMA 队头阻塞 155ms、SM 争用 36%",
+          "DMA-bypass kernel 用单 SM 做输入拷贝，DMA 侧延迟降至 0.03ms 以下",
+          "stage-then-scatter 每块一次 DMA 加全 SM 散射，双缓冲用 CUDA event 同步"
+        ],
+        "evidence": "H100 PCIe Gen5，Qwen2.5-7B/Phi-3-14B，LooGLE 6K 请求，TTFT 降 18-96% vs vLLM、15-95% vs Strata，恢复吞吐 52.9GB/s（95% PCIe）",
+        "limitations": "仅 PCIe 单/双卡场景，未涉及 NVLink/CXL 或分离式部署下的 KV 传输；依赖 vLLM 页式布局",
+        "takeaway": "把延迟敏感的小拷贝从 DMA 队列剥离到 SM，并用大块 DMA 加 GPU 内散射替代细粒度拷贝，是通用思路",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.29939v1/page.svg",
+          "caption": "Fig. 1: KV cache layout in LLM serving systems.",
+          "width": 381,
+          "height": 111,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29939v1/fig_2.svg",
+          "caption": "Fig. 2: Serving execution and KV restoration.",
+          "width": 429,
+          "height": 191,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29939v1/mot50_legend_third_two.svg",
+          "caption": "(a) TTFT",
+          "width": 333,
+          "height": 22,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29939v1/mot50_TPOT_third_two.svg",
+          "caption": "(b) TPOT",
+          "width": 148,
+          "height": 86,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29939v1/mot50_E2E_third_two.svg",
+          "caption": "(c) E2E latency",
+          "width": 148,
+          "height": 86,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29939v1/fig_rca_loop_v15_a.svg",
+          "caption": "(a) DMA-based restoration: vLLM",
+          "width": 429,
+          "height": 115,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.30841@88b45a5e": {
+      "key": "0d46d43697956a6a",
+      "date": "2026-12-21",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "跨层KLT+敏感度加权+死区位平面rANS+PCRD-opt排序，单流任意截断解码，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache压缩/远程加载/带宽自适应传输，属推理系统核心方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "B200真实rANS码流、Qwen/Llama/VLM多模型、CacheGen/KVTC/KIVI/KVCodec基线、完整消融与BD-rate"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将嵌入式可伸缩编码引入KV cache，跨层KLT取自KVTC，增量在RD排序与敏感度加权"
+          }
+        },
+        "red_flags": [],
+        "problem": "远程存储的KV cache需按请求带宽自适应传输，固定码率编码需存多份副本",
+        "summary": "EmbedKV把KV cache加载建模为可伸缩编码：跨层KLT去相关、按实测敏感度加权、死区位平面rANS熵编码，并按RD斜率排序使任意前缀解码为低码率cache。Qwen2.5-7B/Llama-3.1-8B上0.13-0.24 bpe保持95% BF16分数，0.25 bpe与KVTC两倍码率持平，31.5k上下文10Gbit/s下TTFT 0.09s。",
+        "verdict": "值得读：机制清晰、真实GPU码流与强基线齐全，是KV cache远程传输与可伸缩编码的标杆工作",
+        "highlights": [
+          "单流嵌入式编码，任意前缀解码，可伸缩代价仅2-4%码率",
+          "实测敏感度替代硬窗口，recency bands省39-46%比特",
+          "GPU rANS位平面编码+PCRD-opt跨层/头/频带统一分配"
+        ],
+        "evidence": "B200上31.5k上下文：EmbedKV 0.5bpe 59MB解码0.03s，10Gbit/s TTFT 0.09s vs 重算0.96s；BD-rate较KVTC -46.5%/-62.0%",
+        "limitations": "逆KLT占解码主导（Llama 4.3GB基矩阵），编码峰值内存13倍，需离线校准",
+        "takeaway": "把RD斜率排序的嵌入式码流用于任何需按带宽截断的缓存/状态传输，可省去多副本存储",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.30841v1/fig1.svg",
+          "caption": "Fig. 1: Loading a stored KV cache within a TTFT deadline when every request sees a different link bandwidth. (a) Entropy-coded KV codecs store N N separately encoded levels and pick one from a bandwidth estimate. A fast link idles after the highest level, a medium link cannot fit the next level, and an overestimated link misses the deadline. (b) EmbedKV stores one embedded stream. Each link receives the prefix it can carry by the deadline ( R 1 > R 2 > R 3 R_{1}>R_{2}>R_{3} ), and a prefix needs only 2–4% more bits than a code optimized for its rate.",
+          "width": 476,
+          "height": 89,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30841v1/fig2.svg",
+          "caption": "Fig. 2: Overview of EmbedKV. Keys are de-rotated, and keys and values are weighted by the measured sensitivity of the model and decorrelated by a KLT across the channels of all layers. A DCT along the tokens splits each component into frequency bands. The bit planes of all units are written once in order of decreasing RD slope, and a request with budget R R receives the prefix up to its cut.",
+          "width": 476,
+          "height": 97,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30841v1/rd.svg",
+          "caption": "Fig. 3: Average LongBench score on LB-8 versus rate, with a zoom on 0.25–4 bpe. Each EmbedKV curve comes from one embedded stream per context, truncated at each rate. Baselines are shown at the rates that their settings produce. † CacheGen uses per-channel normalization on Qwen2.5-7B (Section IV-A ).",
+          "width": 348,
+          "height": 147,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30841v1/vlm.svg",
+          "caption": "Fig. 4: Visual question answering score minus the BF16 score versus rate for Qwen2.5-VL-7B (filled markers, solid lines) and LLaVA-OneVision-7B (hollow markers, dashed lines). The EmbedKV curves are prefixes of one stream. Data of Table III and Section IV-C .",
+          "width": 419,
+          "height": 103,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30841v1/kl.svg",
+          "caption": "Fig. 5: KL divergence between next-token distributions with the reconstructed and the BF16 cache versus rate (6 tasks × \\times 20 samples, 32 teacher-forced tokens each). † With per-channel normalization on Qwen2.5-7B.",
+          "width": 381,
+          "height": 179,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30841v1/niah.png",
+          "caption": "Fig. 6: Needle-in-a-haystack retrieval with Qwen2.5-7B over context length and needle depth. Blue cells are retrieved needles and red cells are misses. EmbedKV retrieves every needle from 0.5 bpe.",
+          "width": 352,
+          "height": 260,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.30315@88b45a5e": {
+      "key": "fbdbff90b6d1f78c",
+      "date": "2026-12-21",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "因果在线分组规则（相似度+连续性奖励+RoPE跨度惩罚）加split-plane NVFP4与分频刷新，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理：稀疏注意力router的页键压缩与分组，不改KV cache布局"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "vLLM+RTX PRO 6000真实测量，7模型、多任务、消融与配对bootstrap区间齐全"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对Quest/NSA/聚类类工作，首次在推理时因果分组且不移动KV cache，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文稀疏注意力router每步扫描全部块键，1M token时占decode步32.3%；扩大连续页会稀释页键",
+        "summary": "MappedAttention在推理时按NoPE键相似度、局部连续性奖励与RoPE跨度惩罚，将4-token块因果地在线归入最多64个虚拟页，KV cache原地不动仅存指针；页键用split-plane NVFP4并每8步刷新慢旋转平面。1M token下router快7.88x、decode步快1.39x，Qwen4五任务均值77.6%持平原router，且免校准迁移到DeepSeek-V4/GLM-5.3与三个混合模型全注意力层。",
+        "verdict": "值得读：机制清晰、真实vLLM测量扎实、免训练免校准，是KV cache路由优化的高质量系统工作",
+        "highlights": [
+          "因果在线分组：相似度+连续性奖励+RoPE跨度惩罚，O(Wd)每块，KV cache不动",
+          "split-plane NVFP4页键+慢旋转平面每8步刷新，router键读取降12.64x",
+          "免校准迁移到DeepSeek-V4/GLM-5.3及三个混合模型全注意力层，64K RULER最高+9.6"
+        ],
+        "evidence": "RTX PRO 6000 vLLM batch32 1M token：router 8.19→1.04ms(7.88x)，步25.37→18.20ms(1.39x)，吞吐1261→1758 tok/s；Qwen4均值77.6 vs 76.3/75.8",
+        "limitations": "单块needle合成任务仍受页均值上限限制（37.5 vs 96.6）；MiniMax-M3.1-Flash上128K RepoBench-P落后连续页",
+        "takeaway": "把页成员选择从位置改为推理时按内容因果分组，可在不移动KV cache、不改权重下同时压缩router流量与提升检索精度",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.30315v1/fig2_score_reuse.svg",
+          "caption": "Figure 2 : Attention mass kept by the selection when page scores are refreshed only every R R decode steps on Qwen4-35B-A3B, relative to fresh scores at every step. Thick curves show MappedAttention with slow-plane reuse (NVFP4-112d keys) and with whole-score reuse; faint curves show original 4-token blocks and contiguous pages under the same two schemes.",
+          "width": 476,
+          "height": 244,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30315v1/fig3_router_scaling.svg",
+          "caption": "Figure 3 : Router cost of Qwen4-35B-A3B inside the full 40-layer decode step in vLLM, at batch 32 on one RTX PRO 6000. (a) Share of the step spent in the 10 sparse-layer routers. (b) Router time and the rest of the step at one million tokens, with speedups over the Original router in parentheses.",
+          "width": 476,
+          "height": 398,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.30101@88b45a5e": {
+      "key": "cab16b503dafa13f",
+      "date": "2026-12-21",
+      "deep": {
+        "score": 6.9,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "无乘法器堆叠Hadamard旋转+主/残差解耦码本流水线，机制具体但基于TurboQuant的硬件化"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "KV cache量化硬件IP，属推理系统与加速器协同，正中读者KV cache细分方向"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "GF 22nm RTL综合真实，但端到端3.23x/55%来自NeuSim仿真而非真实H100/TPU测量"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "将TurboQuant变换-量化-残差流水线硬件化并做精度特化DSE，增量有限"
+          }
+        },
+        "red_flags": [],
+        "problem": "GPU上KV cache量化引入的变换/码本搜索开销抵消了访存节省，需专用硬件IP匹配KV数据率",
+        "summary": "针对长上下文解码中KV cache搬运瓶颈，提出LLM-Codec硬件IP：用无乘法器多轮Hadamard旋转抑制outlier，主/残差双码本解耦流水线并按K/V不对称性独立配置精度，通过12005个候选配置的能耗感知DSE选出{5,2,4,2}配置。GF 22nm综合得0.69mm²/143mW，NeuSim仿真显示8K上下文下H100上3.23x解码加速、55%能耗降低，MiniLongBench精度相对TurboQuant仅降0.07-0.08。",
+        "verdict": "机制清晰、RTL综合扎实，但端到端收益全靠NeuSim仿真，无真实硬件测量，可作KV量化硬件设计参考而非必读",
+        "highlights": [
+          "无乘法器堆叠Hadamard蝶形网络，3轮较稠密BF16旋转面积降82.5%",
+          "主/残差路径独立流水与双码本，残差量化与下一向量主量化重叠避免停顿",
+          "按K/V outlier不对称性独立配置精度，12005配置DSE选Pareto膝点"
+        ],
+        "evidence": "GF 22nm 500MHz综合：中配0.6904mm²/143mW；H100需42实例占3.56%面积；8K上下文解码5.956ms/token，能耗2.51→1.13J/token；精度49.91 vs TurboQuant 49.98",
+        "limitations": "端到端延迟/能耗为NeuSim仿真而非真实H100/TPU测量；精度仅MiniLongBench且相对TurboQuant而非BF16",
+        "takeaway": "把量化流水线做成与KV数据率匹配的独立硬件IP、按K/V数值特性解耦精度，是绕开GPU量化开销的一条思路",
+        "topic": "GPU & Accelerator Systems"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "2612.29579@33eb3853": {
+      "key": "e74e337729438b97",
+      "date": "2026-12-21",
+      "deep": {
+        "score": 6.65,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "用AST可达性区分活/死代码，揭示8.1%静默通过bug与三类验证互补性，洞察具体但限于硬件benchmark"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对CVDP等硬件coding benchmark与RLVR奖励信号可靠性有明确价值，但影响面限于硬件评测子方向"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "75次真实cocotb仿真+四层验证较扎实，但N=15、仅cid007、patcher仅静态ast.parse验证，证据有缺口"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "benchmark审计与自动修复在软件领域已有先例，本文将其迁移到硬件harness并加形式化分层，增量中等"
+          }
+        },
+        "red_flags": [],
+        "problem": "硬件LLM基准的Python评分harness存在静默通过bug，导致错误RTL通过并污染排行榜与RL奖励",
+        "summary": "本文用Python AST可达性分析审计CVDP v1.1.0全部872个任务，发现749个可执行任务中8.1%存在未掩蔽的静默通过bug、32.8%存在可达评分bug，并构建自动patcher修复213个任务、隔离39个无断言testbench。随后在15个面积优化任务上跑5模型75次真实cocotb仿真，发现9.1%面积通过设计实际有错，且参数化仿真、差分测试、有界形式验证三者互补才能全部捕获。",
+        "verdict": "值得读：对coding benchmark评分可靠性给出可复现的审计方法与具体数字，但规模小、仅限硬件子领域。",
+        "highlights": [
+          "AST可达性分析区分活代码与死样板，避免误报",
+          "自动patcher修复213任务零语法错误，并隔离39个无断言testbench",
+          "三类验证互补：差分测试、BMC(5)、参数化cocotb各捕获对方漏掉的真实bug"
+        ],
+        "evidence": "749可执行任务中61(8.1%)静默通过、246(32.8%)可达bug；75次运行中5/55面积通过设计有错，4/54逃过CVDP完整测试；BMC(5)误报16/50，LEC拒绝17/17有效重构。",
+        "limitations": "仅15个cid007任务、N小；patcher只做静态验证；cocotb用本地shim非官方容器，VGA超时。",
+        "takeaway": "评测harness本身需做可达性审计与多层级验证，单一测试通过不等于设计正确。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.30583@33eb3853": {
+      "key": "ede0cc41f785a116",
+      "date": "2026-12-21",
+      "deep": {
+        "score": 7.85,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "以调用图+测试验证删除辅助函数来加深任务，机制清晰且可迁移到评测与RL数据扩增"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "同时缓解benchmark饱和与GRPO零方差问题，对coding agent评测与训练有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "五模型配对评测、12,550断言审计、探针与stub消融、git泄漏控制较充分，但缺端到端RL训练验证"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "区别于合成bug/issue生成的原地扩深思路较新，但核心是差分程序切割与测试验证的组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "现有仓库级coding任务多为局部单函数修复，benchmark失去区分度、GRPO组内奖励方差为零",
+        "summary": "提出SWE-Carve：从通过的参考补丁出发，静态调用图+容器探针确定移除后会使测试失败的辅助函数，再按比例α删除（全删或签名stub）生成多难度任务，保持issue、测试与Docker环境不变。构建64任务多文件DeeperSWE，五个前沿模型Pass@1下降17.2–32.8pp且出现Medium/Hard排名反转；扩展4,504个RL种子为20,433实例，非零奖励方差训练实例从108增至218(+102%)。",
+        "verdict": "方法简单但切中评测饱和与RL零方差两个真问题，证据扎实，值得读",
+        "highlights": [
+          "LLM-free确定性流程：调用图+测试验证删除辅助函数，不生成新spec避免prompt-test不匹配",
+          "签名stub解决静态类型语言编译问题，使Java/Go等语言覆盖率从0%提升",
+          "审计12,550失败断言，89.8%可从issue推断，显式剔除假阴性测试",
+          "多级α同时服务评测区分度与GRPO奖励方差恢复，复用原Docker环境"
+        ],
+        "evidence": "5模型×64对任务Pass@1降17.2–32.8pp(12.5%–35.9%)；363种子训练实例108→218(+102%)；git历史清理影响+10.0pp；3,776次探针消融",
+        "limitations": "扩深受原测试覆盖限制；未实际跑端到端RL训练验证下游收益；10.2%断言来自单个Go测试套件",
+        "takeaway": "可借鉴其'测试验证删除+多级α'思路，作为评测难度调节与RL课程数据扩增的低成本手段",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.85,
+          7.85,
+          7.85
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.30583v1/fig1_teaser.svg",
+          "caption": "Figure 1: Overview of SWE-Carve. (a) Pass@1 on DeeperSWE ( 64 64 pairs): Original denotes unmodified hard tasks from four benchmarks, and DeeperSWE denotes SWE-Carve-expanded tasks; Pass@1 falls by 17.2 17.2 – 32.8 32.8 pp, with scores ranging from 12.5 % 12.5\\% to 35.9 % 35.9\\% . (b) Expanding three open training datasets yields 4.5 × 4.5\\times more RL instances ( 4,504 → 20,433 4{,}504\\to 20{,}433 ), and cumulative trainable instances ( σ r > 0 \\sigma_{r}>0 ) rise from 108 108 to 218 218 ( + 102 % +102\\% ) across 363 363 sampled seeds.",
+          "width": 467,
+          "height": 142,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30583v1/fig2_pipeline.svg",
+          "caption": "Figure 2: Overview of SWE-Carve. (1) Call-Graph Discovery: On the gold-patched codebase R = B ⊕ G R=B\\oplus G , SWE-Carve traces callers and callees from the gold patch G G and test suite T eval T_{\\text{eval}} to collect candidate helpers ( f 1 , … , f 4 f_{1},\\dots,f_{4} ). (2) Test-Verified Removal: Probing each candidate in isolation against T eval T_{\\text{eval}} keeps functions required by the tests ( f 1 , f 2 , f 3 f_{1},f_{2},f_{3} ) while discarding unused ones ( f 4 f_{4} ), falling back from full deletion ( μ del \\mu_{\\text{del}} ) to a signature stub ( μ sig \\mu_{\\text{sig}} ) when needed for static compilation. (3) Multi-Level Expansion: Removing a fraction α ∈ [ 0 , 1 ] \\alpha\\in[0,1] of verified functions from the base commit B B creates multiple difficulty levels reusing the same base Docker environment.",
+          "width": 476,
+          "height": 157,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30583v1/fig3_benchmark_stats.svg",
+          "caption": "Figure 3: Removed code volume, operator mix, and specification audit on DeeperSWE. (a) Mean and median removed lines per task across the four source benchmarks in DeeperSWE ( 64 64 task pairs). (b) Full deletion ( μ del \\mu_{\\text{del}} ) versus signature stub ( μ sig \\mu_{\\text{sig}} ) shares across seven languages ( 91.7 % 91.7\\% μ del \\mu_{\\text{del}} overall). (c) Specification audit across failed assertions ( 89.8 % 89.8\\% – 100.0 % 100.0\\% stem from inferable requirements; remaining false-negative tests are excluded from benchmark scoring).",
+          "width": 476,
+          "height": 138,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30583v1/fig7_depth_cliff_and_notice.svg",
+          "caption": "Figure 4: Medium versus Hard performance and Hard failure modes on DeeperSWE. (a) Splitting DeeperSWE into Medium ( 150 150 – 999 999 removed LOC, 27 27 tasks) and Hard ( ≥ 1,000 \\geq 1{,}000 removed LOC, 37 37 tasks) reveals steeper degradation and a ranking reversal: Qwen4-Max and DeepSeek-V4.1-Flash tie for #1 on Medium ( 37.0 % 37.0\\% vs. GPT-6.2-Sol at 33.3 % 33.3\\% ), whereas GPT-6.2-Sol leads Hard at 37.8 % 37.8\\% ( + 21.6 +21.6 pp ahead of all four other models, 2.7 % 2.7\\% – 16.2 % 16.2\\% ). (b) Episode outcome breakdown across the 37 37 Hard tasks: failures among the other four models split between 250 250 -step / 3,000 3{,}000 – 3,600 3{,}600 s budget exhaustion or non-completion ( GLM-5.3 75.7 % 75.7\\% , Qwen4-Max 59.5 % 59.5\\% , Kimi-K3.1-Pro 48.6 % 48.6\\% ) and in-budget wrong-patch submission ( DeepSeek-V4.1-Flash 75.7 % 75.7\\% ).",
+          "width": 476,
+          "height": 163,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30583v1/fig14_cross_source_calibration.svg",
+          "caption": "Figure 5: Five-level Pass@4 calibration and trainable GRPO pool expansion ( Ling-3.0-Flash ). (a) Five-level Pass@4 across the 363 363 complete held-out seeds ( N = 144,107,112 N{=}144,107,112 ), eliminating 100 % 100\\% of 4 / 4 4/4 all-pass tasks ( 68 → 0 68\\to 0 combined). (b) Trainable tasks with nonzero reward variance ( σ r > 0 \\sigma_{r}>0 , 1 1 – 3 3 passes in 4 4 rollouts) across the same 363 363 seeds by source dataset, reactivating 25.0 % 25.0\\% ( 17 / 68 17/68 ) of 4 / 4 4/4 all-pass seeds and doubling total trainable instances from 108 108 to 218 218 ( + 102 % +102\\% ).",
+          "width": 476,
+          "height": 161,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30583v1/fig11_horizon_complexity.svg",
+          "caption": "Figure 6: Removed code distribution across DeeperSWE and expanded RL corpora. (a) Task-level removed lines (log-scale box-and-strip plot) across the four source subsets of DeeperSWE ( 64 64 tasks) and three expanded RL corpora ( 4,504 4{,}504 seeds), compared against typical single-PR patches ( ∼ 10 \\sim 10 – 50 50 LOC). (b) Removed-code composition across < 150 <150 LOC, Medium ( 150 150 – 999 999 LOC), and Hard ( ≥ 1,000 \\geq 1{,}000 LOC) tiers.",
+          "width": 476,
+          "height": 161,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
     }
   }
 }
