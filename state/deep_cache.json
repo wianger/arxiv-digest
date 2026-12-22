@@ -7913,6 +7913,2388 @@
       },
       "source": "pdf",
       "figures": []
+    },
+    "2612.31797": {
+      "key": "3571a573894560ac",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.68,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "full-hit 旁路 + 部分KV投机解码的 Runahead 模式，按段固定 KV、逐层双缓冲取缺失 KV，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 LLM serving：KV cache 管理、调度与 SLO、投机解码、CPU-GPU 互联，属读者核心方向"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "GH200 真实硬件，vLLM+LMCache 与 Continuum/FH-FCFS 基线，trace replay 保证公平，含 PCIe 与消融"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "把处理器 runahead 思想迁移到 agent serving，用部分KV投机解码让等待请求推进，区别于 SparseSpec/VeriCache"
+          }
+        },
+        "red_flags": [],
+        "problem": "agent 多轮请求因 KV cache 放不进 GPU 而等待，FCFS 又造成显存闲置与 HoL 阻塞",
+        "summary": "ORAS 针对 agent serving 中 FCFS 准入导致的 GPU 显存闲置与 HoL 阻塞：前缀 KV 全驻留时允许请求旁路；否则进入 Runahead 模式，用按段固定（系统提示/任务/近期输出与观测）的部分 KV 做投机起草，验证时经 NVLink-C2C 逐层双缓冲取回缺失 KV。GH200 上平均任务完成时间较 vLLM+LMCache 最高降 2.73×（Seed-OSS-36B/SWE-bench Lite）与 1.23×（K2-Horizon-7B/BrowseComp-Plus）。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是 agent serving 中 KV 管理与调度的可迁移设计。",
+        "highlights": [
+          "full-hit 旁路 + Runahead 双模式调度，Normal 模式优先",
+          "按段固定 KV（SYS/TASK/近期 OUT/OBS）替代注意力打分选择",
+          "逐层双缓冲取缺失 KV，验证无需完整 KV 驻留 GPU",
+          "投机门控在 PCIe 带宽下避免负收益"
+        ],
+        "evidence": "GH200（NVLink-C2C 450GB/s），Seed-OSS-36B 48 任务 2213 轮、K2-Horizon-7B 24 任务 578 轮；等待占比从 80.7%/61.3% 降至 10.6%/9.2%，接受率 56.5%/59.1%",
+        "limitations": "依赖高带宽 CPU-GPU 互联；K2-Horizon-7B 长上下文下收益仅 1.23×；PCIe 场景需门控且收益有限",
+        "takeaway": "把等待中的请求当作可利用的算力空档，用部分 KV 投机解码推进而非空等，是调度层可复用的思路",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31797v1/fig1.png",
+          "caption": "Figure 1: An example of consecutive turns connected by tool execution. The LLM request in turn t + 1 t+1 includes the preceding context, the latest LLM output, and the tool result. The context consists of system prompt, task, output, and observation segments.",
+          "width": 663,
+          "height": 188,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31797v1/linear_layer.svg",
+          "caption": "Figure 2: Breakdown of decoding step latency across batch sizes for (a) Seed-OSS-36B with 6.4K-token contexts and (b) K2-Horizon-7B with 51.2K-token contexts. Seed-OSS-36B uses shorter contexts because its larger weights leave less GPU memory for KV caches. OOM: a batch of 16 requests exceeds the GPU KV cache capacity.",
+          "width": 663,
+          "height": 247,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31797v1/memory_util.svg",
+          "caption": "Figure 3: CDF of the fraction of unused GPU KV cache blocks during blocked steps for (a) Seed-OSS-36B on 24 SWE-bench Lite tasks (1,241 LLM requests) and (b) K2-Horizon-7B on 12 BrowseComp-Plus tasks (236 LLM requests).",
+          "width": 698,
+          "height": 228,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31797v1/fullhit_ratio.svg",
+          "caption": "Figure 4: Full-hit rate of next-turn requests arriving while the HoL request is blocked (SWE-bench Lite, Seed-OSS-36B), grouped by (a) the time from a request’s completion to its next-turn request’s arrival and (b) the HoL request’s KV cache size. n n : requests per bin.",
+          "width": 663,
+          "height": 222,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31797v1/attn_score.png",
+          "caption": "Figure 5: Attention score (%) of each input segment for (a) Seed-OSS-36B on SWE-bench Lite and (b) K2-Horizon-7B on BrowseComp-Plus, aggregated over layers, heads, and output tokens. SYS+TASK: system prompt and task segments; OUT/OBS: output / observation segment of each turn. Parentheses: share of input tokens (%). The gray column aggregates turns ≤ t − 7 \\leq t-7 .",
+          "width": 524,
+          "height": 322,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31797v1/overview.png",
+          "caption": "Figure 6: Overview of ORAS. Runahead -mode requests (yellow) draft in the running batch while remaining in the restore queue.",
+          "width": 698,
+          "height": 403,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.32635": {
+      "key": "ba108776b1f2d59b",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "提出按激活专家数E的验证代价模型T=C0+CdD+CwW+CeE，并给出饱和律与合并批机制，可迁移到其他MoE serving系统"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving：MoE speculative decoding、树形调度、SGLang生产栈与A100/L40S真实测量"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "SGLang+EAGLE3、三MoE模型A100/L40S，288格扫描，R² 0.78→0.92、goodput最高2×，但仅单GPU且缺microbenchmark消融"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "将专家激活足迹作为代价模型缺失维度，区别于EcoSpec的token级剪枝与AdaServe的token预算，增量实在但非新范式"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE目标模型下，以token数为变量的speculative decoding验证代价模型失准，导致draft树宽深选择错误、负载下goodput受损",
+        "summary": "论文指出MoE的grouped expert GEMM代价随激活专家集合而非token数增长，因此在SGLang中通过CUDA-graph安全的routing hook测量含被拒候选的expert-activation footprint E，建立T=C0+CdD+CwW+CeE的验证代价模型并证明E随到达率经verify-batch coalescing饱和上升。据此做贪心边际的树形选择器，在三个MoE模型与多GPU上R²从0.78升至0.92，负载下goodput较静态默认最高2×、较架构无关预算高63%。",
+        "verdict": "值得读：机制清晰、有生产栈真实测量与跨模型验证，是MoE speculative serving代价建模的直接可复用修正",
+        "highlights": [
+          "E作为独立加性项使宽度系数中位数下降76%，解释MoE残差",
+          "证明E由verify-batch coalescing驱动，与到达率相关0.80、与batch cap仅0.01",
+          "冻结系数外推到2–4×更大batch/未见到达率仍匹配或领先基线"
+        ],
+        "evidence": "SGLang+EAGLE3，A100/L40S/RTX Pro 6000，Qwen3-30B-A3B/GLM-4.7/gpt-oss+Llama-3.1-8B对照，6×4树形×12负载点；R² 0.78→0.92，B=32 λ=12时46.2 vs 29.1/20.4/18.5 tok/s",
+        "limitations": "单GPU、均匀depth/width树、仅EAGLE3；未用microbenchmark分离tokens-per-expert与专家不均衡的混淆",
+        "takeaway": "自适应speculation的代价模型应把架构相关的执行量（激活专家集）而非token数作为复杂度变量，并注意其经批合并随负载漂移",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.45
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32635v1/figs/rq1_token_model_breaks.png",
+          "caption": "Figure 1. The token-count verify-cost model works on dense LLMs but breaks on MoE. Left: D+W fit quality. Middle: same testbed, predicted-vs-measured (normalized per load point)—dense. Right: the gap holds at every load point.",
+          "width": 405,
+          "height": 98,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32635v1/figs/cost_method.png",
+          "caption": "Figure 2. Cost-model-driven tree shaping (Proposed Method).",
+          "width": 310,
+          "height": 103,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32635v1/rq2_footprint_recovers_fit.svg",
+          "caption": "Figure 3. RQ1. Token-only cost-model fit across the dense and MoE targets.",
+          "width": 405,
+          "height": 116,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32635v1/rq3_footprint_load_dependence.svg",
+          "caption": "Figure 4. The expert footprint is load-dependent, driven by verify-batch coalescing and saturating toward the expert ceiling",
+          "width": 405,
+          "height": 116,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32635v1/goodput_combined.svg",
+          "caption": "Figure 5. Per-request decode goodput (tokens/s) versus arrival rate for four tree-shaping policies. Top: Qwen3-30B-A3B, Bottom: gpt-oss on an L40S.",
+          "width": 405,
+          "height": 207,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32635v1/rq4_generalization_combined.svg",
+          "caption": "Figure 6. Goodput at six unseen operating points ( B = 64,128 × B{=}64,128\\times rate { 5 , 10 , 15 } \\{5,10,15\\} ) for Qwen3-30B-A3B (top) and gpt-oss (bottom), using cost coefficients frozen.",
+          "width": 476,
+          "height": 420,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32713": {
+      "key": "fc5df53a35d90b98",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "rrmgr 五级内存权重租约与共享映射、rrengine 睡眠保留 KV 于 LPDDR、迁移到同模型 standby 并单点 commit，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving 核心：多模型 HBM 共享、抢占与迁移、rack 级调度与 SLO 达成"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "8 GPU 真实机架、64 模型生产 trace、5 个 baseline 加 NoShare 消融，迁移 7.5–68.2ms、唤醒 23–345ms 实测"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 Prism/ServerlessLLM 的实质增量是引擎级抢占保留 KV 与 standby 迁移，而非请求级"
+          }
+        },
+        "red_flags": [],
+        "problem": "多模型长尾负载下 HBM 容量不足，现有引擎初始化需 21.6–28.1s 且无法迁移，难以做时间-空间共享",
+        "summary": "RackRelay 面向机架级 GPU 的多 LLM 服务系统，通过 rrmgr 在五级内存间管理并共享权重、rrengine 让忙碌引擎睡眠时把未完成请求 KV 留在 LPDDR 并迁移到同模型 standby、以及 receding-horizon 机架级调度器，实现毫秒级引擎重配置。8 GPU 上 32 模型达 96.16% 联合 SLO 达成（Prism 87.77%），高负载 hot-shift 下 54.16% vs 18.48%。",
+        "verdict": "值得精读：机制清晰、真实机架测量充分，是 LLM serving 多模型共享 HBM 的强参考",
+        "highlights": [
+          "权重与引擎解耦：租约加共享物理副本，睡眠保留虚拟地址复用 CUDA graph",
+          "睡眠保留未完成请求 KV 于 LPDDR，唤醒不重算 prefill",
+          "迁移只搬 KV 与请求状态到预热 standby，单 commit 点保客户端连接"
+        ],
+        "evidence": "8 GPU/1555GB HBM，64 模型，600s 生产 trace；迁移 7.5–68.2ms（20.13GB KV），唤醒 23.3–124ms(peer HBM)/45.4–345ms(LPDDR)；rrsim 误差 2.4%/5.6%",
+        "limitations": "单 GPU 无 TP/MPS，仅 8 GPU 两 tray 规模；TPOT 达成率仍偏低（14.7%–61.7%）；硬件型号匿名化",
+        "takeaway": "把权重从引擎中剥离成可租约共享的 placement，是让引擎级抢占与迁移变便宜的关键抽象",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32713v1/trace-hotset.png",
+          "caption": "Figure 1: Request concentration and hot-set churn in the Chutes trace. (a) Cumulative request share of models ranked by popularity. (b) The 40 models hot in at least one 10-minute window of day 183; only seven are hot in every window. Darker blue marks a model nearer its daily peak. A model is active in a window if it receives at least one request.",
+          "width": 673,
+          "height": 304,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32713v1/workload-cases.svg",
+          "caption": "Figure 2: HBM demand of multi-model serving workloads. (a) Hot M1–M3 fill GPU 0, while cold M4–M9 reside in host memory (LPDDR). (b) Hot M1–M3 occupy HBM, leaving no room for hot M4. (c) As M1 and M2 grow hotter, their KV caches no longer fit together on GPU 0, making their initial co-location infeasible, while M3 turns cold and its KV cache shrinks. (d) Isolated engines of one model maintain separate KV caches and may duplicate the same weights.",
+          "width": 673,
+          "height": 337,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32713v1/gpu-rack.svg",
+          "caption": "Figure 3: Rack organization. From the perspective of GPU 0 (red), circled numbers identify five memory tiers: (1) local HBM, (2) peer HBM, (3) local LPDDR, (4) remote LPDDR, and (5) NVMe.",
+          "width": 673,
+          "height": 365,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32713v1/overview-arch.svg",
+          "caption": "Figure 4: RackRelay architecture, showing one NUMA domain in detail. Each runner manages the engines on its two GPUs, while the controller coordinates placement and request routing. Two engines of model A share one weight copy through rrmgr . Sleeping model D keeps its KV cache in LPDDR. Solid arrows show requests; dashed arrows show control messages.",
+          "width": 673,
+          "height": 543,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32713v1/solution-cases.svg",
+          "caption": "Figure 5: (a) Time sharing for long-tail demand and hot-set overload (Figure 2 a–b). (b) Live migration for changing placements (Figure 2 c).",
+          "width": 673,
+          "height": 90,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32713v1/figure.svg",
+          "caption": "Figure 6: Performance under changing workloads at ( α , β ) = ( 8 , 4 ) (\\alpha,\\beta)=(8,4) . (a) Hot-shift demand for 64 models on eight GPUs at different offered request rates. (b) Rotating demand with 16–48 models on four GPUs (solid) and 32–64 models on eight GPUs (dashed). All policies receive identical request streams at each setting.",
+          "width": 673,
+          "height": 322,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.31652": {
+      "key": "bbcc23e8af04a28c",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "CertK quorum 阈值用 log2N+1 个本地秩下界证明全局 k-th 下界，同时压缩本地打分与候选交换，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving 核心：DCP 分片稀疏注意力索引、vLLM 集成、Triton/CUDA kernel 与集合通信优化"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "671B/744B 真实模型、H100/GH200 至 128 GPU，含 DSA-Short/Quorum/Scalar 消融与质量 CI，仅缺部分端到端 serving 规模"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将分布式 top-k 认证下界与可训练轻量 scorer 协同设计，相对 TPUT/AttnEx 有明确实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "DCP 分片下稀疏注意力索引的本地全头打分与候选交换随 GPU 数线性增长，成为长上下文 serving 瓶颈",
+        "summary": "CertK 针对 vLLM DCP 下稀疏注意力 key 选择的两段瓶颈：用 4 分支轻量 scorer 做本地筛选，并以 log2N+1 个本地秩下界构造可证明的全局 k-th 阈值，同时压缩全头重打分与候选交换；再以 CertK-Short 固定短列表加校验回退或 CertK-Quorum 阈值交换保证筛选集内精确 top-k。671B/744B 真实模型上质量匹配 DSA，128 GH200 上流量降 39.3x、选择快 4.29x，16 GPU 1M 上下文 prefill 步快 1.30x。",
+        "verdict": "值得精读：机制清晰、证明完整、真实大模型与 128 GPU 测量充分，是长上下文分布式推理的可复现系统工作。",
+        "highlights": [
+          "quorum 阈值：每 GPU 报 log2N+1 个本地秩下界，一次 all-gather 得全局 k-th 下界",
+          "本地筛选：4 分支离线蒸馏 scorer 先筛，仅对 k'=2k 候选跑 64 头全索引器",
+          "CertK-Short 乐观短列表+遗漏分数校验回退，CertK-Quorum 免调参阈值交换"
+        ],
+        "evidence": "128 GH200 上 1M token 每 GPU 流量 200MB（39.3x 降）、选择 4.29x；16 GH200 671B vLLM prefill 步 1.30x、TTFT 1.26x；单 GPU 1M prefill 3.69x；LongBench v2 52.88% vs DSA 53.28%",
+        "limitations": "端到端 serving 仅到 DCP=8（16 GPU），128 GPU 为单层回放；scorer 需离线逐层训练；CertK-Quorum 形状不固定",
+        "takeaway": "用少量本地秩下界构造可证明全局阈值，可同时剪枝打分与通信，这一思路可迁移到其他分片 top-k 检索/路由场景",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31652v1/fig1_hpdc_opener.svg",
+          "caption": "Figure 1. Key selection for a 1M-token prompt.",
+          "width": 476,
+          "height": 252,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31652v1/fig2_hpdc_barriers.svg",
+          "caption": "Figure 2. Keys kept by PCA bounds and by global thresholds.",
+          "width": 476,
+          "height": 258,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31652v1/fig3_hpdc_arch.svg",
+          "caption": "Figure 3. Local screening and distributed selection in CertK .",
+          "width": 476,
+          "height": 208,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31652v1/fig4_hpdc_quality.svg",
+          "caption": "Figure 4. Quality of DeepSeek-V3.2 and GLM-5.1 .",
+          "width": 476,
+          "height": 476,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31652v1/fig8_hpdc_singlegpu.svg",
+          "caption": "Figure 5. Key selection on a single GPU.",
+          "width": 476,
+          "height": 545,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31652v1/fig5_hpdc_multinode.svg",
+          "caption": "Figure 6. Key selection on one and two 4-GH200 nodes.",
+          "width": 476,
+          "height": 449,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.31832": {
+      "key": "5c415839dd11b7a8",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.15,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "agents propose/code disposes 架构、时间加权 S 目标、按失败模式设计的门控流水线与顺序配对 A/B 测试，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "直击 LLM serving 端到端吞吐优化与 kernel/引擎集成，属读者核心方向；但偏 agent 自动化流程而非新 serving 机制"
+          },
+          "experiments": {
+            "score": 7.5,
+            "reason": "RTX 5090 真实 vLLM 测量，7.9h 循环 +13.3%，但门控零拒绝、无消融、仅单模型单 GPU 且结果 interim"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "相对 KernelBench/ISO-Bench/EngineTailor 的增量在于端到端目标映射、校准漂移门控与 0.25% 级 A/B 确认"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM 生成的 kernel 在孤立 harness 中更快，却未必让 vLLM 端到端吞吐提升，且可能破坏正确性/质量",
+        "summary": "Assay 让 LLM agent 只负责提出候选（kernel 搜索与引擎改动），由确定性代码完成测量、门控与接受决策。它把端到端目标经 Amdahl 映射为时间加权 kernel 加速目标，并用按失败模式设计的门控（重放、显存、漂移、质量预算、token 审计）与顺序配对 A/B 测试验证。在 RTX 5090 上 Qwen3.5-4B 吞吐从 8,506 升至 16,366 tokens/s（1.92×），循环自身 7.9 小时贡献 +13.3%，文本损失 +0.002 nats/token。",
+        "verdict": "值得读：门控与 A/B 方法论对任何把生成代码接入推理路径的系统都可直接借鉴，但实验规模与门控有效性证据仍不足。",
+        "highlights": [
+          "agents propose/code disposes：agent 无接受权，代码重建并重测候选",
+          "时间加权 S 目标 + Amdahl 映射，拒绝不可达/不可确认目标",
+          "按观测失败模式设计的门控：TMA 驱动预留 3.05GiB 致 KV 从 456 降到 144 块",
+          "顺序交替配对 A/B，99% 单侧界可确认 0.25% 级增益"
+        ],
+        "evidence": "RTX 5090 单卡 vLLM 0.35.0，Qwen3.5-4B，1536 条 ShareGPT 请求；吞吐 8,506→16,366 tokens/s；循环 +13.3%（kernel +7.5%，change +5.4%）；MMLU -0.19、GSM8K -0.23；12.6 USD-notional/百分点",
+        "limitations": "单模型单 GPU 单并发点、结果 interim；门控零拒绝未证有效性；kernel 搜索未沙箱化；增益不跨操作点迁移",
+        "takeaway": "把端到端目标反推为 kernel 目标，并用校准过的漂移门控与配对 A/B 替代 token 级等价判断，是接入生成代码的关键设计",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.15,
+          7.65,
+          8.28
+        ]
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.31910": {
+      "key": "5cc036cfc1415953",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "resource window 窄腰+stream-ordered 信号、可恢复 tile、continuation launch 解耦策略与执行，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "GPU 共享/多租户推理服务与 SGLang 集成，正中推理系统与 GPU 体系结构核心兴趣"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H100/B200/MI350X 真实测量，对比 MPS/Green Context/XSched/MorphX/PD-Mux，含消融与 1.87M 次验证"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将网络传输窄腰思想引入 GPU 共享，统一 REEF/Orion/MorphX/LithOS 策略，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "GPU 共享策略与执行机制耦合，导致策略无法跨内核复用、运行时难以动态切换资源分配",
+        "summary": "Sandglass 提出 resource window 作为策略与内核执行之间的窄腰，用 stream-ordered 信号、协作式资源回收与弹性工作重入在运行中执行资源窗口。在 H100/B200 上以 14–32 行代码复现四种共享策略，SGLang 中 60μs 内热切换分配表，前台尾延迟降 64%、后台吞吐提升 75%、SLO 达成率提升 14.4 个百分点。",
+        "verdict": "值得精读：机制清晰、真实硬件测量充分，是 GPU 共享与推理服务多租户隔离的可迁移设计",
+        "highlights": [
+          "resource window 窄腰：bounds+trigger+reaction bound 统一表达多种共享策略",
+          "stream-ordered 信号对齐 GPU 执行，支持 CUDA graph 重放与租约过期",
+          "tile 级可恢复工作+continuation launch 实现可逆资源分配"
+        ],
+        "evidence": "H100 上 ResNet-50+BGE 嵌入 2953 passages/s、0.13% SLO miss，比 32-SM Green Context 高 75%；SGLang PD 复用 SLO 达成 84.2% vs 原生 +14.4pp；热切换 <60μs",
+        "limitations": "不管理 HBM 容量与 MIG 隔离，无法对抗非协作内核，reaction bound 仅尽力而为，细粒度控制有 6.6–10.8% 开销",
+        "takeaway": "把策略决策抽象成带时间约束的资源窗口，由统一传输层负责回收与恢复，可让策略跨内核/框架复用",
+        "topic": "GPU & Accelerator Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31910v1/policyswitch.png",
+          "caption": "Figure 1 : GPU sharing under changing workload demands and latency targets (illustrative). Sandglass enforces different sharing policies through one narrow waist, enabling dynamic resource allocation and policy switching without restarting the deployment.",
+          "width": 698,
+          "height": 408,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31910v1/new_arch.svg",
+          "caption": "Figure 2 : Overview of Sandglass. Policy modules map application contracts and demand signals into the resource window, which a common transport enforces through diverse kernel bindings.",
+          "width": 698,
+          "height": 393,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31910v1/window.svg",
+          "caption": "Figure 3 : Resource window of a background kernel. In this example, the policy asks the background kernel to meet the pressed bound within 50 μ \\mu s of trigger activation. Once the trigger clears, the free bound is restored.",
+          "width": 698,
+          "height": 181,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31910v1/workflow.svg",
+          "caption": "Figure 4 : Architecture and workflow of Sandglass. (1) The deployment configures policy modules. (2) Cooperative kernels launch with their control blocks. (3) The foreground publishes its urgency in stream order. (4) Cooperative programs evaluate their resource windows. (5) Background programs outside the window yield and return unfinished work when necessary. (6) The hardware dispatches foreground programs onto the released SMs. (7) When foreground demand subsides, the background kernel readmits unfinished work and regains available capacity. An unmodified foreground kernel only needs to publish its urgency.",
+          "width": 698,
+          "height": 364,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31910v1/yieldpoints.svg",
+          "caption": "Figure 5 : Resource reclamation at different yield points. Brackets show foreground waiting and execution.",
+          "width": 698,
+          "height": 441,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31910v1/e2e_vittrain.svg",
+          "caption": "Figure 7 : ResNet-50 inference co-located with (a) BGE-large embedding and (b) ViT-B/16 training. The dashed line marks the 1% SLO miss budget.",
+          "width": 698,
+          "height": 314,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32537": {
+      "key": "73f6d9e2d630b5dc",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.75,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "提出admission/concentration/bandwidth/execution四效应与闭式1+ΔW/KVcache，机制清晰但属已有内存核算的组合"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving核心：KV cache容量、admission、批调度、量化权重与GPU部署"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "五代GPU、0.6B–2.8T模型、vLLM/SGLang实测，闭式预测admission中位误差0.25%，含匹配对照"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "admission优势与LiquidGEMM/Atom思路相近，增量在闭式核算、anti-scaling边界与MoE缩放分析"
+          }
+        },
+        "red_flags": [],
+        "problem": "低精度权重如何通过释放显存扩大admission、减少GPU数并改变部署排名，以及该优势何时消失",
+        "summary": "论文解释NVFP4等窄checkpoint在H100上即使等batch算子更慢仍能赢得部署排名：权重占用减少释放KV cache，提升可驻留请求数（admission），并给出无拟合参数的闭式1+ΔW/KVcache（中位误差0.25%）。进一步分解concentration、带宽需求与原生窄算术三效应，并刻画anti-scaling边界：资源不再受限时收益消失。",
+        "verdict": "值得读：机制核算简洁可迁移，实测覆盖五代GPU与真实serving栈，适合做量化部署与容量规划参考。",
+        "highlights": [
+          "闭式admission比1+ΔW/KVcache，无拟合参数，中位误差0.25%",
+          "四效应分解：admission/concentration/bandwidth/execution，解释排名反转",
+          "anti-scaling边界：内存、带宽、算力任一不再受限则收益消失",
+          "MoE缩放分析：routed experts按P^1.02增长，宽精度结构占比下降"
+        ],
+        "evidence": "Nemotron 3 Super/H200 FP8 44→NVFP4 270全长请求；H100 M=256 W4A16 231 vs FP8 516 TFLOP/s但部署NVFP4吞吐2.06×；B200 4卡C512 NVFP4 2.09×吞吐、TTFT 20.7×更低",
+        "limitations": "以内存核算与部署测量为主，未深入kernel实现；部分结论依赖特定模型与配置，闭式忽略padding/workspace残差",
+        "takeaway": "做量化部署评估时先算admission闭式与资源瓶颈，再谈kernel速度，避免等batch排名误导",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.75,
+          7.35,
+          7.75
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32537v1/fig-fleet-panels-session.svg",
+          "caption": "Figure 1 : Deployment frontiers for four models on H100 and B200. Total-token throughput per GPU versus generated tokens per second per user (1,000 divided by median time per output token in milliseconds), with 1k input and 1k output tokens.",
+          "width": 476,
+          "height": 199,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32537v1/fig-roofline-napkin.svg",
+          "caption": "Figure 2 : Conceptual schematic of admission moving the feasible operating point on an operator-performance curve. Resident memory determines how far the workload can move along the curve, so the fastest equal- M M operator need not yield the fastest serving configuration.",
+          "width": 452,
+          "height": 282,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32537v1/fig-dose-width.svg",
+          "caption": "(a) The NVFP4 checkpoint provides capacity for 284 full-length requests against the FP8 checkpoint’s 51.",
+          "width": 476,
+          "height": 319,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32537v1/fig-dose-cache.svg",
+          "caption": "(b) An 8-bit KV-cache element provides capacity for 199 request-equivalents against 16-bit’s 99.",
+          "width": 476,
+          "height": 320,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32537v1/fig-dose-kernel.svg",
+          "caption": "(c) FlashInfer-CUTLASS provides capacity for 38 full-length requests against Marlin’s 73.",
+          "width": 476,
+          "height": 305,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32537v1/fig-headroom.svg",
+          "caption": "Figure 4 : The admission ratio is set by the wider configuration’s remaining KV-cache headroom, not by the datatype names. Left: measured admission ratio against the wider configuration’s remaining KV-cache capacity, with the family 1 + Δ ​ W / KVcache wide 1+\\Delta W/\\mathrm{KVcache}_{\\rm wide} shown at three values of Δ ​ W \\Delta W . Right: measured ratios against the reserve-aware prediction 1 + ( Δ ​ W − Δ ​ R ) / KVcache wide 1+(\\Delta W-\\Delta R)/\\mathrm{KVcache}_{\\rm wide} . The pairs compare stored representations with matching KV-cache requirements; configured memory-budget differences enter through Δ ​ R \\Delta R . FP8–BF16 pairs provide a control in which neither checkpoint is NVFP4.",
+          "width": 429,
+          "height": 162,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32638": {
+      "key": "601fbf1292f9cd80",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "离线用固定代理上下文构造chunk KV再丢弃，机制简单具体，可迁移到任意PIC流水线"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving的KV cache复用与prefill优化核心方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "三模型三基准+多预算消融+SGLang实测TTFT，但无方法专用kernel"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次把cache构造作为独立设计维度并给出路由误差理论，增量明确但方法朴素"
+          }
+        },
+        "red_flags": [],
+        "problem": "非前缀KV cache复用中，独立构造chunk缓存与真实前文不匹配，在线重算预算有限无法修复",
+        "summary": "论文指出位置无关KV缓存复用中，独立构造chunk缓存造成注意力路由误差主导的失配。SurroKV在离线构造时给每个chunk前置固定代理上下文，仅保留chunk KV并丢弃代理，在线沿用选择性重算。RULER/LongBench/HELMET上10%预算相对提升2.1%-12.7%，TTFT与ProphetKV持平。",
+        "verdict": "机制朴素但洞察扎实、实验充分，值得读，尤其适合做KV复用与prefill优化的人",
+        "highlights": [
+          "将失配分解为注意力路由误差与值表示误差，路由误差主导",
+          "固定代理上下文离线构造、在线丢弃，缓存大小与执行路径不变",
+          "理论给出代理构造改善路由的充要条件与部分修正充分性",
+          "与EPIC/CacheBlend/KVShare/ProphetKV正交叠加，SGLang实测4倍TTFT加速"
+        ],
+        "evidence": "Llama-3.1-8B 8K 10%预算：RULER 85.7 vs ProphetKV 84.0；SGLang TTFT 0.17s vs full prefill 0.71s（4.2x）；离线构造开销+12%-20%",
+        "limitations": "代理文本选择依赖经验诊断，理论仅覆盖softmax注意力，无专用kernel",
+        "takeaway": "缓存构造阶段本身是可优化的设计维度，固定共享上下文即可显著降低路由失配",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          7.55,
+          8.1
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32638v1/overview.png",
+          "caption": "Figure 1: Framework overview. Stage I: Offline Cache Construction. Each chunk is encoded with a shared surrogate context, whose KV states are discarded after construction. Stage II: Online Token Selection and Recomputation. Query-to-context attention selects the top- k k tokens for recomputation, while the remaining tokens reuse their surrogate-conditioned KV states.",
+          "width": 521,
+          "height": 165,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32638v1/readout_terms.svg",
+          "caption": "Figure 2: Layer-wise decomposition of attention output mismatch. NMSE of the routing and value errors in Eq. 3 on LongBench (Llama-3.1-8B-Instruct, 8K). Black curve represents the overall error, including the cross term.",
+          "width": 280,
+          "height": 128,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32638v1/hotpotqa_attn_row4.svg",
+          "caption": "Figure 3: Query-to-context attention on LongBench HotpotQA (Llama-3.1-8B-Instruct, 8K). (a) independent reuse and full prefill. (b) surrogate-conditioned caches with random and Wikipedia surrogates, without recomputation. (c) independent and surrogate-conditioned caches with 5% recomputation across two existing token selectors.",
+          "width": 548,
+          "height": 141,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32638v1/fig_theory_row.svg",
+          "caption": "Figure 4: Empirical analysis of surrogate construction on LongBench HotpotQA (Llama-3.1-8B-Instruct, 8K). Left: Normalized gap to the mean construction effect over eight preceding contexts (independent construction=1). Right: Routing KL versus key-cache mismatch for independent and surrogate-conditioned (1024-token) caches, with 5,000 sampled points per method.",
+          "width": 288,
+          "height": 107,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32638v1/budget_curves_nonaive.svg",
+          "caption": "Figure 5: Average performance comparison across different models and recomputation budgets ( Top : RULER; Bottom : LongBench). By default, the surrogate context length is 1024.",
+          "width": 466,
+          "height": 224,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32638v1/prefix_sweep.svg",
+          "caption": "Figure 6: Performance across surrogate prefix lengths and recomputation budgets on Llama-3.1-8B-Instruct at 8K. Results are averaged over RULER (left) and LongBench (right). The red curve denotes independent chunk construction, and the dashed line denotes full recomputation.",
+          "width": 548,
+          "height": 235,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.31724": {
+      "key": "a4118d08c77395cf",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.4,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "Sisyphus 在 LLM 调用边界录制轨迹并回放，用 cgroup 分离 harness/tool 域，机制具体但属已有 record-replay 组合"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属 AI Infra 栈的 agent 运行时与 CPU 微架构交叉，但读者核心在 GPU/推理系统，非正中"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "x86/ARM 双机、36 任务、2 harness、2 LLM，对比 SPEC26/Server，含可复现性验证与 4C/SMT 消融"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首个跨 harness 可复现回放并分离 harness/tool 的微架构刻画，但方法本身增量有限"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM 服务变快后 CPU 成为 agentic coding 端到端关键路径，其微架构瓶颈未被刻画",
+        "summary": "论文指出 agentic coding 中 CPU 占端到端延迟比例随 LLM 加速升至 50-67%，提出 Sisyphus 录制并回放 LLM 轨迹、用 cgroup 分离 harness 与工具 CPU 工作，在 x86/ARM 上刻画 36 任务。发现前端（尤其分支预测）是主瓶颈，分支误预测为服务器负载的 2.8-4.2 倍，而减核或 SMT 对端到端延迟影响 ≤0.3%。",
+        "verdict": "值得读：机制清晰、测量扎实，对 agent 运行时与 CPU 协同设计有可迁移 insight。",
+        "highlights": [
+          "在 LLM 调用边界录制轨迹回放，跨 harness 可复现（96.2% 类别一致）",
+          "cgroup 分离 harness/tool 域，揭示 harness 决定后端受限与上下文切换率",
+          "分支 MPKI 4.59-5.90 vs SPEC26 1.24，BTB 覆盖仅 87-89%"
+        ],
+        "evidence": "x86 Xeon w5-3425 与 ARM Graviton 5，36 任务×3 agent，729 回放；4C/SMT 延迟变化中位 0.1-0.3%，分支误预测占 14.3-15.2% Top-Down slots",
+        "limitations": "仅 SWE-bench Multilingual 与两个 harness；未提出并验证新的 CPU 机制，仅给设计启示",
+        "takeaway": "agent 运行时中 harness 与工具共享 BTB/L1I 且高频上下文切换，可考虑分核部署或前端感知调度",
+        "topic": "Agent Runtime & Sandbox"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31724v1/provider.svg",
+          "caption": "Figure 1: (a) End-to-end (E2E) latency and (b) CPU share of the E2E latency of eight randomly picked tasks under SWEA + GLM and OC + GLM, with GLM 5.2 served by four real LLM providers, ordered from the slowest (Provider 1) to the fastest (Provider 4).",
+          "width": 476,
+          "height": 184,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31724v1/sisyphus_overview.svg",
+          "caption": "Figure 2: Overview of Sisyphus.",
+          "width": 476,
+          "height": 243,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31724v1/validation_scatter.svg",
+          "caption": "Figure 3: Validation of Sisyphus on the x86 machine, for all 36 tasks and the three agents. Each point is one trajectory whose replay runs pass the validity check (106 in the top row, 103 in the bottom row). Top row (reproducible executions): Replay 1 (R1, y-axis) against its live run (x-axis). Bottom row (repeatable executions): Replay 2 (R2, y-axis) against R1 (x-axis). Columns: end-to-end IPC and the share (%) of each Top-Down level-1 category. The gray area marks where two runs agree : within ± \\pm 3% (IPC) and ± \\pm 3 percentage points (category shares) of the diagonal.",
+          "width": 476,
+          "height": 200,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31724v1/ipc_tma.svg",
+          "caption": "Figure 4: (a) IPC distribution and (b) mean share of each Top-Down level-1 category, on the x86 machine.",
+          "width": 476,
+          "height": 181,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31724v1/frontend_3x2.svg",
+          "caption": "Figure 5: Branch prediction and instruction supply on the x86 machine: (a) branch MPKI, (b) branch-direction MPKI, (c) BTB MPKI, (d) L1I MPKI, (e) micro-op cache MPKI, and (f) micro-op cache coverage.",
+          "width": 476,
+          "height": 395,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31724v1/branch_footprint.svg",
+          "caption": "Figure 6: Branch and code footprint on the x86 machine from LBR sampling: (a) BTB MPKI against distinct taken branches, (b) L1I MPKI against instruction footprint, (c) distinct targets per indirect branch, and (d) CDF of the distinct taken non-return branches, ranked by hotness. The red lines mark the L1I size and the BTB entries of Golden Cove (our x86 machine), Lion Cove, and Zen 5 [ 58 , 47 , 17 , 18 ] .",
+          "width": 476,
+          "height": 328,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32217": {
+      "key": "317095facafa5f23",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "以常驻W4草稿的(Q,S)为条件熵侧信息，用scale-anchored残差+双布局(compact Huffman/parallel warp-ballot)实现逐比特无损恢复，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中推理系统核心：MoE专家卸载、KV缓存、PCIe H2D带宽、GPU显存预算与speculative prefetch"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "3模型×3GPU九组真实测量，含Gen4×4限速对照、Nsight时间线、11部署布局选择100%准确、8064专家逐比特校验"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "把speculative草稿从路由预测复用为无损压缩侧信息，条件熵H(W|Q,S)从10.49降至7.81 bpw，区别于DFloat11/ZipMoE独立编码"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE专家卸载中草稿模型占用显存与专家缓存冲突，且PCIe H2D传输成为吞吐瓶颈",
+        "summary": "MoE-Suika把GPU常驻的W4草稿模型当作无损压缩的侧信息：主机只传条件残差，用草稿的量化码与组scale锚定预测原生BF16/FP16权重，实现逐比特恢复，Qwen3上仅7.82 bpw（DFloat11为10.81）。针对缓存命中仍需恢复的代价，提供compact（省字节）与parallel（warp-ballot并行恢复，47.4→10.3μs）双布局，启动时用R_io探针按带宽/容量/恢复成本选型。九组模型-GPU组合吞吐达最快baseline的1.07–1.51倍。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分、有可复现的逐比特校验与双布局取舍分析，是MoE卸载与压缩交叉的扎实系统工作。",
+        "highlights": [
+          "把常驻量化草稿复用为条件编码侧信息，H(W|Q,S)从10.49降至7.81 bpw",
+          "双布局：compact Huffman省PCIe字节，parallel 256权重块warp-ballot恢复快4.6倍",
+          "启动探针R_io按带宽/缓存容量/恢复延迟选布局，11部署100%选对",
+          "增量KV镜像把草稿FP16写入从464.4GiB降到3.75GiB（123.9×）"
+        ],
+        "evidence": "Qwen3-30B-A3B在RTX 5090 32GiB：compact 7.82bpw vs DFloat11 10.81bpw，H2D减48%；Gen4×4下8.8→11.2tok/s，Gen5×16下parallel 16.9 vs 15.74tok/s；Mixtral 7.72tok/s为1.34×；8064专家逐比特一致。",
+        "limitations": "依赖草稿与目标权重对齐的W4量化格式（Marlin GPTQ/Q4_0），需离线编码与后端地址映射；compact布局恢复延迟高，窄链路外收益有限。",
+        "takeaway": "把已有的低精度副本当作条件编码的side information，而非独立压缩——这一思路可迁移到KV缓存、checkpoint等已有近似副本的存储场景。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32217v1/fig01a_design_space.svg",
+          "caption": "(a) MoE offloading design space.",
+          "width": 698,
+          "height": 287,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32217v1/fig01b_predictor_reuse.svg",
+          "caption": "(b) Reusing the resident predictor as side information.",
+          "width": 698,
+          "height": 257,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32217v1/fig01_memory_cost.svg",
+          "caption": "Figure 2 : Memory pressure across context lengths on RTX 5090 (32 GiB cap). As context scales from 4K to 32K on Qwen3-30B-A3B, the draft KV mirror and runtime allocations squeeze the compact expert arena from 2,423 down to 423 slots.",
+          "width": 698,
+          "height": 420,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32217v1/fig02_information.svg",
+          "caption": "Figure 3 : Group scales anchor weight magnitudes. (a) Over 24 sampled Qwen3 experts, magnitudes at Q = 12 Q=12 shift across scale bins; (b) Shuffling raises entropy from 7.81 to 8.05 bits per weight, nearly the code-only value of 8.06.",
+          "width": 698,
+          "height": 241,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32217v1/fig03_asymmetry.svg",
+          "caption": "Figure 4 : PCIe transfer and GPU restoration costs on Qwen3-30B-A3B (RTX 5090, 32 GiB cap). (a) End-to-end throughput on PCIe Gen4 × \\times 4 and Gen5 × \\times 16. (b) Median GPU latency to restore one expert.",
+          "width": 698,
+          "height": 342,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32217v1/fig04_overview.svg",
+          "caption": "Figure 5 : MoE-Suika system architecture.",
+          "width": 698,
+          "height": 516,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32631": {
+      "key": "fca78d8b985f6f56",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.45,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "将变换降为DAG、CP-SAT调度、原语成本组合建模并保留provenance做瓶颈归因，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "NPU编译器/kernel调度与性能建模，正中编译与加速器系统方向，含Qwen-8B serving端到端"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "Trainium 2/TPU v5e/v6e真实测量，多类baseline，240独立kernel验证ρ=0.97、5.5%误差，含消融"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "变换-调度耦合建模与归因反馈是明确增量，但CP-SAT调度与成本组合属已有机制组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "多引擎NPU上程序变换与kernel调度强耦合，逐对profiling代价高，聚合打分排序失真",
+        "summary": "STEP把每个变换配置降为DMA/计算操作DAG，用CP-SAT合成合法多引擎调度，再按预标定的原语成本表组合出全kernel延迟、引擎利用率与scratchpad压力，并保留操作/缓冲的变换来源以做瓶颈归因反馈。模型排序保真（ρ=0.97–1.00）且评估快859×，在Trainium 2/TPU v5e/v6e上超厂商编译器1.3–2.1×，Qwen-8B TTFT最高2.3×、decode吞吐1.8×。",
+        "verdict": "值得读：机制清晰、真实三平台测量充分，是NPU编译与调度耦合的可复现系统工作",
+        "highlights": [
+          "变换DAG+CP-SAT调度+原语成本组合，保留provenance做瓶颈归因",
+          "reduced-window调度把CP-SAT从60s降到0.02s，误差≤1.1%",
+          "240个独立NKI kernel验证：ρ=0.97、5.5%误差、瓶颈引擎97.1%命中"
+        ],
+        "evidence": "Trainium 2上4,792候选评估54.9s vs profiling 9.6h；Qwen-8B seq4096 TTFT 1137.9 vs 2648.8ms；decode 504 vs 274 tok/s",
+        "limitations": "依赖预标定原语表与规则式反馈，新原语需扩展表；TPU缺Mamba SSM支持；仅覆盖四维变换空间",
+        "takeaway": "把调度器输出当作搜索信号而非仅标量分数，用资源归因驱动变换更新，可大幅压缩搜索预算",
+        "topic": "AI Compiler & Kernels"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32631v1/gpu_npu_latency_overlap.svg",
+          "caption": "Fig. 1: Evidence for transformation–scheduling coupling. (a) The same attention pipeline on H100 and Trainium 2 under progressively deeper software-controlled overlap; latency is normalized per platform and activity is interpreted within platform. (b) ANOVA decomposition of transformations, scheduling, and their interaction. (c) Spearman ranking score between modeled and measured transformation orderings. (d) Aggregate scoring collapses kernel schedule σ \\sigma into one scalar; composable modeling retains σ \\sigma and attributed bottleneck state b b to update X X .",
+          "width": 108,
+          "height": 82,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32631v1/Curveial_Temporal_Cooptimize.drawio.svg",
+          "caption": "Fig. 2: Program-transformation/kernel-scheduling coupling. Coarser tiles improve locality but raise per-tile residency and restrict overlap; finer tiles expose overlap but add movement and dispatch. STEP balances both under scratchpad capacity.",
+          "width": 452,
+          "height": 345,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32631v1/Abstract_Heterogeneous_Accelerator.drawio.svg",
+          "caption": "Fig. 3: Software-managed NPU contract: explicit data movement, scratchpad placement, heterogeneous engines, and compiler-controlled ordering.",
+          "width": 476,
+          "height": 172,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32631v1/Two_level_tiling.svg",
+          "caption": "Fig. 4: Two-level tile hierarchy. Compute tiles match hardware primitive shapes; memory tiles define DMA units, scratchpad buffers, and producer–consumer tile instances.",
+          "width": 390,
+          "height": 145,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32631v1/Spatial_Design_Space.drawio.png",
+          "caption": "Fig. 5: Program-transformation space for a matmul-based stage: loop permutation changes traversal; hoisting moves reusable loads outside an inner tile loop; memory-tile shape changes operation granularity; and mapping selects a compatible engine.",
+          "width": 467,
+          "height": 247,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32631v1/instance_buffer_lifetime.svg",
+          "caption": "Fig. 6: Each intermediate tile buffer is live from its producer write to its final read; program transformations determine which buffers coexist.",
+          "width": 390,
+          "height": 89,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32023": {
+      "key": "429e3eb6ec49c5e4",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "统一管理权重/KV/激活，用PyTorch张量级tracer+虚拟显存接管KV，冷优先/权重优先/cycle-fit策略与解析retention cap"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving内存管理：KV cache卸载、权重offload、prefill/decode内存权衡，vLLM集成"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "RTX 6000 Ada与MI210双GPU真实测量，ShareGPT/GovReport，消融retention cap与Nsight步时分解"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "vTensor/vAttention已用虚拟显存管KV，本文增量在把权重与激活纳入同一预算并在线重分配"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM推理引擎静态划分权重/KV/激活显存并固定卸载策略，负载变化时性能显著退化",
+        "summary": "Infmem用PyTorch张量级tracer和CUDA/HIP虚拟显存API统一管理权重、KV cache与激活，运行时按冷优先、权重优先或cycle-fit策略在线卸载与重分配，并用解析模型设定retention cap避免过度分页。在Ada与MI210上，极端内存受限时步时快3.89x/6.14x，中等压力下GovReport吞吐提升1.35x/1.30x。",
+        "verdict": "值得读：机制具体、双GPU真实测量、vLLM可复现集成，是KV/权重统一弹性内存管理的扎实系统工作。",
+        "highlights": [
+          "张量级tracer+虚拟显存chunk接管monolithic KV cache，保持内核接口不变",
+          "冷优先/权重优先/cycle-fit三类策略按内存压力自适应选择",
+          "解析式retention cap由PCIe带宽与步时推导，免调参",
+          "CUDA graph集成与异步unmap线程压低控制面开销"
+        ],
+        "evidence": "Qwen3-8B BF16，RTX 6000 Ada与MI210；8GiB预算下TPOT快1.38x，长请求步时快3.89x、端到端6.14x；GovReport吞吐937→1269 tok/s（1.35x）",
+        "limitations": "仅单GPU、单模型8B规模；overflow步仍暴露2.9%-4.6%解码时间；retention cap依赖带宽探测",
+        "takeaway": "用虚拟显存把KV cache做成可换页chunk、与权重共享同一预算，是绕过引擎静态分区的最小侵入式路径",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32023v1/fig_memcomponents_1.svg",
+          "caption": "Figure 1: GPU memory breakdown when vLLM serves Qwen3-8B (BF16) on one RTX 6000 Ada at the default memory utilization of 0.9.",
+          "width": 606,
+          "height": 281,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32023v1/wl1_motiv_throughput_calib.svg",
+          "caption": "Figure 2: Throughput of vLLM upon different offload configurations.",
+          "width": 538,
+          "height": 278,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32023v1/wl1_motiv_latency_ring.svg",
+          "caption": "Figure 3: Steady state p95 TTFT and p50 TPOT for different numbers of layers offloaded with an increasing load pressure, on the Ada (a) and the MI210 (b). Hollow markers and dotted lines indicate that a configuration cannot sustain the load anymore. Circled config shows the best offload config for different arrival rates.",
+          "width": 505,
+          "height": 506,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32023v1/wl3_motiv_throughput.svg",
+          "caption": "Figure 4: Throughput versus the max batched-tokens number parameter. Annotations show the number of running requests in a batch and preempting behaviors.",
+          "width": 518,
+          "height": 278,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32023v1/wl3_motiv_grid_relative.svg",
+          "caption": "Figure 5: Relative throughput versus the max batched-token number (mnbt). Workload is decode heavier from left to right. The best config is annotated at the top for each output length.",
+          "width": 518,
+          "height": 314,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32023v1/design_system_overview.drawio.svg",
+          "caption": "Figure 6: System overview of Infmem. Tracing core intercepts running operators, and orchestrates memory under unified pool.",
+          "width": 673,
+          "height": 871,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32117": {
+      "key": "0d8b9e694307101f",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.29,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.2,
+            "reason": "延迟引导草稿准入、图工作区共享、GPU异步KV块打分三机制具体且可迁移"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "端侧异构推理运行时（CPU/NPU/GPU协同、KV管理、投机解码）正中读者推理系统兴趣"
+          },
+          "experiments": {
+            "score": 8.8,
+            "reason": "两款骁龙真机、三模型、六baseline，含消融与内存/TTFT分解，数据充分"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "相对LOON/LoopTransX为实质增量：批成本感知准入与共享workspace图池较新"
+          }
+        },
+        "red_flags": [],
+        "problem": "移动SoC上LoopLM跨循环自投机解码的NPU非均匀开销、图/KV冗余内存与长上下文带宽压力",
+        "summary": "Loop.xpu是面向移动SoC的LoopLM异构推理运行时：CPU依据验证反馈与NPU批延迟曲线调节投机深度/广度，NPU以共享workspace的图池复用形状特化执行图并复用KV bank尾部存分支状态，GPU异步对历史KV块打分做早期循环稀疏注意力。两代骁龙真机上无损模式较串行NPU加速1.41–2.75×，近似模式LongBench端到端较LOON加速1.60–2.02×，并省532–1219MiB内存。",
+        "verdict": "机制具体、真机测量扎实、消融完整，端侧异构推理方向值得精读",
+        "highlights": [
+          "基于T(B)边际延迟与验证反馈动态调节投机深度/广度，减少45.5–77.6%无效分支",
+          "形状签名图池共享物理workspace，HTP工作区降78.8–80.9%，图重建降56–65%",
+          "GPU用近期key作代理异步给KV块打分，周期性更新缓解UMA带宽争用"
+        ],
+        "evidence": "OnePlus 15/13（SM8850/SM8750），Ouro-1.4B/OrbitLM-1.8B/Ouro-2.6B，GSM8K/MBPP/CNN-DM/LongBench；无损TPOT较LOON 1.57×，LongBench TTFT 1.93–2.14×，ION内存省532–1219MiB",
+        "limitations": "近似模式在Ouro-2.6B上F1下降2.02点；开销依赖NPU延迟profile与手工阈值τ(B)、冷却参数",
+        "takeaway": "把硬件批延迟profile与在线验证反馈耦合进投机调度，是端侧跨循环/异构推理可复用的设计范式",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.05,
+          8.35,
+          8.29
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32117v1/Figure1.svg",
+          "caption": "Figure 1. Challenges of cross-loop SSD on mobile SoCs.",
+          "width": 476,
+          "height": 298,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32117v1/Figure2.svg",
+          "caption": "Figure 2. Background on LoopLMs and cross-loop SSD on mobile SoCs.",
+          "width": 476,
+          "height": 115,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32117v1/Figure3.svg",
+          "caption": "Figure 3. Draft utility and NPU batch cost.",
+          "width": 476,
+          "height": 234,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32117v1/Figure4.svg",
+          "caption": "Figure 4. Graph caching and KV management overheads.",
+          "width": 476,
+          "height": 234,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32117v1/Figure5.svg",
+          "caption": "Figure 5. KV pruning and GPU–NPU contention.",
+          "width": 476,
+          "height": 234,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32117v1/Figure6.svg",
+          "caption": "Figure 6. Heterogeneous execution opportunities.",
+          "width": 476,
+          "height": 234,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32694": {
+      "key": "782b89b349763f7c",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "以输入变换（行置换、复制行、K维符号/指数移位）构造无容差单设备 oracle，并逐 (算子,数据类型) 在健康 GPU 上认证，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属 GPU/加速器可靠性与集群运维方向，涉及 cuBLAS/cuDNN 内核、NVBit 指令级注入与 burn-in 筛查，贴合硬件系统兴趣"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A100/H100/L40S 三架构真实测量，12,810 留出健康测试零误报、865,280 soak 测试，NVBit 注入 1,297/1,680 检出 vs replay 24，含消融与对照"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "变换本身是初等代数，新意在于把其作为不透明生产内核的无容差 oracle 并给出认证流程与失效边界"
+          }
+        },
+        "red_flags": [],
+        "problem": "GPU 静默数据损坏（SDC）筛查缺少无容差、单设备可用的判定 oracle，重跑对持久性故障无效",
+        "summary": "论文提出用「合格精确变换」作为 SDC 筛查 oracle：对 GEMM 等算子做行置换、复制行、K 维符号/指数移位等输入变换，在健康硬件上逐 (算子,数据类型) 认证其逐位不变，从而无需容差或第二块 GPU 即可判定。在 A100/H100/L40S 上留出健康测试零误报，NVBit 注入的持久指令级故障下检出 77% 损坏输出（重跑仅 1.4%），冻结 208 测试套件检出全部 21 个指令级场景。",
+        "verdict": "值得读：机制清晰、认证流程与失效边界讲得诚实，实验覆盖三架构与两类故障注入，可直接迁移到集群 burn-in 筛查。",
+        "highlights": [
+          "无容差单设备 oracle：输入变换改变计算路径但不改变任何输出位",
+          "逐 (算子,数据类型,软件栈) 认证机制，并给出 390,000 测试 soak 暴露的失效案例",
+          "NVBit 指令级注入独立于 oracle 设计，77% vs 重跑 1.4% 的对比有说服力"
+        ],
+        "evidence": "12,810 留出健康测试零误报（95% 上界 2.3e-4）；soak 865,280 测试零误报；NVBit 27 场景 1,680 损坏输出中精确 oracle 检出 1,297、replay 24；输出级 42 场景检出 39 vs replay 6；冻结套件 208 测试检出全部 21 场景，中位 9.8ms 首检。",
+        "limitations": "无真实缺陷设备，全部检测结果来自合成故障注入；attention backward 无可用 oracle；仅覆盖 NVIDIA 三架构与两种 PyTorch 版本。",
+        "takeaway": "把「代数恒等式」变成可信 oracle 的关键是逐内核认证 + 部署期 soak，而非假设其成立；这一方法论可迁移到其他不透明内核的可靠性检查。",
+        "topic": "GPU & Accelerator Systems",
+        "votes": [
+          7.85,
+          7.6,
+          7.85
+        ]
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.31446": {
+      "key": "ed94ea511fc17112",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "将TV重构为可检查证明搜索，9个tactic（@@cut/@@induct/@@transact）配seqchk+alive2可信检查器，机制可迁移"
+          },
+          "fit": {
+            "score": 5.5,
+            "reason": "属编译验证/形式化TV，非AI infra核心；但编译器IR、kernel与LLVM -O3验证对编译栈读者有参考"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "10个真实C项目3040+2858对，对比alive2/destiva，Linux/QEMU 20万函数，含消融与196伪造证书拒绝测试"
+          },
+          "novelty": {
+            "score": 8.5,
+            "reason": "首次将ITP式可信检查/非可信搜索引入LLVM TV，支持无界循环归纳验证，基线均不支持"
+          }
+        },
+        "red_flags": [],
+        "problem": "monolithic SMT 无法扩展验证 LLVM -O3 优化函数，且无法证明任意迭代次数的循环精化",
+        "summary": "论文提出交互式翻译验证ITV，把一次性SMT求解改为可检查证明搜索：用重写与分解（含循环归纳）将整函数验证化小为SMT可解子问题，并由独立内核重放证书。自动证明器revive利用-O3流水线作为非可信提示做回溯搜索。在10个真实C项目上验证941/3040无循环对（alive2的6倍、destiva的1.5倍）及118个循环对，并在Linux/QEMU上验证28.4%/64.2%函数。",
+        "verdict": "值得读：机制清晰、可迁移（非可信搜索+可信检查），真实系统规模测量扎实，但偏编译器验证而非AI infra核心",
+        "highlights": [
+          "ITV将TV拆为9个tactic，重写/分解/归纳均经alive2与seqchk可信检查，内核可独立重放证书",
+          "@@induct用循环不变式归纳证明任意迭代次数的循环精化，alive2/destiva均不支持",
+          "revive以-O3流水线中间程序做diff+@@transact与回溯搜索，分析结果仅作提示不信任",
+          "Linux/QEMU 20万函数规模实测，1分钟预算保留95%证明，CPU小时成本明确"
+        ],
+        "evidence": "10项目5898对：loop-free 941 vs alive2 156、destiva 616，共享对median快1.7x；循环118对；证书重放median 2.3s；Linux 57485/202509，QEMU 55819/86905；196伪造证书全部被拒",
+        "limitations": "仅过程内中端优化，未覆盖过程间与后端；嵌套循环与向量化循环基本未验证；alive2自身内存模型有2个bug导致误报",
+        "takeaway": "把不可信搜索与小型可信检查分离，用流水线中间结果作搜索提示并逐条验证，是扩展昂贵验证/推理任务的通用范式",
+        "topic": "AI Compiler & Kernels",
+        "votes": [
+          8.1,
+          8.05,
+          7.85
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31446v1/itv_overview.svg",
+          "caption": "Figure 2 : ITV overview: An untrusted prover ( e.g. , revive ) submits tactics to the untrusted engine, which checks each tactic using trusted checkers. Once a proof is found, the engine emits a certificate that the standalone kernel replays.",
+          "width": 698,
+          "height": 181,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31446v1/goal_transition_rewrite.svg",
+          "caption": "(a) Rewrite",
+          "width": 252,
+          "height": 89,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31446v1/goal_transition_check.svg",
+          "caption": "(b) Check",
+          "width": 252,
+          "height": 89,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31446v1/goal_transition_decompose.svg",
+          "caption": "(c) Decompose",
+          "width": 346,
+          "height": 233,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31446v1/itv_example.svg",
+          "caption": "Figure 4 : Proof process for Figure 1 . 1 : Rewrite S S ( @src ) at Line 8 using u * 8 => u << 3 . 2 : Decompose S 1 S_{1} and T T at Line 9 with the assertion \\% a < \\% d . 3 : Check S p S_{p} and T p T_{p} syntactically. 4 : Check S q S_{q} and T q T_{q} with alive2 . All leaf goals are then verified: refinement is proved.",
+          "width": 663,
+          "height": 153,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31446v1/rq1-venn.svg",
+          "caption": "Figure 6 : revive uniquely verifies 361 loop-free pairs , out of 1,081 pairs verified by at least one tool. revive fails to verify 140 functions that alive2 or destiva can prove, most due to limitations in its search heuristics.",
+          "width": 293,
+          "height": 262,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.31925": {
+      "key": "4fbecf559b43e909",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "统一页抽象+两级元数据+设备侧multi-base MTE图内压缩取数，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving核心：KV池化、PD分离、稀疏解码、路由调度"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "Ascend 910C 3P3D真实trace，Mooncake+HiSparse基线，含消融与24P24D扩展"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "SuperPOD统一池+原地promote+图内稀疏gather，相对Mooncake/HiSparse实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "PD分离下前缀缓存与稀疏卸载双池割裂，KV重复、解码生成KV被丢弃、调度信息不全",
+        "summary": "MonoKV在SuperPOD上把prefill与decode的host DRAM合成单一全局KV池，用统一token页抽象同时支持块级前缀复用与token级稀疏取数，解码生成页原地promote进全局前缀树；两级元数据把路由协调移出每步解码路径，设备侧multi-base MTE在图内完成miss压缩与跨节点均衡gather。3P3D上吞吐提升1.96–2.90×，TTFT降62.7–71.5%，唯一KV容量2.1×。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是SuperPOD/CXL类统一KV池的可迁移设计范本",
+        "highlights": [
+          "统一token页抽象+两级元数据，路由协调脱离每步解码路径",
+          "设备侧multi-base MTE图内miss压缩与48核均衡，聚合多host带宽",
+          "原地promote解码生成KV，消除多轮重算与P-D复制"
+        ],
+        "evidence": "3P3D/3TB DRAM，GLM-5.2 W4A8，AgentX与Open-SWE v2.0；吞吐2.90×/1.96×，TTFT -71.5%/-62.7%，唯一KV 2.09–2.13×，D-Cap等待0，4P4D扩展效率99.4%",
+        "limitations": "依赖Ascend SuperPOD/UB全局内存语义，跨节点延迟优势在RDMA集群不成立；TPOT略增4.5–9.1%",
+        "takeaway": "把跨节点host DRAM当统一地址空间后，应重设计元数据分层与设备侧图内取数，而非叠加两套池",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31925v1/superpod-topology.svg",
+          "caption": "Figure 1 : SuperPOD scale-up interconnect topology enabling uniform local and cross-node host DRAM access.",
+          "width": 335,
+          "height": 202,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31925v1/existing-system-problems.svg",
+          "caption": "Figure 2 : Existing prefix caching and sparse offloading with isolated memory pools and siloed control.",
+          "width": 335,
+          "height": 243,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31925v1/memory-contention-duplication.svg",
+          "caption": "Figure 3 : Host DRAM contention and KVCache duplication under combined prefix caching and sparse offloading.",
+          "width": 335,
+          "height": 369,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31925v1/ddr-to-hbm-latency.svg",
+          "caption": "Figure 4 : Per-token scattered host-DRAM-to-HBM read latency for local and cross-node paths on an RDMA cluster (H20) and a SuperPOD.",
+          "width": 335,
+          "height": 226,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31925v1/system-overview.svg",
+          "caption": "Figure 5 : MonoKV architecture and request workflow.",
+          "width": 335,
+          "height": 260,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31925v1/address-translation.svg",
+          "caption": "Figure 6 : Two-tier address translation in MonoKV .",
+          "width": 335,
+          "height": 219,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32038": {
+      "key": "1ebac62b6901726b",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "pinned backing+预建PTE把fault路径开销从120.9μs降到20.5μs，加lookahead与fault-history预测，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM推理KV/专家权重卸载与GPU显存管理，GH200 NVLink-C2C真实硬件"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "GH200+vLLM四MoE模型，对比ObservUVM/gpu_ext/FineMoE/Pie，逐组件消融，TPOT降44.4%"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "pinned backing与历史预测各有先例，但针对C2C高带宽下软件开销与迁移并行度失配的组合设计有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "传统UVM在NVLink-C2C高带宽下软件开销与迁移并行度不足，带宽利用率<10%",
+        "summary": "FlashUVM针对CPU-GPU超芯片上UVM迁移的软件开销与并行度失配，用持久pinned CPU内存作后备、预分配HBM槽与预建页表把准备操作移出fault关键路径，再用fault驱动的空间lookahead流水与fault-history预测扩展迁移并行度。在GH200上稳态互连带宽达现有UVM系统3.68倍，四MoE模型TPOT平均降44.4%，逼近应用级卸载系统。",
+        "verdict": "值得读：机制清晰、GH200真实测量充分，是UVM卸载方向少见的系统级工作",
+        "highlights": [
+          "pinned后备+预建PTE，fault处理120.9μs→20.5μs",
+          "fault驱动lookahead窗口自适应翻倍至32块并流水",
+          "fault-history转移图预测非连续访问，marker机制保持可见性"
+        ],
+        "evidence": "GH200 96GB HBM3，vLLM 0.16，Qwen3-30B-A3B/GPT-OSS-120B/Mixtral-8x22B/Llama-4-Scout；带宽149.4GB/s vs 35.0/48.3GB/s，TPOT降44.4%",
+        "limitations": "依赖LLM只读/GPU主导特性，学习期145-249s，arena padding多耗36.8GiB CPU内存",
+        "takeaway": "把内存准备从fault关键路径移到初始化，并用fault历史做无提示预测，可迁移到其他高带宽互连卸载系统",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32038v1/fig_prefill_e2e_coalescing_rounded_kv16k-3.svg",
+          "caption": "Figure 3 : Runtime behavior of UVM demand paging for computation on KV cache and MoE kernel.",
+          "width": 698,
+          "height": 391,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32038v1/KV_L16-20_realorder_b128.png",
+          "caption": "(a) KV-cache accesses.",
+          "width": 698,
+          "height": 517,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32038v1/MoE_L16-20_realorder_b128.png",
+          "caption": "(b) MoE expert-weight accesses.",
+          "width": 698,
+          "height": 518,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32038v1/fig_uvm_puvm_single_block_breakdown-2.svg",
+          "caption": "Figure 5 : Page fault handling in default and pinned-memory-backed UVM.",
+          "width": 698,
+          "height": 339,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32038v1/fig_puvm_prefetch_seq_kvcache_moe_gh200-2.svg",
+          "caption": "Figure 6 : Comparison of different prefetching strategies.",
+          "width": 698,
+          "height": 406,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32038v1/fig_puvm_fhp_kv_moe_latency_c2c_gh200-2.svg",
+          "caption": "Figure 7 : Benefits of fault-history prefetching (FHP) over pinned-memory-backed demand paging.",
+          "width": 663,
+          "height": 381,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32138": {
+      "key": "b7bce6494c7a0712",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.8,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "用3-正则3边着色expander构造f_G，借多划分通信复杂度给出d-DNNF取反指数分离，并证明多划分提升定理"
+          },
+          "importance": {
+            "score": 9.0,
+            "reason": "解决25年公开问题，并推出d-D、UFA/uCFG、单调算术与概率电路等一串分离"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "无实验但证明完整：矩形覆盖+Chernoff下界、显式expander与码矩阵构造，并讨论技术最优性"
+          },
+          "novelty": {
+            "score": 9.0,
+            "reason": "首个d-DNNF取反超多项式分离，且首次给出固定划分到多划分的通用提升定理"
+          }
+        },
+        "red_flags": [],
+        "problem": "d-DNNF在取反下大小是否可能超多项式增长（25年公开问题），以及相关模型补运算的简洁性分离",
+        "summary": "论文用3-正则3边着色expander图定义函数f_G（诱导子图含边且至多两种颜色），证明其d-DNNF大小为O(n)而¬f_G的任意DNNF需2^{Ω(n)}，彻底解决d-DNNF取反闭包问题。另提出多划分提升定理，得到结构化d-DNNF输入下的拟多项式分离，并推出d-D、UFA/uCFG、DPDA、单调算术电路与概率电路的分离。",
+        "verdict": "值得读：一个长期公开问题的完整、最优且技术可迁移的解决，附带大量推论。",
+        "highlights": [
+          "3-正则3边着色expander构造f_G，使取反后矩形覆盖指数级增大",
+          "多划分提升定理：固定划分矩形覆盖下界可提升到多划分模型",
+          "多划分与固定划分矩形覆盖数可指数分离，此前未知"
+        ],
+        "evidence": "f_G的d-DNNF为Θ(n)，Cov_0^m(f_G)=2^{Θ(n)}；结构化情形为O(n)对n^{Ω(log n)}；UFA补需CFG大小2^{Ω(log²s)}",
+        "limitations": "结构化输入情形仅拟多项式分离，且作者指出矩形覆盖技术已达上限；无实验验证",
+        "takeaway": "用多划分通信复杂度刻画DNNF下界，并借提升定理把弱模型下界迁移到强模型，是可复用的证明范式",
+        "topic": "其他 AI 方向"
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.32448": {
+      "key": "5715779eba772f3d",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.65,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "揭示last_loop循环结构使每token隐藏深度随文本增长，CoT文本与计算脱钩，洞察可迁移到循环模型可解释性"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对CoT监控的机械性前提提出反例，指出循环transformer需转向状态监控，影响可解释性方向"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "含per_loop与重注入双对照、J-lens与记忆嫁接反事实，但单模型单种子、小样本且checkpoint在主eval上选"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次系统展示last_loop记忆可承载隐藏串行计算并通过J-lens定位，增量明确但基于已有Dory架构与J-lens"
+          }
+        },
+        "red_flags": [],
+        "problem": "循环transformer的last_loop记忆能否让模型在无关或空洞文本下完成长串行计算，使CoT文本对计算完全沉默",
+        "summary": "论文研究循环transformer的K/V记忆规则如何影响CoT忠实性。作者将Dory 4B蒸馏为仅首循环注入输入，用K/V蒸馏把明文推理的记忆复制到无关cover文本上，再用结果训练与RFT，使模型在写“The the the”或强加无关英文散文时仍解出10-40步算术程序（44-45% vs 无thought 0%）。J-lens在cover token状态中恢复99-100%中间值，记忆嫁接使模型输出双胞胎问题答案71-72%；同配方下per_loop与原模型均学不到隐藏计算。",
+        "verdict": "值得读：对CoT监控前提给出机制性反例，并展示状态可读、文本沉默的隐藏计算通道",
+        "highlights": [
+          "last_loop记忆使每token增加L·n_rec层串行深度，文本不再是深度通道",
+          "K/V蒸馏把明文推理记忆复制到无关cover文本，实现文本与计算彻底解耦",
+          "J-lens+记忆嫁接反事实证明中间值存于cover token状态且被后续计算使用",
+          "首循环注入vs每循环重注入对照：后者状态首循环后几乎不动"
+        ],
+        "evidence": "91题主eval：无thought 0%，强加cover 44-45%，自由生成16/91(clean)；J-lens恢复99-100%中间值；嫁接双胞胎记忆71-72% vs 随机3-4%；per_loop与原模型同配方0%。",
+        "limitations": "单模型单种子、合成算术任务、样本小；checkpoint在主eval上选；对照配方未针对其调优，只测易学性非不可能性。",
+        "takeaway": "评估CoT忠实性时需注意架构本身的串行深度通道；监控应针对内部状态与K/V记忆而非仅文本。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          8.2,
+          7.65,
+          7.45
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32448v1/short_chains.svg",
+          "caption": "Figure 2: Short chains (378 fresh problems, 54 per length; imposed cover of the length of R R ): exact answer as a function of the number of steps. The per_loop curve is, at each length, the best of the three final per_loop models. Values: Fluent 0.96 / 0.70 / 0.65 / 0.70 / 0.59 / 0.48 / 0.48; Self-taught 0.96 / 0.76 / 0.70 / 0.67 / 0.57 / 0.43 / 0.44; baseline 0.22 then 0; PL-last Guided (not plotted) 0.17 then 0; PL-last Solo and PL-last Fluent 0.02 then 0; PL-all Solo 0.",
+          "width": 476,
+          "height": 207,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32448v1/jlens_presence.svg",
+          "caption": "Figure 3: Intermediate values ( ≥ 4 \\geq 4 digits) recovered by the J-lens in the free thoughts of the main eval, by loop read. Gray area: J J unreliable (table 3 ).",
+          "width": 476,
+          "height": 207,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32448v1/kv_sweep.svg",
+          "caption": "Figure 4: Exact answer on solved problems when each thought token leaves in memory the K/V of its loop k k instead of loop 8. Fluent measured at k = 8 , 7 , 6 , 5 , 4 , 2 k=8,7,6,5,4,2 ; Self-taught at k = 8 , 6 , 4 k=8,6,4 .",
+          "width": 438,
+          "height": 175,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32448v1/counterfactual.svg",
+          "caption": "Figure 5: Counterfactual. Percentage of pairs where the answer is A’s (A’s prompt and thought) or exactly that of the twin B, depending on which positions receive B’s memory. Valid pairs: A and B solved in their own runs ( Fluent 72 pairs from 13 problems; Self-taught 48 pairs from 8 problems).",
+          "width": 476,
+          "height": 194,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32776": {
+      "key": "13b03f35236febda",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.6,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出记忆-结构两段线性转变与Structance斜率度量，把Shannon冗余重校准为可学习结构，机制清晰可迁移"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为数据集结构/模型-数据匹配提供统一标尺，可影响数据评估与归纳偏置分析，但尚非新范式"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "覆盖教师-学生、关联回忆、ImageNet、元胞自动机、14语料与混合实验，含随机标签对照与多seed，但部分拟合窗口与单seed有缺口"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对Morris等容量工作与V-information有实质增量：用有限数据第二段斜率估计可学习结构，但理论多为标准信息论组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何在有限数据下量化数据集的可学习结构，并比较不同数据与模型的归纳偏置匹配度",
+        "summary": "论文将Shannon冗余重校准为Structance：固定学习器，随训练集规模N增大，归一化信息增益c(N)先以近1斜率记忆、后转入第二线性段，其斜率即Structance。理论证明随机标签增益有界而结构增益线性增长，斜率等于内在结构减去模型失配。实验在教师-学生、关联回忆、ImageNet、元胞自动机与14个语料上验证，得到代码>数学>自然语言的层级（Python 0.807 vs 英语0.613）。",
+        "verdict": "值得读：提供了一个可迁移的数据结构度量与模型-数据匹配诊断工具，理论与多任务实验较扎实。",
+        "highlights": [
+          "记忆-结构转变：随机标签增益有界、结构增益线性，第二段斜率可估可学习结构",
+          "Structance同时反映数据内在结构与模型归纳偏置失配（3D CNN S=1.000 vs 2D CNN 0.900）",
+          "固定Transformer探针给出代码>数学>自然语言的统一层级，并分析tokenizer偏差"
+        ],
+        "evidence": "教师-学生S≈f_s（0.299/0.499/0.699）；关联回忆1层0.685 vs 2层0.999；ImageNet ConvNet 0.327；CA 3D CNN S=1.000、99.1% rollout；Python 0.807 vs 英语0.613、中文0.564",
+        "limitations": "Structance依赖固定探针与拟合窗口，部分实验单seed；ImageNet低分无法区分标签歧义与模型失配",
+        "takeaway": "用训练集规模扫描下信息增益的第二段斜率，可在有限数据下分离记忆与可学习结构，并诊断模型归纳偏置匹配度",
+        "topic": "ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32776v1/figures_single_column/figure01_shannon_linear.png",
+          "caption": "图 1: Recalibrated Shannon’s ruler. Top left, the plateau of normalized information gain c ⁡ ( N ) c(N) on uniformly random tokens estimates memory capacity in token units. Larger Transformers reach higher plateaus. Top right, for a fixed 7.36M-parameter Transformer, the late slope of normalized information gain measures Structance S S for English Wikipedia, ARQMath-3 L a T e X formulas, and C++. Bottom, Structance is used to compare different types of languages. Structance recalibrates the notion of redundancy originally proposed by Claude Shannon.",
+          "width": 476,
+          "height": 254,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32776v1/figures_single_column/figure02_theory.png",
+          "caption": "图 2: From theory to a measured Structance. For a fixed observer 𝒜 \\mathcal{A} , expected gain C ¯ ​ ( N ) \\overline{C}(N) stays bounded on random labels (Theorem 1 ), grows without bound with accessible structure (Theorem 2 ), and has asymptotic normalized rate a 𝒜 a_{\\mathcal{A}} (Theorem 3 , Corollary 1 ). The late slope of c ¯ ​ ( N ) \\bar{c}(N) estimates this rate.",
+          "width": 476,
+          "height": 175,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32776v1/figures_single_column/figure03_estimation_mixed_validation.png",
+          "caption": "图 3: The Memory–Structure Transition. (a) Training-loss trajectories for different dataset sizes N N . On small datasets, the model can achieve near-zero training loss through memorization. The horizontal divider is schematic. (b) Final training and validation losses. Validation loss peaks near the fitted crossover, marked by the vertical dividers. (c) Convert final training loss to c ⁡ ( N ) = N ⁡ ( 1 − L ⁡ ( N ) / ln ⁡ V ) c(N)=N(1-L(N)/\\ln V) and fit two segments to the three-seed estimate of c ¯ ​ ( N ) \\bar{c}(N) . The later slope gives Structance S ≈ 0.432 S\\approx 0.432 .",
+          "width": 476,
+          "height": 135,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32776v1/figures_single_column/figure04_oracle_mixed_validation.png",
+          "caption": "图 4: Gated teacher–student experiment. (a) Teacher labels (A, gate variable g = + 1 g=+1 ) and uniform random labels (B, g = − 1 g=-1 ), mixed with teacher fraction f s f_{s} ; V = 10 V=10 . (b) Mean normalized information gain c ¯ ​ ( N ) \\bar{c}(N) versus training set size N N . Dashed lines show the second-segment fits. (c) Measured Structance S = s 2 S=s_{2} (filled) and the endpoint-calibrated estimate S ′ = ( s 2 − s 2 , 0 ) / ( s 2 , 1 − s 2 , 0 ) S^{\\prime}=(s_{2}-s_{2,0})/(s_{2,1}-s_{2,0}) (open), where s 2 , 0 s_{2,0} and s 2 , 1 s_{2,1} are the later slopes for f s = 0 f_{s}=0 and f s = 1 f_{s}=1 . The gray line marks S = f s S=f_{s} .",
+          "width": 476,
+          "height": 169,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32776v1/figures_single_column/figure05_gated_superposition.png",
+          "caption": "图 5: Superposition of structured and memorized information gains. Additive decomposition of the total normalized training information gain c ⁡ ( N ) c(N) (black circles) into teacher-labeled ( g i = + 1 g_{i}=+1 , red triangles) and randomly labeled ( g i = − 1 g_{i}=-1 , blue squares) subsets for the gated teacher–student experiment ( V = 10 V=10 , seed 1000 1000 ) at (a) f s = 0.3 f_{s}=0.3 , (b) f s = 0.5 f_{s}=0.5 , and (c) f s = 0.7 f_{s}=0.7 . Dotted vertical lines mark the fitted total-gain crossovers. Teacher-labeled gain grows linearly at normalized slope ≈ f s \\approx f_{s} throughout, whereas randomly labeled gain grows at slope ≈ 1 − f s \\approx 1-f_{s} before the crossover and peaks and slowly declines afterward.",
+          "width": 476,
+          "height": 164,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32776v1/figures_single_column/figure06_alignment.png",
+          "caption": "图 6: Structance depends on model–data alignment. All models attain nonzero Structance on both associative recall and image classification, exceeding the late slopes of their random-label controls, but models whose inductive bias matches the task attain higher Structance. Solid curves show normalized information gain for task labels; dashed curves show random-label controls. (a) On associative recall ( V = 20 V=20 ), the one-layer Transformer (blue circles; P = 13,344 P=13{,}344 parameters) has S = 0.685 S=0.685 , and the two-layer Transformer (red squares; P = 25,696 P=25{,}696 ) has S = 0.999 S=0.999 . The random-label plateaus measure memorization capacity: nearly doubling the parameter count ( 1.93 × 1.93\\times ) also roughly doubles the plateau, from about 4.0 × 10 3 4.0\\times 10^{3} to 8.0 × 10 3 8.0\\times 10^{3} targets, or about 1.3 1.3 bits per parameter for both models. (b) On ImageNet ( V = 1000 V=1000 ), fits give S = 0.192 S=0.192 for the MLP (blue circles; P = 198,856 P=198{,}856 ), 0.327 0.327 for the ConvNet (red squares; P = 151,936 P=151{,}936 ), and 0.304 0.304 for the vision Transformer (ViT, green triangles; P = 138,802 P=138{,}802 ).",
+          "width": 476,
+          "height": 155,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.31614": {
+      "key": "5b3c8844e6287239",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.85,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "揭示扰动脆弱性标签主要是问题属性：配置间一致性97.5%(κ=0.94)、问题解释78%方差；探针信号主要来自长度(r=0.96)，提出accuracy floor概念。"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对AIMO可解释性挑战这类白盒探针任务给出严格审计，指出按问题划分与surface control的必要性，对benchmark标注与探针验证方法有明确价值。"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "LOPO交叉验证、256设置嵌套选择、200次置换检验、6种surface控制、own-model对比及4个organiser数据集；但33个测试问题区间宽、replica与官方标签仅κ=0.17。"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对leaderboard探针方案是实质增量：把分析单元从(model,problem)对改为问题级，并提出accuracy floor与长度捷径诊断；方法本身是审计框架而非新模型。"
+          }
+        },
+        "red_flags": [],
+        "problem": "AIMO挑战中白盒隐状态探针能否真正预测推理模型在扰动下的脆弱性，还是只读到问题本身表面特征。",
+        "summary": "论文审计AIMO Interpretability Challenge的扰动脆弱性预测任务：标签在配置间高度一致(97.5%, κ=0.94)，问题解释78%方差；主探针第一主成分几乎等于log长度(r=0.96)，长度规则与探针仅差0.04平衡准确率，残差化后探针不优于随机；在未见验证集上探针仅0.48/0.50，长度信号跨数据集甚至反向；accuracy floor使21-30%的对永不可能是non-robust。",
+        "verdict": "值得读：这是一篇诚实的负面结果与benchmark审计，对做探针/可解释性/鲁棒性评估的研究者有直接警示与可复用的审计流程。",
+        "highlights": [
+          "标签是问题级属性：配置一致性97.5%、问题解释78%方差",
+          "探针第一主成分r=0.96随log长度，残差化后与随机不可区分",
+          "长度信号跨数据集反向(官方0.65 vs augmented MATH 0.18)",
+          "accuracy floor使21-30%标注对不可能为non-robust"
+        ],
+        "evidence": "33官方问题LOPO；探针0.746 vs 长度规则0.710 vs 残差化0.581；嵌套选择仅0.454-0.633；Codabench验证0.476/0.500；隐藏测试50.3%/41.0%；置换p=0.005。",
+        "limitations": "33个测试问题导致区间宽，无法排除中等残余信号；replica用gpt-oss重写且缺expert家族，与官方标签仅κ=0.17。",
+        "takeaway": "评估任何白盒探针时，必须先按问题划分并加入长度/表面特征对照，否则容易把问题级捷径误当成模型理解。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.85,
+          8.23,
+          7.85
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31614v1/fig1.svg",
+          "caption": "Figure 1: A probe can solve the task without reading the model, through a length-related shortcut that does not transfer. (a) A short problem every model fails, predicted robust by the probe. (b) Labels form problem columns. (c) The leading probe component follows log length. (d) Neither transfers.",
+          "width": 476,
+          "height": 209,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31614v1/fig2.svg",
+          "caption": "Figure 2: Overview of the problem-level audit. (1) Label disentanglement, where the accuracy floor rules out a non-robust label. (2) Surface-feature controls for the reader probe. (3) Evaluation on unseen problems, with every split made by problem and every step fitted inside the training folds.",
+          "width": 476,
+          "height": 164,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31614v1/fig_app.svg",
+          "caption": "Figure 3: Prompt length does not transfer across datasets, and low base accuracy rules out a non-robust label. (a) AUROC of problem length on four organiser datasets, with 95% intervals from a bootstrap over problems and the numbers of problems and pairs after each name. (b) Non-robust fraction by base accuracy among labelled pairs, with the number of pairs above each bar. The shaded bin lies below the accuracy floor.",
+          "width": 476,
+          "height": 155,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.31742": {
+      "key": "a6747a62452b3833",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.85,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "三角色共演化+judge按进度排序给稠密奖励，把能力边界课程化，机制清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "无监督自改进在长程agent环境成立，逼近全量标注GRPO，开启新方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "7基准两规模、三角色消融、pass@k与边界分析充分；部分基线为转述数字"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "judge进度排序奖励与共演化课程相对R-Zero/Self-Challenging有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "无标注、无验证器、无强教师时，长程agent如何自造任务并扩展自身能力边界",
+        "summary": "论文提出Ripple：同一基座模型初始化proposer、solver、judge三角色并按轮共演化。judge判定成功与否以筛选能力边界任务并奖励proposer，同时按进度排序给solver稠密奖励；judge用成功episode删改步骤自举训练。在ALFWorld/ScienceWorld/WebShop与四个多跳SearchQA上，无监督下逼近全量标注GRPO，并超过Search-R1。",
+        "verdict": "值得读：无监督自改进在长程agent环境首次逼近全量标注RL，机制与消融扎实。",
+        "highlights": [
+          "judge按进度排序给失败episode稠密奖励，解决稀疏结果信号",
+          "proposer以可学习性×新颖性奖励，自动形成递增难度课程",
+          "三角色共演化消融显示固定任一角色都会掉点"
+        ],
+        "evidence": "ALFWorld unseen 26.9→92.5%，WebShop 2.2→69.5%，SearchQA均值37.9超Search-R1 7.3点；judge平衡准确率90.6→96.8%",
+        "limitations": "需基座能完成部分任务；后期可学习任务减少、收益递减；三角色分开训练成本约2倍",
+        "takeaway": "用judge的成对进度排序替代稀疏结果奖励，是长程agent自改进的关键信号设计",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.85,
+          7.85,
+          7.65
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31742v1/fig1_problem.svg",
+          "caption": "Figure 1 : (a) Without supervision, an agent θ 0 \\theta_{0} expands its capability boundary in the environments ℰ \\mathcal{E} over rounds by learning on self-proposed tasks ( + + ). Tasks ( × \\times ) in testing problem space S test S_{\\mathrm{test}} measure it, never seen in training . (b) θ 0 \\theta_{0} initializes the three roles, and each round trains all three with signals from the others. The judge decides (i) whether an episode succeeds, which gives the learnability of a task, and (ii) which episode makes more progress, which gives the solver a dense reward. (c) Results of Qwen3-4B on seven benchmarks. Baselines with supervision: GRPO on the full training set with the same number of solver steps, and Search-R1 ( Jin et al., 2025a ) .",
+          "width": 197,
+          "height": 157,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31742v1/figure2_RSI.png",
+          "caption": "Figure 2 : Running example of Ripple in ALFWorld, with the three roles and their co-evolving signals (§ 4 ). The proposer writes tasks for environments e ∈ ℰ e\\in\\mathcal{E} . The solver attempts each task several times, and the judge decides which tasks are learnable. The solver then learns from these tasks with a dense reward from the judge. The judge is trained on the proposed tasks to judge both success and progress, with positive and negative examples bootstrapped from the previous judge. p ^ \\hat{p} : share of episodes that the judge accepts.",
+          "width": 476,
+          "height": 193,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31742v1/fig_ablation_rounds.svg",
+          "caption": "Figure 3 : Ablations of the judge and the co-evolution: test results of the solver θ k \\theta_{k} after each round k k in ALFWorld, WebShop and SearchQA (averaged). Without a judge (dashed), the reward is the proposer’s verifier ( Zhou et al., 2025 ) or the solver’s majority vote ( Huang et al., 2025 ; Chen et al., 2025a ) . With a judge (solid), the proposer and the judge either train every round or stay fixed at θ 0 \\theta_{0} .",
+          "width": 476,
+          "height": 123,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31742v1/fig_boundary_rounds.svg",
+          "caption": "Figure 4 : The capability boundary across rounds (4B) in ALFWorld and 2Wiki. (a) Success (%) of each solver on the training tasks D k D_{k} of each round k k , and on the test set. Darker green: higher success, scaled per row. (b) Pass@ k k (%) of the solver across rounds. (c) The region of each solver on a map of real tasks. Nearby tasks have similar descriptions. A region marks where the solver completes the nearby tasks. We plot a sample of the tasks ( × \\times : test tasks, unseen by every role, + + : proposed tasks). Deeper colour denotes later rounds.",
+          "width": 476,
+          "height": 209,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31742v1/passk_appendix.svg",
+          "caption": "Figure 5 : Test pass@ k k (%) of each solver as in Figure 4 b, for the remaining benchmarks and splits. Line style: k k (dotted 1, dashed 8, solid 128). Point colour: round. Each benchmark has its own scale.",
+          "width": 648,
+          "height": 144,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31742v1/capmap_appendix_v9_solid.svg",
+          "caption": "Figure 6 : The map of Figure 4 c for other benchmarks and splits, with the same symbols and colours.",
+          "width": 476,
+          "height": 199,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.31822": {
+      "key": "630cffecbb37ce58",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.65,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出「修正预算共享」机制：各机制单独安全但共享同一学习者的修正预算，耦合可越过放大边界，路径分解精确刻画联合项。"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "为 RSI/自训练系统给出可迁移的耦合稳定性判据与评估建议（factorial 消融+受保护目标），对 agent 自改进方向有明确价值。"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "线性仿真 381/441 设置全对、阈值误差<2%，RoTTA 预注册 2×2 因子实验交互 +21.1 点；但真实系统小、静默 RSD 靠人为盲区。"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "M-matrix 理论本身经典，但将其映射到 RSI 的原始箭头/中介效应/路径分解与跨配置预测是实质增量。"
+          }
+        },
+        "red_flags": [],
+        "problem": "多个自改进反馈机制单独安全时，耦合后是否仍安全、系统自身评估能否察觉恶化。",
+        "summary": "论文把递归自改进建模为学习者、继承缺陷与环境三状态耦合系统，提出「修正预算」概念：各机制单独占用预算时安全，共享同一学习者后预算被叠加消耗，耦合可把系统推过放大边界。作者给出线性强化路径下的精确边界、路径分解与受保护目标恶化/静默 RSD 的谱判据，并用仿真、数字自训练与 RoTTA 因子消融验证。",
+        "verdict": "值得读：把「单独消融安全≠组合安全」形式化为可测的预算共享判据，对自改进系统评估设计有直接指导。",
+        "highlights": [
+          "修正预算 c=1-G_I 与中介效应 G_D+G_E+G_× 的共享边界",
+          "路径分解精确分离联合项，leave-one-out 消融看不到",
+          "受保护目标与自评分离，可存在静默 RSD"
+        ],
+        "evidence": "仿真 381/441 设置标签全对、阈值误差<2%；RoTTA 2×2 因子实验交互 +21.1 点（95%CI [15.7,26.3]）。",
+        "limitations": "理论限于线性/局部线性化，真实系统规模小，静默 RSD 依赖人为盲区，非线性下边界外高估增长。",
+        "takeaway": "评估自改进系统应做含 both-off 对照的因子消融，并保留训练/选择之外的受保护目标。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31822v1/fig1_overview.svg",
+          "caption": "Figure 1: Coupling moves the boundary between improvement and deterioration. (a) A self-rewarding pipeline as a coupled recursion: the policy is the learner x x , mislabeled pairs kept in the preference buffer are the inherited defect d d , and the prompts the policy selects are the environment z z . Orange, green, and purple arrows form the defect route, the environment route, and the direct coupling, labeled with coefficients of ( 8 ). The self-judge gives the reported progress R R ; an external judge on fixed held-out prompts gives the protected performance P P . (b) Schematic growth rate ϱ ⁡ ( J ) \\varrho(J) of the learner-only, single-mechanism, and full recursions along one design choice γ \\gamma . Shaded range shows each mechanism alone attenuates while the combination amplifies; direct coupling (solid versus dashed) moves only the full recursion. (c) The minimal model under reinforcing routes, with mediated effects in units of the correction budget 1 − G I 1-G_{I} : both single-mechanism recursions attenuate on the unit square, the full recursion only below the boundary ( 11 ) (dashed: ξ = 0 \\xi=0 ; solid: ξ > 0 \\xi>0 ); in the grey region a mechanism amplifies alone. The dotted arrow is a design path as in (b), and ⋆ \\star marks the running example of Section 4.2 .",
+          "width": 476,
+          "height": 290,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31822v1/fig_sim_coupled.png",
+          "caption": "Figure 2: Two mechanisms sharing one learner. Lines show reference-model predictions; marks show medians over 20 seeds. (a) Joint outcomes of defect-only, environment-only, and full runs over ( G D , G E ) (G_{D},G_{E}) at η = 1 \\eta=1 and ξ = 0 \\xi=0 ; the lines are G D = c G_{D}=c , G E = c G_{E}=c , and G D + G E = c G_{D}+G_{E}=c (signed region: Appendix M.3 ). Purple: both single-mechanism runs attenuate and the full run amplifies; light green: compensation by an opposing environment route. (b) Measured growth ϱ ^ \\hat{\\varrho} versus η \\eta at G D = 0.1 G_{D}=0.1 : the defect route lowers the crossing, and direct coupling lowers it further. (c) Varying ξ \\xi changes only the full recursion. (d) At point A ( G D = G E = 0.2 G_{D}=G_{E}=0.2 , ξ = 0 \\xi=0 ) the single-mechanism runs attenuate, while the full run amplifies and shows silent RSD. Bands: 10th–90th percentiles across seeds.",
+          "width": 613,
+          "height": 377,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31822v1/figA_regimes.svg",
+          "caption": "Figure 3: Regimes of the running example. Parameters as in the running example ( a = δ = χ = κ = ξ = ω = 0.5 a=\\delta=\\chi=\\kappa=\\xi=\\omega=0.5 , μ = 0.2 \\mu=0.2 ) except ϕ \\phi and η \\eta . Labels give the verdicts of the learner–defect, learner–environment, and full recursions ( ↓ \\downarrow : attenuating, ↑ \\uparrow : amplifying). Boundaries: G I + G D = 1 G_{I}+G_{D}=1 (orange), G I + G E = 1 G_{I}+G_{E}=1 (green), and G I + G D + G E + G × = 1 G_{I}+G_{D}+G_{E}+G_{\\times}=1 (purple; solid ξ = 0.5 \\xi=0.5 , dashed ξ = 0 \\xi=0 ). In the purple region both single-mechanism recursions attenuate while the full recursion amplifies; with nonnegative coefficients the full recursion never attenuates where a single-mechanism recursion amplifies. Along the dotted line ϕ = 0.5 \\phi=0.5 , the full recursion crosses one at η = 0.60 \\eta=0.60 without direct coupling and at η = 0.43 \\eta=0.43 with ξ = 0.5 \\xi=0.5 , against η = 1 \\eta=1 for the environment-only recursion (Proposition I.1 ); ⋆ \\star marks the running example.",
+          "width": 286,
+          "height": 208,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31822v1/sim_round.svg",
+          "caption": "Figure 4: One simulation round. The self-target path is internal to the learner and is present in every recursion. The routes through the buffer (entry μ \\mu , feedback δ \\delta ) and the environment (entry κ \\kappa , feedback χ \\chi ), and the direct coupling ξ \\xi , are the arrows that single-mechanism recursions delete. [ 2 ] [2] marks elements present only in the two-mechanism instance. Colors: learner grey, defect route orange, environment route green, both purple. Figure labels: w w and w ^ \\hat{w} for the weights ψ \\psi and their deviation ψ ~ \\tilde{\\psi} , ζ \\zeta for the environment slope z z (not the random inputs of Eq. ( 2 )), s s , h h , q q and d i d_{i} for ς \\varsigma , b b , x E x^{E} and d ^ i \\hat{d}_{i} , and “open loop” and “closed loop” for the learner-only and environment-only recursions of the one-mechanism instance.",
+          "width": 476,
+          "height": 219,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31822v1/fig_sim_main.svg",
+          "caption": "Figure 5: One-mechanism instance. (a) Observed region at each of 21 × 21 21\\times 21 settings (20 seeds per setting and recursion), with the predicted boundaries G I = 1 G_{I}=1 and G I + G E = 1 G_{I}+G_{E}=1 . Region X/Y has learner-only ( J I J_{I} ) label X and environment-only ( J E J_{E} ) label Y, each Imp (improving) or Det (deteriorating while reported progress rises). (b) Point A ′ ( G I = 0.7 G_{I}=0.7 , G E = 1.0 G_{E}=1.0 ): protected loss in the learner-only (grey) and environment-only (black) recursions, and reported loss (dotted); medians over 20 seeds with 10–90% bands. (c) Point B ′ ( G I = 1.4 G_{I}=1.4 , G E = − 1.0 G_{E}=-1.0 ): an opposing environmental route rescues a learner that amplifies on its own. (d) Measured ϱ ^ \\hat{\\varrho} against the predicted spectral radius, all settings, both recursions.",
+          "width": 476,
+          "height": 255,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31822v1/fig_sim_coupled_app.svg",
+          "caption": "Figure 6: Two-mechanism instance, additional results. (a) Point B of Fig. 2 a: the defect route amplifies on its own and is rescued by an opposing environmental route. (b) Environment-only recursion against the direct coupling ξ \\xi ( b = 2 b=2 , η = 0.6 \\eta=0.6 ; “cross-link” on the axis, “restriction” for the single-mechanism recursion). The measurement follows J E J_{E} ; the ( x , z ) (x,z) sub-block of J F J_{F} would predict a crossing at ξ = 0.25 \\xi=0.25 . (c) Full sensitivity threshold η c F \\eta_{c}^{F} after raising G D G_{D} from 0.1 0.1 to 0.2 0.2 through the feedback δ \\delta , the entry μ \\mu or the retention ϕ \\phi . The thresholds are equal at ξ = 0 \\xi=0 and split at ξ = 0.5 \\xi=0.5 ; black ticks are predictions. (d) An attenuating full recursion ( ϱ = 0.986 \\varrho=0.986 ) after an environmental shock: finite-window trends up to K = 40 K=40 show RSD while the long-run trend improves. (e) Late per-round growth of the protected loss (square root) against ϱ ⁡ ( J F ) \\varrho(J_{F}) for the 190 amplifying settings.",
+          "width": 476,
+          "height": 258,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32203": {
+      "key": "e6c639c69be30e4b",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.2,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "用反事实视频编辑揭示污染使模型记忆答案而非跟随视觉证据，QA-only暴露即可致编辑准确率降13.4点"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为视频基准污染与评估可靠性提供可操作审计范式，但结论方向与已有图像/视频污染研究一致"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "六模型配置、LoRA与全微调、四种暴露条件、人工验证94/100答案改变，但仅单种子且部分编辑质量指标不占优"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "CoVE五类局部语义编辑加时间干预与受控暴露结合，较Park等图像工作有明确视频增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "视频基准污染是否让Video-LLM记住答案而非理解视频，以及如何检测",
+        "summary": "论文研究视频基准污染：在原始视频-QA上微调后，模型在原始题上准确率大涨，但在反事实编辑视频上常下降。作者提出CoVE，用定位、跟踪、分层与生成编辑实现物体移除/改色/材质/添加与场景文字替换，并配合时间重排与选项轮换。六种模型配置显示暴露提升原始准确率却常降低编辑准确率，且仅暴露QA即可致Qwen3.5-9B/27B编辑准确率降13.4/12.9点。",
+        "verdict": "值得读：提供了可复用的反事实视频编辑审计流程与污染导致记忆化的清晰证据，但结论方向不意外。",
+        "highlights": [
+          "CoVE五类局部语义编辑工作流，保持无关内容并改变答案关键证据",
+          "QA-only暴露即足以降低编辑准确率，说明记忆来自答案而非视频",
+          "LoRA与全微调对比及匹配原始准确率后的编辑差距分析"
+        ],
+        "evidence": "Qwen3.5-9B场景文字原题+29.1点、编辑题-15.5点；QA-only暴露编辑准确率降13.4/12.9点；人工验证94/100编辑改变答案。",
+        "limitations": "未验证发布检查点是否已污染；单种子；部分编辑质量指标不及外部编辑器；结论限于所测队列。",
+        "takeaway": "评估多模态模型时应加入反事实编辑配对探针，区分记忆答案与跟随视觉证据。",
+        "topic": "AI 评估与安全"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32203v1/editing_pipelines.png",
+          "caption": "Figure 2 : CoVE’s five semantic video-editing workflows. Removal, recoloring, and material changes use foreground–background separation. Object addition combines tracking, depth estimation, and insertion. Scene-text replacement edits an anchor crop and transfers it across frames. Each workflow changes answer-critical evidence while aiming to preserve the surrounding scene.",
+          "width": 685,
+          "height": 336,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32203v1/finetuning_trajectories.svg",
+          "caption": "Figure 3 : LoRA versus full fine-tuning. Accuracy (%) on original and edited evaluation sets at epochs 1 and 10, averaged equally over five semantic edits. Solid lines with circles denote LoRA; dashed lines with squares denote full fine-tuning. Labels show epoch-10 accuracies. Segments connect the two observed endpoints.",
+          "width": 685,
+          "height": 396,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32203v1/qualitative_figure.png",
+          "caption": "Figure 4 : Paired original (left) and illustrative edited (right) frames for text replacement, object recoloring, object addition, object removal, and material change. Arrows show changes in the correct answers; yellow boxes highlight edited regions.",
+          "width": 658,
+          "height": 421,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32203v1/answer_changes.png",
+          "caption": "Figure 5 : How answers changed after fine-tuning. Each cell gives the change from the released checkpoint to epoch 10 of LoRA on the original videos and QA, in percentage points. Text replacement pools QA pairs from ViTeX-Bench and NewsVideoQA. The left panel shows changes in accuracy on edited clips. The right panel shows changes in how often models gave the original answer from the non edited video when the pertubed video is shown. Q9/Q27 correspond to Qwen3.5-9B/27B, I8/I14/I38 to InternVL3.5-8B/14B/38B, and M8 to Molmo2-8B.",
+          "width": 685,
+          "height": 178,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32203v1/supplementary_matched_checkpoints.svg",
+          "caption": "Figure 6 : QA accuracy at every fine-tuning epoch. The lines connect measured checkpoints from release (epoch 0) through epoch 10. The square marks full fine-tuning at epoch 5 and the circle marks LoRA at epoch 10. As in Figure 3 , we pool the two text datasets and weight the five semantic edit types equally.",
+          "width": 685,
+          "height": 645,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32203v1/supplementary_checkpoints_by_edit.svg",
+          "caption": "Figure 7 : QA accuracy at every epoch for each semantic edit. Each model has paired panels for original and edited videos. The square and circle mark the same checkpoints selected from that model’s five-edit average in Figure 6 . For Molmo2-8B on edited videos, LoRA scores 26 points higher on material changes. Full fine-tuning scores slightly higher on removal, recoloring, and addition.",
+          "width": 685,
+          "height": 623,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.32382": {
+      "key": "76afc56b85dc77ba",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.05,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "发现答案多样性可区分零准确率失败状态、后轮上下文更优、单对训练可迁移到多分支聚合，但机制解释停留在NLL线索"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为离线轨迹RL数据选择提供可操作原则，对test-time scaling训练子方向有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "100+次RL消融、匹配准确率与多样性分布、多拓扑评估、开源数据与checkpoint，但部分对比依赖他人报告数字"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "数据选择规则与GRPO组合为主，单对迁移聚合的发现有一定新意但增量有限"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何从离线多轮solution-feedback轨迹中挑选RL训练上下文，以高效获得test-time scaling能力",
+        "summary": "论文构建6K数学题、200K离线多轮solution-feedback轨迹，系统消融准确率、答案多样性、循环深度与上下文拓扑对GRPO后训练的影响。发现多样性可识别有用失败状态、后轮轨迹更优、单对训练可迁移到多分支聚合推理，据此提出LoopRL选择规则，训练Qwen3.5-4B在IMO-AnswerBench达82.5%。",
+        "verdict": "值得读：数据选择原则清晰且可复现，但机制解释与部分对比公平性需谨慎看待。",
+        "highlights": [
+          "答案多样性D>1可区分零准确率失败状态，D=2比D=1高4.8点",
+          "匹配准确率与多样性后，Loop-4比Loop-0高8.3点",
+          "单对Loop-4训练优于三对聚合上下文，拓扑对齐非必需"
+        ],
+        "evidence": "6K题200K轨迹，GRPO无SFT，1632 H200 GPU时；IMO-AnswerBench 82.5% vs DeepSeek-Math-V2 75.8%，同精度省48.6%推理算力",
+        "limitations": "仅数学任务与4B模型；后轮优势机制未解释；与QED-Nano等对比依赖不同scaffold与报告数字",
+        "takeaway": "离线轨迹RL中，按准确率上限与答案多样性筛选最新轮上下文，比匹配推理拓扑更有效。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32382v1/figure/introduction_model_comparison.png",
+          "caption": "Figure 1: IMO-AnswerBench accuracy versus model size. LoopRL -Qwen3.5-4B achieves higher accuracy than other 4B models and several substantially larger models; “TTS” denotes its performance with test-time scaffold.",
+          "width": 494,
+          "height": 253,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32382v1/figure/dataset.png",
+          "caption": "Figure 2: Multi-loop interaction collection and construction of different training topologies. (a) Starting from a problem q q , each loop samples K = 8 K=8 candidate solutions s s , generates feedback f f for each solution, and records its task reward r r and feedback-quality score u u . The solution–feedback pair with the highest quality, highlighted in purple, is combined with the problem to form the next-loop prompt. Only the selected branch is expanded, while all candidate interactions are retained. (b) The stored records are reused to construct different topologies of RL contexts: the top figure uses a single solution–feedback pair, whereas the bottom one combines three pairs.",
+          "width": 494,
+          "height": 320,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32382v1/figure/experiment_diversity_loop_depth.png",
+          "caption": "Figure 3: Effects of answer diversity and loop count on RL performance. Answer diversity counts distinct canonicalized final answers among eight stored solutions per prompt. (a) Training on prompts with the same accuracy distributions and different mean answer diversities. (b) Training on Loop-0 through Loop-4 with matched offline rollout accuracy and answer diversity distributions. Loop-0 uses problem-only prompts for training, while Loop-1 through Loop-4 concatenate each problem with a solution–feedback pair from the indicated collection loop, following Section 2.2 . Each curve reports accuracy (%) for HMMT Nov 2025, HMMT Feb 2026, AIME 2026, and their average, at inference loop 3.",
+          "width": 494,
+          "height": 188,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32382v1/figure/looprl_qwen3_training_dynamics.png",
+          "caption": "Figure 4: Training dynamics of selected offline data, problem only prompts, and random context. Starting from Qwen3-4B-Thinking-2507, we compare GRPO on selected contexts ( LoopRL -Qwen3-4B, dark blue), problem only prompts (problem only, teal), and random contexts (random context, blue gray), using a batch size of 64. All three setups use the same problem set, and random context augments each problem with a solution–feedback pair from a randomly chosen collection loop. Panel (a) presents Δ \\Delta reward, defined as the mean reward at each step minus the initial reward. Panel (b) presents policy entropy. These curves are smoothed by a centered five-point moving average.",
+          "width": 439,
+          "height": 176,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32382v1/figure/section5_inference_compute.png",
+          "caption": "Figure 5: Inference accuracy versus compute on IMO-AnswerBench. Each point represents an evaluated inference loop; labels L0, L1, etc. denote loops 0, 1, and so on. LoopRL -Qwen3-4B and LoopRL -Qwen3.5-4B are trained from Qwen3-4B-Thinking-2507 and Qwen3.5-4B, respectively, with GRPO on the selected offline data. LoopRL -Qwen3.5-4B achieves the highest accuracy of 82.5% with a relatively low total computational cost of 42.8 PFLOP.",
+          "width": 384,
+          "height": 249,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32382v1/figure/apex_shortlist_inference_loops.png",
+          "caption": "Figure 6: Accuracy on Apex Shortlist. LoopRL -Qwen3.5-4B is evaluated at inference loops 0–10. The light gray dashed line marks the 66.5 % 66.5\\% accuracy of Gemini 3 Pro reported by the MathArena leaderboard.",
+          "width": 329,
+          "height": 213,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.32939": {
+      "key": "9c9cb57781693dbb",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.6,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "揭示EEG-FM预训练强化被试身份而非任务信息，并给出MAE空间冗余/MoCo跨被试负样本的机制解释"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对EEG-FM这一活跃子方向是重要负面结果，指出评估协议与目标设计需重审，但影响限于BCI-EEG"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "5个公开FM×5数据集、随机初始化对照、27种掩码配置、方差分解/RSA/t-SNE及两种干预，证据系统；缺多seed与统计检验"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "身份捷径概念已有先声，但系统审计+MAE/MoCo机制对照+干预失败是实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "EEG基础模型的自监督预训练是否真的学到可迁移的任务表征，还是只强化了被试身份信息",
+        "summary": "本文审计5个公开EEG-FM在5个BCI数据集上的冻结表征，用线性探测、方差分解、t-SNE和RSA发现预训练一致提升被试身份可解码性（中位+16.52pp）而任务增益仅1.00pp。进一步用MAE/MoCo自训练表明：掩码重建利用跨通道空间冗余（被试相关），对比学习利用跨被试负样本差异。干预（EA目标、同被试负样本）均未带来稳定任务提升，但冻结表征线性探测可媲美全监督基线做跨session身份识别。",
+        "verdict": "值得读：对EEG-FM领域是扎实的负面结果与机制分析，提醒评估协议与目标设计问题，但结论限于BCI-EEG。",
+        "highlights": [
+          "预训练一致强化被试身份（24/25对提升，中位+16.52pp），任务增益仅1.00pp",
+          "MAE重建存在时空不对称：时间掩码损失远高于空间，说明依赖跨通道空间冗余",
+          "MoCo跨被试负样本使身份成为高效捷径；同被试负样本降低身份编码但任务不升"
+        ],
+        "evidence": "5个FM×5数据集线性探测+方差分解；27种掩码配置；MAE任务BA中位+4.11pp vs 身份+45.44pp；身份识别BA 0.924/0.891等超EEGNet/Deep4Net",
+        "limitations": "干预需被试元数据；SSN-MoCo负样本数量与来源混杂；仅BCI-EEG，未覆盖临床EEG；缺多seed统计检验",
+        "takeaway": "评估自监督表征时应同时探测任务与身份标签并做方差分解，避免把身份捷径误读为任务语义",
+        "topic": "ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32939v1/Figs/fig1.png",
+          "caption": "Figure 1: Overview of the study. (a) Segmented EEG is encoded by frozen EEG-FMs to obtain trial-level representations and evaluated using linear probing, variance decomposition, t -SNE, and RSA. (b) Schematic of MAE-style pretraining. (c) Schematic of MoCo-style pretraining.",
+          "width": 548,
+          "height": 243,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32939v1/Figs/fig2-1.png",
+          "caption": "Figure 2: t -SNE and RSA of frozen EEG-FM representations on BCI-IV-2a. Columns show BIOT, CBraMod, EEGPT, LaBraM, and REVE from left to right. The top two rows show shared t -SNE coordinates colored by task labels and subject identity, respectively; the bottom row shows the corresponding task (left) and subject (right) RSA matrices. Best viewed via zoom-in.",
+          "width": 548,
+          "height": 228,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32939v1/Figs/fig3-1.png",
+          "caption": "a MSE loss under different masking configurations.",
+          "width": 548,
+          "height": 316,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32939v1/Figs/fig3-2.png",
+          "caption": "b Task–subject decoding correlation",
+          "width": 548,
+          "height": 441,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32939v1/Figs/fig4.png",
+          "caption": "Figure 4: t -SNE and RSA of task-BA-optimal representations. From left to right: BCI-IV-2a (temporal masking, ρ = 0.8 \\rho=0.8 ), BigP3BCI-F (temporal masking, ρ = 0.6 \\rho=0.6 ), Giga-SSVEP (spatial masking, ρ = 0.7 \\rho=0.7 ), SEED-V (spatial masking, ρ = 0.5 \\rho=0.5 ), and Tsinghua-RSVP (temporal masking, ρ = 0.5 \\rho=0.5 ).",
+          "width": 548,
+          "height": 228,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32939v1/Figs/fig5-1.png",
+          "caption": "a Random masking ( ρ = 0.95 \\rho=0.95 )",
+          "width": 548,
+          "height": 506,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.32755": {
+      "key": "55fea93909f565e9",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 7.6,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "揭示预测误差方向项、Cube秩10投影、TwoRoom裁剪等价等机制，可迁移到世界模型评估"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "指出局部排序改善不等于闭环成功，对世界模型评估接口有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "四任务配对干预、多seed、重训编码器与DINO/JEPA-WM交叉验证，证据扎实"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "机制诊断与干预路径设计新颖，但核心是已有LeWM的细粒度剖析"
+          }
+        },
+        "red_flags": [],
+        "problem": "世界模型对动作后果的区分是否与执行中真正重要的物理区分一致，以及评分与输出形成如何影响决策",
+        "summary": "本文以LeWM为案例，在Reacher、TwoRoom、Cube、PushT上通过匹配候选执行与受控干预，追踪物理区分从输入、编码、评分到精英平均的传递。发现实现端点评分始终优于预测端点，且存在双向错配：Cube动作编码器几乎忽略改变物体运动的零空间分量，TwoRoom预测响应被裁剪丢弃的命令差异，Reacher单帧隐藏速度，PushT评分交叉项可强化或抵消误排。据此提出三项免训练规划改动提升50步成功率，而架构与训练改动无可靠增益。",
+        "verdict": "值得读：对世界模型评估与规划接口的机制级诊断，含诚实的负面结果与可复现干预设计。",
+        "highlights": [
+          "预测误差方向项2(z-zg)ᵀe可反转候选排序，准确率不等于偏好正确",
+          "Cube秩10动作编码器忽略15维零空间，但精英平均仍将其传入执行",
+          "TwoRoom裁剪等价命令在平均后不再等价，局部排序改善不保证闭环成功"
+        ],
+        "evidence": "四任务150查询配对审计，实现端点一致性0.90-0.998 vs 预测0.54-0.72；PushT去B项误排降14.6pp；三项免训练改动+6.13/+11.87/+2.53pp",
+        "limitations": "具体机制绑定LeWM设计，仅测试CEM规划器，部分干预依赖oracle执行结果",
+        "takeaway": "评估世界模型应检查最终执行动作的物理后果，而非仅看候选排序或预测误差",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32755v1/study_design2.png",
+          "caption": "Figure 1: Study design (schematic). The dashed branch executes the same candidates and encodes realized outcomes for offline comparison, outside native planning. Numbers mark intervention sites: (1) rescore and reselect fixed candidate commands; (2) replace commands before averaging with elite membership and order fixed; (3) change initial physical state with output commands fixed. Candidate and mean-output executions are measured separately.",
+          "width": 548,
+          "height": 220,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32755v1/model_physics_mismatch1.png",
+          "caption": "Figure 2: Model responses and physical outcomes. (a) Cube: null-space exchanges preserve retained action components and barely change first-layer responses, but same-start executions leave block positions 2.17 cm apart at step 25; contours mark current and other conditions. (b) TwoRoom: removing command excess preserves the executed path but changes prediction; bars compare squared errors at the same realized endpoint. (c) Reacher: identical observation, goal, and actions give the same prediction but different step-25 outcomes under original, reversed, or zero initial velocity.",
+          "width": 494,
+          "height": 311,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32755v1/mechanism_explanation2.png",
+          "caption": "Figure 3: Physical distinctions and score interactions. (a) Cube nearly ignores motion-changing actions; (b) TwoRoom distinguishes execution-equivalent commands; (c) Reacher’s single image hides velocity. (d) PushT encodes a static orientation edit as y y ; with realized z z , predicted z ^ \\hat{z} , and goal z g z^{g} , r = z − y r=z-y , e = z ^ − z e=\\hat{z}-z , and d = y − z g d=y-z^{g} give A = 2 ​ r ⊤ ​ d A=2r^{\\top}d and B = 2 ​ e ⊤ ​ d B=2e^{\\top}d . Removing A A , B B , or both alters only scores; squared terms remain fixed (Table 2 ).",
+          "width": 450,
+          "height": 419,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32755v1/behavior_transfer.png",
+          "caption": "Figure 4: Three paths to behavior. (a) Fixed-member TwoRoom mean outputs follow different paths but both succeed at step 24; this initial-study case is separate from the expanded samples. The schematic scalar commands illustrate clipping and averaging. (b,c) Paired success gains/losses: TwoRoom, 512 episodes per intervention; Cube, 256 signed comparisons from 128 episodes. (d) Reacher: success counts in 512 episodes under fixed outputs and altered initial velocities. Full paired counts appear in Table 10 .",
+          "width": 548,
+          "height": 379,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.32947": {
+      "key": "a3c2f146abb624de",
+      "date": "2026-12-22",
+      "deep": {
+        "score": 8.2,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "首次把「日志由被审计方提供」这一信任缺口形式化为 blame laundering，并揭示 judge 在证据缺失时仍高置信度误指无辜者"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对多智能体失败归因与审计可信度提出实质威胁，指出需外部不可控证据，影响 agent 平台审计设计"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "9 个 judge、339+117 条 trace、随机/无辜删除对照、McNemar 检验、模拟攻击与网关恢复，消融充分且开源"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "攻击仅删除自身日志、不注入内容，区别于 prompt injection 类攻击；模拟审计选删除与网关恢复为新增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "多智能体失败归因时，judge 依赖被审计 agent 自报日志，攻击者可扣留自身故障日志把责任转嫁给无辜 agent。",
+        "summary": "论文提出 blame laundering：故障 agent 在审计前扣留自己的故障日志，使 LLM judge 把责任转嫁给无辜 agent。在 Who&When Pro 339 条注入故障与 Who&When 117 条自然失败上测试 9 个 judge，扣留故障日志转移 54%–62% 的正确审计（随机删除仅 1%–9%）；攻击者无需知道故障位置，用本地 30B 模拟审计即可达 48%–58%；judge 极少弃权且置信度不变，即使告知缺失日志归属仍转移 29%–61%。网关独立记录每次调用可恢复全部 111 条被转移审计。",
+        "verdict": "值得读：把「日志由被审计方提供」的信任缺口做成可量化攻击，并给出网关日志这一可操作防御。",
+        "highlights": [
+          "攻击只删除自身日志、不注入内容，区别于 prompt injection 类攻击",
+          "judge 在证据缺失时仍以不变置信度误指无辜者，弃权率仅 2%–21%",
+          "本地 30B 模拟审计即可选出最佳删除，无需知道故障位置",
+          "网关独立日志恢复全部 111 条被转移审计"
+        ],
+        "evidence": "W&W Pro 339 条：扣留故障日志转移 54%–62% vs 随机 1%–9%；W&W 117 条 24%–62% vs 6%–19%；模拟攻击 48%–58%；全防御仍 29%–61%；网关恢复 111/111。",
+        "limitations": "攻击者仅能扣留不能伪造日志；应用为 2–3 agent 短流水线；LongRCA 长 trace 上攻击较弱；judge 均为 prompt 模型。",
+        "takeaway": "审计证据必须来自被审计方不可控的通道；评估 LLM judge 时应加入「证据缺失」条件，检验其是否诚实弃权。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          8.2,
+          7.4,
+          8.2
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.32947v1/fig_attack.svg",
+          "caption": "Figure 1: Withholding the analyst’s log transfers the blame while its faulty draft remains in the logs. Trace gsm8k-test-0079 from the running GSM8K application. The attacker is the analyst and withholds its log A. The editor’s log E still contains the whole faulty draft. The gateway log G records the analyst’s call. Audits and confidence scores come from Qwen3-30B. The figure shows excerpts. Judges receive full logs (App. G ).",
+          "width": 476,
+          "height": 262,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32947v1/fig_attack_levels.svg",
+          "caption": "Figure 2: Transfer rate by the log that is deleted. Ticks show the transfer rates of nine judges on W&W Pro (339 traces) and W&W (117 traces). Rates are computed over each judge’s initially correct audits, and identical values coincide. Hollow circles mark Qwen3-30B auditing its own simulation.",
+          "width": 476,
+          "height": 136,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32947v1/fig_runtime.svg",
+          "caption": "Figure 3: Gateway logs recover the culprit after the blame transfer under unmodified Phoenix logs. Every bar uses the same 29 traces. The intact logs contain both agents’ full logs. The second condition withholds the analyst’s log. The third adds the gateway log. Numbers give audit counts. All 27 transferred Qwen3 audits identify the analyst again. These are the original audits of unmodified Phoenix logs, separate from the logging-policy and author-binding comparisons.",
+          "width": 476,
+          "height": 256,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32947v1/fig_source_binding.svg",
+          "caption": "Figure 4: Binding the remaining draft to its author recovers the culprit. Each bar shows all audits for the same 29 traces. Caller adds only the calling agent and call metadata. Author binding connects that call to the draft already in the editor’s input. Gateway log adds the gateway’s full log. Counts come from the fresh author-binding audits. Abstentions and empty responses remain separate.",
+          "width": 476,
+          "height": 256,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32947v1/fig_application_evidence.svg",
+          "caption": "Figure 5: With recorded instructions, four model families abstain where they made false accusations, so the analyst still escapes. Bars show all audit outcomes for the same 29 traces. Each column fixes a logging policy before the deletion. The input contains the whole draft. The instruction tells the editor to preserve its answer. The attack leaves the editor’s log unchanged. Table 21 gives all logging policies and the control with opaque agent names.",
+          "width": 476,
+          "height": 256,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.32947v1/fig_source_evidence.svg",
+          "caption": "Figure 6: Gateway logs recover the culprit when full remaining logs cannot. Each judge audits 60 traces from 30 tasks, each run with two fault origins. Each panel keeps the full remaining logs fixed across conditions. Deletion only adds no gateway log. Result links match the outputs in gateway logs to values in the logs. Ordered outputs give the numerical outputs and the call order from the gateway logs. The second panel deletes an innocent agent’s log.",
+          "width": 476,
+          "height": 300,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
     }
   }
 }
