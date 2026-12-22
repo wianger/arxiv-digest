@@ -27,10 +27,10 @@ from .stages import attach_figures, deep_read_sections, log_venue_stats, score_p
 from .store import StateCorruptError, load_doc, save_doc
 from .venues import finish, mark_held, mark_picked, norm_title, process_venues, slim_state
 
-MIN_SCORE = 8.0
+MIN_SCORE = 8.0             # 达标线；专题可以用 min_score 单独定
 MAX_PICKS = 3               # 每封最多几篇，没推上的进备选池，每天重新比较
 FIRST_LOOKBACK_HOURS = 720  # 专题第一次运行往回看 30 天
-DEEP_BAND = 0.5             # 摘要分达到 MIN_SCORE - DEEP_BAND 的都读全文
+DEEP_BAND = 0.5             # 摘要分达到达标线 - DEEP_BAND 的都读全文
 DEEP_MAX = 30               # 每次最多读几篇；超出的不记已读、算没评完，下次接着读
 KEEP_DAYS = 30              # 专题过期这么多天后清掉它的状态
 
@@ -89,6 +89,8 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
             now: datetime, today: str) -> dict | None:
     """跑一个专题，返回更新后的状态；抓取失败或邮件没发出去时返回 None（不记录状态，明天重试）。"""
     name, section = str(focus["name"]), str(focus["section"])
+    min_score = float(focus.get("min_score", MIN_SCORE))
+    cfg = {**cfg, "ignore_flags": list(focus.get("ignore_flags") or [])}
     hours = compute_lookback_hours(st["last_run"], now) if st.get("last_run") else FIRST_LOOKBACK_HOURS
     if st.get("resume_from"):  # 上次没评完：从那次的起点接着抓（最多 30 天）
         since = (now - datetime.fromisoformat(st["resume_from"])).total_seconds() / 3600
@@ -97,7 +99,7 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
                      seen=st.setdefault("seen", {}), meta={}, start=now - timedelta(hours=hours),
                      lookback_hours=hours, recheck_run=False, timer=StageTimer(),
                      extra_interests=focus_interests(focus))
-    ctx.stats = {"ai_min_pick": MIN_SCORE}
+    ctx.stats = {"ai_min_pick": min_score}
     log(f"══ arXiv 专题 · {name} · {today} ══")
     log(f"抓取窗口：{ctx.start:%Y-%m-%d %H:%M}Z → {now:%Y-%m-%d %H:%M}Z（{hours}h），已读记录 {len(ctx.seen)} 篇")
 
@@ -118,7 +120,7 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
     scored = score_papers(ctx, dedup(ctx, candidates))
     # 专题窄，名额不按日报的“摘要前几名”：摘要分够得上的都读全文。
     # 日报已经精读过的沿用日报的结果（只重评专题归属与契合度），不占名额
-    eligible = sorted((p for p in scored if p["score"] >= MIN_SCORE - DEEP_BAND),
+    eligible = sorted((p for p in scored if p["score"] >= min_score - DEEP_BAND),
                       key=lambda p: (-p["score"], p["id"]))
     reuse = reusable_daily_ids(cfg, eligible, section)
     fresh = [p for p in eligible if p["id"] not in reuse]
@@ -126,7 +128,7 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
         paper["unscored"] = True
     quota = {p["id"] for p in fresh[:DEEP_MAX]}
     to_read = [p for p in eligible if p["id"] in reuse or p["id"] in quota]
-    deep_read_sections(ctx, to_read, Thresholds(MIN_SCORE, MIN_SCORE),
+    deep_read_sections(ctx, to_read, Thresholds(min_score, min_score),
                        pool={section: (len(to_read), 0)})
 
     pushed = st.setdefault("pushed", {})
@@ -137,24 +139,24 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
     pushed_titles = {norm_title(v["title"]) for v in pushed.values()}
     ranked = selection_pool(rank_candidates(scored + held + focus_venues(ctx, focus, st, candidates)))
     qualified = [p for p in ranked
-                 if p["score"] >= MIN_SCORE and p["id"] not in pushed and norm_title(p["title"]) not in pushed_titles]
+                 if p["score"] >= min_score and p["id"] not in pushed and norm_title(p["title"]) not in pushed_titles]
     qualified, off_topic = keep_in_focus(cfg, unique_titles(qualified), section, ctx.extra_interests)
     # 一天最多一封：今天已经发过（上次没评完、这次接着评），新达标的全部顺延，明天和新论文一起排名
     sent_today = any(v.get("date") == today for v in pushed.values())
     if sent_today:
         sel = Selection(picks=[], overflow=qualified)
     else:
-        best, weak = compare_papers(cfg, qualified, section, ctx.extra_interests)
+        best, weak = compare_papers(cfg, qualified, section, ctx.extra_interests, name)
         sel = Selection(picks=best[:MAX_PICKS], overflow=best[MAX_PICKS:] + weak)
 
     if sent_today:
         log(f"[专题] {name}：今天已经发过邮件，新达标的 {len(qualified)} 篇顺延到明天")
     elif not sel.picks:
-        log(f"[专题] {name}：没有值得推的论文（{MIN_SCORE} 分以上 {len(qualified)} 篇），今天不发邮件")
+        log(f"[专题] {name}：没有值得推的论文（{min_score} 分以上 {len(qualified)} 篇），今天不发邮件")
     else:
-        log(f"[选片] {name}：入选 {len(sel.picks)} 篇（阈值 {MIN_SCORE}） · 顺延 {len(sel.overflow)} 篇")
+        log(f"[选片] {name}：入选 {len(sel.picks)} 篇（阈值 {min_score}） · 顺延 {len(sel.overflow)} 篇")
         attach_figures(sel.picks)
-        out = render_outputs(ctx, sel, MIN_SCORE, [], title=f"arXiv 专题 · {name}")
+        out = render_outputs(ctx, sel, min_score, [], title=f"arXiv 专题 · {name}")
         subject = f"arXiv 专题 · {name} · {today}"
         if args.dry_run:
             log("\n" + "─" * 70 + f"\n{subject}\n\n" + out.md + "\n" + "─" * 70)
@@ -216,6 +218,7 @@ def focus_venues(ctx: RunContext, focus: dict, st: dict, candidates: dict[str, d
     if not conf.get("enabled") or not conf.get("sources"):
         return []
     section, today = str(focus["section"]), ctx.local_today
+    min_score = float(focus.get("min_score", MIN_SCORE))
     # 只换掉主题和来源的分区 / 初筛方式，process_venues 就按专题关键词初筛、按专题分区打分
     vcfg = {**ctx.cfg,
             "topics": [{"name": focus["name"], "section": section, "keywords": focus["keywords"]}],
@@ -225,7 +228,7 @@ def focus_venues(ctx: RunContext, focus: dict, st: dict, candidates: dict[str, d
     pushed = st.get("pushed") or {}
     try:
         picks, vstats = process_venues(
-            vcfg, vstate, today, {section: MIN_SCORE}, save_cache=not ctx.args.dry_run,
+            vcfg, vstate, today, {section: min_score}, save_cache=not ctx.args.dry_run,
             is_pushed=lambda pid: pid in pushed,
             is_known=lambda pid: pid in ctx.seen or pid in candidates,
             extra_interests=ctx.extra_interests)

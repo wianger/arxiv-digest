@@ -7,6 +7,7 @@ from __future__ import annotations
 import difflib
 from datetime import date
 
+from .rubric import rubric_for
 from .venues import KINDS as VENUE_KINDS
 
 NUM = (int, float)
@@ -27,6 +28,9 @@ SCHEMA: dict = {
 TOPIC_SCHEMA = {"name": str, "section": str, "arxiv_categories": list, "keywords": list}
 FOCUS_SCHEMA = {"name": str, "section": str, "until": (str, date),  # TOML 里不加引号的日期读出来是 date
                 "keywords": list, "interests": str}
+FOCUS_OPTIONAL = {"arxiv_categories": list,   # 额外的分类
+                  "min_score": NUM,           # 达标线，默认 8.0
+                  "ignore_flags": list}       # 这个专题不适用的红旗项
 VENUE_SOURCE_SCHEMA = {"name": str, "kind": str, "slug": str, "label": str, "section": str, "filter": str}
 
 
@@ -86,7 +90,7 @@ def _check_focus(focus, errors: list[str], warnings: list[str]) -> None:
         if not isinstance(item, dict):
             errors.append(f"{where} 应该是一个表")
             continue
-        _check_table(item, FOCUS_SCHEMA | {"arxiv_categories": list}, f"focus[{i}]", errors, warnings)  # 可选：额外的分类
+        _check_table(item, FOCUS_SCHEMA | FOCUS_OPTIONAL, f"focus[{i}]", errors, warnings)
         missing = [k for k in FOCUS_SCHEMA if not item.get(k)]
         if missing:
             errors.append(f"{where} 缺少 {' / '.join(missing)}")
@@ -96,6 +100,10 @@ def _check_focus(focus, errors: list[str], warnings: list[str]) -> None:
         names.add(str(name))
         if item.get("section") and item.get("section") not in ("infra", "ai"):
             errors.append(f"{where} 的 section 只能是 infra 或 ai，实际是 {item.get('section')!r}")
+        flags = item.get("ignore_flags")
+        known = {f["key"] for f in rubric_for(str(item.get("section")))["red_flags"]}
+        if isinstance(flags, list) and (bad := [str(f) for f in flags if f not in known]):
+            errors.append(f"{where} 的 ignore_flags 里没有这样的红旗项：{' / '.join(bad)}（可选：{' / '.join(sorted(known))}）")
         until = item.get("until")
         if until and isinstance(until, str):
             try:

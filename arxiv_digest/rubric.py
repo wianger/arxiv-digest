@@ -165,6 +165,20 @@ def weighted_score(rubric: dict, red_flags: list[str], section: str) -> float:
     return float(total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
+def drop_red_flags(deep: dict, ignored: list[str], section: str) -> dict:
+    """去掉专题不适用的红旗项（例如找基准论文的专题不该罚「纯数据集」），按剩下的重算总分。
+    提示词不变，所以精读缓存照样能用；没有要去掉的就原样返回。"""
+    flags = deep.get("red_flags") or []
+    left = [f for f in flags if f not in ignored]
+    if len(left) == len(flags):
+        return deep
+    uncapped = weighted_score(deep["rubric"], [], section)
+    score = weighted_score(deep["rubric"], left, section)
+    if deep.get("in_focus") is False:  # 不属于专题的封顶和红旗无关，保留
+        score = min(score, RED_FLAG_CAP)
+    return {**deep, "red_flags": left, "score": score, "uncapped_score": uncapped if score < uncapped else None}
+
+
 def rubric_rows(deep: dict | None, section: str) -> list[dict]:
     """渲染用：[{key, label, short, weight, score, reason}]；没有分项时返回空列表。"""
     rubric = (deep or {}).get("rubric") or {}

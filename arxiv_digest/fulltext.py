@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 from .core import RateLimiter, clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, _focus_fit_prompt, wrap_paper_data
-from .rubric import RED_FLAG_CAP, _num, parse_rubric, rubric_for, weighted_score
+from .rubric import RED_FLAG_CAP, _num, drop_red_flags, parse_rubric, rubric_for, weighted_score
 from .store import load_doc, save_doc
 
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
@@ -761,7 +761,8 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 _mark_deep_failed(paper)
                 consecutive_failures = 0
                 continue
-            deep, source, figures = result  # 只剩 ok / cached（skipped 只在 stop 之后出现，上面已跳过）
+            raw, source, figures = result  # 只剩 ok / cached（skipped 只在 stop 之后出现，上面已跳过）
+            deep = drop_red_flags(raw, cfg.get("ignore_flags") or [], section)  # 缓存里存原始结果
             paper["figures"] = figures
             if status == "cached":
                 log(f"    · 命中精读缓存（{deep['score']} 分），不重复调用模型")
@@ -774,7 +775,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
                 stats["deep_reused"] = stats.get("deep_reused", 0) + 1
             if status != "cached" and use_cache:
                 cache[paper["id"] + suffix] = {"key": keys[paper["id"]], "date": today,
-                                      "deep": deep, "source": source,
+                                      "deep": raw, "source": source,
                                       "figures": cacheable_figures(figures)}
                 cache_dirty = True
             if deep.get("votes") and status != "cached":

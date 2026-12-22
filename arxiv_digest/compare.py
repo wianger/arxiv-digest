@@ -108,12 +108,15 @@ def _preliminary(cfg: dict, ranked: list[dict], system: str) -> tuple[list[dict]
     return finalists, [p for _, p in sorted(out, key=lambda x: x[0])]
 
 
-def load_anchors(section: str) -> dict[str, dict]:
-    """{方向: {"bar": 胜率线, "papers": 标杆的精读笔记（用和日报同样的流程读出来的）}}。
+def load_anchors(section: str, focus: str = "") -> dict[str, dict]:
+    """focus 是专题名：有专属标杆的专题只用自己的那一组，没有的用所属板块的。
+    {方向: {"bar": 胜率线, "papers": 标杆的精读笔记（用和日报同样的流程读出来的）}}。
 
     bar 是 2026-12-22 用 91 篇真实论文按方向校准的：取高分论文和低分论文的胜率之间的位置。
-    换标杆、改比较提示词或换模型后要重新校准。"""
-    return json.loads(Path(__file__).with_name("anchors.json").read_text(encoding="utf-8")).get(section) or {}
+    换标杆、改比较提示词或换模型后要重新校准。专属标杆的线是人定的（胜率和全文分对不上，没法校准）。"""
+    data = json.loads(Path(__file__).with_name("anchors.json").read_text(encoding="utf-8"))
+    own = (data.get("focus") or {}).get(focus)
+    return {focus: own} if own else data.get(section) or {}
 
 
 def _anchor_topic(paper: dict, topics: list[str]) -> str:
@@ -130,16 +133,17 @@ def _blind_note(paper: dict, label: str) -> dict:
     return {k: v for k, v in _note(paper, label).items() if k != "title"}
 
 
-def _anchor_gate(cfg: dict, papers: list[dict], section: str) -> tuple[list[dict], list[dict]]:
-    """返回 (过线的, 没过线的)，各自保持原来的顺序。标杆按整个板块选，所以提示词不带专题说明。
+def _anchor_gate(cfg: dict, papers: list[dict], section: str, extra_interests: str = "",
+                 focus: str = "") -> tuple[list[dict], list[dict]]:
+    """返回 (过线的, 没过线的)，各自保持原来的顺序。标杆按整个板块选时，提示词不带专题说明。
     没有标杆或比较失败的那一组全部放行。"""
-    anchors = load_anchors(section)
+    anchors = load_anchors(section, focus)
     if not papers or not anchors:
         return papers, []
     groups: dict[str, list[dict]] = {}
     for paper in papers:
         groups.setdefault(_anchor_topic(paper, list(anchors)), []).append(paper)
-    system = _compare_prompt(section)
+    system = _compare_prompt(section, extra_interests if focus in anchors else "")
     wins: dict[str, list[float]] = {p["id"]: [] for p in papers}
     rivals = {t: [a for a in anchors[t]["papers"] if a["id"] not in wins] for t in groups}
 
@@ -221,7 +225,7 @@ def _final_review(cfg: dict, top: list[dict], section: str, extra_interests: str
 
 
 def compare_papers(cfg: dict, ranked: list[dict], section: str,
-                   extra_interests: str = "") -> tuple[list[dict], list[dict]]:
+                   extra_interests: str = "", focus: str = "") -> tuple[list[dict], list[dict]]:
     """ranked：达标论文，按分数从高到低。返回 (今天可以推的，按名次排好, 今天不推的)。
     比较不成（没配置模型、时间不够、输出不对）时原样返回。
 
@@ -239,7 +243,7 @@ def compare_papers(cfg: dict, ranked: list[dict], section: str,
     for paper in ordered[:5]:
         log(f"  · 平均名次 {place[paper['id']] + 1:.1f} · {paper['score']} 分 · {paper['title'][:70]}")
     good = [p for p in ordered if p["id"] not in weak_ids]
-    passed, failed = _anchor_gate(cfg, good[:ANCHOR_POOL], section)
+    passed, failed = _anchor_gate(cfg, good[:ANCHOR_POOL], section, extra_interests, focus)
     # 没参加标杆线的（名次更靠后）当天也不推，留在备选池里
     rest = failed + good[ANCHOR_POOL:]
     top, final_weak = _final_review(cfg, passed[:FINAL_READ], section, extra_interests)

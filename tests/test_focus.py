@@ -8,11 +8,13 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from arxiv_digest.compare import load_anchors
 from arxiv_digest.config_check import validate_config
 from arxiv_digest.core import local_date
 from arxiv_digest.focus import focus_interests, run_focus
 from arxiv_digest.fulltext import deep_cache_key
 from arxiv_digest.prompts import _deep_prompt, _system_prompt
+from arxiv_digest.rubric import drop_red_flags
 from helpers import make_paper, patch_all
 
 TODAY = local_date().isoformat()
@@ -54,6 +56,14 @@ class FocusConfigTest(unittest.TestCase):
         self.assertIn("缺少 name / section / until / keywords / interests", "\n".join(validate_config({"focus": [{}]}, focus=True)[0]))
         self.assertTrue(validate_config({"focus": {"name": "x"}}, focus=True)[0])
 
+    def test_optional_score_and_flags(self):
+        ok = {"focus": [{**FOCUS, "section": "ai", "min_score": 7.5, "ignore_flags": ["dataset_only"]}]}
+        self.assertEqual(validate_config(ok, focus=True), ([], []))
+        bad = {"focus": [{**FOCUS, "min_score": "7.5", "ignore_flags": ["dataset_only"]}]}  # infra 没有这个红旗项
+        text = "\n".join(validate_config(bad, focus=True)[0])
+        self.assertIn("min_score 应该是数字", text)
+        self.assertIn("没有这样的红旗项：dataset_only", text)
+
     def test_daily_only_warns_and_unquoted_date_ok(self):
         import datetime as dt
         bad = {"focus": [{"name": "A", "section": "systems", "until": dt.date(2027, 7, 31),
@@ -81,6 +91,30 @@ class FocusPromptTest(unittest.TestCase):
         paper = make_paper()
         self.assertNotEqual(deep_cache_key({}, paper, _deep_prompt("infra")),
                             deep_cache_key({}, paper, _deep_prompt("infra", extra)))
+
+
+class FocusAnchorsTest(unittest.TestCase):
+    def test_topic_with_its_own_anchors(self):
+        own = load_anchors("ai", "Coding Benchmark")
+        self.assertEqual(list(own), ["Coding Benchmark"])
+        self.assertEqual(len(own["Coding Benchmark"]["papers"]), 8)
+        self.assertEqual(load_anchors("infra", "KV Cache"), load_anchors("infra"))   # 没有专属的用板块的
+        self.assertGreater(len(load_anchors("infra")), 1)
+
+
+class DropRedFlagsTest(unittest.TestCase):
+    DEEP = {"score": 5.0, "uncapped_score": 8.0, "red_flags": ["dataset_only"],
+            "rubric": {k: {"score": 8.0} for k in ("insight", "importance", "experiments", "fit", "novelty")}}
+
+    def test_only_ignored_flags_are_lifted(self):
+        out = drop_red_flags(self.DEEP, ["dataset_only"], "ai")
+        self.assertEqual((out["score"], out["uncapped_score"], out["red_flags"]), (8.0, None, []))
+        self.assertEqual(self.DEEP["score"], 5.0)                       # 缓存里的原始结果不动
+        self.assertIs(drop_red_flags(self.DEEP, [], "ai"), self.DEEP)   # 日报：不去
+        both = {**self.DEEP, "red_flags": ["dataset_only", "leaderboard"]}
+        self.assertEqual(drop_red_flags(both, ["dataset_only"], "ai")["score"], 5.0)   # 还有别的红旗
+        off = {**self.DEEP, "in_focus": False}
+        self.assertEqual(drop_red_flags(off, ["dataset_only"], "ai")["score"], 5.0)    # 不属于专题的仍封顶
 
 
 class FocusRunTest(unittest.TestCase):
@@ -349,6 +383,16 @@ class FocusRunTest(unittest.TestCase):
         st = self.state()["topics"]["KV Cache"]
         self.assertEqual(st["venues"]["done"]["mlsys26-x"]["outcome"], "picked")  # 推送后移出专题的会议队列
         self.assertFalse((self.root / "state" / "venues.json").exists())
+
+    def test_topic_can_set_its_own_bar(self):
+        self.ABSTRACT, self.DEEP = 7.2, {"2612.00001": 7.6, "2612.00002": 7.4}
+        _, _, deliver = self.run_focus(self.papers(1, 2))
+        deliver.assert_not_called()                                      # 默认 8.0：摘要分不够，不读全文
+        (self.root / "state" / "focus.json").unlink()
+        _, _, deliver = self.run_focus(self.papers(1, 2), cfg={**CFG, "focus": [{**FOCUS, "min_score": 7.5}]})
+        md = deliver.call_args.args[2]
+        self.assertIn("abs/2612.00001", md)
+        self.assertNotIn("abs/2612.00002", md)
 
     def test_no_email_when_nothing_qualifies(self):
         rc, _, deliver = self.run_focus(self.papers(5, 6))
