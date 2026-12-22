@@ -51,15 +51,17 @@ SYSTEM_PROMPT_AI = """你是人工智能（AI）研究方向的资深研究员�
 __INTERESTS__
 
 评分维度（0-10 分，可给小数）：
-- 核心洞察 40%：是否提出/验证了重要的新问题、新机制、新理解，是否有清晰可迁移的 insight（而不是工程组合）
-- 重要性 25%：对 AI 领域的潜在影响（新能力、新范式、重要负面结果、开启新方向）；跟风式改进降分
+- 核心洞察 35%：是否提出/验证了重要的新问题、新机制、新理解，是否有清晰可迁移的 insight（而不是工程组合）
+- 重要性 20%：对 AI 领域的潜在影响（新能力、新范式、重要负面结果、开启新方向）；跟风式改进降分
 - 实验与证据 20%：强 baseline、消融充分、可复现、结论被数据支撑；纯 benchmark 排行榜刷分降分
-- 新意 15%：相对已有工作的实质增量
+- 方向契合 15%：是否属于读者画像里「优先关注」的方向；论文再强，方向不对也不推荐
+- 新意 10%：相对已有工作的实质增量
 
 明确降分（出现这些直接 ≤5 分）：
 - prompt 工程小技巧、角色扮演、纯排行榜刷分、纯应用 demo、无实质增量的多智能体对话拼接
 - 只讲"我们提出一个 novel framework"但摘要里没有具体机制
 - 纯数据集/工具介绍且无新 insight
+- 不在读者画像范围内：与学习模型无关的计算复杂性、逻辑、纯数学，或窄领域应用
 
 加分：
 - 开源代码、可复现实验、诚实的负面结果或失败分析、对已有结论的严格检验
@@ -90,7 +92,46 @@ __INTERESTS__
 __FIT__
 只输出 JSON，不要任何解释：
 {"in_focus": true, __FIT_JSON__"reason": "一句依据（<=50字）"}
-in_focus：论文是否属于上面这个专题的细分方向（只是沾边、主要贡献在别处的算 false）。"""
+in_focus：论文是否属于上面这个专题的细分方向（核心贡献和主要实验都直接针对它才算 true；只是沾边、可以顺带用上、
+或者主要贡献属于更宽泛的方向的，一律算 false）。"""
+
+
+COMPARE_PROMPT = """你是__FIELD__方向的资深程序委员。下面是今天已经达标的若干论文的精读笔记，每天最多推__MAX__篇给读者，请把它们放在一起比较，排出最值得花时间精读的顺序。
+
+读者画像：
+__INTERESTS__
+
+比较时依次看：
+1. 问题是否重要、是否真实存在，而不是为方法造出来的场景
+2. 核心想法是否有别人没想到的洞察，读完能改变读者对问题的理解或做法；只是已有技术的组合、调参的靠后
+3. 证据是否撑得起结论：模型 / 负载 / 规模是否有代表性，baseline 是否强，有没有真实部署；只测一两个小模型、单一负载、主要靠仿真或外推的靠后
+4. 结论能否推广到论文之外的系统或问题
+
+不要因为标题热门、数字倍数大、笔记写得长就排前面。几篇解决同一个问题时，只把最好的一篇排在前面。
+
+not_worth：即使今天没有别的论文，也不值得读者花一小时精读的，列出 id；没有就给空列表。
+
+只输出 JSON，不要任何解释：
+{"ranking": ["最值得读的 id", "……", "最后一名的 id"], "not_worth": []}
+ranking 必须恰好包含每篇论文的 id 各一次。"""
+
+
+FINAL_PROMPT = """你是__FIELD__方向以严格著称的资深程序委员。下面几篇论文已经通过前几轮筛选，现在给你全文，由你定最后的顺序，每天最多推 3 篇给读者。前面的评审只看过笔记，可能被论文自己的说法带偏，你要回到正文核对。
+
+读者画像：
+__INTERESTS__
+
+逐篇核对：
+1. 摘要和引言里的主要结论，正文实验是否真的支持；有没有只在特定设置下成立、却写成普遍结论的
+2. baseline 是否是当前最强的、有没有调好；关键消融是否缺失；模型 / 负载 / 规模是否有代表性
+3. 核心想法和已有工作相比到底新在哪里，读完能不能改变读者的理解或做法
+然后互相比较，把问题重要、洞察深、证据经得起推敲的排在前面。
+
+not_worth：核对后发现主要结论站不住，或贡献太小、不值得读者花一小时精读的，列出 id；没有就给空列表。
+
+只输出 JSON，不要任何解释：
+{"flaws": {"每篇的 id": "最严重的一个问题（<=40字）"}, "ranking": ["最值得读的 id", "……", "最后一名的 id"], "not_worth": []}
+ranking 必须恰好包含每篇论文的 id 各一次。"""
 
 
 PAPER_DATA_GUARD = (
@@ -123,6 +164,18 @@ def _system_prompt(section: str = "infra", extra_interests: str = "") -> str:
 
 def _deep_prompt(section: str = "infra", extra_interests: str = "") -> str:
     return _fill_prompt(DEEP_READ_PROMPT_AI if section == "ai" else DEEP_READ_PROMPT,
+                        section, extra_interests)
+
+
+def _compare_prompt(section: str = "infra", extra_interests: str = "") -> str:
+    """达标论文横向比较的提示词（见 compare.py）。"""
+    return _fill_prompt(COMPARE_PROMPT.replace("__FIELD__", " AI " if section == "ai" else " AI 基础设施")
+                        .replace("__MAX__", " 3 "), section, extra_interests)
+
+
+def _final_prompt(section: str = "infra", extra_interests: str = "") -> str:
+    """前几名重读全文后定顺序的提示词（见 compare.py）。"""
+    return _fill_prompt(FINAL_PROMPT.replace("__FIELD__", " AI " if section == "ai" else " AI 基础设施"),
                         section, extra_interests)
 
 

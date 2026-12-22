@@ -2612,6 +2612,1809 @@
         ]
       },
       "held_on": "2026-12-22"
+    },
+    "2612.21578": {
+      "id": "2612.21578",
+      "title": "Mooring: Scaling AI Agent Sandboxing with Memory Tiering and Pooling over CXL",
+      "authors": [
+        "Igjae Kim",
+        "Kwanghoon Choi",
+        "Hongjin Kim",
+        "Minho Ha",
+        "Jeongseob Ahn",
+        "Jaehyuk Huh"
+      ],
+      "published": "2026-12-14T06:31:14Z",
+      "updated": "2026-12-14T06:31:14Z",
+      "primary_category": "cs.OS",
+      "categories": [
+        "cs.OS"
+      ],
+      "comment": "13 pages, 16 figures",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.21578",
+      "url": "https://arxiv.org/abs/2612.21578",
+      "section": "infra",
+      "topics": [
+        "Agent Runtime & Sandbox"
+      ],
+      "score": 8.65,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "model_score": 8.6,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "等待期降级到CXL池+EPT驻池实现零拷贝轻量迁移，guest选页/host定量的分工具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中agent沙箱运行时与CXL内存池化/分层存储方向，属读者核心兴趣"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "双节点真实CXL设备+Firecracker回放trace，含消融与FM2对比，但仅两节点规模"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将CXL池作为VM常驻home、仅迁移CPU状态与EPT复用，相对FM2/快照有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "agent沙箱长时间等待却占满DRAM，快照恢复慢，节点间内存/CPU负载不均",
+        "summary": "Mooring利用沙箱等待期将最长等待沙箱的页面降级到共享CXL池，下条命令原地访问无需恢复；池化内存吸收节点间内存不均，并让等待沙箱仅迁移约14KB执行状态到空闲核节点，EPT与CXL页原地复用。双节点真实CXL测试中托管3.6倍沙箱，命令慢1.27倍（快照4.05倍），不均衡负载下迁移将慢化从1.44降到1.28倍。",
+        "verdict": "值得读：机制清晰、真实CXL硬件测量充分，是agent沙箱内存池化与轻量迁移的可复现系统设计。",
+        "highlights": [
+          "等待期按等待时长降级DRAM到CXL，guest选页+balloon定量，DSA批量拷贝不占核",
+          "EPT与CXL页固定驻池，迁移仅传14KB状态，停止时间51ms vs FM2 161ms",
+          "写日志+EPT区域写回/失效解决无硬件一致性CXL的跨节点正确性"
+        ],
+        "evidence": "双Xeon 6548Y+共享CXL设备，32核/128GB DRAM，1540会话trace；Mooring 1538会话1.27x，快照3.00-4.05x，压缩3.48x，不均衡1.44→1.28x",
+        "limitations": "仅两节点、单一CXL设备，需相同内存布局与微码，未测更大规模与多租户隔离",
+        "takeaway": "把等待态VM的内存与EPT固定在共享池中，使迁移成本只与DRAM驻留页成正比，可迁移到serverless/长时agent运行时。",
+        "topic": "Agent Runtime & Sandbox"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.21578v1/fig_intro_tiering.svg",
+          "caption": "Fig. 1: Overview of Mooring . Mooring hosts the most sandboxes and starts the next command without waiting for a restore or idle CPU core.",
+          "width": 476,
+          "height": 278,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21578v1/fig_intro_pooling.svg",
+          "caption": "Fig. 2: Prior work copies all pages of a migrating VM. Mooring resumes a waiting sandbox on a node with idle cores.",
+          "width": 476,
+          "height": 195,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21578v1/fig-m1a-time.svg",
+          "caption": "Fig. 3: Sandboxes spend most of their time waiting.",
+          "width": 476,
+          "height": 208,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "Agent Runtime & Sandbox",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、真实CXL硬件测量充分，是agent沙箱内存池化与轻量迁移的可复现系统设计。",
+      "held_on": "2026-12-17"
+    },
+    "2612.22447": {
+      "id": "2612.22447",
+      "title": "BOLT-KV: Rethinking KV Movement in Confidential LLM Serving",
+      "authors": [
+        "Tsubasa Takahashi",
+        "Shumpei Shiina",
+        "Haruka Takahashi",
+        "Takuya Hayashi"
+      ],
+      "published": "2026-12-14T15:13:59Z",
+      "updated": "2026-12-14T15:13:59Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC",
+        "cs.CR",
+        "cs.PF"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.22447",
+      "url": "https://arxiv.org/abs/2612.22447",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.1,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "model_score": 8.2,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "识别 legacy-stream 耦合与同向占用两种干扰，用流隔离+字节有界分块提交解决，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving KV 卸载/恢复与 GPU-CC 传输路径，属推理系统核心方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "H100 CC 真实测量，SGLang/vLLM 双框架、20 次独立启动、因子消融与第二模型复现"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "干扰模式刻画与 residual-occupation 模型有新意，但分块提交思路与 ChunkFlow 等相近"
+          }
+        },
+        "red_flags": [],
+        "problem": "机密计算下后台 KV 缓存 GPU-CPU 搬运严重干扰前台解码，吞吐降约 30%",
+        "summary": "论文在 H100 机密计算环境下刻画了 KV 搬运干扰前台解码的两种模式：CUDA legacy 默认流隐式同步，以及同方向大传输阻塞小传输（延迟约等于剩余传输时间）。BOLT-KV 用流隔离消除前者，并把 KV 搬运切成字节有界、按后端 issuance boundary 提交的分块以缩短单次占用。SGLang 吞吐从 78.5% 恢复到 99.7%，ITL p99 从 101ms 降到 8ms；vLLM KV-store 从 80.1% 到 88.5%。",
+        "verdict": "值得读：机制刻画清晰、真实 CC 硬件测量扎实，对 KV 分层与机密推理系统有直接借鉴价值。",
+        "highlights": [
+          "两种干扰模式：legacy-stream 耦合与同向占用，延迟≈剩余传输时间（斜率≈1.001）",
+          "字节有界分块提交 + 后端特定 issuance boundary，无需前台优先级门控",
+          "因子实验证明流隔离与分块互补（交互项 +0.08），并给出 H2D 恢复的完成时间 vs 前台响应权衡"
+        ],
+        "evidence": "H100 NVL CC，Qwen3-8B，20 次独立启动；SGLang R 0.785→0.997、ITL p99 101→8ms；vLLM R 0.801→0.885、p99 74→41ms；8K 恢复前台进度 9.9%→22.7%",
+        "limitations": "仅单 H100 CC 平台，CC/NonCC 驱动与 VM 配置不同故对比为关联非因果；SGLang 为受控回放，恢复用 scratch 内存；无确定性延迟上界",
+        "takeaway": "把受保护的大块传输按字节上限切分并利用 host-call 返回作为提交边界，可显著降低对前台小传输的尾延迟干扰。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          7.88,
+          8.3
+        ]
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.22447v1/boltkv_overview.png",
+          "caption": "Figure 1 : Interference from background KV movement and BOLT-KV’s bounded submissions. (a) An active bulk D2H transfer blocks legacy-stream operations. (b) Stream isolation removes this coupling, but mandatory D2H readback can still wait behind a same-direction transfer. (c) BOLT-KV introduces boundaries between submissions, creating opportunities for readback to proceed without explicitly prioritizing foreground work; servicing readback delays subsequent KV movement.",
+          "width": 452,
+          "height": 167,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22447v1/h2d_exposure_vs_unit.svg",
+          "caption": "(a) H2D victim latency versus submission size.",
+          "width": 476,
+          "height": 186,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.22447v1/sglang_pressure.svg",
+          "caption": "(b) SGLang under increasing offered movement load.",
+          "width": 476,
+          "height": 183,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制刻画清晰、真实 CC 硬件测量扎实，对 KV 分层与机密推理系统有直接借鉴价值。",
+      "held_on": "2026-12-17"
+    },
+    "2612.21547": {
+      "id": "2612.21547",
+      "title": "BubbleTune: Moving Agent Experience into Weights with Spare Serving Capacity",
+      "authors": [
+        "Jianshu She",
+        "Jiaxuan Chen",
+        "Anton Egorov",
+        "Lan Wei",
+        "Zonghang Li",
+        "Wenjiao Feng",
+        "Xiaolong Wu",
+        "Hong Huang",
+        "Xue Liu",
+        "Oana Balmau",
+        "Qirong Ho"
+      ],
+      "published": "2026-12-14T06:04:24Z",
+      "updated": "2026-12-14T06:04:24Z",
+      "primary_category": "cs.AI",
+      "categories": [
+        "cs.AI"
+      ],
+      "comment": "17 pages, 9 figures, 5 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.21547",
+      "url": "https://arxiv.org/abs/2612.21547",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.48,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "model_score": 8.4,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "气泡感知调度+TF32张量核反向+LoRA热插拔，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "LLM serving与训练共置、KV/延迟SLO、GPU利用率，正中推理系统核心"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "4×H200真实测量，vLLM+torchtune/顺序训练baseline，含逐项消融"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "共置训练已有，但把agent轨迹生成-验证-训练-部署闭环进serving气泡是实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "agent经验以文本注入prompt导致TTFT暴涨10x，而离线内化需专用GPU且不连续",
+        "summary": "BubbleTune提出in-serving distillation：利用agent负载留下的serving气泡，在同一GPU上生成并验证轨迹、训练LoRA并热插拔到serving槽位。核心是气泡预测调度器、TF32张量核长上下文反向（5.8K tok/s）与慢步看门狗。在Qwen3-32B/4×H200上p99延迟降2.5–7.1x、100%满足SLO，无上下文时精度匹配in-context方法。",
+        "verdict": "值得读：把agent经验内化做成serving系统闭环，机制与真实测量都扎实",
+        "highlights": [
+          "气泡预测L_q由会话工具/用户等待分布在线估计，按气泡长度切分反向周期",
+          "TF32张量核反向+分块注意力，64层反向4.66s→1.45s，超torchtune",
+          "80ms看门狗跨TP rank同层暂停，max-TBT p99从1079降至294ms"
+        ],
+        "evidence": "4×H200 Qwen3-32B TP=4；p99延迟降2.5–7.1x，SLO达成100% vs 54–97%；p99 TTFT 0.46–0.66s vs 顺序27–45s；SM活跃19.2%→56.0%；FiNER 75.2% vs ACE 72.6%",
+        "limitations": "TraceLab长上下文按1/8缩放，16K激活缓冲限制真实长轨迹；MPS不可用",
+        "takeaway": "用会话状态预测空闲窗口长度，把训练切成可被气泡完整容纳的块，是共置调度的通用做法",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.21547v1/fig1_bubbles.svg",
+          "caption": "Figure 1: Agent load leaves the serving GPUs idle. (a) Share of agent time in which the LLM is not running, as reported by TraceLab Zhu et al. (2026) (session time, think time capped at 1 h), AgentSysBench Chang et al. (2026) and PASTE Sui et al. (2026) (task latency, no human). (b) Number of agent sessions a TraceLab developer has open at once, per minute with at least one open session. (c) A local deployment (Qwen3-32B, vLLM, TP=4 on 4 × \\times H200) serving N N concurrent agents, each replaying TraceLab sessions for 20 minutes (Appendix A ): requests in flight, with periods that have no request shaded. (d) Share of time with no request in flight, and SM activity (DCGM SM_ACTIVE) averaged over the whole 20-minute run, for each N N .",
+          "width": 639,
+          "height": 299,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21547v1/fig_isd.svg",
+          "caption": "Figure 2: In-serving distillation. The same model instance serves agent requests, records their trajectories, and fine-tunes one LoRA adapter on them in the bubbles between requests; the adapter improves bubble by bubble while serving continues.",
+          "width": 673,
+          "height": 252,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21547v1/fig_skillcost.svg",
+          "caption": "Figure 3: Serving cost of skills in context (Qwen3-32B, vLLM, TP=4 on 4 × \\times H200, 391-token Formula prompts). Internalized : the adapter, no skills. Skills shared : every request carries the same 30.1K-token playbook, stored once by prefix caching. Skills per user : every request carries its own copy, as with per-user skills; the engine sustains only 1 rps. (a) KV cache per request, (b) TTFT: bars give the p50 and ticks the p99, (c) p50 time between tokens; lower is better in all panels.",
+          "width": 673,
+          "height": 385,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：把agent经验内化做成serving系统闭环，机制与真实测量都扎实",
+      "held_on": "2026-12-17"
+    },
+    "2612.26616": {
+      "id": "2612.26616",
+      "title": "TriShard: Breaking the KV Capacity Wall in Context Parallelism for Long-Context LLM Serving",
+      "authors": [
+        "Hao Yin",
+        "Yichen Wang",
+        "Fangyong Jin",
+        "Hanrui Zhang",
+        "Junping Zhao"
+      ],
+      "published": "2026-12-16T14:04:34Z",
+      "updated": "2026-12-21T14:37:22Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC"
+      ],
+      "comment": "37 pages, 14 figures, 10 tables. Technical report. v3: renamed system to TriShard; expanded SGLang KVShard timeline and shared-mechanism attribution; added heterogeneous KV/scratch capacity-inversion modeling and controlled case studies on dynamic scratch sizing and segmented multi-writer P->D staging",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.26616",
+      "url": "https://arxiv.org/abs/2612.26616",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.1,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "model_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "B=16 块条带化无共识所有权映射 + 正则化零重排 AllGather + 双流层前预取 + 动态 scratch，机制具体且可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving 核心：CP 下 KV cache 三层冗余、HiCache 折叠、P→D 传输、PP/MTP 组合"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "双企业集群 GLM-5.3 生产实测，含 Native/Layer-split baseline 与 B 扫描、Null-AG 消融；但 L2/cold 为单次测量、PP 无端到端延迟"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "块条带化与 vLLM PCP/DCP 结构类似，增量在统一 MLA+index_k+MTP 分片、三层折叠与零重排预取集成"
+          }
+        },
+        "red_flags": [],
+        "problem": "CP 加速长上下文 MoE+MLA+DSA prefill，但原生 CP 在 HBM/HiCache/P→D 三层复制 KV，造成容量墙",
+        "summary": "针对 Context Parallelism 下持久 KV 在 GPU HBM、Host HiCache 与 P→D 传输三层 N_cp 倍冗余导致的容量墙，提出页面正交的 B=16 块条带化 KV 分片：统一分片 MLA latent KV、DSA index_k 与 MTP 状态，读路径用正则化零重排 AllGather、双流层前预取与动态 scratch 隐藏通信，并自动将 HiCache 折叠 1/N_cp、对齐 P→D 传输、原生兼容 PP 与 HiCache+MTP。在 GLM-5.3 生产集群上 HBM 容量扩 6.68×（TP8+CP8）与 3.30×（TP4×PP2+CP4），256K–512K L1 TTFT 降 2.28–2.43×，多轮 SLA 并发提升 3.5×、峰值输出吞吐 2.14×。",
+        "verdict": "值得读：机制清晰、生产集群实测充分，是 CP 长上下文 serving 容量墙的系统级解法，但 PP 端到端与 256K+ 重叠边界仍是空白",
+        "highlights": [
+          "共识无关 B=16 条带化统一分片 MLA KV / DSA index_k / MTP，避免 layer-index 耦合",
+          "正则化零重排 AllGather + 双流层前预取，128K 内 wait stall <0.5% 层时间",
+          "单映射贯穿三层：HBM 6.68×、HiCache 折叠 1/N_cp、P→D 6.43 KB/token/rank"
+        ],
+        "evidence": "Cluster A 8P+8D：338.7K→2.26M tokens(6.68×)，256K/512K L1 TTFT 比 LAYER-SPLIT 快 2.43×/2.28×；Cluster B 4P+4D：SLA 并发 24→84(3.5×)，峰值吞吐 2.14×，命中率 98.66%；Null-AG 消融 ±2.0%",
+        "limitations": "Decode 侧 563K 池限制端到端 1M；256K–512K 与跨节点 CP 下 AllGather 可能暴露；L2/cold 单次测量，PP 仅验证容量",
+        "takeaway": "把分片放到逻辑页之下、层之上，可同时折叠 HBM/HiCache/P→D 三层冗余并解锁 PP 与 MTP 组合",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.53,
+          8.1
+        ]
+      },
+      "figures": [],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、生产集群实测充分，是 CP 长上下文 serving 容量墙的系统级解法，但 PP 端到端与 256K+ 重叠边界仍是空白",
+      "held_on": "2026-12-17"
+    },
+    "2612.20395": {
+      "id": "2612.20395",
+      "title": "KVStripe: Load-Balanced Execution of Decode Attention in LLM Serving",
+      "authors": [
+        "Hailiang Zhao",
+        "Xianliang Chen",
+        "Zenong Ye",
+        "Qianchen Ding",
+        "Peng Chen",
+        "Xinkui Zhao",
+        "Wenguan Wang",
+        "Jianwei Yin",
+        "Shuiguang Deng"
+      ],
+      "published": "2026-12-13T03:42:13Z",
+      "updated": "2026-12-13T03:42:13Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC"
+      ],
+      "comment": "15 pages, 9 figures, 5 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.20395",
+      "url": "https://arxiv.org/abs/2612.20395",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.3,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.3,
+        "uncapped_score": null,
+        "model_score": 8.4,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "提出worker级range map契约+Theorem 1公共页限支配归约，并量化写回/页索引复用等realization成本"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving decode attention负载均衡与KV cache/图重放执行接口"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H20/910C/C550三平台完整replay，双向顺序、消融固定plan隔离执行选择，含容量bracket"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "plan家族沿用FlashInfer，增量在支配归约证明、worker契约与realization成本测量"
+          }
+        },
+        "red_flags": [],
+        "problem": "decode attention各请求历史长度差一个数量级，切分均衡引入partial归约、输出写回与KV寻址等realization成本",
+        "summary": "KVStripe提出worker级执行接口：每步发布一份range map经图运行时传到各层，按引擎KV地址映射解析，并证明固定merge下公共页限对任意单调代理代价最优（Theorem 1）。在H20/910C/C550三后端完整replay中，40ms goodput提升2.97-4.24%、3.92-4.19%、11.94-12.11%，且固定plan下直接写回贡献约10%增益、页索引复用再增3.4-3.9%。",
+        "verdict": "值得读：机制清晰、三平台真实replay与固定plan消融扎实，realization成本这一insight可迁移",
+        "highlights": [
+          "Theorem 1证明公共页限支配任意可行切分，规划退化为二分搜索且后端无关",
+          "固定plan隔离出写回布局(10.08/10.19%)与K/V页索引复用(3.88/3.37%)的独立增益",
+          "Proposition 1给出固定merge组数支配在线选择的充分条件，四组固定worker即捕获在线增益"
+        ],
+        "evidence": "Qwen3-8B TP4，Bailian trace完整replay双向顺序；H20 TPOT p90 30.2→20.3ms，C550 90% TPOT deadline 42→20ms，容量bracket [0.325,0.35)→[0.475,0.50)",
+        "limitations": "仅GQA模型，latent attention未验证；910C需FP16 partials改精度；在线选择器预测精度仍开放",
+        "takeaway": "切分均衡的收益会被partial归约与输出写回吃掉，worker契约应把输出布局与页索引复用作为一等设计",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.20395v1/overview.svg",
+          "caption": "Fig. 1: KVStripe at the worker interface. The adapter ❶ receives the decode rows selected by the engine. Once per step, a plan ❷ identifies ranges and merge groups for all layers. In the example, the largest task drops from 24 pages under uniform splitting to 16 at the minimum feasible page limit. An executor evaluates the ranges ❸ , follows the native page map ❹ , reduces the partials ❺ , and returns the caller’s decode slice ❻ ; this example writes directly into the slice.",
+          "width": 476,
+          "height": 179,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.20395v1/motivation.svg",
+          "caption": "Fig. 2: Largest attention task per request in one reconstructed decode state (47 rows, eight task slots per row, 16-token tiles). Uniform splitting reads 142 tiles at the longest row; proportional and page-limit allocation reduce the maximum to 58 and 56 with the same budget and history coverage. The dashed line marks the mean of 52. The state reconstructs token progress from client events and omits graph padding.",
+          "width": 476,
+          "height": 189,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.20395v1/alloc.svg",
+          "caption": "Fig. 3: Executing the plan from Fig. 1 . (a) A 16-page limit fits the three histories into 12 slots; scanning s i s_{i} gives start slots b i b_{i} . (b) P k P_{k} holds the partial and log normalizer at slot k k ; task ( i , j ) (i,j) writes P b i + j P_{b_{i}+j} and each merge reads only its row’s live slots, leaving slots 10 and 11 idle. (c) Layers reuse the captured addresses, and the last consumer of plan t t finishes before plan t + 1 t+1 is installed.",
+          "width": 476,
+          "height": 139,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、三平台真实replay与固定plan消融扎实，realization成本这一insight可迁移",
+      "held_on": "2026-12-17"
+    },
+    "2612.21258": {
+      "id": "2612.21258",
+      "title": "KernelFuser: Automating Kernel Fusion with LLM Agents",
+      "authors": [
+        "Wenbin Wang",
+        "Junqing Zhou",
+        "Ethan Che",
+        "Jason Ansel",
+        "Max Leung",
+        "Jia Liu",
+        "Menglu Yu"
+      ],
+      "published": "2026-12-14T00:10:17Z",
+      "updated": "2026-12-14T00:10:17Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.21258",
+      "url": "https://arxiv.org/abs/2612.21258",
+      "section": "infra",
+      "topics": [
+        "AI Compiler & Kernels"
+      ],
+      "score": 8.3,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.3,
+        "uncapped_score": null,
+        "model_score": 8.4,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "融合分解为saved fraction f与overhead c的恒等式，配shape级双门控与回退，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中编译/kernel方向：LLM agent生成fused前反向kernel，GPU真实测量，含GEMM/attention锚点"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "18模型×4 GPU，CUDA graph交错计时、噪声底、成本模型576配置错16，含消融与负面结果"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "融合计划与门控是增量；预测性能门控判定（不估kernel时间）是较新思路"
+          }
+        },
+        "red_flags": [],
+        "problem": "手写GEMM/attention融合kernel无法跨模型GPU复用，LLM生成又可能破坏训练梯度或慢于最快未融合实现",
+        "summary": "KernelFuser解析PyTorch前反向图，枚举四种融合类型，用成本模型在生成前按f与c预测性能门控判定并排序；LLM agent在Triton/TLX/Helion中写fused前反向kernel，经固定正确性与性能双门控按shape决定是否启用，失败则回退到子链。工业排序模型B200训练QPS提升>10%，18个开源LLM的decode步在360配置中保留229个，成本模型576配置错16。",
+        "verdict": "值得读：形状级双门控+跨架构overhead先验是可复现的系统机制，负面结果（cuBLAS/SDPA压制）很有价值。",
+        "highlights": [
+          "性能门控按shape与最快未融合baseline（含cuBLAS/SDPA）比较并记录f、c及拒绝原因",
+          "成本模型用跨架构融合overhead中位数预测门控判定，无需先写kernel",
+          "固定测试+篡改检查+静态检查阻止agent绕过门控",
+          "预填充/训练步的负面结果：headroom不足时融合必输"
+        ],
+        "evidence": "H200注意力census保留142/216配置（1.01–1.18×）；A800 256–512 token胜出但2048 token跌至0.69–0.80×；成本模型576配置错16；噪声底0.004/0.01",
+        "limitations": "端到端训练增益仅来自一个不可披露的专有模型；Triton锚点在大shape落后cuBLAS/SDPA导致大量拒绝；仅四GPU单厂商",
+        "takeaway": "把融合决策做成shape级、以最快未融合实现为参照的门控，并让agent只提案、测量决定",
+        "topic": "AI Compiler & Kernels",
+        "votes": [
+          8.1,
+          8.3,
+          8.65
+        ]
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.21258v1/overview.svg",
+          "caption": "Figure 1: Overview of KernelFuser. The Model Parser captures the forward and backward graphs of a PyTorch module and profiles its kernels (1). The Fusion Explorer ranks fusion plans around each GEMM and attention kernel with the cost model (2). LLM agents write and tune the fused kernels, and a controller tests them and decides which ones to keep (3). The Kernel Assembler admits a kernel at a shape only if it passes the correctness gate and the performance gate (4), and a rejected plan backs off to its sub-chains. The fused module runs the original kernels at every other shape. The evidence ledger and the Kernel Repository carry measurements and verified kernels across runs.",
+          "width": 698,
+          "height": 248,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21258v1/trace_compile.svg",
+          "caption": "Figure 2: Profiled kernels of Qwen3-4B on H200 under the default mode of torch.compile , from the end of one MLP block to the next attention kernel for a 512-token sequence. Idle gaps between kernels are omitted.",
+          "width": 593,
+          "height": 189,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.21258v1/types_prologue.svg",
+          "caption": "Figure 3: The four fusion types. Blue boxes are GEMM anchors, orange circles are memory-bound operators, and green boxes are fused kernels. Crossed red paths mark the HBM round trips that fusion removes.",
+          "width": 279,
+          "height": 119,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "AI Compiler & Kernels",
+      "pick_tags": [],
+      "pick_why": "值得读：形状级双门控+跨架构overhead先验是可复现的系统机制，负面结果（cuBLAS/SDPA压制）很有价值。",
+      "held_on": "2026-12-17"
+    },
+    "2612.19859": {
+      "id": "2612.19859",
+      "title": "BASIL: Breaking the Autoregressive Bandwidth Limit with Co-Designed Speculative Inference on Edge FPGAs",
+      "authors": [
+        "Shaowei Gu",
+        "Qinyan Zhang",
+        "Xuerui Qiu",
+        "Jiabo Tong",
+        "Anjie Hu",
+        "Yu Shi",
+        "Yuanhe Tian",
+        "Mingqiang Huang",
+        "Guoqi Li"
+      ],
+      "published": "2026-12-12T11:11:53Z",
+      "updated": "2026-12-12T11:11:53Z",
+      "primary_category": "cs.AR",
+      "categories": [
+        "cs.AR"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.19859",
+      "url": "https://arxiv.org/abs/2612.19859",
+      "section": "infra",
+      "topics": [
+        "GPU & Accelerator Systems"
+      ],
+      "score": 8.23,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.23,
+        "uncapped_score": null,
+        "model_score": 8.2,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "TPE并行+权重广播，令B=N使每块权重仅读DDR一次，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属GPU/加速器与推理系统栈，边缘FPGA speculative decoding，贴合异构推理兴趣"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "KV260/ZCU102真实部署，DDR APM实测读量3.03GB，与Orin及8个FPGA基线对比"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "DFlash并行草稿与prefill/verify统一到共享TPE，加部署对齐草稿训练，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "边缘FPGA上LLM自回归解码受DDR权重读取带宽限制，如何用并行speculative decoding突破该上限",
+        "summary": "BASIL将prefill、DFlash块扩散并行草稿与目标验证统一到多个Token Processing Engine上，权重与KV经512位总线广播，令块大小B等于TPE数N使每块只读一次DDR。配合W4A12KV8精度选择、D-PACE与部署对齐草稿训练提升接受长度。在19.2GB/s DDR下KV260/ZCU102解码达29.4/40.1 tokens/s，最高4.33倍自回归带宽上限。",
+        "verdict": "值得读：机制清晰、真实FPGA实测扎实，是边缘异构推理与带宽复用设计的良好范例。",
+        "highlights": [
+          "B=N块大小匹配TPE并行度，权重与历史KV每块仅读一次",
+          "统一MAC引擎DOT/AXPY双模式，共享DSP链支持线性投影与QK/PV",
+          "双模式注意力映射：双向草稿与因果验证共用广播数据流",
+          "部署对齐草稿训练（目标量化轨迹+特征+D-PACE）接受长度提升22.8%"
+        ],
+        "evidence": "KV260 8-TPE/ZCU102 16-TPE@300MHz，19.2GB/s DDR；解码29.4/40.1 tokens/s，B=8与16读量3.031/3.008GB、延迟196.3/201.3ms，仅增2.5%",
+        "limitations": "仅单请求贪心解码，KV260占97% CLB；baseline多为论文引用数据，未与同硬件自回归实测对比",
+        "takeaway": "把speculative block size对齐硬件token并行度，使跨token权重复用直接转化为带宽收益，这一权衡建模可迁移到其他加速器",
+        "topic": "GPU & Accelerator Systems",
+        "votes": [
+          7.85,
+          8.35,
+          8.23
+        ]
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.19859v1/ar_bandwidth_limits_v4.svg",
+          "caption": "Fig. 1: Decoding throughput of BASIL and representative FPGA accelerators [ 9 ] [ 10 ] [ 1 ] [ 11 ] [ 12 ] [ 13 ] [ 2 ] [ 3 ] . The shaded band shows the autoregressive (AR) throughput bounds imposed by weight reads at peak bandwidths of 12 12 – 19.2 19.2 GB/s.",
+          "width": 452,
+          "height": 270,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.19859v1/dflash_flow_v3.svg",
+          "caption": "Fig. 2: DFlash speculative decoding with block diffusion drafting.",
+          "width": 467,
+          "height": 179,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.19859v1/BASIL_arch_v3.svg",
+          "caption": "Fig. 3: BASIL system architecture overview.",
+          "width": 467,
+          "height": 215,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "GPU & Accelerator Systems",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、真实FPGA实测扎实，是边缘异构推理与带宽复用设计的良好范例。",
+      "held_on": "2026-12-17"
+    },
+    "2612.28716": {
+      "id": "2612.28716",
+      "title": "TwinCore: Native-Exact Heterogeneous CPU-GPU Serving for Memory-Constrained MoE Models",
+      "authors": [
+        "Can Xiao",
+        "Kangda Cui",
+        "Renpeng Zhang",
+        "Huage Deng",
+        "Bo Jiang",
+        "Lei Wang"
+      ],
+      "published": "2026-12-17T13:58:43Z",
+      "updated": "2026-12-17T13:58:43Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC",
+        "cs.AR",
+        "cs.LG"
+      ],
+      "comment": "7 figures, 8 tables. Preprint",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.28716",
+      "url": "https://arxiv.org/abs/2612.28716",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.55,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "垂直AVX2布局按输出通道映射lane以复现Tensor Core分组截断与融合激活，共享host权重布局，并给出原地GPU恢复的空间证明"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中MoE推理卸载、KV前缀缓存复用与GPU显存受限serving，属推理系统核心方向"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "RTX 5880 Ada真实测量，含Fiddler/Apex/HeteroMoE移植baseline、消融与39/39显存零增量验证"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "把bit-exact参考从CPU改为已部署GPU，并给出精确和反例与恢复空间界，相对IsoMoE/Infernix有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "显存受限下MoE冷专家CPU卸载的算术与GPU Tensor Core不一致，导致贪心轨迹漂移、GPU前缀缓存失效",
+        "summary": "TwinCore让CPU冷专家执行与已部署GPU逐bit一致：用垂直AVX2布局复现Tensor Core分组截断与融合激活，共享一份host权重布局，配合资格门控与原地GPU恢复。在Qwen4-35B-A3B-FP8上batch16达156.1 tok/s（2.10x staging，保留97.8%常规混合吞吐），vLLM多轮chat前缀复用从114升至272 token，TTFT降41.81%。",
+        "verdict": "值得读：机制具体、真实硬件测量充分，bit-exact参考与恢复空间界可迁移到其他异构推理系统",
+        "highlights": [
+          "垂直AVX2布局按输出通道映射lane，复现Tensor Core分组截断与融合激活",
+          "资格门控+原地GPU恢复，给出冲突槽位必有外部目的地的空间证明",
+          "揭示原生稀疏注意力在2052 token处自身不确定，需先验证参考确定性"
+        ],
+        "evidence": "RTX 5880 Ada+Core i9-14900K，Qwen4 FP8 15GiB batch16 156.1 tok/s（2.10x staging），Omni BF16 23GiB 2.34x；vLLM APC TTFT 1753.76 vs 3013.88 ms；39/39显存增量0B",
+        "limitations": "仅单GPU工作站、有限负载与单种子恢复；算术资格靠采样无法检测任意bit翻转；2052 token以上注意力不确定未纳入门控",
+        "takeaway": "异构卸载的精确性应以已部署GPU为参考而非CPU，并需先验证原生算子自身的确定性",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.28716v1/fig_arch_twincore.svg",
+          "caption": "Figure 1. Execution of an eligible layer. The dispatcher assigns each slot once. Repair retains the hot set at the tested 15 GiB cap. Attention and routing feed a fused cost model. The gate admits the plan or changes a CPU tile, moves one expert or restores the native layer.",
+          "width": 476,
+          "height": 228,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28716v1/fig_kernel_layout.svg",
+          "caption": "Figure 2. (a) Each vertical SIMD lane retains its own reduction history. (b) Both devices consume one weight stripe. The Ada FP8 unpack time excludes DMA. Eight lanes first hold consecutive terms of one dot product. In the vertical layout they follow independent output channels down the input axis. A shared pool feeds CPU reads and GPU slot restoration.",
+          "width": 476,
+          "height": 247,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28716v1/fig_p0a_crossover.svg",
+          "caption": "Figure 3. Layout controls. (a) Demand misses at 3.00/0.70 requests/s. (b) CPU cost relative to native DMA. (c) Throughput after recalibration. Actual decode misses mostly have one row. Vertical execution stays below the transfer line for more multiplicities on both models and improves end-to-end throughput.",
+          "width": 476,
+          "height": 180,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制具体、真实硬件测量充分，bit-exact参考与恢复空间界可迁移到其他异构推理系统",
+      "held_on": "2026-12-18"
+    },
+    "2612.27534": {
+      "id": "2612.27534",
+      "title": "IsoExec: Eliminating Training-Inference Mismatch in LLM Reinforcement Learning Systems",
+      "authors": [
+        "Alexander Jiang",
+        "Han-Ju Chen",
+        "Jia-Wei Jiang",
+        "Charlie Ruan",
+        "Shushi Hong",
+        "Sumanth Hegde",
+        "Eric Tang",
+        "Philipp Moritz",
+        "Lingxiao Ma",
+        "Tianqi Chen",
+        "Ion Stoica"
+      ],
+      "published": "2026-12-16T21:08:49Z",
+      "updated": "2026-12-16T21:08:49Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG"
+      ],
+      "comment": "19 pages, 6 figures",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.27534",
+      "url": "https://arxiv.org/abs/2612.27534",
+      "section": "infra",
+      "topics": [
+        "Training & Distributed Systems"
+      ],
+      "score": 8.6,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "以region契约(independent/divisible/resumable)+分层tile调度+形式化checker+PTX级验证，把数值不变性变成调度约束，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属RL训练/推理系统与kernel编译栈，正中分布式训练与推理系统兴趣，但偏数值确定性而非吞吐调度"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H100/B200/GH200真实测量，6个RL工作负载220步零mismatch，23种并行配置与跨代H100→B200逐位一致，含消融归因"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对batch-invariant kernel/固定归约树等case-specific规则，提出模型级契约+可验证调度选择，实质增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "RL后训练中trainer与推理引擎因批处理、并行切分、kernel归约顺序不同导致token log-prob不一致，破坏on-policy假设",
+        "summary": "IsoExec把模型数值需求显式声明为region契约（dtype、independent/divisible/resumable轴契约），用分层tile的数值约束调度固定归约切分与舍入，形式化checker验证候选调度，策略仅优化数值中性选择（放置、流水、tile形状）。集成veRL/Slime/SkyRL与vLLM/SGLang/Megatron后，6个RL负载220步零mismatch，端到端每token时间降4.1–28.7%，并实现H100 rollout与B200 trainer逐位一致。",
+        "verdict": "值得读：把数值确定性从限制执行变成可验证的调度约束，机制清晰、真实硬件数据扎实，可直接迁移到自己的RL/推理系统。",
+        "highlights": [
+          "region契约三轴(independent/divisible/resumable)统一覆盖批处理、六维并行与prefill/decode切分",
+          "形式化checker+PTX级验证，不信任调度策略即可保证逐位一致",
+          "数值中性选择(放置/流水/tile形状)留给各runtime，保留各自优化空间",
+          "跨代GPU(Hopper/Blackwell)共享调度实现BF16逐位一致"
+        ],
+        "evidence": "8-H100与3×8-B200节点，Qwen3.8-27B/GLM-5.3-Flash/DeepSeek-V4.1-Flash；220步零mismatch，DeepSeek归一化步时9.57s→6.82s(-28.7%)，23种并行配置248,320词表log-prob全一致，H100→B200 106,008 token逐位一致",
+        "limitations": "prefill/trainer部分kernel慢至0.19–0.62×；Gated DeltaNet统一chunk化增加显存；调度策略本身非重点，依赖agent搜索",
+        "takeaway": "把'哪些选择影响数值、哪些只影响性能'显式分离并用可验证契约约束，是让确定性不牺牲性能的通用设计范式",
+        "topic": "Training & Distributed Systems"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.27534v1/e2e-stage-rl.svg",
+          "caption": "Figure 4: End-to-end bitwise consistency, step time, and per-stage latency.",
+          "width": 698,
+          "height": 284,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27534v1/e2e-stage-bars-rl.svg",
+          "caption": "Figure 5: Decomposition of latency per 1,000 generated tokens.",
+          "width": 698,
+          "height": 436,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27534v1/kernel-speedup.svg",
+          "caption": "Figure 6: Kernel speedup over vLLM 0.33 at RL shapes (red line: parity). H100 runs Qwen3.5’s kernels only, at 1k–10k decode context.",
+          "width": 698,
+          "height": 210,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [],
+      "pick_why": "值得读：把数值确定性从限制执行变成可验证的调度约束，机制清晰、真实硬件数据扎实，可直接迁移到自己的RL/推理系统。",
+      "held_on": "2026-12-18"
+    },
+    "2612.27994": {
+      "id": "2612.27994",
+      "title": "ToolKV: Turning Tool Waits into Scheduling Opportunities for Programmatic Tool-Calling Agents",
+      "authors": [
+        "Haojie Lei",
+        "Yu Zhao",
+        "Xingye Pan",
+        "Boyu Liu",
+        "Zaige Fei",
+        "Junxue Zhang"
+      ],
+      "published": "2026-12-17T06:13:40Z",
+      "updated": "2026-12-17T06:13:40Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC",
+        "cs.PF"
+      ],
+      "comment": "11 pages, 11 figures, 3 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.27994",
+      "url": "https://arxiv.org/abs/2612.27994",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.48,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "用残余执行图重算到达分布，并据此做CPU/HBM放置与Bulk+Layerwise两阶段恢复，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving的KV cache管理、卸载与prefill/恢复重叠，属读者核心方向"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "H200+vLLM/LMCache真实测量，Continuum/TokenCake/vLLM基线，含预测与SplitReload消融"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "残余程序预测与suffix自适应切分是相对Continuum/TokenCake的实质增量，但组件多为已有机制组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "PTC agent工具执行期间KV cache占HBM或卸载后恢复延迟，现有工具级时长预测不准",
+        "summary": "ToolKV针对程序化工具调用agent，用未完成执行图实时重算下次请求到达分布，据此在CPU/HBM间做代价排序的KV放置，并用已确定的prompt后缀长度决定Bulk预取与Layerwise恢复的切分。在H200上Qwen3-32B实测，模型服务时间较Continuum降34.1-47.9%，JCT降2.8-10.5%，预测器接入TokenCake使窗口JCT降12.3%。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，KV放置与恢复重叠设计可直接迁移到agent serving系统。",
+        "highlights": [
+          "残余执行图按依赖/并行/worker约束重算到达分布，首次子工具结果后中位误差0.608s→0.053s",
+          "放置目标显式计入恢复、迁移与排队代价，避免局部便宜驱逐",
+          "SplitReload用suffix下界决定Bulk/Layerwise切分，共享同一CPU表示"
+        ],
+        "evidence": "Qwen3-32B/H200 140GiB，24任务120次PTC，0.0167-0.5 jobs/s；服务时间降34.06-47.87%，JCT降2.84-10.54%；Hybrid恢复延迟较Bulk降11.16-25.80%",
+        "limitations": "仅单GPU单模型，依赖PTC程序可观测与历史时长样本，未覆盖非PTC agent与多机场景",
+        "takeaway": "把应用层执行进度（残余程序+suffix下界）暴露给KV缓存控制器，是agent serving可复用的信息通道设计。",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/native_and_ptc.png",
+          "caption": "Figure 1: Native tool calling (a) versus programmatic tool calling (b). PTC moves tool orchestration and intermediate processing into a code runtime, reducing model round trips in this travel-budget example.",
+          "width": 457,
+          "height": 212,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/fig_toolkv_architecture.svg",
+          "caption": "Figure 2: ToolKV overview. Residual-program forecasts guide cache placement; the returning prompt and shared cache state guide suffix-aware restoration.",
+          "width": 467,
+          "height": 229,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27994v1/fig_residual_program.svg",
+          "caption": "Figure 3: Residual-plan updates for tool operations A A – D D : A A precedes parallel B , C B,C , followed by D D . Completions remove operations; C ′ C^{\\prime} denotes unfinished C C after a progress update.",
+          "width": 476,
+          "height": 315,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、真实硬件测量充分，KV放置与恢复重叠设计可直接迁移到agent serving系统。",
+      "held_on": "2026-12-18"
+    },
+    "2612.28503": {
+      "id": "2612.28503",
+      "title": "On the Bias of Sparse Attention Prefilling: Where the Question Sits Decides the Score",
+      "authors": [
+        "Quang Nguyen",
+        "Cong Tran"
+      ],
+      "published": "2026-12-17T12:11:46Z",
+      "updated": "2026-12-17T12:11:46Z",
+      "primary_category": "cs.CL",
+      "categories": [
+        "cs.CL",
+        "cs.AI"
+      ],
+      "comment": "12 pages, 8 figures, 8 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.28503",
+      "url": "https://arxiv.org/abs/2612.28503",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.45,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.45,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "PLACE用位置/层自适应预算、4-query聚类指纹、早期层k-means头代表与晚期层共享选择，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "直击LLM serving的稀疏prefill与KV选择，含TTFT/密度权衡与FlashInfer/Triton实现"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "两模型四任务、每格校准到同密度与同TTFT、配对检验与消融，H100实测TTFT 1.79-1.98x"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次系统审计位置先验并给出无先验选择器，但核心组件多为已有机制组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "稀疏注意力prefill方法依赖基准把问题放在末尾的位置先验，问题后跟文本时精度崩塌",
+        "summary": "论文审计MInference/ProxyAttn/FlexPrefill/TokenSelect代码中的四类位置偏置（全尾窗、尾查询估计、prompt编辑、池化抹信号），构造固定数据仅改变问题后文本长度的配对基准。干预实验表明选择误差只在问题/证据行且仅前半网络敏感，据此提出PLACE：位置与层自适应预算、4查询聚类指纹、早期层k-means头代表、晚期层共享选择。问题后有文本时保持94%/102%稠密精度，基线至多68%/92%。",
+        "verdict": "值得读：位置偏置审计+可复现基准+无先验选择器，机制与实测都扎实，对稀疏prefill与serving有直接借鉴",
+        "highlights": [
+          "四类位置偏置标签并定位到发布代码，含论文未写的ProxyAttn 256尾窗",
+          "干预实验：仅问题/证据行且仅前14层敏感，NLL增7.6/23.7 nats",
+          "预算b_l(i)随位置增长、按层KL散度分配α，晚期层共享第14层选择"
+        ],
+        "evidence": "Qwen2.5-7B/GLM-4-9B-1M，四任务0/1k/4k后置文本，每格校准至~10%密度；PLACE 94%/102%稠密精度，ProxyAttn 68%/65%，TTFT 1.79-1.98x",
+        "limitations": "仅7-9B两模型、约128k检索任务；kv_retrieval仅Qwen；同密度下比基线慢；未测证据在问题之后",
+        "takeaway": "稀疏选择器应避免任何相对末尾的位置先验，并把预算按层与位置分配、早期层精细打分晚期层共享",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.28503v1/p1_sens.svg",
+          "caption": "Fig. 3 : Increase in the negative log-likelihood (NLL) of the dense model’s own answer, max ⁡ ( 0 , NLL B − NLL dense ) \\max(0,\\mathrm{NLL}_{B}-\\mathrm{NLL}_{\\mathrm{dense}}) , when only one band B B of layers is sparse ( Place selection, α = 0.05 \\alpha=0.05 ) and all others are dense, on Qwen2.5-7B-Instruct-1M. (a) Bands of four layers; (b) bands of two layers around the split. Dots: mean over prompts; bars: 95% bootstrap interval; numbers: prompts whose NLL grows by more than 0.1. Two-layer bands show smaller effects than four-layer bands, since errors in adjacent layers compound; (b) locates the split, not the size of the effect.",
+          "width": 476,
+          "height": 136,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28503v1/p1_bud.svg",
+          "caption": "Fig. 4 : Accuracy versus the number of tokens after the question (0 = question last), every baseline calibrated in every cell to the attention density of Place ( ≈ \\approx 10%, ± \\pm 2.5%). Top: Qwen2.5-7B-Instruct-1M; bottom: GLM-4-9B-Chat-1M, for which dense attention fails kv_retrieval (Section III ). Positions without a marker were not run; lines join the positions that were.",
+          "width": 476,
+          "height": 187,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28503v1/p1_alpha.svg",
+          "caption": "Fig. 6 : Budget allocation at 10% density. (a) α ℓ \\alpha_{\\ell} chosen for every group of four layers. (b, c) Divergence of the whole sparse network from the dense one, on tokens that depend on distant context, relative to a uniform α \\alpha at the same density, by genre of the documents. Two halves: the first half has twice the α \\alpha of the second.",
+          "width": 476,
+          "height": 562,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：位置偏置审计+可复现基准+无先验选择器，机制与实测都扎实，对稀疏prefill与serving有直接借鉴",
+      "held_on": "2026-12-18"
+    },
+    "2612.28635": {
+      "id": "2612.28635",
+      "title": "A Compiler for Position-independent KV Cache Reuse",
+      "authors": [
+        "Leonardo Hernandez Cano",
+        "Jacob LoRocco",
+        "Hendrik Strobelt",
+        "Armando Solar-Lezama",
+        "Nathan Fulton"
+      ],
+      "published": "2026-12-17T13:18:24Z",
+      "updated": "2026-12-17T13:18:24Z",
+      "primary_category": "cs.PL",
+      "categories": [
+        "cs.PL"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.28635",
+      "url": "https://arxiv.org/abs/2612.28635",
+      "section": "infra",
+      "topics": [
+        "AI Compiler & Kernels"
+      ],
+      "score": 8.1,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "SpanIR 显式 span 依赖 + 符号执行/参数多面体计数 + MILP 决定 free 位置，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "KV cache 复用与编译器优化正中推理系统/编译方向，但聚焦程序级而非 serving 引擎"
+          },
+          "experiments": {
+            "score": 7.5,
+            "reason": "111 个真实程序、三种真实 span runtime 与 APC baseline，含 oracle 消融；但编译耗时 100s 中位、无 vLLM 对比"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首个针对位置无关 KV 复用的形式化编程模型+静态代价界+语义保持重写优化器"
+          }
+        },
+        "red_flags": [],
+        "problem": "现代 LM 程序调用模式复杂，前缀 KV 缓存无法复用非前缀片段，需在程序级决定哪些 span 计算、复用与驻留",
+        "summary": "论文提出 SpanLM 语义模型、显式声明 span 依赖的 SpanIR 语言，以及符号执行+参数多面体计数推导峰值 KV/工作/延迟上界的分析，并用图搜索与 MILP 决定 free 位置做语义保持重写。在 111 个真实程序、EPIC/Block-Attention/KVLink 三种 runtime 上，内存目标下峰值显存降 27%（延迟 1.25x），时间目标下延迟中性（0.96x）。",
+        "verdict": "值得读：把 KV 复用从引擎层提升到程序级编译优化，机制与形式化都扎实，但真实 runtime 近似带来的开销需注意。",
+        "highlights": [
+          "SpanIR 显式 span/scope 依赖，使缓存复用与驻留可静态分析",
+          "符号执行+参数多面体计数给出峰值 KV、work、latency 上界，Lean 4 机械化",
+          "MILP 在 gap 上放置 free，权衡峰值内存与冗余 prefill，重写语义保持"
+        ],
+        "evidence": "111 程序（SGLang/Parrot/DSPy/VerbAlg/FastChat/Mellea），RTX 6000 Ada；内存目标峰值降 27%、延迟 1.25x；时间目标 0.96x；oracle 下延迟降 6-10%、峰值降 29%",
+        "limitations": "假设理想 SpanLM 语义，真实 runtime 有近似开销（FastChat 输出长度 2.12x）；编译中位 100s；未与 vLLM/SGLang 等生产引擎对比",
+        "takeaway": "把 KV 驻留/复用决策前移到程序级静态分析，用代价界驱动 MILP 放置 eviction，可迁移到 agent 工作流与多调用推理程序",
+        "topic": "AI Compiler & Kernels",
+        "votes": [
+          8.1,
+          7.98,
+          8.1
+        ]
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.28635v1/compiler_effect_memory.svg",
+          "caption": "(a) Peak memory, memory objective",
+          "width": 476,
+          "height": 320,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28635v1/compiler_effect_time.svg",
+          "caption": "(b) Wall time, time objective",
+          "width": 476,
+          "height": 320,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28635v1/fastchat_detach_case_study_a.svg",
+          "caption": "(a) Original programs",
+          "width": 231,
+          "height": 339,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "AI Compiler & Kernels",
+      "pick_tags": [],
+      "pick_why": "值得读：把 KV 复用从引擎层提升到程序级编译优化，机制与形式化都扎实，但真实 runtime 近似带来的开销需注意。",
+      "held_on": "2026-12-18"
+    },
+    "2612.28874": {
+      "id": "2612.28874",
+      "title": "DIC: Decoupling GPU-Initiated Communication from RNIC Control Interfaces",
+      "authors": [
+        "Yi Liu",
+        "Shukun Li",
+        "Zhongliang Zhou",
+        "Tian Pan",
+        "Lin Li",
+        "Zefeng Wang",
+        "Yitao Tan",
+        "Shengbing Yang",
+        "Yanjie Lei",
+        "Anran Zhai",
+        "Pinquan He",
+        "Yunlong Jia",
+        "Zhengli Kang",
+        "Yihua Meng",
+        "Hao Wang",
+        "Ziyang Yang",
+        "Xi Sheng",
+        "Lixin Niu",
+        "Mao Miao",
+        "Yongzhan He",
+        "Hai Du",
+        "Peilong Wang",
+        "Zhenyu Hou",
+        "Dou Shen"
+      ],
+      "published": "2026-12-17T15:05:07Z",
+      "updated": "2026-12-17T15:05:07Z",
+      "primary_category": "cs.AI",
+      "categories": [
+        "cs.AI",
+        "cs.DC"
+      ],
+      "comment": "16 pages, 13 figures, 5 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.28874",
+      "url": "https://arxiv.org/abs/2612.28874",
+      "section": "infra",
+      "topics": [
+        "Training & Distributed Systems"
+      ],
+      "score": 8.48,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "CORD 64B 意图描述符 + NIC 本地执行器翻译 WQE，主机 SQ 作缓存后备、按序 CI 回收，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中读者方向：MoE 推理 RDMA 通信、GPU 发起通信、可编程 RNIC 与 NCCL/DeepEP 集成"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "400Gb/s FPGA RNIC + 16×H20 真实测量，对比 IBGDA/GIN proxy/UEP/GDAKI，含消融与主机 CPU 占用"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "相对 OpenRDMA/GPI 的增量在于主机 SQ 后备与按序 CI 完成报告，使执行器复用现有 RDMA 引擎"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE 推理中 GPU 内核运行时决定传输目标与大小，WQE 构建要么占用主机代理核，要么把 RNIC 私有格式绑进 GPU 代码",
+        "summary": "DIC 让 xPU 只发布 64 字节 CORD（内存句柄、偏移、长度、可选同步动作），由 NIC 本地执行器查表补全 lkey/rkey/QP 并生成 1–2 个 WQE 交给现有 RDMA 引擎。为复用引擎，执行器把 WQE 副本写入主机发送队列作缓存后备，并只对每个 CORD 的最后一个 WQE 请求 CQE，按序推进 CI 完成回收。在 400Gb/s FPGA RNIC 与 16 张 H20 上，4B put+signal RTT 为 20.3μs（IBGDA 26.4μs），DeepEP 小 batch dispatch 快 5–10%，主机代理线程从 16–17 个降到 1–2 个。",
+        "verdict": "值得读：把 GPU 发起通信的接口边界从 RNIC 私有格式解耦，机制清晰且有真实 FPGA RNIC 与 16 GPU 测量。",
+        "highlights": [
+          "CORD 只含运行时变化字段，RNIC 私有状态留在主机安装的固定表中",
+          "主机 SQ 作 WQE 缓存后备，缓存老化后走引擎原有 refill 路径，省 2.7μs RTT",
+          "每 CORD 仅末 WQE 请求 CQE，按序推进 CI，片上状态仅 878KiB（2.0% BRAM）"
+        ],
+        "evidence": "FPGA RNIC 400Gb/s、2 节点 16×H20；4B put+signal RTT 20.3 vs 26.4μs(IBGDA)；4B 请求率 12.3 vs 9.4 Mput/s；DeepEP EP16 128 token dispatch 200.5 vs 187.9μs；执行器 2.0% BRAM",
+        "limitations": "大 batch（128 token）dispatch 比 IBGDA 慢 6.7–12.7%；表维度综合时固定需重新综合；仅单 FPGA RNIC 原型，未在商用 NIC 上验证",
+        "takeaway": "把通信意图与 NIC 执行状态分离、用主机队列作硬件缓存后备，是解耦 xPU–NIC 接口的可复用设计模式",
+        "topic": "Training & Distributed Systems"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.28874v1/teaser-boundary-and-adaptation.svg",
+          "caption": "Figure 1 : Adaptation scope of each submission path, and DIC’s interface boundary.",
+          "width": 698,
+          "height": 487,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28874v1/moe-dispatch-combine.svg",
+          "caption": "Figure 2 : One MoE layer: dispatch and combine.",
+          "width": 698,
+          "height": 296,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28874v1/execution-placement-comparison.svg",
+          "caption": "Figure 3 : One request under three placements: (a) a host thread builds the WQE, (b) the initiator builds it, (c) DIC: the initiator only describes the transfer and a NIC-local executor builds the WQE (§ 3 ).",
+          "width": 684,
+          "height": 154,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [],
+      "pick_why": "值得读：把 GPU 发起通信的接口边界从 RNIC 私有格式解耦，机制清晰且有真实 FPGA RNIC 与 16 GPU 测量。",
+      "held_on": "2026-12-18"
+    },
+    "2612.27681": {
+      "id": "2612.27681",
+      "title": "NuXS: Efficient Execution of Adaptive-Compute MoEs",
+      "authors": [
+        "Philipp Guevorguian",
+        "Armen Aghajanyan",
+        "Akshat Shrivastava"
+      ],
+      "published": "2026-12-17T00:25:08Z",
+      "updated": "2026-12-17T00:25:08Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG",
+        "cs.DC"
+      ],
+      "comment": "40 pages, 14 figures. Perceptron technical report",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.27681",
+      "url": "https://arxiv.org/abs/2612.27681",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.48,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "null-cycling 初始化 + 真实路由元数据/紧凑路由核 + 排除 null 的 EP 规划，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "MoE 推理/训练系统、grouped GEMM、EP 通信与 CUDA Graph 兼容，正中读者核心方向"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "真实 GPU 层测量，71/73 个公开模型层形状扫描，含消融与未拟合成本模型(r=0.985)"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "null expert 已有工作，增量在预训练 MoE 转换初始化与全链路 null-aware 执行"
+          }
+        },
+        "red_flags": [],
+        "problem": "自适应路由 MoE 中 null 专家仍被调度，FLOP 节省无法转化为实际墙钟时间",
+        "summary": "NuXS 通过每层加一行 null router 并用 null-cycling（均值/分位数/校准最小二乘）把预训练 MoE 转为自适应计算；训练与推理核只处理真实路由、保持静态形状以支持 CUDA Graph，EP 规划与通信排除 null。50% null 下训练层延迟降 35.2%，FP8/BF16 服务降 34–44%，达到 FLOP 理想值的 87–95%。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是 MoE 自适应计算落地的系统级参考。",
+        "highlights": [
+          "null-cycling 用一行 router 权重初始化，校准版最小二乘拟合目标计算预算",
+          "紧凑 E+1 路由核不展开 M 个 null 副本，选择开销与 M 无关",
+          "真实路由元数据在设备端构建，保持静态形状兼容 CUDA Graph 重放",
+          "EP 规划目标改为 R_EP/P，通信与 dispatch 排除 null 分配"
+        ],
+        "evidence": "32K token 训练层延迟降 35.2%（FLOP 理想 43.6%）；16K token FP8 服务 3.32→1.52ms；4K+ 序列实现 87–90%(FP8)/91–95%(BF16) 理想节省；成本模型 r=0.985",
+        "limitations": "端到端收益有限（训练步时降 8.43%，服务延迟降 8.2–9.9%），因 routed expert 仅占 GPU 时间 13.91%；小 batch 与低行数/专家时 tile 对齐削弱收益",
+        "takeaway": "把稀疏性转化为墙钟收益的关键是让元数据、对齐、通信与规划都按真实路由数而非 TK 槽位工作，并保持静态形状。",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.27681v1/null_routing.svg",
+          "caption": "Figure 1: Null routing [ 6 ] . (a) Top- K K MoE. (b) Null routing: M M null choices (dashed) share the logit z t , ∅ z_{t,\\varnothing} of the null row u u . (c) Real routes per token, from all K K to none.",
+          "width": 476,
+          "height": 210,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27681v1/null_row_init.svg",
+          "caption": "Figure 2: Null-row initialization on synthetic logits ( E = 4 E=4 , K = 3 K=3 , M = 2 M=2 ). (a) Data-free mean (Eq. ( 5 )) and quantile initialization on one token. (b) Calibration (Eq. ( 6 )): the target θ t \\theta_{t} on one token, and one row u ⋆ u^{\\star} fitted to 12 tokens by least squares.",
+          "width": 476,
+          "height": 126,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27681v1/null_training.png",
+          "caption": "Figure 3: Training execution under null routing. (a) Compact router with E + 1 E+1 logits and balancing statistics (Eq. ( )). (b) Real-route metadata within the static capacity. (c) Expert-parallel transport without null assignments, and the slot-based and real-route replication targets.",
+          "width": 476,
+          "height": 227,
+          "alt": "One null column replaces four in the router and balancing statistics. Of eight route slots, only five enter the expert buffers. The planning target falls from two routes per GPU to 1.25.",
+          "kind": "raster"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、真实硬件测量充分，是 MoE 自适应计算落地的系统级参考。",
+      "held_on": "2026-12-18"
+    },
+    "2612.27712": {
+      "id": "2612.27712",
+      "title": "Chigusa: Efficient Multiprogramming for Local Generative AI Applications with Cooperative Runtimes",
+      "authors": [
+        "Kaiwen Xue",
+        "Xunjie Wang",
+        "Shiqi He",
+        "Rishika Varma Kalidindi",
+        "Nishil Talati",
+        "Mosharaf Chowdhury",
+        "Peng Huang"
+      ],
+      "published": "2026-12-17T01:08:08Z",
+      "updated": "2026-12-17T01:08:08Z",
+      "primary_category": "cs.OS",
+      "categories": [
+        "cs.OS",
+        "cs.AI"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.27712",
+      "url": "https://arxiv.org/abs/2612.27712",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.43,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.43,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "以region+residency order抽象统一各runtime的offload策略，step边界live migration与双内存分配器保证不超卖，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "端侧多应用GPU共享与推理runtime协同，属推理系统+GPU资源管理，正中读者核心方向"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "A40/4090真实硬件、4工作负载8模型3runtime，对比UM/XSched/Nixie，含消融与开销表"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将runtime offload统一为可重配执行策略并做跨runtime协同调度，相对Nixie/UM有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "个人设备上多个GenAI应用并发时GPU显存/算力超卖，黑盒共享导致换页抖动或整模型换入换出停顿",
+        "summary": "Chigusa让各推理runtime通过窄接口暴露内存region与step边界，把已有的层/专家/权重流式offload统一为可动态重配的device execution strategy；核心用双内存分配器与step边界live migration安全迁移region，策略层用单个schedule回调控制显存预算与step准入。在A40/4090上相对Nixie(Priority)交互延迟降1.7×、后台吞吐升1.45×，等待显存时间从49%降至1%。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是端侧多应用GPU共享与runtime协同调度的扎实系统工作",
+        "highlights": [
+          "region+residency order抽象统一异构runtime的offload策略，核心不含模型逻辑",
+          "step边界live migration+双内存分配器（8MiB/2MiB块）保证不超卖且后台拷贝",
+          "policy/mechanism分离，schedule回调同时控制显存预算与step准入(Run/Wait/Hold)"
+        ],
+        "evidence": "A40(48GB)+RTX4090(24GB)，4工作负载8模型3runtime，300s×3轮；交互延迟-1.7×、后台吞吐+1.45×；Nixie等待显存49%→1%；单模型开销≤6%、+0.6–1.6GiB",
+        "limitations": "不管理CPU核与主机内存带宽；策略需按工作负载手工配置；KV cache迁移仍需等待；仅CUDA/单GPU",
+        "takeaway": "把runtime已有的offload能力当作可重配的弹性资源接口，比黑盒换页/换模型更能解决超卖下的多应用共存",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.27712v1/fig-intro-cols-a.svg",
+          "caption": "(a) Isolated Runtimes",
+          "width": 698,
+          "height": 935,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27712v1/fig-intro-cols-b.svg",
+          "caption": "(b) Black-box Sharing",
+          "width": 698,
+          "height": 935,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27712v1/fig-intro-cols-c.svg",
+          "caption": "(c) Chigusa",
+          "width": 698,
+          "height": 935,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、真实硬件测量充分，是端侧多应用GPU共享与runtime协同调度的扎实系统工作",
+      "held_on": "2026-12-18"
+    },
+    "2612.27983": {
+      "id": "2612.27983",
+      "title": "Contention-Aware On-Device LLM Inference with Quality-Predicted KV Cache Compression",
+      "authors": [
+        "Minyoung Go",
+        "Taehyeong Park",
+        "MinJae Suh",
+        "Soeun Uhm",
+        "Jinkyu Lee",
+        "Yongjun Park"
+      ],
+      "published": "2026-12-17T06:03:48Z",
+      "updated": "2026-12-17T06:03:48Z",
+      "primary_category": "cs.AI",
+      "categories": [
+        "cs.AI",
+        "cs.OS"
+      ],
+      "comment": "31 pages, 14 figures, 9 tables, including appendices",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.27983",
+      "url": "https://arxiv.org/abs/2612.27983",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.53,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.53,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "QCF用冻结传播+W_o低秩SVD预测各压缩策略输出扰动，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "端侧LLM推理运行时+KV cache压缩+资源争用管理，正中推理系统与GPU/加速器方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "S25/Xavier真实并发测量，4基线+消融，QCF开销仅0.06-0.47%解码时间"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次在运行时预测KV压缩质量并门控拒绝压缩，区别于固定策略与离线评估"
+          }
+        },
+        "red_flags": [],
+        "problem": "端侧LLM与游戏等共跑时GPU/内存/热争用导致FPS暴跌、TBT飙升甚至OOM，且无单一KV压缩策略适配所有负载",
+        "summary": "ARGUS将资源管理(Manager)与推理执行(Engine)通过窄IPC解耦，Manager用Lua规则按内存/热/FPS/TBT压力下发压缩预算；Engine用QCF(复用Q/X中间态、冻结传播、W_o低秩SVD)快速预测各KV压缩策略的质量损失，选最优策略并在预测严重退化时拒绝压缩。S25上8K上下文将PUBG FPS从llama.cpp的37.5恢复到89.1，TBT为0.56x，QCF最差仍保持最优策略91%精度。",
+        "verdict": "值得读：机制清晰、真实端侧硬件测量扎实，QCF的运行时质量预测与门控设计可直接迁移到其他推理系统",
+        "highlights": [
+          "QCF复用注意力中间态+冻结传播+W_o秩1/256 SVD，开销仅0.06-0.47%解码时间",
+          "QCF gating在预测严重退化时拒绝压缩，BFCL上拒绝83%请求提升48.1pp",
+          "Manager-Engine窄IPC(3种消息)+Lua外置策略，442行即可接入llama.cpp"
+        ],
+        "evidence": "S25(Qwen2.5-1.5B)+PUBG 8K：FPS 37.5→89.1(95.6%独立水平)，TBT 0.56x llama.cpp；6模型4基准2482条记录，QCF平均仅落后oracle 5.1pp(最佳固定策略7.7pp)；QCF计算量0.98%全网络重跑",
+        "limitations": "未覆盖NPU场景；端到端精度由服务器模拟trace得出而非设备实测；Lua规则需按平台手工调参",
+        "takeaway": "用冻结传播+低秩投影在运行时低成本估计压缩策略的输出扰动，可作为通用质量代理指标",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.27983v1/fps_tbt_under_contention.png",
+          "caption": "Figure 1: Game FPS and LLM TBT when Qwen2.5-1.5B runs with a 3D game (PUBG) on the Galaxy S25.",
+          "width": 673,
+          "height": 397,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27983v1/policy_failures_across_workloads.svg",
+          "caption": "Figure 2: Outputs of each KV cache compression policy on three records with Qwen2.5-1.5B at 25% KV.",
+          "width": 673,
+          "height": 423,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.27983v1/kv_vs_weight_time_share_per_context.svg",
+          "caption": "Figure 3: Decode TBT split into KV-bound, Weight-bound, and Others for (a) S25 + Qwen2.5-1.5B and (b) Jetson AGX Xavier + Llama-3.1-8B across co-runners and contexts.",
+          "width": 673,
+          "height": 265,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、真实端侧硬件测量扎实，QCF的运行时质量预测与门控设计可直接迁移到其他推理系统",
+      "held_on": "2026-12-18"
+    },
+    "2612.28181": {
+      "id": "2612.28181",
+      "title": "Graft: Scaling Gaussian Splatting Training through Gradient Factorization",
+      "authors": [
+        "Sungju Kim",
+        "Seongtae Bang",
+        "Minho Kim",
+        "Jeasuk Woo",
+        "Daehoon Kim"
+      ],
+      "published": "2026-12-17T08:34:29Z",
+      "updated": "2026-12-17T08:34:29Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG",
+        "cs.OS"
+      ],
+      "comment": "14 pages, 15 figures, 8 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.28181",
+      "url": "https://arxiv.org/abs/2612.28181",
+      "section": "infra",
+      "topics": [
+        "GPU & Accelerator Systems"
+      ],
+      "score": 8.6,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "SH梯度外积分解为6个FP32值、融合进host Adam、按tile完成度与首次使用调度，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "GPU-host offloading与内存带宽/PCIe调度属AI Infra栈，但面向3DGS渲染训练而非LLM/通用训练"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "三平台真实硬件、六场景至39.4M高斯、累积消融与Nsight分解，3.27x/1.87x加速且PSNR差≤0.13dB"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对CLM/GS-Scale的实质增量：梯度因子化+per-Gaussian依赖调度，非简单调参"
+          }
+        },
+        "red_flags": [],
+        "problem": "大规模3DGS训练中SH参数host offloading导致全梯度传输与粗粒度同步，GPU大量空转",
+        "summary": "Graft针对3DGS训练中SH参数卸载到主机内存后的通信与同步瓶颈，利用SH梯度是SH基与颜色梯度的外积这一结构，将每视图梯度从48个FP32压缩为6个（视角方向+颜色梯度），并在host Adam内融合重建与更新；同时按tile完成度提前流式传输梯度、按首次使用顺序恢复SH系数，跨batch重叠。六场景实测相对GS-Scale/CLM几何平均加速3.27x/1.87x，渲染质量与GPU显存相当。",
+        "verdict": "机制清晰、真实硬件测量扎实，offloading数据流与依赖调度设计对做GPU-host协同系统的人很有借鉴价值。",
+        "highlights": [
+          "SH梯度外积分解：48→6个FP32，D2H流量降83.7%",
+          "融合重建进host Adam，避免全梯度DRAM中间缓冲",
+          "per-Gaussian tile计数器+last-use优先+first-use恢复调度"
+        ],
+        "evidence": "RTX A5000/5080/PRO 6000三平台，Rubble 28.2M与Aerial 39.4M高斯，B=1/8/64；消融显示CPU tail从53.9ms降至0，暴露非GPU时间降86%",
+        "limitations": "仅单GPU host offloading，高复用(B=64)时因子化收益收窄至8.1%；依赖3DGS特定SH外积结构",
+        "takeaway": "把梯度表示与生产者-消费者依赖对齐到primitive粒度，用计算换带宽并细粒度流水，可推广到稀疏embedding等卸载场景",
+        "topic": "GPU & Accelerator Systems"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.28181v1/bg_3dgs_training.png",
+          "caption": "Figure 1 : Overview of 3DGS training. The forward pass projects Gaussians and composites their view-dependent colors into an image. The backward pass propagates the image loss to the Gaussian parameters. Periodic densification adjusts the set of Gaussians throughout training.",
+          "width": 698,
+          "height": 130,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28181v1/bg_offload_pipelines.png",
+          "caption": "Figure 2 : Comparison of host-offloaded 3DGS training pipelines. Each timeline shows the boundary between batches T T and T + 1 T+1 . In (c), V b V_{b} denotes the Gaussians first accessed by view b b of the next batch (§ 4.3.2 ).",
+          "width": 558,
+          "height": 205,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28181v1/mot_batch_time.svg",
+          "caption": "Figure 3 : Batch execution time on Rubble with 28.2M Gaussians. GPU stall denotes time during which no compute kernel executes on the GPU. The number at the end of each bar gives the total batch execution time in milliseconds.",
+          "width": 628,
+          "height": 228,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "GPU & Accelerator Systems",
+      "pick_tags": [],
+      "pick_why": "机制清晰、真实硬件测量扎实，offloading数据流与依赖调度设计对做GPU-host协同系统的人很有借鉴价值。",
+      "held_on": "2026-12-18"
+    },
+    "2612.28884": {
+      "id": "2612.28884",
+      "title": "SieveTok: Stateless, Exact GPU Tokenization for Batch and Online Workloads",
+      "authors": [
+        "Zhenyu Zhang",
+        "Zhichao Cao"
+      ],
+      "published": "2026-12-17T15:10:43Z",
+      "updated": "2026-12-17T15:10:43Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC",
+        "cs.CL",
+        "cs.LG",
+        "cs.PF"
+      ],
+      "comment": "23 pages (12-page main text, references, and appendices), 10 figures, 11 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.28884",
+      "url": "https://arxiv.org/abs/2612.28884",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.6,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "位并行regex+离线验证L2词表筛+批内去重长度分组merge+feed-idle SM隔离，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属LLM serving数据面（前缀路由/KV索引/长上下文prefill），非读者最核心的KV/调度方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "7款GPU、6个BPE族、1.03TB FineWeb逐位校验，含消融与硬件计数器"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对TokTier等精确GPU kernel有实质增量：快慢路径分离、离线固定点验证、SM收割隔离"
+          }
+        },
+        "red_flags": [],
+        "problem": "精确BPE tokenization在GPU上受warp指令、主机字节放大与批/在线请求争用三重瓶颈",
+        "summary": "SieveTok提出无状态、逐位精确的GPU tokenizer：用位并行regex切分、离线验证的L2词表筛一次查表解决约94%命中、批内去重后按长度分组并行merge，并把PCIe喂料空闲的SM划为隔离请求lane。在7款GPU上kernel超100GB/s、较前精确GPU kernel快13.5–19.5倍，8卡服务器195–326GB/s，1MiB提示中位延迟亚毫秒。",
+        "verdict": "值得读：机制清晰、测量扎实，是少见的把GPU tokenizer推到硬件极限并兼顾在线尾延迟的系统工作。",
+        "highlights": [
+          "离线固定点验证使merge-all族也能走单次查表快路径",
+          "批内CAS去重+长度分组warp merge，消除命中/未命中锁步分歧",
+          "Green Contexts+32队列连接+SM直连主机I/O三层隔离请求lane"
+        ],
+        "evidence": "RTX 5090 145.6GB/s vs 前kernel 7.48GB/s；warp指令/B从43.3降至5.2；8卡S1 326GB/s突发/194.8GB/s持续；4KiB p99 0.33ms旁路44.3GB/s批流",
+        "limitations": "长piece主导输入（无标点CJK）降至0.4–0.7GB/s；S1持续负载降速原因未解释；新regex族需重新编译位掩码",
+        "takeaway": "把'快路径查表+慢路径去重并行'与'喂料空闲SM收割'结合，可推广到其他GPU数据面预处理算子。",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.28884v1/O01-architecture.svg",
+          "caption": "Figure 1: SieveTok on a multi-GPU server. Online and corpus workloads feed a NUMA-aware host data plane (§ 5 ). Each GPU resolves vocabulary hits on a fast path through the L2 sieve and merges misses on a slow path (§ 4 ). Requests up to 64 KiB run on isolated 8-SM lanes of feed-idle SMs that access mapped host memory directly. Longer prompts, high-rate streams, and queue-full bursts, gathered over a window W W , run on the 64-SM batch lane, as do corpora.",
+          "width": 698,
+          "height": 211,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28884v1/O02-walls-roofline.svg",
+          "caption": "Figure 2: Hardware walls of exact BPE tokenization (Llama-3.1, OpenWebText). (a) Single-call scaling on a 128-core server (two 64-core Zen 3 CPUs, 8 DDR4-3200 ch./socket): Gigatoken packed socket 0 → \\to 1 (filled) or spread (open); gray: HF tokenizers, tiktoken, and the prior CPU API [ 41 ] . (b) Causal memory-channel test on 64 socket-1 cores for Llama-3.1 (circles), GPT-2 (triangles), and two remote channels (open diamonds). (c) Input-byte roofline (profiled 192 MiB GPU batch replay including the prior exact GPU kernel [ 41 ] , plus 128-thread whole-file CPU call): memory-bandwidth diagonals, warp-issue ceilings, and measured operating points.",
+          "width": 698,
+          "height": 195,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28884v1/O03-piece-structure.svg",
+          "caption": "Figure 3: Piece independence and natural-text structure (Llama-3.1). (a) Once piece boundaries are fixed ( · = space), each piece merges independently, while mid-piece cuts can alter boundary IDs. (b–d) 192 MiB FineWeb (lines/bars) and OpenWebText (circles) batches: piece and miss length distributions (each normalized to its own population), merges per miss, and intra-batch duplicate share by miss length.",
+          "width": 698,
+          "height": 449,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "值得读：机制清晰、测量扎实，是少见的把GPU tokenizer推到硬件极限并兼顾在线尾延迟的系统工作。",
+      "held_on": "2026-12-18"
+    },
+    "2612.28972": {
+      "id": "2612.28972",
+      "title": "Cov-EPLB: Covariance-Aware Expert Parallel Load Balancing",
+      "authors": [
+        "Ziqi Yin",
+        "Bowen Wan",
+        "Jiachen Shi",
+        "Bin Cui"
+      ],
+      "published": "2026-12-17T15:49:08Z",
+      "updated": "2026-12-17T15:49:08Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.28972",
+      "url": "https://arxiv.org/abs/2612.28972",
+      "section": "infra",
+      "topics": [
+        "LLM Serving & Inference"
+      ],
+      "score": 8.45,
+      "score_source": "deep",
+      "deep": {
+        "score": 8.45,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "方差正交分解+跨层路由子空间预测共激活+Gram矩阵O(1)评估交换，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "MoE推理EP负载均衡，正中LLM serving与KV/专家并行核心方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "8×B200真实vLLM集成，含Static/EPLB/Oracle基线，但加速仅1.01–1.05×且缺消融"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将二阶共激活协方差纳入EPLB目标，并用checkpoint权重零开销预测相关性"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE专家并行中现有EPLB只平衡窗口均值，忽视步间二阶共激活波动导致的瞬时straggler",
+        "summary": "论文将跨rank负载方差正交分解为一阶均值偏斜与二阶步间波动，在真实trace上发现后者占主导。Cov-EPLB在加载时用跨层路由子空间预测专家相关性并置换权重（零运行时开销），在线阶段用tile感知Grouped-GEMM代价构建O(E²)共激活Gram矩阵，仅当方差下降超过统计噪声阈值时交换专家对。8×B200上prefill提速1.03–1.05×、decode 1.01–1.02×，无额外副本。",
+        "verdict": "机制清晰、真实硬件验证且已进vLLM，但端到端增益仅1–5%，值得读机制而非追数字。",
+        "highlights": [
+          "方差正交分解揭示二阶波动占98.4%总方差，为EPLB提供新目标函数",
+          "仅用checkpoint路由权重经跨层子空间预测共激活，加载时置换零开销",
+          "Gram矩阵O(E²)缓存使任意布局评估O(1)，交换阈值参数无关"
+        ],
+        "evidence": "8×B200，Inkling-FP8/DeepSeek-V4.1-Flash，C1–C3 prefill均值41.67→39.67s(1.05×)，D1 decode 101.5k→103.8k tok/s(1.023×)，TPOT -2.31%",
+        "limitations": "端到端加速幅度小（1–5%），decode仅1–2%；未给出相关性预测准确度与各组件消融",
+        "takeaway": "把负载均衡目标从一阶均值扩展到二阶协方差，并用离线权重预测共激活，是低开销可迁移思路",
+        "topic": "LLM Serving & Inference"
+      },
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.28972v1/fig_motivation.svg",
+          "caption": "Figure 1 : Windowed averages hide severe per-chunk stragglers under EP8. Left: per-chunk relative rank load L r ​ ( t ) L_{r}(t) on Inkling-2 Layer 22 across 64 consecutive multi-domain chunks. Right: the corresponding windowed mean L ¯ r \\bar{L}_{r} . Hotspots shift sharply across ranks: R7 → \\to R4 → \\to R5 → \\to R0 , with R0 and R7 swinging between 0.35 × 0.35\\times and 2.06 × 2.06\\times . Although every rank’s windowed mean stays nearly uniform between 0.89 × 0.89\\times and 1.06 × 1.06\\times , per-chunk stragglers reach 1.79 × 1.79\\times on average and 2.21 × 2.21\\times at peak, with 98.4 % 98.4\\% of total load variance driven by second-order fluctuation.",
+          "width": 476,
+          "height": 224,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.28972v1/fig3_routing_spectrum.svg",
+          "caption": "Figure 2 : Top-64 eigenvalues of the layer-averaged router covariance Σ route \\Sigma_{\\text{route}} computed purely from checkpoint router weights. Leading eigenvalues reach 54.9 × 54.9\\times (Inkling-FP8, 64L) and 82.1 × 82.1\\times (DeepSeek-V4.1-Flash, 40L) above the noise-floor median ( ≈ 0.50 \\approx 0.50 ), confirming a sharply low-rank shared routing subspace.",
+          "width": 476,
+          "height": 312,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [],
+      "pick_why": "机制清晰、真实硬件验证且已进vLLM，但端到端增益仅1–5%，值得读机制而非追数字。",
+      "held_on": "2026-12-18"
     }
-  }
+  },
+  "retired": {}
 }

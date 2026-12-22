@@ -6,6 +6,7 @@ import json
 import re
 from datetime import UTC, datetime, timedelta
 
+from .backlog import best_backlog
 from .core import local_date, log
 from .llm import llm_chat, llm_ready
 from .render import (
@@ -282,6 +283,10 @@ def build_weekly_report(cfg: dict) -> tuple[str, str, str] | None:
             else:
                 rows.append(f"**{title}**" + (f"（{topic}）" if topic else ""))
         sections.append(("📄 本周入选论文", rows))
+    waiting = best_backlog()
+    if waiting:
+        sections.append(("🗂 没推上的高质量论文", [
+            {"title": f"[{p['title']}]({p['url']})", "score": p["score"], "topic": p["topic"]} for p in waiting]))
     if must:
         sections.append(("🎓 本周必读轮播", must[:7]))
     if narrative["watch"]:

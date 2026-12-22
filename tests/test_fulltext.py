@@ -396,7 +396,7 @@ class FocusReusesDailyTest(unittest.TestCase):
         with patch_all("ROOT", Path(self.tmp.name)), \
                 patch_all("_deep_prompt", prompt), \
                 patch_all("fetch_fulltext", return_value=("x" * 5000, "html", [])) as fetch, \
-                patch_all("llm_chat", return_value=reply or rubric_deep(section, scores=(9, 8, 7, 6))) as chat:
+                patch_all("llm_chat", return_value=reply or rubric_deep(section)) as chat:
             ok = deep_read_candidates({}, [paper], section, today="2026-12-19",
                                       stats=stats, extra_interests=extra)
         return ok, stats, fetch.call_count, chat
@@ -431,11 +431,11 @@ class FocusReusesDailyTest(unittest.TestCase):
         self.assertEqual(paper["deep"]["uncapped_score"], 8.15)
         self.assertIn("不属于本专题", paper["deep"]["verdict"])
 
-    def test_ai_section_keeps_every_item(self):
+    def test_ai_section_rescores_fit_only(self):
         self._read(self._paper(), section="ai")
         paper = self._paper()
-        self._read(paper, section="ai", extra="专题", reply='{"in_focus": true, "reason": "r"}')
-        self.assertEqual(paper["deep"]["score"], 7.9)              # 四项都沿用：0.4*9 + 0.25*8 + 0.2*7 + 0.15*6
+        self._read(paper, section="ai", extra="专题", reply='{"in_focus": true, "fit": {"score": 10, "reason": "r"}, "reason": "r"}')
+        self.assertEqual(paper["deep"]["score"], 8.25)   # 0.35*9 + 0.2*8 + 0.2*7 + 0.15*10 + 0.1*6
 
     def test_stale_daily_entry_is_read_again(self):
         self._read(self._paper(), daily_prompt="old")               # 日报用的是旧提示词

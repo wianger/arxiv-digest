@@ -71,9 +71,10 @@ def make_paper(**overrides):
     return paper
 
 
-def rubric_deep(section="infra", scores=(9, 8, 7, 6), flags=()):
+def rubric_deep(section="infra", scores=None, flags=()):
     """按分项细则格式构造一段精读输出 JSON。"""
     keys = [i["key"] for i in RUBRICS[section]["items"]]
+    scores = scores or ((9, 8, 7, 8, 6) if section == "ai" else (9, 8, 7, 6))
     return json.dumps({
         "rubric": {k: {"score": s, "reason": f"{k} 依据"} for k, s in zip(keys, scores, strict=True)},
         "red_flags": list(flags), "overall": 7.9, "problem": "p", "summary": "s",

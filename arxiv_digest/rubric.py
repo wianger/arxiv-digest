@@ -10,6 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from .core import clean
 
 RED_FLAG_CAP = 5.0
+OFF_TOPIC_FIT = 5.0  # AI 前沿：方向契合不超过这个分就算不对口
 
 RUBRICS: dict[str, dict] = {
     "infra": {
@@ -50,13 +51,13 @@ RUBRICS: dict[str, dict] = {
     },
     "ai": {
         "items": [
-            {"key": "insight", "label": "核心洞察", "short": "洞察", "weight": 0.40,
+            {"key": "insight", "label": "核心洞察", "short": "洞察", "weight": 0.35,
              "ask": "核心贡献是什么、是否有真正新的理解或机制、能否迁移",
              "anchors": ["9-10：提出重要的新理解或新机制，可迁移到其他问题",
                          "7-8：有清楚的洞察，但适用面有限",
                          "5-6：主要是已有方法的组合或调参",
                          "≤4：没有可辨识的洞察"]},
-            {"key": "importance", "label": "重要性", "short": "重要", "weight": 0.25,
+            {"key": "importance", "label": "重要性", "short": "重要", "weight": 0.20,
              "ask": "对 AI 领域的潜在影响：新能力、新范式、重要的负面结果、开启新方向",
              "anchors": ["9-10：可能改变该方向的做法",
                          "7-8：对一个活跃子方向有明确价值",
@@ -68,7 +69,13 @@ RUBRICS: dict[str, dict] = {
                          "7-8：证据基本充分，但有缺口",
                          "5-6：设置偏弱或讨巧",
                          "≤4：证据撑不起结论"]},
-            {"key": "novelty", "label": "新意", "short": "新意", "weight": 0.15,
+            {"key": "fit", "label": "方向契合", "short": "契合", "weight": 0.15,
+             "ask": "是否属于读者画像里「优先关注」的方向；论文本身再强，方向不对也要给低分",
+             "anchors": ["9-10：正中读者画像的优先方向",
+                         "7-8：属于画像范围，但不是优先方向",
+                         "5-6：部分相关",
+                         "≤4：不在画像范围内（例如与学习模型无关的计算复杂性、逻辑、纯数学，或窄领域应用）"]},
+            {"key": "novelty", "label": "新意", "short": "新意", "weight": 0.10,
              "ask": "相对已有工作的实质增量",
              "anchors": ["9-10：新问题或新的方法范式",
                          "7-8：相对最近工作有明确的实质增量",
@@ -80,6 +87,7 @@ RUBRICS: dict[str, dict] = {
             {"key": "leaderboard", "label": "纯排行榜刷分或纯应用 demo"},
             {"key": "no_mechanism", "label": "只说提出了新框架，正文里没有具体机制"},
             {"key": "dataset_only", "label": "纯数据集 / 工具介绍，没有新的洞察"},
+            {"key": "off_topic", "label": "不在读者画像的关注范围内"},
         ],
     },
 }
@@ -139,6 +147,9 @@ def parse_rubric(obj: dict, section: str) -> tuple[dict, list[str]] | None:
     if isinstance(flags, str):
         flags = [flags]
     red = [str(f).strip() for f in flags if str(f).strip() in known]
+    # 模型很少主动标红旗：契合分已经说明方向不对的，由程序补上，保证封顶生效
+    if "off_topic" in known and out["fit"]["score"] <= OFF_TOPIC_FIT:
+        red.append("off_topic")
     return out, list(dict.fromkeys(red))
 
 

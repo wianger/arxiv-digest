@@ -55,9 +55,14 @@ class RubricTest(unittest.TestCase):
         self.assertEqual(deep["uncapped_score"], 9.0)  # 封顶前的分数保留，供红旗核对
 
     def test_ai_section_uses_ai_items(self):
-        deep = parse_deep(rubric_deep("ai", scores=(10, 10, 10, 10)), "ai")
-        self.assertEqual(set(deep["rubric"]), {"insight", "importance", "experiments", "novelty"})
+        deep = parse_deep(rubric_deep("ai", scores=(10, 10, 10, 10, 10)), "ai")
+        self.assertEqual(set(deep["rubric"]), {"insight", "importance", "experiments", "fit", "novelty"})
         self.assertEqual(deep["score"], 10.0)
+
+    def test_ai_paper_outside_the_profile_is_capped(self):
+        deep = parse_deep(rubric_deep("ai", scores=(9, 9, 8, 3, 9)), "ai")   # 很强的纯理论论文，但方向不对
+        self.assertEqual((deep["score"], deep["red_flags"]), (5.0, ["off_topic"]))
+        self.assertEqual(parse_deep(rubric_deep("ai", scores=(9, 9, 8, 7, 9)), "ai")["red_flags"], [])
 
     def test_incomplete_rubric_is_rejected(self):
         # 分区不对 = 分项缺失；只有总体印象分也不行（调用方会要求模型重写）

@@ -223,7 +223,7 @@ class HeldPapersTest(unittest.TestCase):
             self.assertEqual(self._day("2026-12-04", []), [])                     # 同一天重跑不多推
             new = make_paper(id="new", title="New", section="infra", score=8.65)
             self.assertEqual(self._day("2026-12-05", [new]), ["3", "new", "4"])    # 和新论文一起按分数排
-            self.assertEqual(self._day("2026-12-09", []), [])                     # 超过 4 天放弃
+            self.assertEqual(self._day("2027-01-20", []), ["5", "6", "7"])        # 不按天数过期，一直参加比较
 
     def test_venue_paper_later_posted_on_arxiv_is_not_pushed_again(self):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):

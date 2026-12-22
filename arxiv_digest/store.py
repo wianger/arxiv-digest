@@ -64,7 +64,7 @@ STATE_DOCS: dict[str, dict] = {
     "seen": {"papers": {}, "meta": {}},
     "pushed": {"papers": {}},
     "digests": {"days": {}},
-    "held": {"papers": {}},
+    "held": {"papers": {}, "retired": {}},  # 备选池，见 backlog.py
     "deep_cache": {"papers": {}},
     "focus_deep_cache": {"papers": {}},  # 专题的精读缓存单独存：专题和日报可能同时运行，不写同一个文件
     "venues": {"listings": {}, "pending": {}, "done": {}},

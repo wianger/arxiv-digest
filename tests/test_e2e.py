@@ -89,6 +89,9 @@ def fake_llm(cfg, messages, max_tokens=4096, **kwargs):
         return json.dumps({"picks": [
             {"id": i, "score": round(5 + (_h(i) % 50) / 10, 1), "topic": "LLM Serving & Inference",
              "why": f"why {i}", "tags": ["kv-cache", f"t{_h(i) % 3}"]} for i in ids]})
+    if '"ranking"' in system:
+        ids = [p["id"] for p in json.loads(re.search(r"<paper>\n(.*)\n</paper>", user, re.S).group(1))]
+        return json.dumps({"ranking": sorted(ids, key=_h), "not_worth": []})
     if "rubric" in system:
         title = re.search(r"标题：(.*)", user).group(1)
         keys = re.findall(r"^- (\w+)（", system, re.M)

@@ -14,7 +14,7 @@
   3. 分数最高的 deep_read_top_n 篇先查 arXiv 上有没有同名论文：arXiv 流程已经评过的不重复评，
      其余读全文打分；读不到全文的隔几天再试，几次都不行就放弃
   4. 全文分达到阈值的交给日报选片，和 arXiv 论文按分区一起排名；真正推送了才移出队列（mark_picked），
-     没排进名额的留在队列里，第二天重新参加排名（全文分有缓存），queue_days 天后放弃
+     没排进名额的转进备选池（见 backlog.py），之后每天和新论文一起比较，不再占这里的名额
 
 状态在 state/venues.json：列表页检查时间、待处理队列（含摘要分）、已处理的论文。
 """
@@ -30,7 +30,7 @@ from urllib import parse
 
 from .core import ARXIV_API, RateLimiter, clean, http_get, log
 from .fetch import ARXIV_API_LIMITER, _keyword_match, parse_feed
-from .fulltext import deep_read_candidates, fetch_pdf_text
+from .fulltext import cached_deep_ids, deep_read_candidates, fetch_pdf_text
 from .llm import budget_left
 from .scoring import score_with_llm
 
@@ -48,7 +48,7 @@ DEFAULTS = {
     "max_score_per_day": 60,    # 每天最多给多少篇补摘要 + 摘要打分
     "deep_read_top_n": 8,       # 每天最多读几篇全文
     "shortlist_band": 0.5,      # 摘要分低于「阈值 - band」的不再读全文，直接结束
-    "queue_days": 14,           # 摘要分够高但一直排不上读全文的，超过这么多天就放弃
+    "queue_days": 30,           # 摘要分够高但一直排不上读全文的，超过这么多天就放弃
     "retry_days": 7,            # 全文读不到时隔几天再试
     "max_attempts": 4,          # 最多试几次
     "done_retention_days": 800,
@@ -394,10 +394,17 @@ def finish(state: dict, pid: str, today: str, outcome: str, **extra) -> None:
 
 
 def mark_picked(state: dict, picks: list[dict], today: str) -> None:
-    """日报推送出去的会议论文移出队列；没排进名额的留着，第二天重新排名。"""
+    """推送出去的会议论文移出队列。"""
     for paper in picks:
         if paper.get("source") == "venue":
             finish(state, paper["id"], today, "picked", score=paper["score"])
+
+
+def mark_held(state: dict, overflow: list[dict], today: str) -> None:
+    """达标但没推上的会议论文转进备选池，移出队列。"""
+    for paper in overflow:
+        if paper.get("source") == "venue" and paper["id"] in (state.get("pending") or {}):
+            finish(state, paper["id"], today, "held", score=paper["score"])
 
 
 def prune_done(state: dict, today: str, days: int) -> None:
@@ -596,12 +603,18 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
     top_n = int(conf["deep_read_top_n"]) * factor
     queue = sorted((e for e in pending.values() if e.get("score") is not None and due(e, today)),
                    key=lambda e: (-float(e["score"]), e["id"]))
+    # 读过全文的（有缓存，比如昨天邮件没发出去）再读不花钱，不占名额
+    cached: set[str] = set()
+    for section in ("infra", "ai"):
+        cached |= cached_deep_ids(cfg, [to_paper(e) for e in queue if (e.get("section") or "infra") == section],
+                                  section, extra_interests)
     papers: list[dict] = []
+    new_reads = 0
     for entry in queue:
         if str(entry.get("scored_on") or today) < expired and not entry.get("attempts"):
             finish(state, entry["id"], today, "expired", score=entry["score"])
             continue
-        if len(papers) >= top_n:
+        if entry["id"] not in cached and new_reads >= top_n:
             continue
         if not entry.get("arxiv_id"):
             try:
@@ -621,6 +634,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                       "pick_why": entry.get("why") or "", "pick_topic": entry.get("topic") or "",
                       "pick_tags": entry.get("tags") or []})
         papers.append(paper)
+        new_reads += entry["id"] not in cached
     for section in ("infra", "ai"):
         group = [p for p in papers if p["section"] == section]
         if group:
@@ -629,7 +643,7 @@ def process_venues(cfg: dict, state: dict, today: str, thresholds: dict[str, flo
                 cfg, group, section, today=today, save_cache=save_cache,
                 threshold=thresholds.get(section), extra_interests=extra_interests)
 
-    # 3) 全文分达标、最近没推过的交给日报选片；先留在队列里，推送后由 mark_picked 移出
+    # 3) 全文分达标、最近没推过的交给日报选片；先留在队列里，邮件发出后由 mark_picked / mark_held 移出
     for paper in papers:
         # 只有确实取不到全文才算一次失败；LLM 出错或时间预算用完的留在队列里，明天接着读
         if not paper.get("deep") and paper.get("deep_fail_reason"):

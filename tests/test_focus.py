@@ -88,6 +88,7 @@ class FocusRunTest(unittest.TestCase):
     ABSTRACT = 8.5
     BUDGET_OUT: tuple = ()
     LLM_FAIL: tuple = ()
+    OFF_TOPIC: tuple = ()
     DEEP = {"2612.00001": 9.5, "2612.00002": 9.0, "2612.00003": 8.8, "2612.00004": 8.6, "2612.00005": 6.0}
 
     def setUp(self):
@@ -136,6 +137,8 @@ class FocusRunTest(unittest.TestCase):
                 patch_all("fetch_code_links", return_value={}), \
                 patch_all("score_with_llm", fake_score), \
                 patch_all("deep_read_candidates", fake_deep), \
+                patch_all("check_in_focus", lambda cfg, p, *a: p["id"] not in self.OFF_TOPIC), \
+                patch_all("compare_papers", lambda cfg, ranked, *a: (ranked, [])), \
                 patch_all("log"), \
                 patch_all("deliver", return_value=delivered) as deliver:
             rc = run_focus(cfg, _args(**args))
@@ -232,18 +235,24 @@ class FocusRunTest(unittest.TestCase):
         self.assertGreaterEqual(end - start, timedelta(hours=200))
         self.assertNotIn("resume_from", self.state()["topics"]["KV Cache"])
 
-    def test_held_expires_after_hold_days(self):
+    def test_held_papers_keep_competing_until_pushed(self):
         paper = {**self.papers(9)[0], "score": 8.9, "deep": {"score": 8.9}, "pick_topic": "KV"}
-        st = {"seen": {}, "held": {"2612.00009": {**paper, "held_on": _day(-4)}},
+        st = {"seen": {}, "held": {"2612.00009": {**paper, "held_on": _day(-40)}},
               "last_run": (datetime.now(UTC) - timedelta(hours=24)).isoformat()}
         self.write_state(st)
         _, _, deliver = self.run_focus([])
-        self.assertIn("abs/2612.00009", deliver.call_args.args[2])  # 第 4 天仍可入选（和日报一样）
-        st["held"]["2612.00009"]["held_on"] = _day(-5)
-        st.pop("pushed", None)
-        self.write_state(st)
-        _, _, deliver = self.run_focus([])
-        deliver.assert_not_called()                                   # 第 5 天过期
+        self.assertIn("abs/2612.00009", deliver.call_args.args[2])  # 不按天数过期
+        self.assertEqual(self.state()["topics"]["KV Cache"]["held"], {})
+
+    def test_off_topic_papers_are_neither_pushed_nor_held(self):
+        self.OFF_TOPIC = ("2612.00001", "2612.00004")
+        _, _, deliver = self.run_focus(self.papers(1, 2, 3, 4))
+        md = deliver.call_args.args[2]
+        self.assertNotIn("abs/2612.00001", md)                       # 分数最高但跑题
+        self.assertIn("abs/2612.00002", md)
+        st = self.state()["topics"]["KV Cache"]
+        self.assertEqual(st["held"], {})
+        self.assertIn("2612.00001", st["seen"])                      # 不会再被当新论文评一遍
 
     def test_exit_code_when_one_topic_fails(self):
         other = {**FOCUS, "name": "Other"}

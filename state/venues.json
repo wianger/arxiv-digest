@@ -18811,36 +18811,6 @@
       "outcome": "below_abstract",
       "score": 5.5
     },
-    "nsdi26-bhardwaj": {
-      "date": "2026-12-19",
-      "outcome": "expired",
-      "score": 8.8
-    },
-    "osdi26-carin": {
-      "date": "2026-12-19",
-      "outcome": "expired",
-      "score": 8.3
-    },
-    "fast26-ahn": {
-      "date": "2026-12-19",
-      "outcome": "expired",
-      "score": 8.0
-    },
-    "osdi26-ahn": {
-      "date": "2026-12-19",
-      "outcome": "expired",
-      "score": 8.0
-    },
-    "fast26-bian": {
-      "date": "2026-12-19",
-      "outcome": "expired",
-      "score": 7.8
-    },
-    "nsdi26-chaudhry": {
-      "date": "2026-12-19",
-      "outcome": "expired",
-      "score": 7.8
-    },
     "eurosys26-3769348": {
       "date": "2026-12-19",
       "outcome": "picked",
@@ -19201,76 +19171,6 @@
       "outcome": "below_abstract",
       "score": 7.2
     },
-    "vldb26-5819c25b4b": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 8.5
-    },
-    "fast26-hao": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 8.4
-    },
-    "isca26-isca66397-2026-00023": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 8.4
-    },
-    "asplos26-3790121": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 8.3
-    },
-    "osdi26-chen-luofan": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 8.3
-    },
-    "eurosys26-3769319": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 8.2
-    },
-    "hpca26-hpca68181-2026-11408448": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 8.1
-    },
-    "eurosys26-3769316": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 8.0
-    },
-    "isca26-isca66397-2026-00022": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 7.9
-    },
-    "osdi26-chen-jiyang": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 7.9
-    },
-    "osdi26-chai": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 7.8
-    },
-    "isca26-isca66397-2026-00018": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 7.6
-    },
-    "sosp26-3843872": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 7.5
-    },
-    "vldb26-66c87893a1": {
-      "date": "2026-12-20",
-      "outcome": "expired",
-      "score": 7.5
-    },
     "iclr26-7caf9d251b": {
       "date": "2026-12-21",
       "outcome": "below_abstract",
@@ -19380,61 +19280,6 @@
       "date": "2026-12-21",
       "outcome": "below_abstract",
       "score": 4.0
-    },
-    "osdi26-du": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 8.8
-    },
-    "osdi26-chen-zhenqian": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 8.4
-    },
-    "fast26-liu-weijie": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 8.3
-    },
-    "sigmod26-11453786627": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 8.2
-    },
-    "vldb26-7c1c1ed8fe": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 8.2
-    },
-    "asplos26-3790140": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 8.0
-    },
-    "asplos26-3790124": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 7.9
-    },
-    "fast26-liu-yubo": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 7.8
-    },
-    "nsdi26-guo-zerui": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 7.8
-    },
-    "fast26-jia": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 7.6
-    },
-    "iclr26-1b96f01343": {
-      "date": "2026-12-21",
-      "outcome": "expired",
-      "score": 7.5
     },
     "osdi26-soi": {
       "date": "2026-12-21",

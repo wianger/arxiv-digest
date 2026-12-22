@@ -1,0 +1,110 @@
+# 备选清单
+
+> 全文分达标、但还没推上的论文，共 **97** 篇，每天和新论文一起重新比较；各板块按最近一次比较的名次排列。
+
+## AI Infra（41 篇）
+
+| 分数 | 论文 | 一句话 | 达标日期 |
+|---|---|---|---|
+| 8.68 | [ORAS: Opportunistic Runahead for Memory-Constrained Agent Serving](https://arxiv.org/abs/2612.31797) | 值得读：机制清晰、真实硬件测量充分，是 agent serving 中 KV 管理与调度的可迁移设计。 | 2026-12-22 |
+| 8.65 | [Mooring: Scaling AI Agent Sandboxing with Memory Tiering and Pooling over CXL](https://arxiv.org/abs/2612.21578) | 值得读：机制清晰、真实CXL硬件测量充分，是agent沙箱内存池化与轻量迁移的可复现系统设计。 | 2026-12-17 |
+| 8.65 | [MappedAttention: Grouping Similar Keys into Virtual Pages for Sparse Attention](https://arxiv.org/abs/2612.30315) | 值得读：机制清晰、真实vLLM测量充分、免训练免校准，是稀疏注意力router加速的可复现设计。 | 2026-12-21 |
+| 8.65 | [MonoKV: A SuperPOD-Native Unified KVCache Pool for Efficient LLM Serving](https://arxiv.org/abs/2612.31925) | 值得读：机制清晰、真实硬件测量充分，是SuperPOD/CXL类统一KV池的可迁移设计范本 | 2026-12-22 |
+| 8.65 | [MoE-Suika: Reusing Quantized Draft Weights for Lossless MoE Expert Offloading](https://arxiv.org/abs/2612.32217) | 值得读：机制清晰、真实硬件测量充分、有可复现的逐比特校验与双布局取舍分析，是MoE卸载与压缩交叉的扎实系统工作。 | 2026-12-22 |
+| 8.6 | [IsoExec: Eliminating Training-Inference Mismatch in LLM Reinforcement Learning Systems](https://arxiv.org/abs/2612.27534) | 值得读：把数值确定性从限制执行变成可验证的调度约束，机制清晰、真实硬件数据扎实，可直接迁移到自己的RL/推理系统。 | 2026-12-18 |
+| 8.6 | [Graft: Scaling Gaussian Splatting Training through Gradient Factorization](https://arxiv.org/abs/2612.28181) | 机制清晰、真实硬件测量扎实，offloading数据流与依赖调度设计对做GPU-host协同系统的人很有借鉴价值。 | 2026-12-18 |
+| 8.6 | [SieveTok: Stateless, Exact GPU Tokenization for Batch and Online Workloads](https://arxiv.org/abs/2612.28884) | 值得读：机制清晰、测量扎实，是少见的把GPU tokenizer推到硬件极限并兼顾在线尾延迟的系统工作。 | 2026-12-18 |
+| 8.6 | [MINT: Online Monitoring of Model Internals During Distributed LLM Training](https://arxiv.org/abs/2612.29748) | 值得读：机制清晰、真实H100测量充分，是训练期在线监控的可复现系统设计。 | 2026-12-21 |
+| 8.6 | [QHub : A Cost-Efficient Model Hub for Quantized Models](https://arxiv.org/abs/2612.29813) | 值得读：机制清晰、真实云原型与 Hub 级数据支撑，跨精度 delta 编码思路可迁移到 checkpoint/模型分发系统。 | 2026-12-21 |
+| 8.58 | [EmbedKV: Scalable KV Cache Compression via Embedded Transform Coding](https://arxiv.org/abs/2612.30841) | 值得读：机制清晰、真实GPU码流与TTFT测量扎实，是KV cache传输编码的强参考 | 2026-12-21 |
+| 8.55 | [TwinCore: Native-Exact Heterogeneous CPU-GPU Serving for Memory-Constrained MoE Models](https://arxiv.org/abs/2612.28716) | 值得读：机制具体、真实硬件测量充分，bit-exact参考与恢复空间界可迁移到其他异构推理系统 | 2026-12-18 |
+| 8.55 | [AGEN-Compiler: An Agent-Assisted Meta-Compiler for Neural Network Accelerators](https://arxiv.org/abs/2612.29913) | 值得读：机制清晰、真实硬件测量充分，是agent生成编译器而非逐kernel优化的可复现范式 | 2026-12-21 |
+| 8.55 | [SnapWeave: Cross-Snapshot Page Sharing for Agent Sandboxes](https://arxiv.org/abs/2612.30388) | 机制清晰、真实系统测量扎实，是agent沙箱快照内存共享的强系统论文，值得精读 | 2026-12-21 |
+| 8.53 | [Contention-Aware On-Device LLM Inference with Quality-Predicted KV Cache Compression](https://arxiv.org/abs/2612.27983) | 值得读：机制清晰、真实端侧硬件测量扎实，QCF的运行时质量预测与门控设计可直接迁移到其他推理系统 | 2026-12-18 |
+| 8.48 | [BubbleTune: Moving Agent Experience into Weights with Spare Serving Capacity](https://arxiv.org/abs/2612.21547) | 值得读：把agent经验内化做成serving系统闭环，机制与真实测量都扎实 | 2026-12-17 |
+| 8.48 | [NuXS: Efficient Execution of Adaptive-Compute MoEs](https://arxiv.org/abs/2612.27681) | 值得读：机制清晰、真实硬件测量充分，是 MoE 自适应计算落地的系统级参考。 | 2026-12-18 |
+| 8.48 | [ToolKV: Turning Tool Waits into Scheduling Opportunities for Programmatic Tool-Calling Agents](https://arxiv.org/abs/2612.27994) | 值得读：机制清晰、真实硬件测量充分，KV放置与恢复重叠设计可直接迁移到agent serving系统。 | 2026-12-18 |
+| 8.48 | [DIC: Decoupling GPU-Initiated Communication from RNIC Control Interfaces](https://arxiv.org/abs/2612.28874) | 值得读：把 GPU 发起通信的接口边界从 RNIC 私有格式解耦，机制清晰且有真实 FPGA RNIC 与 16 GPU 测量。 | 2026-12-18 |
+| 8.48 | [Infmem: Unified and Adaptive Memory Management for LLM Inference](https://arxiv.org/abs/2612.32023) | 值得读：机制具体、双GPU真实测量、vLLM可复现集成，是KV/权重统一弹性内存管理的扎实系统工作。 | 2026-12-22 |
+| 8.48 | [FlashUVM: Rethinking Unified Virtual Memory on CPU-GPU Superchips](https://arxiv.org/abs/2612.32038) | 值得读：机制清晰、GH200真实测量充分，是UVM卸载方向少见的系统级工作 | 2026-12-22 |
+| 8.45 | [On the Bias of Sparse Attention Prefilling: Where the Question Sits Decides the Score](https://arxiv.org/abs/2612.28503) | 值得读：位置偏置审计+可复现基准+无先验选择器，机制与实测都扎实，对稀疏prefill与serving有直接借鉴 | 2026-12-18 |
+| 8.45 | [Cov-EPLB: Covariance-Aware Expert Parallel Load Balancing](https://arxiv.org/abs/2612.28972) | 机制清晰、真实硬件验证且已进vLLM，但端到端增益仅1–5%，值得读机制而非追数字。 | 2026-12-18 |
+| 8.45 | [CueKernel: Ahead-of-Time Scheduling for Real-Time Action-Conditioned World Models](https://arxiv.org/abs/2612.30404) | 值得读：机制具体、真实H100测量充分，静态调度与SM预算选择可直接迁移到低并行度推理场景。 | 2026-12-21 |
+| 8.45 | [Spec-MK: Fusing the Draft and Target Models of Speculative Decoding in One Persistent MegaKernel](https://arxiv.org/abs/2612.30452) | 值得读：机制具体、消融扎实、有真实B200测量，且给出候选链命中率边界这一可迁移insight | 2026-12-21 |
+| 8.45 | [Composable Performance Modeling for Coupled Program Transformation and Kernel Scheduling on Multi-Engine NPUs](https://arxiv.org/abs/2612.32631) · HPCA 2027 | 值得读：机制清晰、真实三平台测量充分，是NPU编译与调度耦合的可复现系统工作 | 2026-12-22 |
+| 8.43 | [Chigusa: Efficient Multiprogramming for Local Generative AI Applications with Cooperative Runtimes](https://arxiv.org/abs/2612.27712) | 值得读：机制清晰、真实硬件测量充分，是端侧多应用GPU共享与runtime协同调度的扎实系统工作 | 2026-12-18 |
+| 8.3 | [KVStripe: Load-Balanced Execution of Decode Attention in LLM Serving](https://arxiv.org/abs/2612.20395) | 值得读：机制清晰、三平台真实replay与固定plan消融扎实，realization成本这一insight可迁移 | 2026-12-17 |
+| 8.3 | [KernelFuser: Automating Kernel Fusion with LLM Agents](https://arxiv.org/abs/2612.21258) | 值得读：形状级双门控+跨架构overhead先验是可复现的系统机制，负面结果（cuBLAS/SDPA压制）很有价值。 | 2026-12-17 |
+| 8.3 | [Joint Runtime Optimization of Expert Count and Precision for Efficient On-Device MoE Inference](https://arxiv.org/abs/2612.31103) | 值得读：机制清晰、真实双设备测量充分，端侧MoE位预算调度可直接借鉴 | 2026-12-21 |
+| 8.29 | [Loop.xpu: Efficient Looped Language Model Inference on Heterogeneous Mobile SoCs](https://arxiv.org/abs/2612.32117) | 机制具体、真机测量扎实、消融完整，端侧异构推理方向值得精读 | 2026-12-22 |
+| 8.25 | [AIEHalide: Compiling Halide to Spatial NPU Dataflow with Constrained Autoscheduling](https://arxiv.org/abs/2612.30896) | 值得读：空间NPU编译器机制清晰、双代真机数据扎实，硬约束剪枝与DMA布局重排可迁移到其他数据流加速器。 | 2026-12-21 |
+| 8.23 | [BASIL: Breaking the Autoregressive Bandwidth Limit with Co-Designed Speculative Inference on Edge FPGAs](https://arxiv.org/abs/2612.19859) | 值得读：机制清晰、真实FPGA实测扎实，是边缘异构推理与带宽复用设计的良好范例。 | 2026-12-17 |
+| 8.15 | [Assay: Agents Propose, Code Disposes Large Gate-Guarded Autonomous Optimization of LLM Inference Throughput](https://arxiv.org/abs/2612.31832) | 值得读：门控与 A/B 方法论对任何把生成代码接入推理路径的系统都可直接借鉴，但实验规模与门控有效性证据仍不足。 | 2026-12-22 |
+| 8.1 | [BOLT-KV: Rethinking KV Movement in Confidential LLM Serving](https://arxiv.org/abs/2612.22447) | 值得读：机制刻画清晰、真实 CC 硬件测量扎实，对 KV 分层与机密推理系统有直接借鉴价值。 | 2026-12-17 |
+| 8.1 | [TriShard: Breaking the KV Capacity Wall in Context Parallelism for Long-Context LLM Serving](https://arxiv.org/abs/2612.26616) | 值得读：机制清晰、生产集群实测充分，是 CP 长上下文 serving 容量墙的系统级解法，但 PP 端到端与 256K+ 重叠边界仍是空白 | 2026-12-17 |
+| 8.1 | [A Compiler for Position-independent KV Cache Reuse](https://arxiv.org/abs/2612.28635) | 值得读：把 KV 复用从引擎层提升到程序级编译优化，机制与形式化都扎实，但真实 runtime 近似带来的开销需注意。 | 2026-12-18 |
+| 8.1 | [FlashTransducer: Memory-Efficient RNN-T with IO Awareness](https://arxiv.org/abs/2612.31146) | 机制清晰、真实GPU测量扎实，值得读；IO感知融合与分块策略可迁移到其他大logits损失场景 | 2026-12-21 |
+| 8.1 | [Routing the Speculation: Expert-Activation Footprint as a Missing Dimension in MoE Speculative Decoding](https://arxiv.org/abs/2612.32635) | 值得读：机制清晰、有生产栈真实测量与跨模型验证，是MoE speculative serving代价建模的直接可复用修正 | 2026-12-22 |
+| 8.1 | [Construct Before You Repair: Surrogate Contexts for Non-Prefix KV Cache Reuse](https://arxiv.org/abs/2612.32638) · ICLR 2027 | 机制朴素但洞察扎实、实验充分，值得读，尤其适合做KV复用与prefill优化的人 | 2026-12-22 |
+| 8.05 | [Interactive Translation Validation for Real-World Systems](https://arxiv.org/abs/2612.31446) | 值得读：机制清晰、可迁移（非可信搜索+可信检查），真实系统规模测量扎实，但偏编译器验证而非AI infra核心 | 2026-12-22 |
+
+## 专题 · KV Cache（56 篇）
+
+| 分数 | 论文 | 一句话 | 达标日期 |
+|---|---|---|---|
+| 8.85 | [FrontierReplay: Split-Free Exact Prefix Caching for Hybrid Language Models](https://arxiv.org/abs/2611.26020) | 值得读：机制清晰、真实硬件测量充分，是混合模型前缀缓存的可复现系统设计。 | 2026-12-18 |
+| 8.85 | [Isonomy: Isolating Every Request from Timing Side Channels at Nearly Full-Sharing Throughput in Multi-Instance LLM Prefill](https://arxiv.org/abs/2611.27596) | 值得读：KV 前缀缓存时序侧信道的完整系统机制、定理与真实硬件测量，且几乎不损吞吐 | 2026-12-18 |
+| 8.85 | [WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs](https://arxiv.org/abs/2611.36893) | 机制清晰、真实硬件端到端数据扎实，是KV/状态缓存压缩方向值得精读的系统工作 | 2026-12-19 |
+| 8.85 | [PrefixChain: Compact Prefix Caching for Hybrid LLMs](https://arxiv.org/abs/2611.40264) | 值得读：机制清晰、真实硬件测量充分，是KV/状态缓存压缩的可迁移设计 | 2026-12-18 |
+| 8.85 | [Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving](https://arxiv.org/abs/2612.07603) | 值得精读：机制清晰、理论+真实硬件测量完整，是KV/状态缓存管理的可迁移设计 | 2026-12-18 |
+| 8.85 | [Sieve: Adaptive Late Materialization of FP8 KV for Sparse-Attention Prefill](https://arxiv.org/abs/2612.11674) | 值得精读：机制具体、实验扎实、可直接迁移到FP8/低比特KV的稀疏注意力serving系统。 | 2026-12-18 |
+| 8.85 | [Rearchitecting the KV Cache for On-CPU LLM Serving](https://arxiv.org/abs/2612.12029) | 值得读：机制清晰、真实AMX硬件测量充分，是CPU侧KV cache设计的少见系统工作 | 2026-12-18 |
+| 8.85 | [StateCake: Compiling Versioned Recurrent State for Branched LLM Inference](https://arxiv.org/abs/2612.14411) | 值得读：机制清晰、真实GPU测量充分，是分支推理状态共享的可复现系统设计。 | 2026-12-18 |
+| 8.85 | [Jumpin' Jack Flash: Enabling Long-context Decoding at Scale with ASU](https://arxiv.org/abs/2612.14543) | 值得读：硬件-软件协同的SSD KV卸载机制讲得清楚，真实原型与消融数据扎实 | 2026-12-18 |
+| 8.85 | [Just Redefine the Portal: Freeing Agent Context Management from Prefix-Cache Awareness](https://arxiv.org/abs/2612.19499) | 值得精读：机制清晰、真实硬件测量充分，是KV cache复用与agent serving交叉的强系统工作 | 2026-12-18 |
+| 8.85 | [ScaleShift: Shifting Block Scales to Accelerate Decode Attention on NVFP4 KV Caches](https://arxiv.org/abs/2612.20134) | 值得读：机制清晰、B200真实测量充分，是KV cache低比特推理kernel的扎实系统工作 | 2026-12-18 |
+| 8.85 | [Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving](https://arxiv.org/abs/2612.29390) | 值得精读：机制证明扎实、真实引擎多硬件复现，对KV缓存准入与多副本路由有直接可迁移设计 | 2026-12-18 |
+| 8.78 | [Reducing KV Cache Restoration Stalls in LLM Serving](https://arxiv.org/abs/2612.29939) | 值得读：根因分析扎实、机制具体可迁移，真实 H100 测量与消融完整。 | 2026-12-21 |
+| 8.78 | [MonoKV: A SuperPOD-Native Unified KVCache Pool for Efficient LLM Serving](https://arxiv.org/abs/2612.31925) | 值得读：机制清晰、真实硬件测量充分，是SuperPOD/CXL类统一KV池的可迁移设计范本 | 2026-12-22 |
+| 8.73 | [CertK: Distributed Certified Indexing for Sharded Sparse Attention in Long-Context Language Models](https://arxiv.org/abs/2612.31652) | 值得精读：机制清晰、证明完整、真实大模型与 128 GPU 测量充分，是长上下文分布式推理的可复现系统工作。 | 2026-12-22 |
+| 8.7 | [Twindex: Index Cache Offloading with Coarse-to-Fine Selection for Long-Context Sparse-Attention Serving](https://arxiv.org/abs/2611.25078) | 值得读：机制清晰、真实硬件测量充分，是KV cache分层管理的可迁移设计 | 2026-12-18 |
+| 8.7 | [TripleKV: Predict, Prefetch, Protect - KV Cache Management for AI Agents](https://arxiv.org/abs/2611.25112) | 值得读：机制清晰、真实硬件测量充分，是agent场景KV分层缓存管理的扎实系统工作 | 2026-12-18 |
+| 8.7 | [Fast to Start, Slow to Finish: Revisiting Position-Independent Caching for Reasoning Models](https://arxiv.org/abs/2611.41720) | 值得读：对KV cache复用与推理服务有直接可复现的机制洞察和真实GPU测量 | 2026-12-18 |
+| 8.7 | [XPool: A Zero-Redundancy, Near-Zero-Overhead Multi-Tier KV Pool for Sparse-Attention LLM Serving](https://arxiv.org/abs/2612.05921) | 值得读：机制清晰、真实硬件测量充分，是KV卸载与PD分离KV传输的强参考 | 2026-12-18 |
+| 8.7 | [BiTonic: Unlocking NVFP4 KV Cache for Long-Context LLM Decoding on FP8 Tensor Cores](https://arxiv.org/abs/2612.13790) | 值得读：机制与消融扎实、真实 H100 测量完整，是低比特 KV 解码 kernel 的实用参考 | 2026-12-18 |
+| 8.7 | [RetroInferV2: A Faster and More Accurate Sparse Attention Engine via Second-Order Estimation and GPU-Centric Fused Execution](https://arxiv.org/abs/2612.25912) | 值得读：机制清晰、真实硬件测量充分，是KV cache稀疏化+卸载+融合kernel的完整系统案例 | 2026-12-19 |
+| 8.7 | [EvoDP: Capacity- and Prefix-Aware Decode Rank Scheduling for Disaggregated LLM Serving](https://arxiv.org/abs/2612.26085) | 值得读：机制清晰、真实 H200 大规模测量、消融完整，是 KV 容量感知 rank 调度的扎实系统工作 | 2026-12-18 |
+| 8.68 | [TesseraKV: KV Paging via Co-retrieval](https://arxiv.org/abs/2611.38220) | 值得读：机制推导清晰、真实硬件测量充分，是KV分页检索方向少见的统一理论+系统实现 | 2026-12-18 |
+| 8.68 | [Portix: Efficient LLM Inference Rescheduling via Progressive KV Cache Migration](https://arxiv.org/abs/2612.31839) | 值得读：机制清晰、真实集群测量充分，是KV cache迁移与推理调度方向的高质量系统工作 | 2026-12-22 |
+| 8.65 | [Contexture: Runtime Context Eviction for High-Throughput Agent Serving](https://arxiv.org/abs/2611.26980) | 值得读：机制清晰、真实硬件测量充分，是KV cache管理与agent serving交叉的扎实系统工作 | 2026-12-19 |
+| 8.65 | [HiPerfCC-KVCache: Accelerating Confidential LLM Serving with Hierarchical KV Caching](https://arxiv.org/abs/2611.28702) | 值得读：机制诊断扎实、真实硬件测量充分，是CC场景KV缓存管理的少见系统工作 | 2026-12-18 |
+| 8.6 | [AscMLA: Unlocking FP4 Efficiency for Long-Context MLA Decoding through Asymmetric Scaling](https://arxiv.org/abs/2611.26106) | 值得读：机制具体、真实硬件测量充分，是FP4 MLA KV cache的实用kernel级方案 | 2026-12-18 |
+| 8.6 | [DisSparse: Pipelined Top-p Sparse Attention for Long-Context LLM Serving](https://arxiv.org/abs/2611.28522) · NeurIPS 2026 | 值得读：KV cache稀疏化与vLLM调度/内存管理协同设计的完整系统案例，机制与数字都扎实 | 2026-12-18 |
+| 8.6 | [TraCT: Disaggregated LLM Serving with CXL Shared Memory KV Cache at Rack Scale](https://arxiv.org/abs/2612.13607) | 值得读：真实CXL硬件上的完整系统机制与测量，对KV cache共享与CXL方向有直接借鉴价值。 | 2026-12-18 |
+| 8.6 | [Coordinated KV Cache Residency and Adaptive Prefix Eviction for Agentic LLM Serving](https://arxiv.org/abs/2612.16206) | 值得读：机制清晰、真实 NPU 端到端测量充分，且消融揭示了跨层去重必须配合全局可达性的关键 insight。 | 2026-12-18 |
+| 8.6 | [CP-KV Sharding: Breaking the KV Capacity Wall in Context Parallelism for Long-Context LLM Serving](https://arxiv.org/abs/2612.26616) | 值得读：机制清晰、真实集群测量充分，是CP预填KV分片的可复现工程参考 | 2026-12-18 |
+| 8.58 | [Tandem: Keeping Every Agent Program Fast with Program-Aware KV Reuse](https://arxiv.org/abs/2612.14344) | 值得读：KV复用与调度/路由协同的机制讲得清楚，真实H100/A100测量充分，可直接借鉴到agent serving系统 | 2026-12-18 |
+| 8.55 | [CARTA: Coordinating Session Admission, Context Compaction, and Cache Eviction for Memory-Constrained LLM Agent Serving](https://arxiv.org/abs/2612.14381) | 值得读：机制清晰、真实GPU测量充分，是KV cache与agent serving交叉的扎实系统工作 | 2026-12-18 |
+| 8.55 | [ToolKV: Turning Tool Waits into Scheduling Opportunities for Programmatic Tool-Calling Agents](https://arxiv.org/abs/2612.27994) | 值得读：机制具体、真实硬件测量充分，KV卸载与恢复重叠设计可直接迁移 | 2026-12-18 |
+| 8.55 | [ORAS: Opportunistic Runahead for Memory-Constrained Agent Serving](https://arxiv.org/abs/2612.31797) | 值得读：机制清晰、真实硬件测量充分，是 agent serving 中 KV 管理与调度的可迁移设计。 | 2026-12-22 |
+| 8.48 | [One Million Tokens in 20GB: Calibration-Free 2-Bit SRFT KV-Cache Compression for Looped MoE Inference on Apple Silicon](https://arxiv.org/abs/2611.29092) | 值得读：机制清晰、真实硬件端到端数据扎实，KV压缩与kernel设计可迁移，但强依赖特定架构性质。 | 2026-12-19 |
+| 8.48 | [ANOR: Scaling Sparse Attention with a GPU-PNM Computing Hierarchy](https://arxiv.org/abs/2611.30417) | 值得读：机制清晰、数字扎实，是 KV cache 分层与 CXL-PNM 协同的典型系统设计，但 PNM 侧依赖仿真。 | 2026-12-18 |
+| 8.48 | [Infmem: Unified and Adaptive Memory Management for LLM Inference](https://arxiv.org/abs/2612.32023) | 值得读：机制具体、双GPU真实测量、vLLM可复现集成，是KV/权重统一弹性内存管理的扎实系统工作。 | 2026-12-22 |
+| 8.45 | [CarrierKV: An Edge LLM Accelerator with Positional Carrier Decomposition for Low-Bit KV Cache](https://arxiv.org/abs/2611.26857) | 值得读：机制清晰、消融充分，低比特KV压缩的可迁移insight强，但硬件数据为性能模型 | 2026-12-18 |
+| 8.45 | [Async Attention](https://arxiv.org/abs/2612.13771) | 值得读：机制简单可迁移，真实硬件测量充分，是 KV cache 延迟隐藏的新范式 | 2026-12-18 |
+| 8.45 | [Your KV Cache Quantizer Forgot to Subtract the Mean: Pre-RoPE Offset Removal with PRO-KV](https://arxiv.org/abs/2612.19709) | 值得读：机制清晰、引擎内可落地、有真实硬件测量，是KV量化中少见的根因分析+轻量修复。 | 2026-12-18 |
+| 8.3 | [SplitVerify: CPU-GPU Speculative Verification for Exact Long-Context Decoding](https://arxiv.org/abs/2611.39543) | 值得读：机制清晰、真实硬件测量充分，且诚实报告了核心数充足时切分收益消失等局限 | 2026-12-18 |
+| 8.3 | [SALT: Fail-Fast Session Admission for Prefix-Cached LLM Serving under Overload](https://arxiv.org/abs/2612.11196) | 值得读：机制清晰、有排队论支撑与真实 GPU 测量，是 KV 缓存过载治理的可复现设计 | 2026-12-18 |
+| 8.3 | [Residency Is Not Enough: Where Agent Prompts Lose the Prefix Cache, and What the Serving Layer Can Recover](https://arxiv.org/abs/2612.11419) | 值得读：机制清晰、真实 H100 测量充分，且给出 rewrite 与 eviction 互补这一可迁移 insight。 | 2026-12-18 |
+| 8.25 | [Rhapsody: Efficient LLM Decoding at Scale via GPU-CSD Orchestration](https://arxiv.org/abs/2612.14422) | 值得读：异构KV卸载与稀疏访问局部性机制具体、消融完整，是KV cache存储分层的可迁移设计。 | 2026-12-18 |
+| 8.18 | [A Compiler for Position-independent KV Cache Reuse](https://arxiv.org/abs/2612.28635) | 值得读：把 KV 驻留/重算权衡做成可证明保语义的程序级编译优化，机制与代价模型可迁移到 serving 调度 | 2026-12-19 |
+| 8.1 | [LiveLoRA: Exact KV Cache Migration Across LoRA Updates for LLM Agents](https://arxiv.org/abs/2611.31105) · NeurIPS 2026 | 值得读：机制清晰、有正确性证明与真实硬件测量，是KV cache版本迁移这一细分问题的扎实工作。 | 2026-12-19 |
+| 8.1 | [Norn: Context-Length-Aware Optimization of Weight and KV Cache Placement for Offloaded LLM Inference](https://arxiv.org/abs/2611.32295) | 值得读：KV cache增长驱动的动态执行计划切换机制讲得清楚，真实双机测量充分，对卸载推理系统设计有直接借鉴 | 2026-12-18 |
+| 8.1 | [RebaseKV: Hiding Prefill Latency in Multi-Agent LLMs via Optimistic Cache Alignment](https://arxiv.org/abs/2611.35764) | 值得读：机制清晰、真实双流测量扎实，是KV缓存复用与prefill延迟隐藏的可迁移设计 | 2026-12-19 |
+| 8.1 | [Glimpse: Exploiting Draft Attention for Bandwidth-Efficient Verification in Mobile Edge Speculative Decoding](https://arxiv.org/abs/2611.39994) · HPCA 2027 | 值得读：把投机解码里被浪费的验证带宽变成可回收资源，算法与硬件机制清晰且有真实GPU验证。 | 2026-12-18 |
+| 8.1 | [KVSeal: Serving Long-Context LLMs with Losslessly Compressed KV Caches](https://arxiv.org/abs/2611.40469) | 值得读：机制清晰、真实GPU测量扎实，是KV cache无损压缩与融合注意力的具体系统设计。 | 2026-12-18 |
+| 8.1 | [Layer-first Prefix KV Cache Loading for Low-latency Inference on Huawei CloudMatrix](https://arxiv.org/abs/2612.05370) | 值得读：真实硬件上把KV传输与层执行重叠的机制清晰，数字扎实，但依赖特定UB/AIV硬件 | 2026-12-18 |
+| 8.1 | [CENT$: Cost-Efficient Token Serving at Scale](https://arxiv.org/abs/2612.07902) | 值得读：真实 CXL-HM 硬件上的 KV 池系统，机制清晰、数字扎实，是 KV cache 卸载方向的强参考。 | 2026-12-18 |
+| 8.1 | [BOLT-KV: Rethinking KV Movement in Confidential LLM Serving](https://arxiv.org/abs/2612.22447) | 值得读：机制清晰、真实 H100 CC 测量扎实，对 KV 卸载/恢复的传输粒度控制有直接借鉴价值。 | 2026-12-18 |
+| 8.1 | [Construct Before You Repair: Surrogate Contexts for Non-Prefix KV Cache Reuse](https://arxiv.org/abs/2612.32638) · ICLR 2027 | 机制朴素但洞察扎实、实验充分，值得读，尤其适合做KV复用与prefill优化的人 | 2026-12-22 |
+| 8.05 | [Aggron: Aggressive Compression of Agentic KV Caches during Head-of-Line Stalls in the Request Queue](https://arxiv.org/abs/2611.26435) | 值得读：把摘要隐藏在排队等待中的调度机制清晰且可迁移，但主性能数据依赖仿真 | 2026-12-19 |

@@ -36,6 +36,7 @@ def parse_picks(content: str) -> dict[str, dict]:
 
 
 SCORE_BATCH = 20    # 每批打分的论文数：每篇输出约 130 tokens，40 篇会超过 4096 的输出上限被截断
+ABSTRACT_CHARS = 2500  # 基本等于完整摘要：实验结果往往写在末尾，不能截掉
 SCORE_WORKERS = 8   # 同时打几批
 
 
@@ -54,7 +55,7 @@ def score_with_llm(candidates: list[dict], cfg: dict,
         payload = [{
             "id": p["id"],
             "title": p["title"],
-            "abstract": p["abstract"][:900],
+            "abstract": p["abstract"][:ABSTRACT_CHARS],
             "categories": p["categories"][:6],
             "comment": p["comment"][:200],
         } for p in batch]

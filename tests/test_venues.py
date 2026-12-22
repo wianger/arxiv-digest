@@ -203,7 +203,7 @@ class ProcessTest(unittest.TestCase):
         picks, _ = self.run_day(state, "2026-12-05")
         self.assertEqual(picks, [])
 
-    def test_only_pushed_venue_papers_leave_the_queue(self):
+    def test_unpushed_venue_papers_move_to_the_backlog(self):
         import json
         from types import SimpleNamespace
 
@@ -214,13 +214,13 @@ class ProcessTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch_all("ROOT", Path(tmp)):
             (Path(tmp) / "state").mkdir()
             ctx = SimpleNamespace(cfg={}, local_today="2026-12-03", venue_state=state)
-            save_venue_state(ctx, [pushed])
+            save_venue_state(ctx, [pushed], overflow)
             save_held(ctx, overflow)
             saved = json.loads((Path(tmp) / "state" / "venues.json").read_text(encoding="utf-8"))
             held = json.loads((Path(tmp) / "state" / "held.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["done"]["v-a"]["outcome"], "picked")
-        self.assertEqual(list(saved["pending"]), ["v-b"])        # 没排上的留在会议队列
-        self.assertEqual(list(held["papers"]), ["2612.1"])        # 顺延只留 arXiv 论文
+        self.assertEqual((saved["pending"], saved["done"]["v-b"]["outcome"]), ({}, "held"))  # 不再占会议队列
+        self.assertEqual(list(held["papers"]), ["v-b", "2612.1"])
 
     def test_entry_without_url_uses_arxiv_link(self):
         entry = {"id": "sosp25-x", "title": "T", "arxiv_id": "2612.00001"}  # slim_state 去掉了空 url
@@ -272,9 +272,27 @@ class ProcessTest(unittest.TestCase):
         state: dict = {"last_run": "", "listings": {"osdi-2026": {"checked": "2026-12-30"},
                                                     "osdi-2025": {"checked": "2026-12-30"}},
                        "pending": {"osdi26-old": {"id": "osdi26-old", "title": "Old", "url": "u",
-                                                  "score": 8.0, "scored_on": "2026-12-01"}}}
+                                                  "score": 8.0, "scored_on": "2026-11-20"}}}
         self.run_day(state, "2026-12-30")
         self.assertEqual(state["done"]["osdi26-old"]["outcome"], "expired")
+
+    def test_already_read_papers_do_not_block_new_reads(self):
+        """有精读缓存的（比如昨天邮件没发出去）不占读全文的名额。"""
+        ids = ["r1", "r2", "r3", "n1", "n2"]
+        state: dict = {"listings": {"osdi-2026": {"checked": "2026-12-22"}, "osdi-2025": {"checked": "2026-12-22"}},
+                       "pending": {pid: {"id": pid, "title": pid, "url": "u", "score": 9 - i / 10,
+                                         "scored_on": "2026-12-20"} for i, pid in enumerate(ids)}}
+        got = []
+
+        def deep(cfg, papers, section, **kw):
+            got.extend(p["id"] for p in papers)
+            for p in papers:
+                p["deep"], p["score"] = DEEP, 8.5
+            return len(papers)
+        with patch_all("cached_deep_ids", lambda cfg, papers, *a: {p["id"] for p in papers if p["id"][0] == "r"}):
+            picks, _ = self.run_day(state, "2026-12-22", deep=deep, known=(), deep_read_top_n=1)
+        self.assertEqual(got, ["r1", "r2", "r3", "n1"])
+        self.assertEqual({p["id"] for p in picks}, set(got))
 
     def test_recently_pushed_not_picked_again(self):
         picks, _ = self.run_day({}, pushed=("osdi26-lee",))

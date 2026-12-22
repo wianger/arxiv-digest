@@ -239,6 +239,9 @@ def _rubric_cell(card: dict | None) -> str:
     return cell + (" · 🚩" if (card or {}).get("red_flags") else "")
 
 
+BACKLOG_PAGE = "backlog.md"  # 备选清单，见 backlog.py
+
+
 def rebuild_papers_index() -> int:
     """扫描 papers/*.md 归档页重建 papers/index.md（真正的历史全量索引）。
 
@@ -248,7 +251,7 @@ def rebuild_papers_index() -> int:
     root.mkdir(parents=True, exist_ok=True)
     entries: list[tuple[str, str, dict, dict | None]] = []
     for page in root.glob("*.md"):
-        if page.name == "index.md":
+        if page.name in ("index.md", BACKLOG_PAGE):
             continue
         try:
             text = page.read_text(encoding="utf-8")
@@ -268,7 +271,7 @@ def rebuild_papers_index() -> int:
     entries.sort(key=lambda e: (e[0], _score(e[2]), e[1]), reverse=True)
     latest = entries[0][0] if entries else "-"
     lines = ["# 论文库 · AI Infra 精选", "",
-             f"> 由 arxiv-digest 自动维护 · 共 **{len(entries)}** 篇 · 最近更新 {latest}", ""]
+             f"> 由 arxiv-digest 自动维护 · 共 **{len(entries)}** 篇 · 最近更新 {latest} · [备选清单]({BACKLOG_PAGE})", ""]
 
     by_topic: dict[str, list] = {}
     for entry in entries:

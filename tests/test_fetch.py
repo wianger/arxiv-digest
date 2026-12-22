@@ -134,9 +134,9 @@ class FetchPagingTest(unittest.TestCase):
 
 
 class LookbackTest(unittest.TestCase):
-    def test_window_is_96_hours_up_to_120_after_missed_days(self):
+    def test_window_covers_missed_days_up_to_30_days(self):
         now = datetime(2026, 10, 21, 0, 30, tzinfo=UTC)
-        for hours_since, expected in ((None, 96), (24, 96), (90, 102), (500, 120)):
+        for hours_since, expected in ((None, 96), (24, 96), (90, 102), (240, 252), (2000, 720)):
             last = hours_since and (now - timedelta(hours=hours_since)).isoformat()
             self.assertEqual(compute_lookback_hours(last, now), expected)
         self.assertEqual(compute_lookback_hours("not-a-date", now), 96)

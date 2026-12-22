@@ -1,15 +1,14 @@
 """打分、精读、会议论文、选片、配图各阶段：pipeline（日报）依次调用，focus（专题）复用其中一部分"""
 from __future__ import annotations
 
-from datetime import date, timedelta
-
 from .archive import recently_pushed
+from .backlog import merge_held, unique_titles
+from .compare import compare_papers
 from .context import RunContext, Selection, Thresholds
 from .core import log
 from .delivery import notify
 from .fulltext import (
     DEEP_FAIL_LABELS,
-    cacheable_figures,
     choose_figures,
     deep_read_candidates,
     fetch_image,
@@ -27,7 +26,7 @@ from .store import (
     load_doc,
     save_doc,
 )
-from .venues import mark_picked, norm_title, process_venues, slim_state
+from .venues import mark_held, mark_picked, norm_title, process_venues, slim_state
 
 # ── 摘要打分 ───────────────────────────────────────────────────────────
 
@@ -75,11 +74,13 @@ def deep_read_sections(ctx: RunContext, scored: list[dict], th: Thresholds,
         log("[深读] 未安装 PDF 解析库：官方 HTML 取不到时无法用 PDF 回退"
             "（pip install pypdfium2）")
     deep_total = deep_ok = 0
+    # 补抓停跑的几天时论文成倍增加，读全文的篇数也按窗口放大（最多 3 倍）
+    factor = 1 if pool else max(1, min(3, round(ctx.lookback_hours / 96)))
     for section, threshold in (("infra", th.min_pick), ("ai", th.ai_min_pick)):
         group = [p for p in scored if _paper_section(p) == section]
         if not group:
             continue
-        n, extra = (pool or DEEP_POOL)[section]
+        n, extra = (k * factor for k in (pool or DEEP_POOL)[section])
         shortlist = select_deep_read_pool(group, n, threshold, BOUNDARY_BAND, extra)
         deep_total += len(shortlist)
         if shortlist:
@@ -156,45 +157,34 @@ def log_venue_stats(vstats: dict) -> None:
         f"达标 {vstats['qualified']} 篇 · 队列剩余 {vstats['pending']} 篇")
 
 
-def save_venue_state(ctx: RunContext, pushed: list[dict]) -> None:
-    """pushed：这次真正推送出去的论文，其中的会议论文移出会议队列。"""
+def save_venue_state(ctx: RunContext, pushed: list[dict], overflow: list[dict] = ()) -> None:
+    """pushed：这次真正推送出去的论文，其中的会议论文移出会议队列；overflow：达标没推上的，转进备选池。"""
     if ctx.venue_state is not None:
         mark_picked(ctx.venue_state, pushed, ctx.local_today)
+        mark_held(ctx.venue_state, overflow, ctx.local_today)
         save_doc("venues", slim_state(ctx.venue_state))
 
 
 # ── 排序 + 选片 ────────────────────────────────────────────────────────
 
-HOLD_DAYS = 4  # 达标但超出每日篇数的论文，最多顺延几天
-
-
 def load_held(ctx: RunContext) -> list[dict]:
-    """前几天达标、但超出每日篇数没推的论文。当天刚留下的不算（同日重跑不会多推）。"""
+    """备选池：以前达标、还没推上的论文（见 backlog.py）。当天刚放进去的不算（同日重跑不会多推）。"""
     if ctx.args.dry_run:
         return []
-    cutoff = (date.fromisoformat(ctx.local_today) - timedelta(days=HOLD_DAYS)).isoformat()
-    held = load_doc("held")["papers"]
-    return [p for p in held.values() if cutoff <= p["held_on"] < ctx.local_today]
+    return [p for p in load_doc("held")["papers"].values() if p["held_on"] < ctx.local_today]
 
 
 def save_held(ctx: RunContext, overflow: list[dict]) -> None:
-    """记下今天超出篇数的论文；已推送和过期的清掉。要在 record_pushed 之后调用。"""
-    cutoff = (date.fromisoformat(ctx.local_today) - timedelta(days=HOLD_DAYS)).isoformat()
+    """今天没推上的放进备选池，已推送的清掉。要在 record_pushed 之后调用。"""
     doc = load_doc("held")
-    papers = dict(doc["papers"])
-    for paper in overflow:
-        if paper.get("source") == "venue":
-            continue  # 会议论文留在会议队列里（见 venues.mark_picked），不进顺延
-        papers.setdefault(paper["id"], {**paper, "figures": cacheable_figures(paper.get("figures") or []),
-                                        "held_on": ctx.local_today})
-    kept = {pid: p for pid, p in papers.items()
-            if p["held_on"] > cutoff and not recently_pushed(pid, ctx.local_today)}
-    if kept != doc["papers"]:
-        save_doc("held", {**doc, "papers": kept})
+    held, retired = merge_held(doc["papers"], doc["retired"], overflow, ctx.local_today,
+                               lambda pid: recently_pushed(pid, ctx.local_today))
+    if (held, retired) != (doc["papers"], doc["retired"]):
+        save_doc("held", {**doc, "papers": held, "retired": retired})
 
 
 def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selection:
-    """AI Infra / AI 前沿各自按全文分取达标的前几篇，超出的顺延（见 save_held）。"""
+    """AI Infra / AI 前沿各自从全文分达标的论文里横向比较出前几篇（见 compare.py），其余进备选池（见 save_held）。"""
     cfg = ctx.cfg
     settings = cfg.get("settings") or {}
     topics = cfg.get("topics") or []
@@ -215,12 +205,16 @@ def select_picks(ctx: RunContext, scored: list[dict], th: Thresholds) -> Selecti
         chosen = [p for p in selection_pool(ranked)
                   if p["score"] >= threshold and not recently_pushed(p["id"], ctx.local_today)
                   and norm_title(p["title"]) not in pushed_titles]
+        chosen = unique_titles(chosen)
         if max_n <= 0:
             return chosen
         # 同一天推过的（先推了空日日报，后来 arXiv 又更新）也算在当天篇数里
         pushed = sum(1 for t in today.get("titles") or [] if (t.get("section") or "infra") == section)
         room = max(0, max_n - pushed)
-        overflow.extend(chosen[room:])
+        weak: list[dict] = []
+        if room:
+            chosen, weak = compare_papers(cfg, chosen, section)
+        overflow.extend(chosen[room:] + weak)
         return chosen[:room]
 
     infra_picks = pick_section("infra", th.min_pick, int(settings.get("max_daily_picks", 3)))

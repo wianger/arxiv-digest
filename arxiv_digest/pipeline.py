@@ -10,12 +10,15 @@ from datetime import UTC, datetime, timedelta
 
 from . import core
 from .archive import (
+    BACKLOG_PAGE,
     archive_picks,
     load_pushed,
+    papers_dir,
     rebuild_papers_index,
     record_pushed,
     save_digest_record,
 )
+from .backlog import write_backlog_page
 from .context import Rendered, RunContext, Selection
 from .core import StageTimer, fatal, local_date, log
 from .delivery import deliver, notify
@@ -45,9 +48,11 @@ from .store import (
 )
 from .weekly import build_weekly_report
 
+MAX_LOOKBACK_HOURS = 720
+
 
 def compute_lookback_hours(last_run_iso: str | None, now: datetime) -> int:
-    """抓取窗口：平时 96 小时（覆盖周末和索引延迟），漏跑更久时自动补足，最多 120 小时。"""
+    """抓取窗口：平时 96 小时（覆盖周末和索引延迟），漏跑更久时补足整段空档，最多 30 天。"""
     lookback = 96
     if last_run_iso:
         try:
@@ -55,7 +60,7 @@ def compute_lookback_hours(last_run_iso: str | None, now: datetime) -> int:
             lookback = max(lookback, int(gap_hours) + 12)
         except (ValueError, TypeError):
             pass
-    return min(120, lookback)
+    return min(MAX_LOOKBACK_HOURS, lookback)
 
 
 # ── 准备：时间、预算、状态、补跑判断 ──────────────────────────────
@@ -78,6 +83,9 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
         notify(cfg, f"{e}。本次已停止运行，请检查 state/ 目录。")
         return 1
     lookback_hours = compute_lookback_hours(meta.get("last_run"), now)
+    if meta.get("resume_from"):  # 上次没评完：从那次的起点接着抓，评过的有已读记录
+        since = (now - datetime.fromisoformat(meta["resume_from"])).total_seconds() / 3600
+        lookback_hours = min(MAX_LOOKBACK_HOURS, max(lookback_hours, int(since) + 1))
     start = now - timedelta(hours=lookback_hours)
 
     recheck_run = needs_recheck(meta, local_today)
@@ -289,6 +297,17 @@ def _mark_seen(ctx: RunContext, candidates: dict[str, dict], picks: list[dict]) 
     return prune_seen(seen, 365, local_today)
 
 
+def _update_resume(ctx: RunContext, candidates: dict[str, dict]) -> None:
+    """大量没评完（打分成批失败或时间预算用完）：记下这次窗口的起点，下次从那里接着抓；评完了就清掉。"""
+    # 零星几篇没打上分的靠平时 96 小时的窗口重试就够，不为它们拉长窗口
+    unfinished = (sum(bool(p.get("unscored")) for p in candidates.values()) > 50
+                  or (ctx.stats.get("deep_fail_reasons") or {}).get("budget"))
+    if unfinished:
+        ctx.meta.setdefault("resume_from", ctx.start.isoformat())
+    elif not ctx.incomplete:  # 有主题没抓到时保留原来的起点
+        ctx.meta.pop("resume_from", None)
+
+
 def rerun_without_new_picks(ctx: RunContext, sel: Selection) -> bool:
     """今天已经推送过日报，这次重跑又没有新的达标论文。"""
     return (already_ran_today(ctx.meta, ctx.local_today) and not sel.picks
@@ -300,8 +319,9 @@ def record_rerun_without_push(ctx: RunContext, candidates: dict[str, dict], sel:
     log(f"今天（{ctx.local_today}）已推送过日报，这次重跑没有新的达标论文，不再推送")
     seen = _mark_seen(ctx, candidates, [])
     ctx.meta["incomplete"] = ctx.incomplete
+    _update_resume(ctx, candidates)
     save_state(seen, ctx.meta)
-    save_venue_state(ctx, [])
+    save_venue_state(ctx, [], sel.overflow)
     save_held(ctx, sel.overflow)
     log(f"[LLM] {usage_summary()}")
     log(f"[状态] 已记录 {len(seen)} 篇")
@@ -317,14 +337,16 @@ def record_run(ctx: RunContext, candidates: dict[str, dict], sel: Selection,
     meta["last_run_local"] = local_today
     meta["empty_day"] = empty_day
     meta["incomplete"] = ctx.incomplete
+    _update_resume(ctx, candidates)
     save_state(seen, meta)
-    save_venue_state(ctx, sel.picks)
+    save_venue_state(ctx, sel.picks, sel.overflow)
     save_held(ctx, sel.overflow)
     log(f"[LLM] {usage_summary()}")
     try:
         archived = archive_picks(sel.picks, local_today)
         indexed = rebuild_papers_index()
-        log(f"[论文库] 归档 {archived} 篇 · 索引共 {indexed} 篇（papers/）")
+        waiting = write_backlog_page(papers_dir() / BACKLOG_PAGE)
+        log(f"[论文库] 归档 {archived} 篇 · 索引共 {indexed} 篇 · 备选清单 {waiting} 篇（papers/）")
     except Exception as e:  # noqa: BLE001
         log(f"  ! 论文库归档失败：{e}")
     ctx.timer.mark("archive")

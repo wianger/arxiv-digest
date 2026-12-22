@@ -10,22 +10,25 @@ from __future__ import annotations
 
 import argparse
 import copy
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 
+from .backlog import merge_held, unique_titles
+from .compare import compare_papers
 from .context import RunContext, Selection, Thresholds
 from .core import StageTimer, fatal, local_date, log
 from .delivery import deliver, notify
 from .fetch import fetch_topic
-from .fulltext import cacheable_figures, reusable_daily_ids, selection_pool
+from .fulltext import check_in_focus, reusable_daily_ids, selection_pool
 from .llm import USAGE, llm_ready, set_run_budget, usage_summary
 from .pipeline import _mark_seen, add_paper_info, compute_lookback_hours, dedup, render_outputs
 from .scoring import rank_candidates
-from .stages import HOLD_DAYS, attach_figures, deep_read_sections, log_venue_stats, score_papers
+from .stages import attach_figures, deep_read_sections, log_venue_stats, score_papers
 from .store import StateCorruptError, load_doc, save_doc
-from .venues import mark_picked, norm_title, process_venues, slim_state
+from .venues import finish, mark_held, mark_picked, norm_title, process_venues, slim_state
 
 MIN_SCORE = 8.0
-MAX_PICKS = 3               # 每封最多几篇，超出的顺延到第二天重新排名
+MAX_PICKS = 3               # 每封最多几篇，没推上的进备选池，每天重新比较
 FIRST_LOOKBACK_HOURS = 720  # 专题第一次运行往回看 30 天
 DEEP_BAND = 0.5             # 摘要分达到 MIN_SCORE - DEEP_BAND 的都读全文
 DEEP_MAX = 30               # 每次最多读几篇；超出的不记已读、算没评完，下次接着读
@@ -127,24 +130,27 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
                        pool={section: (len(to_read), 0)})
 
     pushed = st.setdefault("pushed", {})
-    hold_cutoff = (date.fromisoformat(today) - timedelta(days=HOLD_DAYS)).isoformat()
-    # 和日报一样：顺延最多 HOLD_DAYS 天；当天刚顺延的不算（同日重跑不会多推）；--force 重抓到的不重复
+    # 备选池里的每天都重新比较；当天刚放进去的不算（同日重跑不会多推）；--force 重抓到的不重复
     scored_ids = {p["id"] for p in scored}
     held = [p for p in (st.get("held") or {}).values()
-            if hold_cutoff <= p["held_on"] < today and p["id"] not in scored_ids]
+            if p["held_on"] < today and p["id"] not in scored_ids]
     pushed_titles = {norm_title(v["title"]) for v in pushed.values()}
     ranked = selection_pool(rank_candidates(scored + held + focus_venues(ctx, focus, st, candidates)))
     qualified = [p for p in ranked
                  if p["score"] >= MIN_SCORE and p["id"] not in pushed and norm_title(p["title"]) not in pushed_titles]
+    qualified, off_topic = keep_in_focus(cfg, unique_titles(qualified), section, ctx.extra_interests)
     # 一天最多一封：今天已经发过（上次没评完、这次接着评），新达标的全部顺延，明天和新论文一起排名
     sent_today = any(v.get("date") == today for v in pushed.values())
-    sel = (Selection(picks=[], overflow=qualified) if sent_today
-           else Selection(picks=qualified[:MAX_PICKS], overflow=qualified[MAX_PICKS:]))
+    if sent_today:
+        sel = Selection(picks=[], overflow=qualified)
+    else:
+        best, weak = compare_papers(cfg, qualified, section, ctx.extra_interests)
+        sel = Selection(picks=best[:MAX_PICKS], overflow=best[MAX_PICKS:] + weak)
 
     if sent_today:
         log(f"[专题] {name}：今天已经发过邮件，新达标的 {len(qualified)} 篇顺延到明天")
     elif not sel.picks:
-        log(f"[专题] {name}：没有达到 {MIN_SCORE} 分的论文，今天不发邮件")
+        log(f"[专题] {name}：没有值得推的论文（{MIN_SCORE} 分以上 {len(qualified)} 篇），今天不发邮件")
     else:
         log(f"[选片] {name}：入选 {len(sel.picks)} 篇（阈值 {MIN_SCORE}） · 顺延 {len(sel.overflow)} 篇")
         attach_figures(sel.picks)
@@ -156,21 +162,20 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
             log(f"[告警] 专题「{name}」的邮件没发出去；不记录状态，明天重试")
             return None
 
-    # 记录：和日报一样，达标但超出篇数的也记已读（不会被当新论文重新打分），带着全文分留在 held 里，
-    # 之后几天和新论文一起排名，最多 HOLD_DAYS 天（会议论文留在会议队列里）
+    # 记录：和日报一样，达标但没推上的也记已读（不会被当新论文重新打分），带着全文分进备选池
     st["seen"] = _mark_seen(ctx, candidates, sel.picks)
     for paper in sel.picks:
         st["seen"][paper["id"]] = today
         pushed[paper["id"]] = {"date": today, "title": paper["title"]}
-    # 顺延队列：今天没参加排名的（当天刚顺延的）原样保留，再加上今天超出篇数的；推送了的、过期的去掉
-    picked = {p["id"] for p in sel.picks}
-    kept = {pid: p for pid, p in (st.get("held") or {}).items()
-            if p["held_on"] == today and pid not in picked}
-    st["held"] = {**kept, **{p["id"]: {**p, "figures": cacheable_figures(p.get("figures") or []),
-                                       "held_on": p.get("held_on") or today}
-                             for p in sel.overflow if p.get("source") != "venue"}}
+    dropped = {p["id"] for p in off_topic}
+    st["held"], st["retired"] = merge_held(st.get("held") or {}, st.get("retired") or {}, sel.overflow, today,
+                                           lambda pid: pid in pushed or pid in dropped)
     if "venues" in st:
         mark_picked(st["venues"], sel.picks, today)
+        mark_held(st["venues"], sel.overflow, today)
+        for paper in off_topic:
+            if paper.get("source") == "venue":
+                finish(st["venues"], paper["id"], today, "off_focus", score=paper["score"])
         st["venues"] = slim_state(st["venues"])
     # 没评完（摘要打分失败、超出精读名额、精读时时间预算用完）：记下这次的起点，下次从那里接着抓，
     # 已经评过的有已读记录，不会重复花钱。精读时模型出错的只是不记已读、下次窗口里再试，不挡住窗口
@@ -183,6 +188,26 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
         st["last_run"] = now.isoformat()
     log(f"[耗时] {ctx.timer.summary()}")
     return st
+
+
+def keep_in_focus(cfg: dict, papers: list[dict], section: str, extra_interests: str) -> tuple[list[dict], list[dict]]:
+    """推送前逐篇确认切题，返回 (切题的, 跑题的)。精读打分时模型常常放过沾边的论文，所以单独问一次；
+    确认过的记在论文上，不重复问。没问成的先当切题留着，但不记，下次再问。"""
+    def ask(paper: dict) -> bool:
+        if paper.get("in_focus"):
+            return True
+        try:
+            paper["in_focus"] = check_in_focus(cfg, paper, section, extra_interests)
+        except Exception as e:  # noqa: BLE001
+            log(f"  ! 切题检查失败 {paper['id']}：{e}")
+            return True
+        return paper["in_focus"]
+    with ThreadPoolExecutor(max_workers=6, thread_name_prefix="focus") as pool:
+        ok = list(pool.map(ask, papers))
+    off = [p for p, keep in zip(papers, ok, strict=True) if not keep]
+    for paper in off:
+        log(f"[切题] 不属于本专题，去掉：{paper['title'][:70]}")
+    return [p for p, keep in zip(papers, ok, strict=True) if keep], off
 
 
 def focus_venues(ctx: RunContext, focus: dict, st: dict, candidates: dict[str, dict]) -> list[dict]:

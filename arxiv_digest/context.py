@@ -41,7 +41,7 @@ class Thresholds:
 @dataclass
 class Selection:
     picks: list[dict]
-    overflow: list[dict] = field(default_factory=list)  # 达标但超出每日篇数，顺延到后面几天
+    overflow: list[dict] = field(default_factory=list)  # 达标但没推上，进备选池（见 backlog.py）
 
     @property
     def primary(self) -> dict | None:

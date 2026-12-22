@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 from .core import RateLimiter, clean, http_get, log
 from .llm import BudgetExceeded, budget_left, llm_json
 from .prompts import _deep_prompt, _focus_fit_prompt, wrap_paper_data
-from .rubric import RED_FLAG_CAP, _num, parse_rubric, weighted_score
+from .rubric import RED_FLAG_CAP, _num, parse_rubric, rubric_for, weighted_score
 from .store import load_doc, save_doc
 
 _HTML_SKIP = {"script", "style", "nav", "header", "footer", "noscript", "svg", "math"}
@@ -388,6 +388,13 @@ _FRONT_MATTER_LINE = re.compile(
     r"work done (?:at|while)|project page|code:|thanks:).*$", re.I | re.M)
 
 
+def load_fulltext(paper: dict, reasons: list[str]) -> tuple[str, str, list[dict]] | None:
+    if paper.get("source") == "venue" and not paper.get("arxiv_id"):  # 会议论文：直接读论文集里的 PDF
+        text = fetch_pdf_text(paper["id"], reasons=reasons, url=paper["pdf"])
+        return (text, "pdf", []) if text else None
+    return fetch_fulltext(paper.get("arxiv_id") or paper["id"], reasons=reasons)
+
+
 def blind_front_matter(text: str, title: str = "") -> str:
     """隐去作者信息（打分时减少名气偏见）：去掉摘要之前的作者、机构、致谢脚注，
     以及正文里的邮箱。找不到「Abstract」标题时只删机构 / 通讯作者行和邮箱。"""
@@ -498,11 +505,7 @@ def _deep_read_one(cfg: dict, paper: dict, system: str,
         return "budget", None
     limiter.wait()  # 对 arXiv 友好：全文请求之间保持最小间隔
     reasons: list[str] = []
-    if paper.get("source") == "venue" and not paper.get("arxiv_id"):  # 会议论文：直接读论文集里的 PDF
-        text = fetch_pdf_text(paper["id"], reasons=reasons, url=paper["pdf"])
-        fulltext = (text, "pdf", []) if text else None
-    else:
-        fulltext = fetch_fulltext(paper.get("arxiv_id") or paper["id"], reasons=reasons)
+    fulltext = load_fulltext(paper, reasons)
     if not fulltext:
         return "no_fulltext", reasons
     text, source, figures = fulltext
@@ -546,7 +549,7 @@ def _revote_if_boundary(cfg: dict, deep: dict, messages: list[dict],
 
 
 # ── 专题沿用日报的精读 ───────────────────────────────────────────────
-# 机制、实验、新意（AI 前沿的四项都是）不随读者兴趣变：专题遇到日报已经精读过的论文，
+# 除「方向契合」外的分项不随读者兴趣变：专题遇到日报已经精读过的论文，
 # 沿用日报的分项和评语，只判断是否属于专题、重评「方向契合」，两边的分数就一致，
 # 也省一次读全文。日报的精读缓存在这里只读。
 
@@ -572,7 +575,7 @@ def parse_focus_fit(content: str, section: str) -> dict:
     if not isinstance(obj.get("in_focus"), bool):
         raise ValueError("缺少 in_focus")
     out: dict = {"in_focus": obj["in_focus"], "reason": clean(str(obj.get("reason") or ""))[:120]}
-    if section != "ai":
+    if any(i["key"] == "fit" for i in rubric_for(section)["items"]):
         entry = obj.get("fit")
         score = _num(entry.get("score") if isinstance(entry, dict) else entry)
         if score is None:
@@ -582,18 +585,27 @@ def parse_focus_fit(content: str, section: str) -> dict:
     return out
 
 
-def focus_from_daily(cfg: dict, paper: dict, daily: dict, section: str, extra_interests: str) -> dict:
-    """用日报的精读结果给专题打分：只调一次模型（不读全文）判断是否属于专题、重评方向契合；
-    其他分项、红旗项和评语照搬，总分按同样的权重算。不属于专题的封顶 5 分。"""
+def _ask_focus(cfg: dict, paper: dict, daily: dict, section: str, extra_interests: str) -> dict:
     user_msg = wrap_paper_data(
         f"标题：{paper['title']}\n"
-        f"摘要：{paper['abstract'][:1200]}\n\n"
-        f"日报精读：{daily.get('problem') or ''} {daily.get('summary') or ''}\n"
+        f"摘要：{(paper.get('abstract') or '')[:1200]}\n\n"
+        f"精读笔记：{daily.get('problem') or ''} {daily.get('summary') or ''}\n"
         f"要点：{'；'.join(daily.get('highlights') or [])}"
     ) + "\n\n请按系统提示输出 JSON。"
     messages = [{"role": "system", "content": _focus_fit_prompt(section, extra_interests)},
                 {"role": "user", "content": user_msg}]
-    check = llm_json(cfg, messages, lambda content: parse_focus_fit(content, section), max_tokens=400)
+    return llm_json(cfg, messages, lambda content: parse_focus_fit(content, section), max_tokens=400)
+
+
+def check_in_focus(cfg: dict, paper: dict, section: str, extra_interests: str) -> bool:
+    """专题推送前的切题检查：只看精读笔记，判断论文是不是真的属于这个细分方向。"""
+    return bool(_ask_focus(cfg, paper, paper.get("deep") or {}, section, extra_interests)["in_focus"])
+
+
+def focus_from_daily(cfg: dict, paper: dict, daily: dict, section: str, extra_interests: str) -> dict:
+    """用日报的精读结果给专题打分：只调一次模型（不读全文）判断是否属于专题、重评方向契合；
+    其他分项、红旗项和评语照搬，总分按同样的权重算。不属于专题的封顶 5 分。"""
+    check = _ask_focus(cfg, paper, daily, section, extra_interests)
     rubric = {k: dict(v) for k, v in daily["rubric"].items()}
     if "fit" in check:
         rubric["fit"] = check["fit"]
@@ -619,6 +631,20 @@ def deep_cache_key(cfg: dict, paper: dict, system: str) -> str:
              str(paper.get("updated") or ""), paper.get("title") or "",
              (paper.get("abstract") or "")[:1200]]
     return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def cached_deep_ids(cfg: dict, papers: list[dict], section: str, extra_interests: str = "") -> set[str]:
+    """已经有精读缓存、再读不花钱的论文（缓存位和 deep_read_candidates 的一致）。"""
+    system = _deep_prompt(section, extra_interests)
+    cache = load_doc("focus_deep_cache" if extra_interests else "deep_cache")["papers"]
+    suffix = _cache_suffix(extra_interests)
+    return {p["id"] for p in papers
+            if (hit := cache.get(p["id"] + suffix)) and hit.get("deep") and hit.get("key") == deep_cache_key(cfg, p, system)}
+
+
+def _cache_suffix(extra_interests: str) -> str:
+    """两个专题读同一篇论文时各占一个缓存位，互不覆盖（否则每天都要重新精读）。"""
+    return "@" + hashlib.sha256(extra_interests.encode()).hexdigest()[:8] if extra_interests else ""
 
 
 def cacheable_figures(figures: list[dict], limit: int = 6) -> list[dict]:
@@ -664,8 +690,7 @@ def deep_read_candidates(cfg: dict, candidates: list[dict],
     if extra_interests and use_cache:  # 专题：日报已经精读过的沿用（见 focus_from_daily）
         daily_cache = load_doc("deep_cache")["papers"]
         daily = {p["id"]: h for p in candidates if (h := daily_deep_hit(cfg, p, section, daily_cache))}
-    # 两个专题读同一篇论文时各占一个缓存位，互不覆盖（否则每天都要重新精读）
-    suffix = "@" + hashlib.sha256(extra_interests.encode()).hexdigest()[:8] if extra_interests else ""
+    suffix = _cache_suffix(extra_interests)
     cache_dirty = False
     stats = stats if stats is not None else {}
     fail_reasons = stats.setdefault("deep_fail_reasons", {})
