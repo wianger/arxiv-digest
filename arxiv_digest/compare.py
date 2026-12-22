@@ -6,7 +6,9 @@
 
 1. 初赛：超过 COMPARE_MAX 篇时分组，每组比一轮，取各组前几名，保证备选池里的论文每天都真的参加比较；
 2. 决赛：COMPARE_ROUNDS 轮，按精读笔记比；
-3. 终审：决赛前 FINAL_READ 名重读全文、放在一起挑毛病，定最后的顺序。
+3. 标杆线：决赛前 ANCHOR_POOL 名和公认的好论文（anchors.json）混在一起、隐去标题再比，对标杆的胜率
+   不到线的当天不推。只和同方向的标杆比，每个方向单独定线（各方向标杆的强弱不同，统一一条线会偏心）。相对名次总有第一，这一步才回答「够不够好」；
+4. 终审：过线的前 FINAL_READ 名重读全文、放在一起挑毛病，定最后的顺序。
 """
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ import hashlib
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from .core import log
 from .fulltext import blind_front_matter, load_fulltext
@@ -22,7 +25,10 @@ from .prompts import _compare_prompt, _final_prompt, wrap_paper_data
 
 COMPARE_MAX = 40       # 一次最多放在一起比多少篇，超过就先分组初赛
 COMPARE_ROUNDS = 3
-FINAL_READ = 6         # 决赛前几名重读全文
+ANCHOR_POOL = 12       # 决赛前几名参加标杆线
+ANCHOR_ROUNDS = 4      # 标杆线比几轮；有论文离线不到 ANCHOR_MARGIN 的，那一组加赛同样多轮
+ANCHOR_MARGIN = 0.15
+FINAL_READ = 6         # 过线的前几名重读全文
 FINAL_CHARS = 60000    # 终审时每篇最多给多少字符（正文基本都在里面，截掉的是附录）
 FINAL_MIN_BUDGET = 240  # 运行时间剩不到这么多秒就不做终审
 MIN_FIELD = 12         # 至少这么多篇一起比，才记「排在后半区」
@@ -68,7 +74,7 @@ def _one_round(cfg: dict, order: list[dict], system: str, note=_note) -> tuple[l
 def _run_rounds(jobs: list) -> list:
     """并行跑几轮比较，失败的那轮为 None（比较失败时退回原来的顺序，不影响出日报）。"""
     results = []
-    with ThreadPoolExecutor(max_workers=COMPARE_ROUNDS, thread_name_prefix="compare") as executor:
+    with ThreadPoolExecutor(max_workers=8, thread_name_prefix="compare") as executor:
         for future in [executor.submit(_one_round, *job) for job in jobs]:
             try:
                 results.append(future.result())
@@ -100,6 +106,77 @@ def _preliminary(cfg: dict, ranked: list[dict], system: str) -> tuple[list[dict]
         out += [(i, p) for i, p in enumerate(ordered[quota:])]
     log(f"[比较] {len(ranked)} 篇分 {n} 组初赛，各取前 {quota} 名")
     return finalists, [p for _, p in sorted(out, key=lambda x: x[0])]
+
+
+def load_anchors(section: str) -> dict[str, dict]:
+    """{方向: {"bar": 胜率线, "papers": 标杆的精读笔记（用和日报同样的流程读出来的）}}。
+
+    bar 是 2026-12-22 用 91 篇真实论文按方向校准的：取高分论文和低分论文的胜率之间的位置。
+    换标杆、改比较提示词或换模型后要重新校准。"""
+    return json.loads(Path(__file__).with_name("anchors.json").read_text(encoding="utf-8")).get(section) or {}
+
+
+def _anchor_topic(paper: dict, topics: list[str]) -> str:
+    """论文归到哪个方向；认不出来的归第一个。"""
+    for name in (paper.get("pick_topic"), (paper.get("deep") or {}).get("topic"), *(paper.get("topics") or [])):
+        for topic in topics:
+            if topic in str(name or ""):
+                return topic
+    return topics[0]
+
+
+def _blind_note(paper: dict, label: str) -> dict:
+    """标杆太有名，看到标题就会被认出来。"""
+    return {k: v for k, v in _note(paper, label).items() if k != "title"}
+
+
+def _anchor_gate(cfg: dict, papers: list[dict], section: str) -> tuple[list[dict], list[dict]]:
+    """返回 (过线的, 没过线的)，各自保持原来的顺序。标杆按整个板块选，所以提示词不带专题说明。
+    没有标杆或比较失败的那一组全部放行。"""
+    anchors = load_anchors(section)
+    if not papers or not anchors:
+        return papers, []
+    groups: dict[str, list[dict]] = {}
+    for paper in papers:
+        groups.setdefault(_anchor_topic(paper, list(anchors)), []).append(paper)
+    system = _compare_prompt(section)
+    wins: dict[str, list[float]] = {p["id"]: [] for p in papers}
+    rivals = {t: [a for a in anchors[t]["papers"] if a["id"] not in wins] for t in groups}
+
+    def rate(paper: dict) -> float | None:
+        got = wins[paper["id"]]
+        return sum(got) / len(got) if len(got) >= 2 else None
+
+    def play(topics: list[str], start: int) -> None:
+        jobs = [(t, sorted(groups[t] + rivals[t], key=lambda p: hashlib.sha256(f"{i}{p['id']}".encode()).hexdigest()))
+                for t in topics for i in range(start, start + ANCHOR_ROUNDS)]
+        results = _run_rounds([(cfg, order, system, _blind_note) for _, order in jobs])
+        for (topic, _), result in zip(jobs, results, strict=True):
+            ranking = result[0] if result else []
+            present = [a["id"] for a in rivals[topic] if a["id"] in ranking]
+            for paper in groups[topic]:
+                if present and paper["id"] in ranking:
+                    mine = ranking.index(paper["id"])
+                    wins[paper["id"]].append(sum(mine < ranking.index(a) for a in present) / len(present))
+
+    play(list(groups), 0)
+    close = [t for t, group in groups.items()
+             if any((r := rate(p)) is not None and abs(r - anchors[t]["bar"]) < ANCHOR_MARGIN for p in group)]
+    if close:
+        play(close, ANCHOR_ROUNDS)
+    failed = []
+    log("[标杆] 和同方向的标杆比较，胜率过线才推：")
+    for topic, group in groups.items():
+        for paper in group:
+            r, bar = rate(paper), anchors[topic]["bar"]
+            if r is None:
+                log(f"  · 没比成，放行 · {paper['title'][:70]}")
+                continue
+            paper["anchor_rate"] = round(r, 2)
+            if r < bar:
+                failed.append(paper["id"])
+            log(f"  · 胜率 {r:.0%}（线 {bar:.0%}）{'✗' if r < bar else '✓'} · {topic} · {paper['title'][:70]}")
+    return [p for p in papers if p["id"] not in failed], [p for p in papers if p["id"] in failed]
 
 
 def _final_review(cfg: dict, top: list[dict], section: str, extra_interests: str) -> tuple[list[dict], set[str]]:
@@ -145,7 +222,7 @@ def _final_review(cfg: dict, top: list[dict], section: str, extra_interests: str
 
 def compare_papers(cfg: dict, ranked: list[dict], section: str,
                    extra_interests: str = "") -> tuple[list[dict], list[dict]]:
-    """ranked：达标论文，按分数从高到低。返回 (按比较名次排好的, 多数轮次认为不值得推的)。
+    """ranked：达标论文，按分数从高到低。返回 (今天可以推的，按名次排好, 今天不推的)。
     比较不成（没配置模型、时间不够、输出不对）时原样返回。
 
     同时在论文上记 standing（0 最好、1 最差）和 low_days（连续几天排在后半区），备选池用（见 backlog.py）。"""
@@ -162,11 +239,12 @@ def compare_papers(cfg: dict, ranked: list[dict], section: str,
     for paper in ordered[:5]:
         log(f"  · 平均名次 {place[paper['id']] + 1:.1f} · {paper['score']} 分 · {paper['title'][:70]}")
     good = [p for p in ordered if p["id"] not in weak_ids]
-    top, final_weak = _final_review(cfg, good[:FINAL_READ], section, extra_interests)
-    weak_ids |= final_weak
-    good = [p for p in top if p["id"] not in final_weak] + good[FINAL_READ:] + tail
-    weak = [p for p in top + ordered if p["id"] in weak_ids]
-    weak = list({p["id"]: p for p in weak}.values())
+    passed, failed = _anchor_gate(cfg, good[:ANCHOR_POOL], section)
+    # 没参加标杆线的（名次更靠后）当天也不推，留在备选池里
+    rest = failed + good[ANCHOR_POOL:]
+    top, final_weak = _final_review(cfg, passed[:FINAL_READ], section, extra_interests)
+    good = [p for p in top if p["id"] not in final_weak] + passed[FINAL_READ:]
+    weak = [p for p in top if p["id"] in final_weak] + rest + [p for p in ordered if p["id"] in weak_ids] + tail
     total = len(good) + len(weak)
     for i, paper in enumerate(good + weak):
         paper["standing"] = round(i / total, 3)

@@ -22,10 +22,12 @@ CFG = {"llm": {"api_key": "k"}}
 
 
 def setUpModule():
-    """默认取不到全文（不做终审），也绝不联网；测终审的用例自己再换。"""
+    """默认取不到全文（不做终审），也没有标杆，绝不联网；测这两步的用例自己再换。"""
     patcher = patch_all("load_fulltext", return_value=None)
-    patcher.__enter__()
-    unittest.addModuleCleanup(patcher.__exit__, None, None, None)
+    anchors = patch_all("load_anchors", return_value={})
+    for p in (patcher, anchors):
+        p.__enter__()
+        unittest.addModuleCleanup(p.__exit__, None, None, None)
 
 
 def _papers(n=5):
@@ -122,9 +124,81 @@ class FinalReviewTest(unittest.TestCase):
     def test_large_backlog_is_compared_in_groups(self):
         papers = _papers(100)
         with patch_all("llm_chat", _reply_present(["p99"])):              # 分数最低的也有机会冒出来
-            ranked, _ = compare_papers(CFG, papers, "infra")
+            ranked, weak = compare_papers(CFG, papers, "infra")
         self.assertEqual(ranked[0]["id"], "p99")
-        self.assertEqual({p["id"] for p in ranked}, {p["id"] for p in papers})
+        self.assertEqual(sorted(p["id"] for p in ranked + weak), sorted(p["id"] for p in papers))  # 一篇不丢、不重复
+
+
+class AnchorGateTest(unittest.TestCase):
+    """假模型按 summary 里的实力值排（大的在前）；每个方向 4 篇标杆，实力 0-3。"""
+    ANCHORS = {t: {"bar": bar, "papers": [make_paper(id=f"{t}{i}", deep={"summary": f"anchor-{t} {i}"})
+                                          for i in range(4)]} for t, bar in (("Serving", 0.5), ("Sandbox", 0.8))}
+
+    def _run(self, papers, noise=lambda n: 0, **patches):
+        self.calls = []
+
+        def chat(cfg, messages, **kw):
+            notes = json.loads(re.search(r"<paper>\n(.*)\n</paper>", messages[-1]["content"], re.S).group(1))
+            kinds = {n["summary"].split()[0] for n in notes if n["summary"].startswith("anchor")}
+            shift = 0
+            if kinds:
+                self.assertTrue(all("title" not in n for n in notes))        # 隐去标题
+                self.assertEqual(len(kinds), 1)                                # 只和同方向的标杆比
+                self.calls.append(kinds)
+                shift = noise(len(self.calls))
+            return json.dumps({"ranking": [n["id"] for n in sorted(notes, key=lambda n: -(
+                float(n["summary"].split()[-1]) + (0 if n["summary"].startswith("anchor") else shift)))]})
+        with patch_all("llm_chat", chat), patch_all("load_anchors", return_value=self.ANCHORS):
+            return compare_papers(CFG, papers, "infra")
+
+    @staticmethod
+    def _papers(*specs):
+        return [make_paper(id=f"p{i}", title=f"Paper {i}", section="infra", score=9 - i / 10, pick_topic=topic,
+                           deep={"summary": f"paper {s}"}) for i, (topic, s) in enumerate(specs)]
+
+    def test_each_topic_has_its_own_bar(self):
+        ranked, weak = self._run(self._papers(("Serving", 2.5), ("Sandbox", 2.6), ("Serving", 0.5), ("Sandbox", 9)))
+        self.assertEqual({p["id"] for p in ranked}, {"p0", "p3"})            # 同样赢 3/4：Serving 过线，Sandbox 不过
+        self.assertEqual({p["id"]: p["anchor_rate"] for p in weak}, {"p1": 0.75, "p2": 0.25})
+
+    def test_close_calls_get_extra_rounds(self):
+        self._run(self._papers(("Serving", 9)))
+        self.assertEqual(len(self.calls), 4)                                   # 离线远：不加赛
+        # 前 4 轮发挥失常（胜率 50% 压线），加赛后按全部 8 轮算
+        ranked, _ = self._run(self._papers(("Serving", 1.5)), noise=lambda n: 2 if n > 4 else 0)
+        self.assertEqual(len(self.calls), 8)
+        self.assertEqual(ranked[0]["anchor_rate"], 0.75)
+
+    def test_unknown_topic_and_failed_rounds(self):
+        ranked, _ = self._run(self._papers(("KV Cache", 9)))
+        self.assertEqual(len(ranked), 1)                                       # 认不出方向的归第一组，不报错
+
+        def chat(cfg, messages, **kw):
+            if '"title"' not in messages[-1]["content"]:
+                raise RuntimeError("down")
+            return _reply([])(cfg, messages)
+        with patch_all("llm_chat", chat), patch_all("load_anchors", return_value=self.ANCHORS):
+            self.assertEqual(len(compare_papers(CFG, _papers(3), "infra")[0]), 3)   # 没比成就放行
+
+    def test_papers_outside_the_gate_are_not_used_to_fill_up(self):
+        with patch_all("ANCHOR_POOL", 2):
+            ranked, weak = self._run(self._papers(*[("Serving", s) for s in (9, 0.5, 0.4, 0.3)]))
+        self.assertEqual([p["id"] for p in ranked], ["p0"])
+        self.assertEqual({p["id"] for p in weak}, {"p1", "p2", "p3"})
+
+    def test_shipped_anchors_match_the_configured_topics(self):
+        import tomllib
+
+        from arxiv_digest import compare
+        from helpers import ROOT
+        data = json.loads(Path(compare.__file__).with_name("anchors.json").read_text(encoding="utf-8"))
+        topics = tomllib.loads((ROOT / "config.toml").read_text(encoding="utf-8"))["topics"]
+        for section, size in (("infra", 4), ("ai", 8)):
+            self.assertEqual(set(data[section]), {t["name"] for t in topics if t.get("section", "infra") == section})
+            for group in data[section].values():
+                self.assertEqual(len(group["papers"]), size)
+                self.assertTrue(0 < group["bar"] < 1)
+                self.assertTrue(all(a["deep"]["summary"] and a["deep"]["rubric"] for a in group["papers"]))
 
 
 class BacklogTest(unittest.TestCase):

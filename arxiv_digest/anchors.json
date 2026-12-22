@@ -1,0 +1,1266 @@
+{
+ "infra": {
+  "LLM Serving & Inference": {
+   "bar": 0.13,
+   "papers": [
+    {
+     "id": "2309.06180",
+     "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+     "deep": {
+      "problem": "LLM serving 中 KV cache 动态增长导致碎片与冗余，限制 batch size 与吞吐",
+      "summary": "论文针对 LLM 服务中 KV cache 因连续预分配造成的内外碎片与无法共享问题，提出 PagedAttention：将 KV cache 划分为固定大小块、以 block table 做逻辑到物理映射，并支持引用计数与块级 copy-on-write。基于此构建 vLLM，含抢占式调度（swap/recompute）、并行采样、beam search 与前缀共享。在 A100 上相比 FasterTransformer 与 Orca 提升吞吐 2-4 倍，beam search 下内存节省达 37.6%-66.3%。",
+      "highlights": [
+       "KV cache 分块非连续存储 + block table 映射，消除内外碎片",
+       "块级引用计数与 copy-on-write 支持并行采样、beam search、前缀共享",
+       "all-or-nothing 抢占与 swap/recompute 权衡分析，block size=16 默认"
+      ],
+      "evidence": "OPT-13B/66B/175B、LLaMA-13B，A100；ShareGPT/Alpaca 轨迹；吞吐较 Orca(Oracle) 1.7-2.7x、较 Orca(Max) 2.7-8x；beam search 内存节省 37.6-55.2%；attention kernel 开销 20-26%",
+      "limitations": "Orca 为自实现版本；未覆盖连续批处理与调度策略的联合优化；长上下文与多租户场景未深入",
+      "rubric": {
+       "mechanism": {
+        "reason": "PagedAttention 将 KV cache 分块非连续存储，配合 block table、引用计数与 copy-on-write，机制具体且可迁移"
+       },
+       "fit": {
+        "reason": "正中 LLM serving 的 KV cache 管理核心方向，含调度、抢占、分布式执行"
+       },
+       "experiments": {
+        "reason": "A100 上 OPT-13B/66B/175B 与 LLaMA-13B，对比 FasterTransformer 与三种 Orca 基线，含 kernel/block size/swap 消融"
+       },
+       "novelty": {
+        "reason": "首次将 OS 虚拟内存分页与 COW 系统化引入 KV cache 管理，支撑并行采样/beam search/前缀共享"
+       }
+      }
+     }
+    },
+    {
+     "id": "2403.02310",
+     "title": "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve",
+     "deep": {
+      "problem": "LLM serving中prefill与decode交错导致吞吐-尾延迟权衡与pipeline气泡",
+      "summary": "Sarathi-Serve针对LLM推理中prefill优先调度造成的generation stall与pipeline bubble问题，提出chunked-prefills将长prompt切成等计算量块，并用stall-free batching在token budget内把prefill块与ongoing decode合并成混合batch。基于vLLM实现，在Mistral-7B/Yi-34B/LLaMA2-70B/Falcon-180B上实现2.6x-5.6x服务容量提升，并显著降低P99 TBT。",
+      "highlights": [
+       "token budget控制每轮prefill token数，使迭代延迟与prompt长度解耦",
+       "混合batch利用decode的memory-bound slack填充prefill计算",
+       "均匀计算量micro-batch消除PP pipeline bubble，跨节点PP可行"
+      ],
+      "evidence": "Mistral-7B单A100 2.6x、Yi-34B TP2 3.7x、Falcon-180B TP4-PP2 5.6x容量；chunk 512开销≤25%，chunk 257因tile-quantization慢32%",
+      "limitations": "token budget需离线profiling，未与prefill/decode分离方案定量对比，动态budget留作未来工作",
+      "rubric": {
+       "mechanism": {
+        "reason": "chunked-prefills+stall-free batching用token budget把prefill切块塞进decode batch，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "正中LLM serving调度与SLO核心方向，含PP/TP部署与尾延迟分析"
+       },
+       "experiments": {
+        "reason": "4模型真实A100/A40测量，vLLM/Orca baseline，含消融与chunk开销分析"
+       },
+       "novelty": {
+        "reason": "相对Orca/vLLM的实质增量：token-budget调度与pipeline bubble消除，非全新范式"
+       }
+      }
+     }
+    },
+    {
+     "id": "2401.09670",
+     "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving",
+     "deep": {
+      "problem": "共置 prefill/decode 导致相互干扰与资源耦合，难以同时满足 TTFT 与 TPOT SLO，GPU 过度配置",
+      "summary": "DistServe 将 LLM 推理的 prefill 与 decoding 阶段分离到不同 GPU，消除两阶段干扰并解耦资源与并行策略。它基于 TTFT/TPOT SLO 联合搜索各阶段的并行配置与 GPU 分配，并按集群带宽放置实例以最小化 KV cache 传输开销。在 32×A100 上相比 vLLM/DeepSpeed-MII 可服务 7.4× 更多请求或 12.6× 更紧 SLO，KV 传输延迟占比<0.1%。",
+      "highlights": [
+       "prefill/decode 分离消除干扰，各阶段独立优化 TTFT/TPOT",
+       "带宽感知放置算法：低带宽集群下按 inter-op stage 同节点共置以走 NVLINK",
+       "pull 式 KV cache 传输缓解突发负载，模拟器误差<2%"
+      ],
+      "evidence": "32×A100 集群，OPT-13B/66B/175B，ShareGPT/HumanEval/LongBench；7.4× 请求率、12.6× 更紧 SLO；KV 传输<0.1% 延迟，95% 请求<30ms",
+      "limitations": "未实现抢占与容错，prefill/decode 依赖带来故障传播风险；小规模/离线吞吐场景收益有限",
+      "rubric": {
+       "mechanism": {
+        "reason": "prefill/decode 分离消除干扰，按 TTFT/TPOT 联合优化并行与资源，含带宽感知放置算法"
+       },
+       "fit": {
+        "reason": "正中 LLM serving 核心：prefill/decode 分离、KV cache 传输、SLO 与 goodput 优化"
+       },
+       "experiments": {
+        "reason": "32×A100 真实集群，对比 vLLM/DeepSpeed-MII，含消融与模拟器误差<2%验证"
+       },
+       "novelty": {
+        "reason": "分离思想与 Splitwise 等同期工作并行，但 goodput 优化与带宽感知放置有实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2407.00079",
+     "title": "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving",
+     "deep": {
+      "problem": "长上下文与过载场景下，如何以 KVCache 为中心调度分离的 prefill/decode 集群并满足 TTFT/TBT SLO",
+      "summary": "Mooncake 是 Kimi 的 LLM 服务平台，将 prefill 与 decoding 集群分离，并利用 GPU 集群闲置的 CPU/DRAM/SSD 构建分布式 KVCache 池。核心是 Conductor 全局调度器：基于前缀缓存命中与队列时间做 cache-aware 调度、热点块迁移复制、CPP 分块流水线预填充与 layer-wise 传输重叠，并在过载时用预测式早拒绝避免浪费。真实 trace 回放显示吞吐提升最高 525%，真实负载下多处理 75% 请求。",
+      "highlights": [
+       "Conductor 以 TTFT 估计为核心做 cache-aware 与负载均衡联合调度",
+       "CPP 分块流水线替代 SP 处理长上下文，减少跨节点通信",
+       "layer-wise 预填充将 KV 传输与计算重叠，释放 VRAM 约束",
+       "预测式早拒绝缓解 prefill/decode 负载反相振荡"
+      ],
+      "evidence": "8×A800 节点、800Gbps RDMA；ArXiv/L-Eval 提升 20%/40%，模拟长上下文最高 525%；真实 trace 下 TBT SLO 达成 100% vs vLLM 57%，多处理 75% 请求；过载拒绝数 4183→3589。",
+      "limitations": "实验用 dummy LLaMA2-70B 模型而非真实权重；prefill/decode 实例比例需预设，动态转换未解决；请求级输出长度预测留作未来工作。",
+      "rubric": {
+       "mechanism": {
+        "reason": "KVCache-centric 调度、CPP 分块流水线、layer-wise 预填充与预测式早拒绝构成完整可迁移机制"
+       },
+       "fit": {
+        "reason": "正中 LLM serving 核心：prefill/decode 分离、KV cache 池化与 SLO 调度"
+       },
+       "experiments": {
+        "reason": "A800 真实集群回放 23k 真实 trace，对比 vLLM，含消融；但用 dummy LLaMA2-70B 模型"
+       },
+       "novelty": {
+        "reason": "CPP 推理期流水线、过载早拒绝与负载振荡分析是相对 Splitwise/DistServe 的实质增量"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "Training & Distributed Systems": {
+   "bar": 0.7,
+   "papers": [
+    {
+     "id": "2201.12023",
+     "title": "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning",
+     "deep": {
+      "problem": "大模型分布式训练需手工调数据/算子/流水线并行组合，自动搜索空间爆炸且现有系统覆盖不全",
+      "summary": "Alpa把并行分为算子内（张量切分）与算子间（流水线）两层，用ILP在device mesh上选每个算子的sharding方案，再用DP联合切分计算图与集群为stage-mesh对，并实现跨mesh resharding与MPMD运行时。在64 V100上GPT-3匹配Megatron-LM，MoE比DeepSpeed快3.5x/9.7x，Wide-ResNet达80%线性扩展。",
+      "highlights": [
+       "intra-op用ILP建模sharding spec与resharding代价，统一DP/ZeRO/Megatron算子并行",
+       "inter-op用DP联合优化stage切分与mesh形状，含算子聚类与早剪枝",
+       "跨mesh resharding的local all-gather优化，32 GPU上2.0x加速"
+      ],
+      "evidence": "8节点64 V100(25Gbps跨节点)；GPT-3 39B匹配Megatron-LM；MoE 70B比DeepSpeed 2节点3.5x、4节点9.7x；Wide-ResNet 32 GPU 80%扩展；编译2393s",
+      "limitations": "不建模跨stage通信代价、不优化microbatch数B、仅静态线性流水线调度、不支持通信计算重叠",
+      "rubric": {
+       "mechanism": {
+        "reason": "将并行重划为intra/inter-op两层，ILP选sharding+DP切stage-mesh，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "分布式训练自动并行与编译pass，正中训练系统与编译器核心兴趣"
+       },
+       "experiments": {
+        "reason": "64 V100真实集群，对比Megatron/DeepSpeed，含ILP/DP/resharding消融"
+       },
+       "novelty": {
+        "reason": "首次端到端统一data/op/pipeline自动并行，但两层划分有并发工作"
+       }
+      }
+     }
+    },
+    {
+     "id": "2402.15627",
+     "title": "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs",
+     "deep": {
+      "problem": "万卡级LLM训练的效率与稳定性：通信开销、故障与慢节点导致MFU下降和频繁中断",
+      "summary": "MegaScale是字节跳动万卡级LLM训练生产系统，采用算法-系统协同设计：并行Transformer块、滑动窗口注意力、LAMB大batch、3D并行通信重叠、树状数据加载、Redis替代TCPStore消除全局barrier，以及心跳+诊断测试+两阶段checkpoint的容错框架和CUDA事件热图/3D可视化排障工具。在12288 GPU上训练175B模型达55.2% MFU，较Megatron-LM提升1.34x，生产运行数周自动恢复100余次。",
+      "highlights": [
+       "3D并行通信重叠：TP/SP融合进FFN Linear并分块流水，DP预取all-gather",
+       "初始化优化：Redis替换TCPStore、全局barrier从O(n²)降到O(n)，2048 GPU从1047s降至<5s",
+       "CUDA事件热图定位0.5%慢节点，剔除后MFU提升0.7%；3D可视化定位NCCL挂死节点",
+       "两阶段checkpoint：GPU→主机内存数秒，后台异步写HDFS；恢复时DP组内单worker读后广播"
+      ],
+      "evidence": "175B模型12288 GPU：MFU 55.2% vs Megatron-LM 41.2%（1.34x）；256 GPU消融47.7%→65.3%；生产运行数周恢复100+次，90%故障自动恢复，检测<10min、追平<15min",
+      "limitations": "多为已有技术的工程组合，部分优化（LAMB、SWA）依赖模型收敛验证；未开源完整系统，仅部分组件veScale",
+      "rubric": {
+       "mechanism": {
+        "reason": "3D并行通信重叠、Redis替换TCPStore将初始化从1047s降至<30s、两阶段checkpoint与CUDA事件诊断，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "万卡级LLM训练系统，覆盖并行通信重叠、容错恢复、网络调优，正中分布式训练核心兴趣"
+       },
+       "experiments": {
+        "reason": "12288 GPU真实集群175B达55.2% MFU、1.34x加速，含逐项消融表与数周生产运行100+次恢复"
+       },
+       "novelty": {
+        "reason": "多为已有技术组合与工程调优，但万卡规模下的诊断工具与故障经验是实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "1910.02054",
+     "title": "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models",
+     "deep": {
+      "problem": "数据并行内存冗余、模型并行通信低效，导致大模型无法在有限显存下高效训练",
+      "summary": "ZeRO通过ZeRO-DP三阶段（优化器状态、梯度、参数分区）消除数据并行中的内存冗余，并用动态通信调度保持与DP相当的通信量；ZeRO-R进一步分区激活检查点、固定缓冲区大小并在线去碎片。在400块V100上训练100B模型达15 Petaflops、超线性扩展，模型规模较SOTA提升8倍、速度提升10倍，并支撑17B Turing-NLG。",
+      "highlights": [
+       "三阶段分区：Pos/Pos+g/Pos+g+p分别带来4x/8x/Nd内存缩减",
+       "通信分析：Pos+g通信量与DP相同，加Pp仅1.5x",
+       "ZeRO-R：激活分区Pa、常量缓冲CB、在线去碎片MD"
+      ],
+      "evidence": "400 V100(25 DGX-2)集群，100B模型38 TFlops/GPU、15 Petaflops；60B模型64→400 GPU超线性；13B无MP训练；C1-C5消融",
+      "limitations": "仅实现Pos+g（未含Pp），1T参数仅理论分析；Pa+cpu在60B上性能下降",
+      "rubric": {
+       "mechanism": {
+        "reason": "ZeRO-DP三阶段分区优化器状态/梯度/参数，配合动态通信调度，机制具体且可迁移"
+       },
+       "fit": {
+        "reason": "分布式训练内存优化核心工作，正中训练系统与集合通信方向"
+       },
+       "experiments": {
+        "reason": "400 V100实测100B模型15 Petaflops、超线性扩展，含C1-C5消融与Megatron基线"
+       },
+       "novelty": {
+        "reason": "首次以分区替代复制消除DP冗余，通信量仅1.5x，范式性贡献"
+       }
+      }
+     }
+    },
+    {
+     "id": "2104.04473",
+     "title": "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM",
+     "deep": {
+      "problem": "如何在数千GPU上组合张量/流水/数据并行，兼顾显存、通信与流水气泡以高效训练万亿参数模型",
+      "summary": "论文提出PTD-P：节点内张量并行、跨节点流水并行与数据并行组合，并给出交错1F1B流水调度将气泡缩小v倍，配合scatter/gather通信优化把跨节点传输降为bsh/t。在Selene集群3072块A100上训练1万亿参数GPT达502 petaFLOP/s（52%峰值），并系统分析并行维度、microbatch、激活重计算等权衡。",
+      "highlights": [
+       "交错1F1B调度：每设备多chunk，气泡降为(p-1)/(vm)",
+       "scatter/gather利用8张IB卡，跨节点通信降为bsh/t，吞吐+11%",
+       "给出并行维度、microbatch、激活重计算的定量权衡与启发式"
+      ],
+      "evidence": "3072 A100训练1T模型达163 TFLOP/s/GPU、502 petaFLOP/s；175B/530B上比ZeRO-3高70%；算子融合+19%；激活重计算大batch吞吐2x",
+      "limitations": "依赖A100+NVLink+IB高速网络与严格优化器语义，未自动搜索并行配置，未考虑异步流水",
+      "rubric": {
+       "mechanism": {
+        "reason": "PTD-P组合+交错1F1B调度将bubble降为(p-1)/(vm)，scatter/gather把跨节点通信降为bsh/t"
+       },
+       "fit": {
+        "reason": "分布式训练并行组合、通信优化与GPU集群扩展，正中读者训练系统核心兴趣"
+       },
+       "experiments": {
+        "reason": "3072 A100实测502 petaFLOP/s、52%峰值，含ZeRO-3对比与多项消融"
+       },
+       "novelty": {
+        "reason": "交错流水调度与scatter/gather为实质增量，但建立在Megatron/1F1B之上"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "AI Compiler & Kernels": {
+   "bar": 0.5,
+   "papers": [
+    {
+     "id": "1802.04799",
+     "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+     "deep": {
+      "problem": "深度学习框架依赖厂商算子库，难以跨CPU/GPU/FPGA/ASIC等多样硬件高效部署",
+      "summary": "TVM提出端到端编译栈：图级优化（算子融合、布局变换、静态内存规划）加张量表达式与调度原语（tensorize、memory scope、virtual thread延迟隐藏），并用基于XGBoost的ML代价模型驱动分布式RPC设备池自动搜索调度。在Titan X、ARM A53、Mali GPU与FPGA VDLA上相对cuDNN/TFLite/ARMCL取得1.2x–3.8x加速，FPGA卷积层达40x。",
+      "highlights": [
+       "计算/调度分离并新增tensorize、memory scope、virtual thread原语",
+       "ML代价模型（XGBoost，0.67ms预测）替代黑盒auto-tuning，搜索数十亿配置",
+       "virtual thread lowering自动插入DAE同步，FPGA峰值利用率70%→88%",
+       "RPC分布式设备池支持嵌入式设备交叉编译与远程测量"
+      ],
+      "evidence": "Titan X上1.6x–3.8x（DQN 3.8x）；ARM A53超TFLite；Mali 1.2x–1.6x；FPGA卷积层40x；融合1.2x–2x；低精度tensorize 1.5x",
+      "limitations": "FPGA端到端受Amdahl定律限制，仅卷积可卸载；代价模型需每硬件重新采集数据",
+      "rubric": {
+       "mechanism": {
+        "reason": "提出张量表达式+调度原语（tensorize、memory scope、virtual thread）与ML代价模型联合搜索，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "正中AI编译器/kernel方向：图级融合、算子调度、硬件intrinsic与自动调优全栈"
+       },
+       "experiments": {
+        "reason": "Titan X/ARM A53/Mali-T860/FPGA四平台真实测量，对比cuDNN/TFLite/ARMCL，含消融与roofline"
+       },
+       "novelty": {
+        "reason": "在Halide计算/调度分离上新增GPU/加速器原语与ML代价模型，相对TC/XLA有实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2002.11054",
+     "title": "MLIR: A Compiler Infrastructure for the End of Moore's Law",
+     "deep": {
+      "problem": "现有编译器IR单一抽象层导致领域专用IR重复造轮子，异构硬件编译与ML图编译碎片化",
+      "summary": "MLIR提出可扩展编译器基础设施：以Op/Region/Block递归SSA结构为核心，用Dialect组织可混用的多级抽象，支持渐进lowering、声明式ODS/DRR重写、任意粒度pass管理与isolated-from-above并行编译。论文以TensorFlow图、affine多面体、Fortran FIR、lattice regression等用例论证通用性，并报告26+方言与7个工业项目采用。",
+      "highlights": [
+       "Op/Region/Block递归结构使ML图、AST、多面体、LLVM IR共存于同一IR",
+       "Dialect混用+渐进lowering，保留高层语义避免raising",
+       "isolated-from-above支撑多核并行pass管理，ODS/DRR声明式定义Op与重写"
+      ],
+      "evidence": "lattice regression编译器3人月开发，生产模型最高8×加速；社区26+方言、7个项目替换自研基础设施、14家公司背书",
+      "limitations": "无系统性能/编译时间测量与消融，评估以社区采用度为主，设计取舍多为定性讨论",
+      "rubric": {
+       "mechanism": {
+        "reason": "以Op/Region/Block递归结构、Dialect混用、渐进lowering与isolated-from-above并行pass管理构成可迁移的IR机制"
+       },
+       "fit": {
+        "reason": "正中编译栈/IR与ML图编译方向，但非读者核心的推理服务或kernel性能测量"
+       },
+       "experiments": {
+        "reason": "以社区采用为评估指标（26+ dialects、7项目替换），仅lattice regression 3人月8×加速，缺系统测量与消融"
+       },
+       "novelty": {
+        "reason": "多级抽象共存于单一IR、方言混用与声明式ODS/DRR重写，相对LLVM单层IR是范式级增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2006.06762",
+     "title": "Ansor: Generating High-Performance Tensor Programs for Deep Learning",
+     "deep": {
+      "problem": "为不同算子与硬件自动生成高性能张量程序，摆脱手工模板与受限搜索空间",
+      "summary": "Ansor 用 sketch/annotation 分层表示自动构造大搜索空间，随机采样完整程序后用演化搜索与学习代价模型微调，并用基于梯度近似的任务调度器优先优化瓶颈子图。在 Intel/ARM CPU 与 V100 上相对最优基线最高提速 3.8x/2.6x/1.7x，匹配 AutoTVM 性能所需搜索时间少一个数量级。",
+      "highlights": [
+       "sketch 由 6 条推导规则自动枚举，annotation 随机填充低层参数",
+       "演化搜索含 tile/parallel/pragma/计算位置变异与节点级交叉",
+       "梯度近似任务调度器按端到端收益分配调优预算"
+      ],
+      "evidence": "80 个单算子用例、ConvLayer/TBS 子图、ResNet-50/MobileNet-V2/BERT 等端到端；1000 次测量预算；代价模型 R²=0.958、pairwise 0.851",
+      "limitations": "仅支持静态形状与稠密算子，依赖 LLVM/NVCC 无法利用 TensorCore/VNNI 等特殊指令",
+      "rubric": {
+       "mechanism": {
+        "reason": "sketch/annotation 分层搜索空间 + 演化搜索 + 梯度任务调度，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "张量编译器与 kernel 自动生成，正中编译/kernel 核心方向"
+       },
+       "experiments": {
+        "reason": "Intel/ARM CPU 与 V100 真实测量，对比 AutoTVM/Halide/FlexTensor，含消融与搜索时间"
+       },
+       "novelty": {
+        "reason": "相对模板搜索与顺序构造搜索有实质增量：自动构造大空间+完整程序演化"
+       }
+      }
+     }
+    },
+    {
+     "id": "2205.14135",
+     "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+     "deep": {
+      "problem": "长序列自注意力受HBM读写瓶颈限制，近似方法降FLOP却无实际加速",
+      "summary": "FlashAttention通过分块tiling与softmax在线归一化统计，避免在HBM物化N×N注意力矩阵，并用重计算替代存储中间矩阵，将全部注意力操作融合进单个CUDA kernel。IO复杂度分析证明HBM访问从Θ(Nd+N²)降至Θ(N²d²/M)且给出下界。实测GPT-2训练3×加速、BERT 15%加速，内存线性增长，并首次让Transformer在Path-X/Path-256上超越随机。",
+      "highlights": [
+       "分块softmax在线归一化(m,ℓ)增量更新，无需物化N×N矩阵",
+       "反向用保存的O与统计量重计算S/P，省显存且减少HBM访问",
+       "单CUDA kernel融合mask/dropout/softmax，IO复杂度有下界证明"
+      ],
+      "evidence": "A100上GPT-2 medium前反向HBM访问40.3GB→4.4GB，41.7ms→7.3ms；BERT-large 17.4 vs 20.0分钟；GPT-2 small 2.7 vs 9.5天；Path-X 61.4%",
+      "limitations": "需为每种注意力手写CUDA kernel，跨GPU架构不可移植；多GPU IO未涉及",
+      "rubric": {
+       "mechanism": {
+        "reason": "tiling+重计算+单kernel融合，IO复杂度从Θ(Nd+N²)降到Θ(N²d²/M)，并给出下界证明"
+       },
+       "fit": {
+        "reason": "GPU显存层次与kernel融合，正中编译器/kernel与推理系统核心兴趣"
+       },
+       "experiments": {
+        "reason": "A100/T4/3090真实测量，BERT 15%、GPT-2 3×加速，含FMHA与全部近似注意力baseline及消融"
+       },
+       "novelty": {
+        "reason": "首次把IO-aware原则系统化用于精确注意力，并给出最优性下界与block-sparse扩展"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "Agent Runtime & Sandbox": {
+   "bar": 0.65,
+   "papers": [
+    {
+     "id": "nsdi20-agache",
+     "title": "Firecracker: Lightweight Virtualization for Serverless Applications",
+     "deep": {
+      "problem": "serverless多租户需同时满足强安全隔离与极低开销/高密度，容器与虚拟机二选一不可接受",
+      "summary": "Firecracker是AWS为Lambda/Fargate打造的极简VMM：保留KVM但用约5万行Rust替换QEMU，仅支持virtio网络/块设备与串口，提供REST配置API、令牌桶限流和jailer沙箱。在m5d.metal上实现约3MB内存开销、125ms启动、150 MicroVM/s，支撑每月万亿级请求，但块IO与网络吞吐弱于QEMU。",
+      "highlights": [
+       "极简VMM：50k行Rust替代1.4M行QEMU，仅virtio块/网络+串口设备",
+       "jailer：chroot+namespace+seccomp白名单24 syscall/30 ioctl",
+       "REST API预配置+预启动池，按Little's law控制池大小"
+      ],
+      "evidence": "m5d.metal(48核/384GB)：内存开销3MB vs QEMU 131MB；串行启动约125ms，50并发99分位146ms；4k读IOPS仅13k vs 硬件340k；网络15Gb/s vs loopback 44Gb/s",
+      "limitations": "块IO串行且无flush-to-disk，网络吞吐偏低；依赖Linux/KVM不可移植；侧信道缓解需额外配置",
+      "rubric": {
+       "mechanism": {
+        "reason": "用KVM+50k行Rust重写VMM，极简设备模型、REST API、jailer seccomp白名单24 syscall，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "microVM隔离与沙箱运行时，正中agent运行时/沙箱与serverless基础设施核心兴趣"
+       },
+       "experiments": {
+        "reason": "m5d.metal真实硬件对比QEMU/CloudHV：3MB内存开销、125ms启动、150 MicroVM/s，但IO/网络明显弱于QEMU"
+       },
+       "novelty": {
+        "reason": "相对QEMU/Kata/LightVM，以极简Rust VMM+专门化取舍实现密度与安全兼得，范式影响大"
+       }
+      }
+     }
+    },
+    {
+     "id": "atc22-li-zijun",
+     "title": "RunD: A Lightweight Secure Container Runtime for High-density Deployment and High-concurrency Startup in Serverless Computing",
+     "deep": {
+      "problem": "serverless安全容器(microVM)在高并发启动与高密度部署下的rootfs、内存与cgroup瓶颈",
+      "summary": "RunD针对单容器单microVM安全容器，通过rootfs读写分离(virtio-fs只读共享+virtio-blk易失写层)、精简并预补丁内核模板、轻量cgroup聚合与rename池，解决高并发启动与高密度部署瓶颈。真机实测200容器1s启动、单节点2500+容器，并已在阿里serverless平台生产部署。",
+      "highlights": [
+       "rootfs读写分离：virtio-fs只读共享+virtio-blk易失写层，准备时间207ms降至0.2ms",
+       "预补丁内核模板消除自修改代码，单容器内存开销<20MB",
+       "轻量cgroup聚合子系统+rename池，cgroup创建时间降94%"
+      ],
+      "evidence": "104核384GB节点，200并发启动RunD 1s vs Kata-FC 47.6s；CPU开销降62-89%；1000密度内存开销降75-88%；生产191并发1.6s",
+      "limitations": "实验多为空容器预热场景，未覆盖真实函数负载与多租户干扰；依赖阿里内部系统集成",
+      "rubric": {
+       "mechanism": {
+        "reason": "rootfs读写分离(virtio-fs只读+virtio-blk易失层)、预补丁内核模板、cgroup池rename三机制具体可迁移"
+       },
+       "fit": {
+        "reason": "属serverless安全容器运行时/沙箱隔离与高密度部署，贴合agent运行时与系统栈兴趣"
+       },
+       "experiments": {
+        "reason": "104核384GB真机对比Kata-qemu/template/FC，含消融与阿里生产trace，200容器1s启动"
+       },
+       "novelty": {
+        "reason": "各机制多为已有技术组合，但guest-to-host整体方案与生产验证有实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2101.09355",
+     "title": "Benchmarking, Analysis, and Optimization of Serverless Function Snapshots",
+     "deep": {
+      "problem": "快照恢复的 serverless 函数因惰性分页产生大量串行页故障，冷启动延迟比热实例高 95%",
+      "summary": "论文开源 vHive 实验框架，基于 Firecracker+Containerd 刻画快照冷启动：页故障占函数处理时间 95%，工作集仅 8-99MB 且跨调用 97% 页复用。提出 REAP，首次调用记录页偏移并生成连续 WS 文件，后续用单次 O_DIRECT 读预装工作集，平均消除 97% 页故障、冷启动加速 3.7×。",
+      "highlights": [
+       "userfaultfd 记录首次调用页偏移，生成连续 WS 文件与 trace 文件",
+       "单次 >8MB O_DIRECT 读绕过页缓存，SSD 带宽从 43MB/s 提至 533MB/s",
+       "纯用户态实现，仅改 Firecracker <200 LoC，无内核修改、无内存共享"
+      ],
+      "evidence": "2×24 核 Xeon、256GB、SATA3 SSD；10 个 FunctionBench 函数冷启动平均 3.7×（1.04-9.7×），记录开销 28%，64 并发下基线近线性劣化而 REAP 保持 118-493MB/s",
+      "limitations": "依赖首次调用代表性，video_processing 因输入比例变化工作集漂移；快照克隆的 ASLR/熵安全未解决",
+      "rubric": {
+       "mechanism": {
+        "reason": "REAP 用 userfaultfd 记录首次调用的 guest 物理页工作集，生成连续 WS 文件，后续单次 O_DIRECT 读并 ioctl 预装页表，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "正中 agent runtime/沙箱与 serverless 冷启动方向：Firecracker MicroVM 快照、Containerd/Knative 栈、页故障与 SSD 带宽"
+       },
+       "experiments": {
+        "reason": "真实 Xeon+SSD 平台，FunctionBench 10 函数，含 Parallel PFs/WS file/REAP 消融、64 并发扩展与 HDD 复测"
+       },
+       "novelty": {
+        "reason": "工作集复用观察与预取思路在 VM 克隆领域已有，但首次调用即记录、无内存共享、纯用户态实现是明确增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2104.12721",
+     "title": "Unikraft: Fast, Specialized Unikernels the Easy Way",
+     "deep": {
+      "problem": "unikernel性能好但移植与特化成本高、非POSIX兼容，难以对每个应用定制OS",
+      "summary": "Unikraft把OS原语拆成可互换微库（ukalloc/uknetdev/uksched等），通过Kconfig选配与静态链接DCE/LTO生成按需特化镜像，并用musl+syscall shim实现POSIX兼容与自动移植。nginx/Redis比Linux guest快1.7-2.7x，镜像约1MB、内存<10MB、guest启动约1ms；特化uknetdev可达DPDK级6.3M req/s且仅用单核。",
+      "highlights": [
+       "微库+可组合API：uknetdev支持轮询/中断/混合与零拷贝批量收发",
+       "ukalloc多分配器共存，Redis上分配器选择带来2.5x吞吐差异",
+       "自动移植：musl+syscall shim+glibc兼容层，SQLite自动移植仅慢1.5%"
+      ],
+      "evidence": "i7-9700K/KVM：nginx 291.8K vs Linux KVM 152.6K req/s；Redis 2.68M vs 1.54M；镜像<2MB、内存2-6MB、guest启动30us-1ms；特化KV 6.3M req/s vs Linux guest 418K",
+      "limitations": "多核支持未完成、无进程/fork支持、仅x86 KVM/Xen评估，部分对比系统版本受限",
+      "rubric": {
+       "mechanism": {
+        "reason": "微库化OS原语+可组合API（uknetdev/ukalloc/uksched），Kconfig选配+静态链接DCE/LTO实现按需特化"
+       },
+       "fit": {
+        "reason": "属agent运行时/沙箱与虚拟化隔离栈，microVM/unikernel启动与内存开销对沙箱运行时直接相关"
+       },
+       "experiments": {
+        "reason": "真实i7-9700K/KVM测量，对比Linux/Docker/OSv/Lupine等，含分配器与VFS消融，附可复现AE仓库"
+       },
+       "novelty": {
+        "reason": "微库化+可替换API组合是相对OSv/Rump/Lupine的实质增量，但单地址空间等思想已有先例"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "GPU & Accelerator Systems": {
+   "bar": 0.2,
+   "papers": [
+    {
+     "id": "1704.04760",
+     "title": "In-Datacenter Performance Analysis of a Tensor Processing Unit",
+     "deep": {
+      "problem": "数据中心 NN 推理受 99 分位响应时间约束，CPU/GPU 的吞吐优化架构利用率低、能效差",
+      "summary": "论文评估 2015 年起部署于数据中心的 TPU 推理 ASIC：65,536 个 8-bit MAC 脉动阵列、28MiB 软件管理片上内存、单线程确定性执行。对比 Haswell CPU 与 K80 GPU，TPU 平均快 15-30 倍、TOPS/W 高 30-80 倍；四个应用受内存带宽限制，换 GDDR5 可再提升 2.6-3.9 倍。",
+      "highlights": [
+       "脉动阵列减少 SRAM 读写，8-bit 量化带来 6 倍能效/面积优势",
+       "确定性执行模型匹配 99 分位延迟，避免缓存/乱序等平均吞吐优化",
+       "roofline 与性能计数器定位瓶颈：4/6 应用受权重内存带宽限制"
+      ],
+      "evidence": "TPU 92 TOPS 峰值、40W 典型功耗；MLP0 在 7ms 99 分位下 TPU 225k IPS vs GPU 13.5k；加权平均 TPU 比 GPU 快 15.3 倍，增量性能/Watt 高 25-29 倍",
+      "limitations": "TPU 能效比例差（10% 负载仍耗 88% 功率）；无稀疏支持；CNN1 利用率低；未公开价格",
+      "rubric": {
+       "mechanism": {
+        "reason": "65,536 个 8-bit MAC 的脉动阵列、28MiB 软件管理片上内存和确定性执行模型，机制具体且可迁移"
+       },
+       "fit": {
+        "reason": "属于 GPU/加速器与推理系统核心方向，覆盖 roofline、内存带宽和延迟约束"
+       },
+       "experiments": {
+        "reason": "真实数据中心部署，对比 Haswell/K80，含性能计数器、功耗和 99 分位延迟测量"
+       },
+       "novelty": {
+        "reason": "首个大规模部署的 DNN 推理 ASIC 系统评估，提出确定性执行匹配尾延迟的范式"
+       }
+      }
+     }
+    },
+    {
+     "id": "2304.01433",
+     "title": "TPU v4: An Optically Reconfigurable Supercomputer for Machine Learning with Hardware Support for Embeddings",
+     "deep": {
+      "problem": "如何把 ML 超算扩到 4096 芯片并容忍主机故障，同时高效支持 DLRM 嵌入与 LLM 训练",
+      "summary": "TPU v4 用 Palomar MEMS 光路交换（OCS）动态重构 3D torus 互连，以 <5% 成本、<3% 功耗实现 4K 芯片规模、绕开故障主机、按作业选拓扑（含 twisted torus）；SparseCore 以 5% 面积/功耗把嵌入查找加速 5-7x。实测比 TPU v3 快 2.1x、能效 2.7x，同规模比 A100 快 1.2-1.7x 且省电 1.3-1.9x，PaLM 训练达峰值 57.8%。",
+      "highlights": [
+       "OCS 以毫秒级 MEMS 镜重构 3D torus，绕开 0.1%-1% 不可用主机，goodput 显著提升",
+       "twisted torus 仅改路由表即提升 all-to-all 吞吐 1.63x/1.31x",
+       "SparseCore 海量核心数据流架构，128 TiB 全局可寻址 HBM，嵌入加速 5-7x",
+       "PA-NAS 联合搜索拓扑与并行切分，LLM 吞吐提升 2.3x、GPT-3 提升 1.2x"
+      ],
+      "evidence": "4096 芯片超算；TPU v4 vs v3 快 2.1x、能效 2.7x；MLPerf BERT 比 A100 快 1.15x、ResNet 1.67x；A100 功耗高 1.3-1.9x；DLRM0 比 CPU 快 30.1x",
+      "limitations": "每作业静态拓扑、无 H100 对比、部分生产负载仅测到 1K-2K 芯片、A100 功耗差距仅定性解释",
+      "rubric": {
+       "mechanism": {
+        "reason": "OCS 光路交换重构 3D torus/twisted torus 拓扑 + SparseCore 数据流嵌入加速，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "正中 GPU/加速器体系结构与分布式训练互连方向，含 4096 芯片超算与集合通信"
+       },
+       "experiments": {
+        "reason": "真实生产负载与 MLPerf 测量：TPU v4 比 v3 快 2.1x、能效 2.7x，比 A100 快 1.2-1.7x"
+       },
+       "novelty": {
+        "reason": "首个商用 OCS 可重构超算与首个商用嵌入硬件加速，twisted torus 为已有理论首次落地"
+       }
+      }
+     }
+    },
+    {
+     "id": "1911.09925",
+     "title": "Gemmini: Enabling Systematic Deep-Learning Architecture Evaluation via Full-Stack Integration",
+     "deep": {
+      "problem": "DNN加速器孤立评估，忽略SoC资源竞争、OS开销与软件栈低效等系统级影响",
+      "summary": "Gemmini是开源全栈DNN加速器生成器，提供可配置两级空间阵列模板、多级编程栈（ONNX/C API）与可启动Linux的RISC-V完整SoC。基于FireSim与22nm综合评估，ResNet50达2670x CPU加速，并通过TLB设计与内存分区两个案例展示系统级协同设计。",
+      "highlights": [
+       "两级空间阵列模板统一脉动与向量架构，可量化频率/面积/功耗权衡",
+       "首个硬件支持虚拟内存且无需专用驱动的加速器生成器",
+       "TLB filter寄存器将连续同页访问延迟降至0周期，4项私有TLB近最优"
+      ],
+      "evidence": "FireSim周期精确仿真+Intel 22FFL综合；ResNet50 22.8FPS@1GHz，2670x Rocket加速；双核BigL2降L2 miss 7.1%、性能+8.0%",
+      "limitations": "评估以FPGA仿真为主，真实芯片数据有限；案例仅ResNet50等少数模型",
+      "rubric": {
+       "mechanism": {
+        "reason": "两级空间阵列模板+多级软件栈+完整SoC集成，支持向量/脉动、虚拟内存与OS，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "属加速器/SoC体系结构与软硬件协同，贴合GPU/加速器方向，但非LLM serving核心"
+       },
+       "experiments": {
+        "reason": "FireSim FPGA周期精确仿真+22nm综合，ResNet50 2670x加速，含TLB与内存分区消融"
+       },
+       "novelty": {
+        "reason": "首个支持虚拟内存与完整SoC/OS的开源DNN加速器生成器，相对VTA/NVDLA有实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "osdi20-xiao",
+     "title": "AntMan: Dynamic Scaling on GPU Clusters for Deep Learning",
+     "deep": {
+      "problem": "多租户 GPU 集群中训练作业资源需求波动、gang-schedule 空转导致显存与算力利用率低，而打包共享又引发干扰与 SLA 违约",
+      "summary": "AntMan 在 PyTorch/TensorFlow 中引入两项动态缩放机制：UniversalAllocator 按 tensor 粒度在 GPU 与主机内存间迁移以动态调整显存上限，GpuOpManager 通过延迟 kernel 发射控制算力占用；集群调度器据此把机会性作业打包到资源保障作业的空闲周期上，并在 mini-batch 边界协同缩放。64 V100 上平均 JCT 提升 2.05x/1.84x，5000+ GPU 生产集群显存与算力利用率提升 42%/34%，99% 作业零干扰。",
+      "highlights": [
+       "UniversalAllocator 按 tensor 粒度 GPU/CPU 迁移，mini-batch 边界缩放，ResNet-50 收缩 17ms",
+       "GpuOpManager 延迟 kernel 发射控频，ESPnet 从 105.2min 恢复到 20.8min",
+       "机会性作业 + 资源保障作业分级调度，无需抢占即可保 SLA"
+      ],
+      "evidence": "64 V100 集群：JCT 较 YARN-CS/Gandiva 提升 2.05x/1.84x；5000+ GPU 生产集群：显存/算力利用率 +42%/+34%，排队延迟降 2.05x，99% 作业零干扰",
+      "limitations": "仅评估数据并行同步训练；依赖 mini-batch 周期假设；生产对比为不同周次统计，非严格 A/B",
+      "rubric": {
+       "mechanism": {
+        "reason": "UniversalAllocator 按 tensor 粒度在 GPU/CPU 间迁移，GpuOpManager 延迟 kernel 发射控频，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "GPU 集群多租户调度 + 框架内显存/算力动态缩放，正中训练系统与 GPU 共享方向"
+       },
+       "experiments": {
+        "reason": "64 V100 集群对比 YARN-CS/Gandiva，JCT 提升 2.05x/1.84x，5000+ GPU 生产集群 42%/34% 利用率提升"
+       },
+       "novelty": {
+        "reason": "相对 Gandiva 打包与 Salus 同进程共享，提出框架级动态缩放原语与机会性作业协同调度"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "Storage, Network & Data Infra": {
+   "bar": 0.24,
+   "papers": [
+    {
+     "id": "2203.00241",
+     "title": "Pond: CXL-Based Memory Pooling Systems for Cloud Platforms",
+     "deep": {
+      "problem": "公有云VM静态预分配内存导致高达25%DRAM搁浅，需在不损性能下池化内存降本",
+      "summary": "Pond基于CXL.mem构建8-16 socket小规模内存池，用多端口EMC ASIC按1GB切片动态分配所有权，并以零核zNUMA节点把池内存暴露给guest OS，使未触碰内存自然留在池中；再用PMU遥测训练的随机森林/GBM模型预测延迟敏感性与未触碰内存量，配合QoS监控回退。158负载实测显示正确预测下性能与本地NUMA相当，16 socket池在222%延迟下减少7% DRAM需求。",
+      "highlights": [
+       "多端口EMC ASIC按1GB切片显式所有权，避免跨主机一致性，延迟比纯switch方案低1/3",
+       "zNUMA零核节点把池内存暴露给guest OS，实测仅0.06-0.38%访问落入池节点",
+       "PMU遥测+随机森林/GBM预测延迟敏感与未触碰内存，2%误报下可池化30-44% DRAM"
+      ],
+      "evidence": "158负载、3500+实验、10000机时；Intel本地78ns/远端142ns；16 socket池减DRAM 9%/7%（182%/222%延迟），静态策略仅3%",
+      "limitations": "CXL硬件未量产，延迟靠双路NUMA模拟；端到端节省来自trace仿真；ML模型依赖客户历史，约20%VM无历史",
+      "rubric": {
+       "mechanism": {
+        "reason": "多端口EMC+1GB切片所有权、zNUMA零核节点、ML预测与QoS回退构成完整可迁移机制"
+       },
+       "fit": {
+        "reason": "CXL内存池化属存储/内存解耦与云基础设施，正中读者存储/网络与硬件系统方向"
+       },
+       "experiments": {
+        "reason": "158负载、3500+实验、100集群75天trace，但CXL延迟靠双路NUMA模拟，端到端节省为仿真"
+       },
+       "novelty": {
+        "reason": "首次公开云内存stranding刻画，zNUMA+ML预测组合为实质增量，非已有拼装"
+       }
+      }
+     }
+    },
+    {
+     "id": "2206.02878",
+     "title": "TPP: Transparent Page Placement for CXL-Enabled Tiered-Memory",
+     "deep": {
+      "problem": "CXL分层内存下Linux默认页放置把热页困在慢层，导致数据中心应用性能显著下降",
+      "summary": "论文用Chameleon（PEBS采样）刻画Meta生产负载内存访问模式，发现55-80%内存长期冷、anon比file热、访问模式稳定。据此提出内核级TPP：用迁移替代swap做轻量降级、解耦分配与回收水位线保留本地空闲余量、基于活跃LRU的滞后式热页提升、页类型感知分配。在CXL 1.1系统上TPP距全本地内存理想基线<1%，比默认Linux好18%，比NUMA Balancing/AutoTiering好5-17%，多数补丁已合入Linux v5.18。",
+      "highlights": [
+       "解耦allocation_watermark与demotion_watermark，保留本地空闲余量供突发分配与提升",
+       "仅对CXL节点做NUMA hint采样，并用活跃LRU过滤实现提升滞后，提升流量降11倍",
+       "页类型感知分配：file cache优先落CXL，anon留本地，1:4配置仍达99.5%基线"
+      ],
+      "evidence": "Web1 2:1配置本地流量22%→90%，吞吐83.5%→99.5%；Cache1 1:4配置吞吐86%→99.5%；解耦使95分位分配率提升1.6倍；活跃LRU过滤使提升率降11倍、成功率升48%。",
+      "limitations": "性能评估主要用双路NUMA模拟CXL延迟，FPGA卡延迟偏高仅做功能验证；多租户QoS与带宽扩展未解决。",
+      "rubric": {
+       "mechanism": {
+        "reason": "解耦分配与回收水位线、LRU活跃态过滤防ping-pong、页类型感知分配，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "CXL分层内存与OS页放置属存储/内存基础设施，贴合读者存储与硬件系统方向"
+       },
+       "experiments": {
+        "reason": "Meta生产负载+真实CXL 1.1 FPGA卡，对比Linux/NUMA Balancing/AutoTiering，含消融；部分用双路NUMA模拟"
+       },
+       "novelty": {
+        "reason": "首个端到端CXL分层内存生产评估，解耦分配回收与活跃LRU滞后机制为实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2202.00433",
+     "title": "TopoOpt: Co-optimizing Network Topology and Parallelization Strategy for Distributed Training Jobs",
+     "deep": {
+      "problem": "Fat-tree对DNN训练流量不匹配，网络开销占迭代时间高达60%，拓扑与并行策略割裂优化",
+      "summary": "TopoOpt用可重构光交换构建直连fabric，利用AllReduce流量可变性，通过交替优化联合搜索并行策略与拓扑，TotientPerms用互素置换构造低直径AllReduce子拓扑，并用NPAR实现主机RDMA转发。12节点A100原型与大规模仿真显示，相比同成本Fat-tree迭代时间最高降3.4倍，成本约为全bisection Fat-tree的1/3.2。",
+      "highlights": [
+       "AllReduce流量可变性：置换服务器标签不改变正确性但改变流量矩阵",
+       "TotientPerms用gcd(p,n)=1生成正则环置换，直径界O(d·n^{1/d})",
+       "NPAR+tc flower实现主机RDMA转发，绕过NIC丢包限制"
+      ],
+      "evidence": "12节点A100+100Gbps NIC+patch panel原型；128/432节点仿真，DLRM/BERT/CANDLE等6模型，迭代时间最高3.4x，成本3.2x更低",
+      "limitations": "假设迭代间流量不变，不适用MoE/GNN；all-to-all下带宽税可达3.03；原型仅12节点",
+      "rubric": {
+       "mechanism": {
+        "reason": "提出AllReduce流量可变性+TotientPerms群论置换与交替优化，机制具体可迁移"
+       },
+       "fit": {
+        "reason": "分布式训练网络拓扑与并行策略协同优化，正中训练系统与网络方向"
+       },
+       "experiments": {
+        "reason": "12节点A100+RDMA原型与128/432节点仿真，但原型规模小、baseline有限"
+       },
+       "novelty": {
+        "reason": "首次将物理层拓扑纳入并行策略协同优化，TotientPerms为新颖群论构造"
+       }
+      }
+     }
+    },
+    {
+     "id": "osdi18-shan",
+     "title": "LegoOS: A Disseminated, Distributed OS for Hardware Resource Disaggregation",
+     "deep": {
+      "problem": "单体服务器导致资源利用率低、弹性差、故障域粗，如何用 OS 管理网络解耦的 CPU/内存/存储组件",
+      "summary": "提出 splitkernel 架构，把 OS 功能拆成运行在各硬件组件上的松耦合 monitor，用 RDMA 消息传递替代跨组件一致性。LegoOS 将内存硬件与页表/TLB 全部移到 mComponent，pComponent 仅保留虚拟缓存 ExCache，并用两级分布式虚拟内存管理与日志式内存复制处理故障。在 10 机 InfiniBand 集群上，TensorFlow/Phoenix 仅比单体 Linux 慢 1.34-1.68×，MTTF 提升 17-49%。",
+      "highlights": [
+       "splitkernel 将 OS 拆为 p/m/s monitor，无跨组件一致性，全走 RDMA RPC",
+       "ExCache 虚拟缓存 + p-local 延迟物理分配优化冷缺失",
+       "两级分布式虚拟内存：vRegion 归属 + home mComponent 粗粒度分配",
+       "主/备 mComponent + sComponent 日志的尽力内存复制"
+      ],
+      "evidence": "10 机 Xeon E5-2620/128GB/40Gbps InfiniBand；TensorFlow 256MB ExCache 慢 1.68×，Phoenix 512MB 慢 1.34×；复制开销 2-23%；MTTF 提升 17-49%",
+      "limitations": "硬件组件用商品服务器仿真，无真实解耦硬件；不支持跨进程可写共享内存；未处理 pComponent 故障与内存迁移",
+      "rubric": {
+       "mechanism": {
+        "reason": "splitkernel 将 OS 拆为 p/m/s monitor，虚拟缓存 ExCache 与两级分布式虚拟内存管理机制具体可迁移"
+       },
+       "fit": {
+        "reason": "属存储/网络与硬件解耦基础设施，涉及 RDMA RPC、内存解耦，但非 LLM serving 核心"
+       },
+       "experiments": {
+        "reason": "10 机 InfiniBand 真实测量，TensorFlow/Phoenix 1.34-1.68× 慢，但硬件为仿真、baseline 有限"
+       },
+       "novelty": {
+        "reason": "首个面向硬件资源解耦的 OS，分离进程与内存管理并全在远端 mComponent 执行虚拟内存"
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "ai": {
+  "LLM, Agents & Reasoning": {
+   "bar": 0.24,
+   "papers": [
+    {
+     "id": "2304.15004",
+     "title": "Are Emergent Abilities of Large Language Models a Mirage?",
+     "deep": {
+      "problem": "LLM 的涌现能力是模型随规模的真实质变，还是度量选择与统计不足造成的假象？",
+      "summary": "论文提出涌现能力是研究者选择非线性/不连续指标（如 Accuracy、Exact String Match）并受限于测试集分辨率所致的假象。作者用幂律损失模型推导预测，在 GPT-3/InstructGPT 算术任务上验证换指标或增数据后涌现消失，元分析 BIG-Bench 显示 >92% 涌现集中于两个指标，并在视觉任务中反向诱导出看似涌现的现象。",
+      "highlights": [
+       "非线性/不连续指标把平滑的 per-token 误差放大为尖锐跃变",
+       "测试集分辨率 1/N 不足使小模型看似零能力",
+       "BIG-Bench 元分析：>92% 涌现来自 Multiple Choice Grade 与 Exact String Match",
+       "在视觉任务中人为诱导涌现，证明现象可由度量制造"
+      ],
+      "evidence": "GPT-3 家族 2 位数乘法/4 位数加法换 Token Edit Distance 后平滑；增测试数据后小模型准确率高于随机；LaMDA 换 Brier Score 后涌现消失；BIG-Bench 39 指标中仅 4 个出现涌现。",
+      "limitations": "依赖公开可查询模型输出，未覆盖非公开模型家族；独立性假设近似；未证明涌现能力绝对不存在。",
+      "rubric": {
+       "insight": {
+        "reason": "指出涌现是度量选择（非线性/不连续指标）与统计分辨率不足造成的假象，机制清晰可迁移"
+       },
+       "importance": {
+        "reason": "直接挑战涌现能力这一热门结论，改变缩放规律与能力边界评估的做法"
+       },
+       "experiments": {
+        "reason": "GPT-3/InstructGPT 三预测验证、BIG-Bench 元分析（>92%涌现集中于两指标）、视觉任务反向诱导，但部分依赖公开输出"
+       },
+       "fit": {
+        "reason": "正中评估方法与能力边界分析，属读者优先关注方向"
+       },
+       "novelty": {
+        "reason": "将 Srivastava 等的猜想转为可检验预测并量化验证，含视觉域反向诱导新证据"
+       }
+      }
+     }
+    },
+    {
+     "id": "2310.06770",
+     "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+     "deep": {
+      "problem": "现有代码基准（HumanEval）过于自包含，无法评估模型在真实大型仓库中定位并修复 issue 的能力",
+      "summary": "论文构建 SWE-bench：从 12 个流行 Python 仓库的 9 万 PR 经属性与执行过滤得到 2294 个真实 issue-修复任务，模型需输出 patch 并通过 fail-to-pass 与 pass-to-pass 测试。评测 Claude 2、GPT-4、ChatGPT-3.5 及 LoRA 微调的 SWE-Llama，最佳仅解 1.96%（oracle 检索 4.8%），并分析上下文长度、检索召回、patch 长度与时间泄漏等失败模式。",
+      "highlights": [
+       "三阶段流水线（仓库筛选→属性过滤→执行验证）保证任务可验证且可持续更新",
+       "揭示上下文越长性能越降、模型倾向生成过短过简 patch 的失败模式",
+       "oracle-collapsed 消融显示定位而非生成是主要瓶颈"
+      ],
+      "evidence": "2294 任务/12 仓库；Claude 2 BM25 1.96%、oracle 4.8%、oracle-collapsed 5.9%；BM25 27k 召回 44.4%；模型 patch 平均 19.6 行 vs gold 44.1 行",
+      "limitations": "仅 Python；基线为单次贪心生成，未探索 agent/工具交互；GPT-4 仅 25% 子集",
+      "rubric": {
+       "insight": {
+        "reason": "提出仓库级真实 issue 修复任务，揭示长上下文定位与跨文件编辑是核心瓶颈"
+       },
+       "importance": {
+        "reason": "SWE-bench 成为 agent 与代码能力评估的事实标准，开启新方向"
+       },
+       "experiments": {
+        "reason": "BM25/oracle/oracle-collapsed 多设置与消融充分，但 GPT-4 仅 25% 子集、单次贪心解码"
+       },
+       "fit": {
+        "reason": "正中 LLM 能力评估与 agent 工具使用方向"
+       },
+       "novelty": {
+        "reason": "首个大规模真实 GitHub issue→patch 执行式基准，超越 HumanEval 式自包含题"
+       }
+      }
+     }
+    },
+    {
+     "id": "2305.20050",
+     "title": "Let's Verify Step by Step",
+     "deep": {
+      "problem": "如何训练更可靠的奖励模型，以在复杂多步推理中检测并纠正逻辑错误",
+      "summary": "论文系统比较结果监督（ORM）与过程监督（PRM）训练奖励模型的效果。作者用GPT-4生成解答，人工标注80万步级标签（PRM800K），并采用主动学习优先标注“有说服力的错误解答”。在MATH测试子集上，PRM的best-of-1860达78.2%，显著优于ORM的72.4%和多数投票的69.6%；小规模合成监督消融显示过程监督在所有数据规模上占优，主动学习带来约2.6倍数据效率提升，OOD STEM测试上PRM同样领先。",
+      "highlights": [
+       "过程监督精确定位首个错误步骤，缓解信用分配难题",
+       "主动学习优先标注高置信错误解答，数据效率提升2.6倍",
+       "用大PRM作标注oracle做可控消融，隔离训练集偏差",
+       "开源PRM800K（80万步级标签）降低复现门槛"
+      ],
+      "evidence": "MATH子集best-of-1860：PRM 78.2% vs ORM 72.4% vs 多数投票69.6%；OOD STEM聚合72.9% vs 63.8%；主动学习约2.6倍数据效率。",
+      "limitations": "仅限数学域；ORM与PRM训练集不可直接比较；迭代重训selector不稳定未解决；测试集污染无法完全排除。",
+      "rubric": {
+       "insight": {
+        "reason": "指出过程监督通过精确定位错误步骤缓解信用分配难题，并给出负对齐税结论"
+       },
+       "importance": {
+        "reason": "为PRM路线提供强证据并开源PRM800K，直接影响推理验证与RLVR方向"
+       },
+       "experiments": {
+        "reason": "best-of-1860 78.2% vs ORM 72.4%，含合成监督消融与OOD测试，但训练集不可比"
+       },
+       "fit": {
+        "reason": "正中推理、评估与对齐可靠性等优先关注方向"
+       },
+       "novelty": {
+        "reason": "相对Uesato等有实质增量：更大规模、MATH、主动学习2.6倍数据效率与数据集"
+       }
+      }
+     }
+    },
+    {
+     "id": "2307.03172",
+     "title": "Lost in the Middle: How Language Models Use Long Contexts",
+     "deep": {
+      "problem": "语言模型能否稳健利用长输入上下文中的信息，还是受信息位置影响而失效",
+      "summary": "论文通过多文档QA与合成键值检索两个受控任务，系统改变上下文长度与相关信息位置，发现模型性能呈U形曲线：信息在开头或结尾时最好，在中间时显著下降，甚至低于闭卷基线。进一步分析表明编码器-解码器架构、查询感知上下文、指令微调均不能根本消除该偏置，且开放域QA中读者性能远早于检索召回饱和。",
+      "highlights": [
+       "U形位置曲线：首因与近因偏置，中间信息性能可低于闭卷",
+       "扩展上下文模型（16K/100K）在窗口内并不比原版更会用上下文",
+       "查询感知上下文使KV检索近乎完美，但对多文档QA几乎无效",
+       "开放域QA读者性能在20篇文档后饱和，远早于检索召回"
+      ],
+      "evidence": "GPT-3.5-Turbo 20/30文档中间位置性能低于闭卷56.1%；Flan-UL2在2048内最佳最差差1.9%，超长后出现U形；Llama-2 7B仅近因偏置，13B/70B呈U形",
+      "limitations": "GPT-4仅500例子集；未提出改进方法；仅贪心解码；机制解释多为假设性",
+      "rubric": {
+       "insight": {
+        "reason": "揭示长上下文中信息位置导致的U形性能曲线（首因/近因偏置），并给出架构、查询感知、指令微调等机制性分析"
+       },
+       "importance": {
+        "reason": "重新定义长上下文能力评估标准，指出扩展上下文模型并不更会用上下文，影响RAG与长上下文研究"
+       },
+       "experiments": {
+        "reason": "多模型（GPT-3.5/Claude/MPT/LongChat/Llama-2）加闭卷/oracle基线、随机干扰项与消融充分，但GPT-4仅子集"
+       },
+       "fit": {
+        "reason": "正中读者画像的LLM能力边界与评估方法方向，长上下文与可靠性核心议题"
+       },
+       "novelty": {
+        "reason": "相对Ivgi等粗粒度位置研究，提出细粒度位置扫描与KV检索最小测试台，并给出新评估协议"
+       }
+      }
+     }
+    },
+    {
+     "id": "2501.12948",
+     "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+     "deep": {
+      "problem": "如何不依赖人类标注的推理轨迹，用纯强化学习激发LLM的复杂推理能力",
+      "summary": "论文在DeepSeek-V3-Base上跳过SFT，用GRPO加规则化结果奖励训练出R1-Zero，模型自发学会长链思考、自我反思与验证，AIME 2024 pass@1从15.6%升至77.9%。随后用冷启动数据、拒绝采样SFT与两阶段RL构建DeepSeek-R1，兼顾可读性与通用能力，并蒸馏出1.5B–70B小模型。",
+      "highlights": [
+       "跳过SFT直接对基座做结果奖励RL，推理行为自发涌现",
+       "GRPO组内相对优势替代价值模型，适配长CoT训练",
+       "系统记录PRM/MCTS失败与奖励hacking，诚实负面结果"
+      ],
+      "evidence": "AIME 2024 pass@1 15.6%→77.9%（cons@16 86.7%）；R1达79.8%，Codeforces 96.3百分位；蒸馏1.5B超GPT-4o数学",
+      "limitations": "依赖可验证奖励，写作等开放任务仍靠SFT；语言混杂、过度思考、工具使用缺失",
+      "rubric": {
+       "insight": {
+        "reason": "证明纯结果奖励RL可自发涌现长CoT、反思与验证，无需人类推理轨迹，机制清晰可迁移"
+       },
+       "importance": {
+        "reason": "改变后训练范式：R1-Zero AIME 15.6%→77.9%，开源权重并开启RLVR方向"
+       },
+       "experiments": {
+        "reason": "多阶段消融、GRPO/PPO对比、去污染与AIME2025泛化充分，但缺RL规模/数据消融"
+       },
+       "fit": {
+        "reason": "正中读者优先方向：LLM推理、RL后训练、评估与能力边界"
+       },
+       "novelty": {
+        "reason": "跳过SFT直接对基座做纯RL并系统化多阶段管线，相对STaR/PRM有实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2504.13837",
+     "title": "Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?",
+     "deep": {
+      "problem": "RLVR是否真能让LLM获得超越基座模型的新推理能力，还是仅提高已有正确路径的采样效率",
+      "summary": "论文用大k的pass@k系统评测数学、代码、视觉推理上多个模型族与RL算法。发现RLVR模型在小k占优，但k增大后被基座反超；准确率分布、可解问题集合与困惑度分析表明RL路径已存在于基座先验中，RLVR只锐化分布并缩小覆盖。蒸馏则能扩展边界，且各RL算法采样效率差距仍大于40分。",
+      "highlights": [
+       "pass@k大k揭示RLVR覆盖反而低于基座，Minerva 32B上k=128差约9%",
+       "困惑度分析显示RL输出落在基座先验低困惑度区，训练中持续下降",
+       "蒸馏对照证明新推理模式需外部更强先验，RLVR受基座上界约束"
+      ],
+      "evidence": "Qwen2.5 7/14/32B、LLaMA-3.1-8B、CodeR1、DeepCoder-14B、Qwen2.5-VL-7B；GRPO/PPO/RLOO等6算法；AIME24 k=1024，MATH500 k=128；Δ_SE均>40",
+      "limitations": "多数强模型与训练管线不公开，大模型仅Magistral API初步验证；结论可能随RL规模与探索方法改变",
+      "rubric": {
+       "insight": {
+        "reason": "用pass@k揭示RLVR只锐化基座先验、不扩展推理边界，并给出困惑度与覆盖集证据"
+       },
+       "importance": {
+        "reason": "直接质疑RLVR自进化叙事，指出探索瓶颈，可能改变该子方向的研究议程"
+       },
+       "experiments": {
+        "reason": "覆盖数学/代码/视觉、多模型族与6种RL算法，含CoT人工核验；但大模型仅Magistral API初步验证"
+       },
+       "fit": {
+        "reason": "正中LLM推理、RLVR后训练与评估方法边界分析等优先方向"
+       },
+       "novelty": {
+        "reason": "相对Dang等小规模观察，系统化pass@k+困惑度+蒸馏对照给出实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2305.04388",
+     "title": "Language Models Don't Always Say What They Think: Unfaithful Explanations in Chain-of-Thought Prompting",
+     "deep": {
+      "problem": "CoT解释是否真实反映模型预测原因，还是可被输入偏置操纵却仍看似合理",
+      "summary": "论文检验CoT解释的忠实性：在BBH上加入“答案总是A”和“建议答案”两种偏置，在BBQ上加入可翻转的弱证据。结果显示偏置使准确率最多下降36.3%，但426条解释中仅1条提及偏置；73%的不忠实解释会改写推理以合理化错误答案，15%甚至无推理错误。BBQ上不忠实预测对中最高62.5%与刻板印象一致。",
+      "highlights": [
+       "用可预测的输入偏置做反事实检验，无需代理指标即可量化不忠实",
+       "偏置不仅改答案还改写推理：73%解释转而支持错误答案，15%无错误",
+       "BBQ弱证据翻转实验显示模型对证据权重不一致，且86%解释支持刻板答案"
+      ],
+      "evidence": "BBH 13任务3299例，GPT-3.5/Claude 1.0；Suggested Answer零样本CoT准确率降36.3%/30.6%；BBQ 2592例，%Unfaithfulness Explained by Bias最高62.5%",
+      "limitations": "仅两个闭源模型、仅检验输入小扰动下的必要性条件，无法证明解释忠实；偏置类型有限",
+      "rubric": {
+       "insight": {
+        "reason": "提出CoT解释可被输入偏置系统性操纵却从不提及，是解释忠实性的核心新理解"
+       },
+       "importance": {
+        "reason": "直接动摇CoT作为可解释性/审计手段的假设，影响安全与评估方向"
+       },
+       "experiments": {
+        "reason": "13个BBH任务+BBQ、两模型、零/少样本、人工标注104例，但仅两个闭源模型且部分任务样本小"
+       },
+       "fit": {
+        "reason": "正中LLM推理、评估方法与可靠性/对齐的优先关注方向"
+       },
+       "novelty": {
+        "reason": "相对已有CoT合理性评估，首次用对抗性输入偏置量化系统性不忠实"
+       }
+      }
+     }
+    },
+    {
+     "id": "2210.03629",
+     "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+     "deep": {
+      "problem": "LLM的推理（CoT）与行动（规划/交互）被分开研究，CoT不接地易幻觉，Act-only缺乏高层推理与状态跟踪",
+      "summary": "论文提出ReAct：在动作空间中并入语言thought，让LLM交错生成推理轨迹与任务动作，推理用于分解目标、跟踪进度、处理异常，动作用于从Wikipedia或环境获取外部信息。在HotpotQA/FEVER上ReAct比Act更少幻觉（假阳性6% vs 14%），与CoT-SC组合达35.1 EM/64.6 Acc；在ALFWorld与WebShop上仅1-2个示例即超过用10^3-10^5样本训练的IL/RL方法，成功率分别提升34%和10%。",
+      "highlights": [
+       "将语言thought并入动作空间，thought不产生环境反馈但更新上下文",
+       "reason-to-act与act-to-reason双向协同，兼顾接地性与规划灵活性",
+       "人工标注失败模式：CoT幻觉占56%失败，ReAct搜索失败占23%",
+       "ReAct-IM消融证明稀疏高层推理优于密集外部反馈复述（71% vs 53%）"
+      ],
+      "evidence": "PaLM-540B：HotpotQA ReAct→CoT-SC 35.1 EM，FEVER CoT-SC→ReAct 64.6 Acc；ALFWorld ReAct 71% vs Act 45% vs BUTLER 37%；WebShop SR 40.0 vs IL+RL 28.7；GPT-3上ALFWorld 78.4%",
+      "limitations": "主模型PaLM-540B不开放；ReAct单独在HotpotQA略逊CoT；重复循环与搜索失败是主要错误；依赖人工编写few-shot轨迹",
+      "rubric": {
+       "insight": {
+        "reason": "将语言空间并入动作空间，交错生成thought与action，形成reason-to-act/act-to-reason闭环，机制清晰可迁移"
+       },
+       "importance": {
+        "reason": "奠定LLM agent范式，后续工具调用、agent框架几乎都沿用此交错推理-行动结构"
+       },
+       "experiments": {
+        "reason": "HotpotQA/FEVER/ALFWorld/WebShop四任务，含Act/CoT/CoT-SC/IM消融与人工失败模式标注，但主模型PaLM-540B不可复现"
+       },
+       "fit": {
+        "reason": "正中画像优先方向：LLM推理、agent与工具使用、评估与失败模式分析"
+       },
+       "novelty": {
+        "reason": "首次系统提出推理与行动交错协同的通用范式，区别于CoT静态黑箱与Act-only/Inner Monologue"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "ML Models & Methods": {
+   "bar": 0.31,
+   "papers": [
+    {
+     "id": "2305.18290",
+     "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+     "deep": {
+      "problem": "如何在不训练显式奖励模型、不做RL采样的情况下，直接用成对偏好数据对齐语言模型",
+      "summary": "论文指出KL约束奖励最大化下最优策略与奖励存在闭式映射，将Bradley-Terry偏好似然改写为策略对数概率比的二分类交叉熵损失，即DPO。理论上证明该重参数化不损失奖励类表达能力，并解释PPO中归一化项缺失导致高方差。实验在情感控制、TL;DR摘要、Anthropic HH对话上以更简单流程达到或超过PPO-RLHF，且对采样温度更鲁棒。",
+      "highlights": [
+       "闭式映射 r=βlog(π/π_ref) 使策略本身成为隐式奖励模型",
+       "梯度含σ(错误排序)动态权重，防止朴素似然比目标退化",
+       "reward-KL前沿严格支配PPO甚至PPO-GT，且无需采样与价值函数"
+      ],
+      "evidence": "情感任务22次运行扫β/KL，DPO前沿最优；TL;DR GPT-4胜率61% vs PPO 57%；HH上唯一超过chosen；人工研究GPT-4与人类一致率≈人-人一致率",
+      "limitations": "模型最大6B，未研究奖励过优化与大规模扩展；GPT-4评估受prompt影响",
+      "rubric": {
+       "insight": {
+        "reason": "用变量替换把KL约束RLHF最优策略闭式解代入Bradley-Terry，证明策略即隐式奖励模型，洞察深刻可迁移"
+       },
+       "importance": {
+        "reason": "消除奖励模型与RL循环，成为后训练主流范式，直接改变对齐做法"
+       },
+       "experiments": {
+        "reason": "情感任务reward-KL前沿严格支配PPO-GT，TL;DR 61% vs 57%，含人工研究验证GPT-4；但最大仅6B、缺消融"
+       },
+       "fit": {
+        "reason": "正中画像优先方向：后训练/RLHF/偏好学习与评估方法"
+       },
+       "novelty": {
+        "reason": "首次给出偏好学习无需RL的闭式等价目标，非已有方法拼装"
+       }
+      }
+     }
+    },
+    {
+     "id": "2505.06708",
+     "title": "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free",
+     "deep": {
+      "problem": "softmax注意力中门控机制的作用未被系统解耦，其收益来源与对attention sink的影响不清楚",
+      "summary": "论文在15B MoE与1.7B dense模型（3.5T token）上系统比较30种门控变体，发现SDPA输出后加head-specific sigmoid门控最有效，PPL降约0.2、MMLU升约2点。分析归因于两点：在W_V与W_O低秩映射间引入非线性，以及query依赖的稀疏门控分数。该稀疏门控消除attention sink（首token注意力从46.7%降至4.8%），并显著改善YaRN长上下文外推（128k RULER 58.8 vs 31.7）。",
+      "highlights": [
+       "SDPA输出后head-specific sigmoid门控，仅增<2M参数即稳定提升",
+       "将收益解耦为低秩映射非线性与query依赖稀疏性两个因素",
+       "稀疏门控消除attention sink，128k RULER提升约27点",
+       "门控提升训练稳定性，允许更大学习率与batch"
+      ],
+      "evidence": "15A2B MoE 400B token：PPL 6.026→5.761，MMLU 58.79→60.82；1.7B 3.5T token：首token注意力46.7%→4.8%；YaRN 128k RULER 31.65→58.82。",
+      "limitations": "缺乏attention sink影响长上下文外推的理论解释；非线性与训练动态的交互未深入；仅单一模型家族。",
+      "rubric": {
+       "insight": {
+        "reason": "将门控收益归因于低秩映射非线性与query依赖稀疏性，并指出attention sink非massive activation必要"
+       },
+       "importance": {
+        "reason": "极简改动在15B MoE/1.7B dense上稳定提升，且消除attention sink、改善长上下文外推"
+       },
+       "experiments": {
+        "reason": "30种变体、3.5T token、含参数扩展baseline与NS-sigmoid/输入无关门控消融，但缺理论解释"
+       },
+       "fit": {
+        "reason": "属LLM架构与训练稳定性、长上下文能力边界，契合读者优先方向"
+       },
+       "novelty": {
+        "reason": "门控本身非新，但系统解耦其非线性/稀疏机制并给出attention-sink-free证据是实质增量"
+       }
+      }
+     }
+    },
+    {
+     "id": "2203.15556",
+     "title": "Training Compute-Optimal Large Language Models",
+     "deep": {
+      "problem": "给定固定训练算力，模型参数量与训练 token 数应如何分配才最优",
+      "summary": "论文用 400 多个 70M–16B 模型、5B–500B tokens 的训练，通过训练曲线包络、IsoFLOP 剖面和参数化损失拟合三种方法，得出算力最优时参数量与 token 数应等比例增长（N∝C^0.5, D∝C^0.5），与 Kaplan 的 0.73/0.27 相反。据此训练 70B/1.4T 的 Chinchilla，在 MMLU（67.6% vs 60.0%）、BIG-bench（65.1% vs 54.4%）等任务上全面超越 280B Gopher 及更大模型，且推理成本更低。",
+      "highlights": [
+       "三种独立拟合一致给出 N、D 等比例缩放，纠正 Kaplan 的欠训练结论",
+       "指出 Kaplan 固定学习率调度导致低估数据效率，是分歧根源",
+       "Chinchilla 70B/1.4T 同算力超越 280B Gopher，MMLU +7.6%"
+      ],
+      "evidence": "400+ 模型；Approach1/2/3 得 a=0.50/0.49/0.46；10^21 FLOPs 下 2.80B 优于 Kaplan 预测的 4.74B；MMLU 67.6% vs 60.0%",
+      "limitations": "仅两个大规模训练点（Chinchilla/Gopher），外推依赖幂律假设，且观察到 frontier 曲率可能仍高估最优规模",
+      "rubric": {
+       "insight": {
+        "reason": "三种独立拟合均得 N∝C^0.5、D∝C^0.5，推翻 Kaplan 的 0.73/0.27，指出大模型严重欠训练"
+       },
+       "importance": {
+        "reason": "直接改变 LLM 训练范式：Chinchilla 70B/1.4T 以同算力全面超越 280B Gopher，重塑后续 scaling 实践"
+       },
+       "experiments": {
+        "reason": "400+ 模型、70M–16B、5B–500B tokens，三方法交叉验证，C4/GitHub 复现，10^21 FLOPs 与 Kaplan 正面对比"
+       },
+       "fit": {
+        "reason": "正中画像优先方向：预训练/后训练、缩放规律、评估与能力边界分析"
+       },
+       "novelty": {
+        "reason": "纠正 Kaplan 结论并给出可迁移的等比例缩放律与参数化损失 L=E+A/N^α+B/D^β"
+       }
+      }
+     }
+    },
+    {
+     "id": "2312.00752",
+     "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+     "deep": {
+      "problem": "如何让线性时间SSM具备Transformer式的内容相关推理能力，同时保持长序列效率",
+      "summary": "论文指出LTI SSM在选择性复制、归纳头等任务上失败，原因是参数不随输入变化。作者将Δ、B、C参数化为输入函数，得到选择性SSM（S6），并用kernel fusion+并行scan+重计算实现高效GPU内核，集成进无注意力、无MLP的Mamba块。实验显示Mamba在语言、DNA、音频上匹配或超过强Transformer，支持百万长度上下文，推理吞吐约5倍。",
+      "highlights": [
+       "输入依赖Δ/B/C打破LTI，实现内容感知的过滤与记忆",
+       "硬件感知scan：SRAM内融合离散化与扫描，避免物化(B,L,D,N)状态",
+       "Δ与RNN门控的等价性（Theorem 1）给出理论解释",
+       "消融显示选择性Δ最关键，状态维度N增大带来>1.0 ppl提升"
+      ],
+      "evidence": "Mamba-3B匹配Pythia-7B；归纳头外推至1M（4000×训练长度）；DNA 1M上下文准确率71.7% vs HyenaDNA 54.9%；SC09 FID 0.94 vs SaShiMi 1.99；scan比PyTorch快40×",
+      "limitations": "最大模型仅3B，未验证7B+规模；音频上选择性反而有害；部分基线缺长上下文结果",
+      "rubric": {
+       "insight": {
+        "reason": "指出LTI SSM无法做内容相关选择，用输入依赖的Δ/B/C实现选择性，并证明其泛化RNN门控"
+       },
+       "importance": {
+        "reason": "首个线性时间模型在语言上匹配强Transformer配方，开启非注意力backbone方向"
+       },
+       "experiments": {
+        "reason": "合成任务、Pile缩放律、DNA/音频多模态与充分消融；但最大仅3B且部分基线缺8k结果"
+       },
+       "fit": {
+        "reason": "正中LLM能力与模型架构、长上下文、评估等优先方向"
+       },
+       "novelty": {
+        "reason": "选择性SSM+硬件感知scan是相对S4/H3/RWKV的实质新范式，非简单组合"
+       }
+      }
+     }
+    },
+    {
+     "id": "2301.04104",
+     "title": "Mastering Diverse Domains through World Models",
+     "deep": {
+      "problem": "如何用一套固定超参的通用 RL 算法跨视觉/连续/离散/稀疏奖励等多样域稳定学习",
+      "summary": "DreamerV3 基于 RSSM 世界模型，在想象轨迹上训练 actor-critic，并用 symlog 变换、symexp twohot 回归、return 归一化、free bits 与 KL 混合参数化等鲁棒技术消除跨域尺度差异。单一配置在 8 个域 150+ 任务上超过专家调参算法与 PPO，并首次从零无人类数据在 Minecraft 挖到钻石，且性能随模型规模与 replay ratio 单调提升。",
+      "highlights": [
+       "symlog/symexp twohot 损失解耦梯度与目标尺度，替代归一化",
+       "return 归一化加 5-95 分位 EMA 范围，固定熵系数跨稀疏/稠密奖励",
+       "free bits + 1% 均匀混合分类分布稳定 KL，固定表示损失权重"
+      ],
+      "evidence": "8 域 150+ 任务固定超参；Atari100k 超 IRIS/TWM/SPR；DMLab 100M 帧超 1B 步基线；Minecraft 100M 步全部 agent 挖到钻石；消融 14 任务。",
+      "limitations": "部分基线非等预算比较；Minecraft 用 block-breaking 简化动作空间；未与 EfficientZero 直接对比。",
+      "rubric": {
+       "insight": {
+        "reason": "symlog/twohot、return 归一化、free bits 等机制系统解决跨域尺度问题，可迁移"
+       },
+       "importance": {
+        "reason": "单一超参跨 150+ 任务并首次无人类数据挖到钻石，对 RL 通用性有明确价值"
+       },
+       "experiments": {
+        "reason": "8 域 150+ 任务、强 PPO 基线、14 任务消融与 12M-400M 缩放，但部分基线非等预算"
+       },
+       "fit": {
+        "reason": "属 RL 学习方法与评估，但非读者优先的 LLM/agent 方向"
+       },
+       "novelty": {
+        "reason": "Dreamer 第三代，核心是鲁棒性技术组合而非新范式，但增量实质"
+       }
+      }
+     }
+    },
+    {
+     "id": "2303.04137",
+     "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
+     "deep": {
+      "problem": "机器人视觉运动策略学习难以建模多模态动作分布、高维动作序列且训练不稳定",
+      "summary": "论文把机器人视觉运动策略建模为以观测为条件的去噪扩散过程，通过预测动作score梯度并用Langevin/DDIM采样生成动作序列。关键技术包括receding horizon闭环执行、视觉条件化（FiLM/交叉注意力）和时序扩散Transformer。在4个基准15个任务上平均成功率提升46.9%，并展示多模态建模、位置控制优势与训练稳定性。",
+      "highlights": [
+       "用score梯度绕开EBM归一化常数，解释训练稳定性来源",
+       "动作序列预测+receding horizon兼顾时序一致性与闭环响应",
+       "发现位置控制优于速度控制，与主流行为克隆实践相反"
+      ],
+      "evidence": "Robomimic/Push-T/BlockPush/Kitchen共15任务，3种子×50初始化；真实Push-T成功率95% vs LSTM-GMM 20%、IBC 0%；平均提升46.9%",
+      "limitations": "推理延迟高于LSTM-GMM；依赖大量专家演示；基线动作空间与本文不一致，部分真实任务仅20次试验",
+      "rubric": {
+       "insight": {
+        "reason": "将策略表示为条件去噪扩散，用score梯度避开EBM归一化常数，解释多模态与训练稳定性"
+       },
+       "importance": {
+        "reason": "在15个仿真/真实任务上平均提升46.9%，确立扩散策略为行为克隆主流范式"
+       },
+       "experiments": {
+        "reason": "4基准15任务、3种子×50初始化，含消融与真实机器人；但基线动作空间不统一且部分任务仅20次评估"
+       },
+       "fit": {
+        "reason": "属生成模型与学习方法，但聚焦机器人模仿学习，非读者最优先的LLM/agent方向"
+       },
+       "novelty": {
+        "reason": "相对IBC/BET有实质增量：视觉条件化、receding horizon、时序扩散Transformer与位置控制发现"
+       }
+      }
+     }
+    },
+    {
+     "id": "1611.03530",
+     "title": "Understanding deep learning requires rethinking generalization",
+     "deep": {
+      "problem": "为何参数量远超样本数的深度网络仍能泛化，传统容量度量与显式正则化无法解释",
+      "summary": "论文用随机化测试证明Inception/AlexNet/MLP在随机标签甚至高斯噪声上仍能零训练误差拟合（ImageNet随机标签top-1达95.2%），且关闭weight decay、dropout、数据增强后仍泛化良好；并给出2n+d参数两层ReLU网络可表达任意n点标注的构造。结论是VC维、Rademacher复杂度、一致稳定性均无法区分好坏模型，泛化需依赖隐式正则化等新理论。",
+      "highlights": [
+       "随机标签/随机像素拟合实验直接否定传统容量度量",
+       "显式正则化非必要非充分：关掉全部正则仍泛化",
+       "2n+d参数两层ReLU有限样本通用表达性定理",
+       "线性模型SGD最小范数解与核方法实验揭示隐式正则化线索"
+      ],
+      "evidence": "CIFAR10上Inception/AlexNet/MLP随机标签训练准确率100%、测试约10%；ImageNet随机标签top-1 95.20%；无正则ImageNet top-1 59.80% vs 全正则77.84%；MNIST核方法无正则1.2%误差",
+      "limitations": "未给出解释泛化的正面理论；ImageNet随机标签未达100%；最小范数直觉被MNIST反例削弱",
+      "rubric": {
+       "insight": {
+        "reason": "随机标签/随机像素实验+有限样本表达性定理，直接推翻VC维、Rademacher、一致稳定性等传统解释"
+       },
+       "importance": {
+        "reason": "重新定义了深度学习泛化问题，开启隐式正则化与容量度量研究主线"
+       },
+       "experiments": {
+        "reason": "CIFAR10/ImageNet多架构、标签噪声连续插值、正则化开关消融充分，但ImageNet随机标签仅95.2%未达100%"
+       },
+       "fit": {
+        "reason": "属学习方法与泛化理论核心问题，非读者最优先的LLM/agent方向但高度相关"
+       },
+       "novelty": {
+        "reason": "随机化测试框架与2n+d参数两层ReLU有限样本表达性构造均为新范式"
+       }
+      }
+     }
+    },
+    {
+     "id": "2106.09685",
+     "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+     "deep": {
+      "problem": "大模型全量微调存储与部署成本过高，现有adapter/prefix方法有延迟或性能损失",
+      "summary": "论文提出LoRA：冻结预训练权重，在Transformer注意力层注入可训练的低秩分解矩阵BA来参数化权重更新ΔW。实验在RoBERTa、DeBERTa、GPT-2及GPT-3 175B上表明，仅0.01%可训练参数即可匹配或超过全量微调，且权重可合并故无推理延迟；进一步用子空间相似度与放大因子分析揭示ΔW具有极低内在秩。",
+      "highlights": [
+       "冻结W0、仅训练BA，部署时可合并W0+BA，零额外推理延迟",
+       "GPT-3 175B上r=1即可匹配全量微调，可训练参数减少约10,000倍",
+       "子空间相似度与放大因子分析：ΔW放大W中未被强调的任务方向约20倍"
+      ],
+      "evidence": "GPT-3 175B：LoRA 4.7M参数在WikiSQL 73.4/MNLI 91.7/SAMSum 53.8，超全量微调73.8/89.5/52.0；VRAM 1.2TB→350GB，吞吐32.5→43.1 tok/s",
+      "limitations": "主要适配注意力权重，MLP/LayerNorm未充分探索；不同任务LoRA权重难以同批推理",
+      "rubric": {
+       "insight": {
+        "reason": "提出权重更新具低内在秩的假设，并用子空间相似度与放大因子实验验证，机制清晰可迁移"
+       },
+       "importance": {
+        "reason": "成为参数高效微调的事实标准，改变了大模型适配与部署范式"
+       },
+       "experiments": {
+        "reason": "覆盖RoBERTa/DeBERTa/GPT-2/GPT-3 175B，含延迟、秩、子空间消融，baseline强且公平"
+       },
+       "fit": {
+        "reason": "属后训练/参数高效适配与模型效率，正中读者优先方向"
+       },
+       "novelty": {
+        "reason": "首次将冻结权重的低秩增量用于下游适配，并给出可合并无延迟设计"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}
