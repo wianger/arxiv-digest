@@ -11405,6 +11405,672 @@
         ]
       },
       "held_on": "2026-12-23"
+    },
+    "mlsys26-4f16824a-7": {
+      "id": "mlsys26-4f16824a-7",
+      "title": "TokenWeave: Efficient Compute-Communication Overlap for Distributed LLM Inference",
+      "authors": [
+        "Raja Gond",
+        "Nipun Kwatra",
+        "Ramachandran Ramjee"
+      ],
+      "url": "https://mlsys.org/2026/papers/4f16824a-7e2f-5365-82ec-a715188ec3d7",
+      "pdf": "https://arxiv.org/pdf/2505.11329",
+      "venue": "MLSys 2026",
+      "categories": [],
+      "arxiv_id": "2505.11329",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-18",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "MLSys",
+      "score": 8.78,
+      "score_source": "deep",
+      "pick_why": "值得精读：机制具体、真实H100/B200测量充分、已集成vLLM并开源，是TP推理通信重叠的实用方案。",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "tensor-parallel",
+        "communication-overlap",
+        "nvsharp",
+        "serving"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/camera_figure_1_8xh100_tdp_median.svg",
+          "caption": "Figure 1: AllReduce communication and RMSNorm overheads for three models versus sequence length on an 8 × 8\\times H100 DGX system (median across 12 runs; GPU clocks are locked to the TDP frequency Prescott (2022) ). Despite NVLink and NVSHARP, communication overheads range from 9 ​ – ​ 23 9\\text{--}23 %. RMSNorm overheads are also non-trivial, ranging from 4 ​ – ​ 9 4\\text{--}9 %.",
+          "width": 660,
+          "height": 282,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/cover_llama3_varying_seqlen_8xh100.svg",
+          "caption": "Figure 2: Inference latency of Llama-3.3-70B on an 8 × 8\\times H100 DGX system for various sequence lengths. vLLM-Multimem corresponds to vLLM with an optimized AllReduce implementation using Multimem NVIDIA (2023) and NVSHARP NVIDIA (2024) support. vLLM-nocomm is a counterfactual baseline corresponding to only the computation time without any communication. The dotted lines show performance normalized to the vLLM-Multimem baseline. TokenWeave achieves up to 1.28 × 1.28\\times speedup. Even at shorter sequence lengths, TokenWeave provides significant gains, e.g., 1.2 × 1.2\\times at a sequence length of 1 ​ K 1K tokens. At sequence lengths ≥ 4 ​ K \\geq 4K , TokenWeave outperforms vLLM-nocomm by not only recovering all communication overhead but also providing additional gains due to its AllReduce–RMSNorm fused kernel.",
+          "width": 673,
+          "height": 390,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/diagrams/cover-tokenweave-full.png",
+          "caption": "Figure 3: Selective enabling of splitting/overlap in TokenWeave. At each iteration, the num_tokens in the batch is checked against a token threshold. Full TokenWeave with splitting and overlap is enabled only for higher values of num_tokens . For smaller num_tokens , where splitting can result in higher overheads, we only enable the fused AllReduce–RMSNorm kernel. The method applies uniformly to prefill-only, mixed, and decode-only batches.",
+          "width": 666,
+          "height": 107,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.78,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "融合AllReduce-RMSNorm内核消除HBM读写，wave-aware两路token切分避免wave量化，仅占2-8 SM"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中LLM serving核心：TP通信重叠、KV/批调度、vLLM集成，属推理系统主线"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "8xH100/4xH100/8xB200真实测量，对比vLLM-Multimem/TileLink/NanoFlow，含消融与ShareGPT/arXiv trace"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次在1K token小批下实现TP通信重叠，RMSNorm重排+融合内核为实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "TP推理中AllReduce占9-23%、RMSNorm占4-9%开销，小token批下现有重叠方案反而更慢",
+        "summary": "TokenWeave针对张量并行LLM推理的通信开销，提出将AllReduce拆为ReduceScatter+本地RMSNorm+AllGather并融合为单一Multimem内核，消除冗余计算与HBM读写；再以wave-aware两路token切分让一批计算与另一批通信重叠，仅用2-8个SM。在8xH100上1K token即获1.2x延迟加速，端到端吞吐提升1.19x，优于TileLink与NanoFlow。",
+        "verdict": "值得精读：机制具体、真实H100/B200测量充分、已集成vLLM并开源，是TP推理通信重叠的实用方案。",
+        "highlights": [
+          "AllReduce-RMSNorm融合内核：ReduceScatter后直接在寄存器做RMSNorm，省两次HBM访问，1.34-1.39x",
+          "wave-aware smart-splitting保证两路总wave数不超过原kernel，消除切分量化开销",
+          "Multimem/NVSHARP使通信+归一化仅占2-8 SM，避免饿死计算"
+        ],
+        "evidence": "8xH100 DGX，Llama-3.3-70B/Qwen2.5-72B/Mixtral-8x22B，1K token延迟1.2x、最高1.28x，ShareGPT吞吐1.19x，融合内核1.34-1.39x，B200上1.22x",
+        "limitations": "依赖Hopper+ NVSHARP/Multimem硬件；MoE小批需阈值关闭切分；不支持CUDA Graphs与torch.compile",
+        "takeaway": "把归一化重排进集合通信的ReduceScatter阶段并融合内核，是低开销重叠的关键切入点，可迁移到其他通信-计算融合场景",
+        "topic": "LLM Serving & Inference"
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.20402": {
+      "id": "2612.20402",
+      "title": "CircuitPERTURB: certifying circuit claims in LLMs beyond their prompt set",
+      "authors": [
+        "Lang Liu",
+        "Minghui Lu",
+        "Xin Heng"
+      ],
+      "published": "2026-12-13T03:57:53Z",
+      "updated": "2026-12-13T03:57:53Z",
+      "primary_category": "cs.AI",
+      "categories": [
+        "cs.AI",
+        "cs.LG"
+      ],
+      "comment": "27-page article with Methods and Extended Data, followed by 50 pages of Supplementary Information",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.20402",
+      "url": "https://arxiv.org/abs/2612.20402",
+      "topics": [
+        "ML Models & Methods"
+      ],
+      "section": "ai",
+      "score": 8.7,
+      "score_source": "deep",
+      "pick_why": "值得读：把电路主张从单分布测量升级为跨流量的可认证审计，机制与证据都扎实。",
+      "pick_topic": "LLM, Agents & Reasoning",
+      "pick_tags": [
+        "interpretability",
+        "circuit",
+        "evaluation"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.20402v1/circuitperturb-mixed-traffic.svg",
+          "caption": "Fig. 2: Example A: which component matters more depends on the mix of requests, and the certificate tracks the change. GPT-2 Small, head 9.9 against MLP 9, over 53 days, in the prompt set’s wording. d d is head 9.9’s importance score minus MLP 9’s. a , Each point is one day, placed by its share of name requests among name and number requests. Copy requests barely change d d , so the copy-only day is not shown. Height: d d measured afterward on the audit pool’s new prompts at the day’s mix, with its 99% confidence interval. Color: CircuitPERTURB’s answer, computed beforehand from the day’s logged task and preamble shares, with no forward pass on the day’s prompts. Blue: L > 0 L>0 in equation ( 2 ), so head 9.9 is certified to matter more. Orange: U < 0 U<0 , so MLP 9 is certified. Open: the range contains zero, so CircuitPERTURB abstains. Dotted line: the crossing that the prompt set predicts. b , Certificates from logged request counts alone. Line: the median, over the five selected component pairs, of the share of simulated logs that certify, averaged over 50 random days. Band: the spread between the pairs, not an error bar. Details: Supplementary Sections S1.2, S3.4 and S1.7.",
+          "width": 476,
+          "height": 169,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.20402v1/circuitperturb-gpt2-perturbation.png",
+          "caption": "Fig. 3: Example B: perturbation theory explains when the pairing changes the heads’ ranking. GPT-2 Small, name movers 9.9 and 10.0. d = p 9.9 − p 10.0 d=p_{9.9}-p_{10.0} , where p p is the probability that the model picks the correct name rather than the subject’s name after patching: the sigmoid of the logit difference. a , The range of d d over every pairing of clean and corrupted prompts. Each category has two bars, one per rule: a corrupted prompt may receive any clean prompt of its template, or only one with its own answer name. Diamonds: each corrupted prompt with its own clean prompt. Circles: the expected d d when each corrupted prompt receives an allowed clean prompt at random. b , Measured pairing interactions R R against the first-order prediction of equation ( 5 ), on the logit scale. R R is how much the summed effect of two patches changes when two corrupted prompts swap their clean prompts. Each correlation uses all interactions of one head in one category; the plot shows a random 3,000 per head. Dashed line: y = x y=x . c , d d ’s range over name-matched pairings on the probability scale, measured and predicted, one bar per category in panel a’s order. “Probability”: the probability expanded directly. “Logit → \\to sigmoid”: the logit difference expanded, then passed through the sigmoid. Details: Supplementary Sections S3.1 and S2.4.",
+          "width": 476,
+          "height": 162,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.20402v1/circuitperturb-nmi-scorecard.svg",
+          "caption": "Fig. 4: Where traffic decides which component matters more, today’s readings often name the wrong one. a , One row per setting and model, in the prompt set’s wording. Left: the share of checkable cases on which each method names the wrong component. A case is checkable when an audit of fresh prompts decides its sign. Right: the share of checkable cases CircuitPERTURB answers. Existing methods are read off the prompt set; CircuitPERTURB answers each day from its logs. Attribution patching is unclipped, as preregistered. b , c , Two claims on Qwen2.5-7B-Instruct over 47 real ChatGPT weeks. Per week: the audit’s 95% interval (dark when its sign holds over the labels’ error range), CircuitPERTURB’s certificate (blue: certifies; pale: abstains) and the prompt-set average (dashed). Values and definitions: Extended Data Table 9 .",
+          "width": 352,
+          "height": 458,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "用扰动论把电路主张的识别问题形式化为部分识别线性规划，并给出配对交互的梯度预测，机制清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "首次为电路主张在日志允许的流量混合上给出可认证结论，把可解释性变成可审计工具，对安全监控有明确价值"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "19项预注册研究、14个模型、真实WildChat周流量；强baseline对比，消融充分，但shift margin非严格界"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中机械可解释性、评估可靠性与agent部署审计方向，强调能力边界与失败模式分析"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "部分识别加证据规划与二阶扰动预测配对效应均为新组合，配对不变性判据与并发工作重叠"
+          }
+        },
+        "red_flags": [],
+        "problem": "电路主张（哪个组件更重要）只在特定prompt集上测得，换流量分布、配对方式或名字后可能反转，现有方法无法判断其是否仍成立。",
+        "summary": "论文提出CircuitPERTURB：用线性规划在日志允许的所有流量混合上给出电路主张的尖锐部分识别区间，可认证或弃权并指出应补记的统计量；用二阶扰动论从梯度预测clean-corrupted配对对组件重要性的影响。在GPT-2到Qwen2.5-7B、MoE和CLIP上，19项预注册研究中回答87%可检验案例且仅0.3%错误，而激活/归因patch在随机与单任务混合中16-75%判错。",
+        "verdict": "值得读：把电路主张从单分布测量升级为跨流量的可认证审计，机制与证据都扎实。",
+        "highlights": [
+          "日志约束下用两个线性规划给出重要性差的尖锐上下界，可证明日志无法决定",
+          "证据规划器按区间收窄量排序统计量，匹配oracle所需数量",
+          "二阶扰动展开预测配对交互，7B上中位误差0.2-3%",
+          "shift margin与name margin把prompt/名字漂移纳入保证，诚实报告覆盖率下降"
+        ],
+        "evidence": "GPT-2/Pythia/Qwen2.5-0.5B至7B、OLMoE、CLIP共14模型；Example A中现有方法38-49%判错，CircuitPERTURB 0-3%；15,507个回答中47个错（0.3%）；配对交互相关0.965-0.996。",
+        "limitations": "shift margin只是估计而非严格界，held-out措辞下区间覆盖率降至16-75%；MoE中梯度系列在路由切换处失效；部分研究需事后修订评分顺序。",
+        "takeaway": "把「主张只在某分布上成立」显式建模为部分识别问题，用日志约束求尖锐界并弃权，比强行给点估计更可靠。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          8.2,
+          8.7,
+          8.8
+        ]
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.18988": {
+      "id": "2612.18988",
+      "title": "Looking Without Seeing: Visual Grounding Is Frozen at the Prompt in Vision-Language Models",
+      "authors": [
+        "Mahyar Ghazanfari",
+        "Milad Heidari Sorkhehdizaj",
+        "Peng Wei"
+      ],
+      "published": "2026-12-11T18:43:33Z",
+      "updated": "2026-12-14T05:09:47Z",
+      "primary_category": "cs.CV",
+      "categories": [
+        "cs.CV"
+      ],
+      "comment": "Accepted at AAAI 2027. 30 pages, 19 figures, 32 tables. Code: https://github.com/Mahyar-GH79/looking-without-seeing",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.18988",
+      "url": "https://arxiv.org/abs/2612.18988",
+      "topics": [
+        "ML Models & Methods"
+      ],
+      "section": "ai",
+      "score": 8.7,
+      "score_source": "deep",
+      "pick_why": "值得读：对VLM视觉注意力冗余给出严格因果证据，直接界定剪枝与注意力放大方法的适用边界",
+      "pick_topic": "LLM, Agents & Reasoning",
+      "pick_tags": [
+        "vision-language",
+        "attention",
+        "evaluation",
+        "hallucination"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/main_fig0_overview.png",
+          "caption": "Figure 1: Experimental framework. The VLM reads image tokens (gold) and question tokens (brown) at the prompt, then generates (red). Arcs point in the direction information flows, from the token being attended to (the key) to the token attending to it (the query): an arc from an image token to a question token is the question token reading the image. Knockout 1 (prompt-blinding) removes every text token’s attention to the image, so the image is never integrated. Knockout 2 (generation-blinding) removes it only for generated tokens, which is equivalent to evicting the image keys and values from the decode-time cache. Delayed blinding applies knockout 2 from a later decode step. State corruption overwrites the question-token states at mid-depth. The logit lens reads the depth at which the answer locks in. Right: an MMStar item (InternVL3-2B) and the attention mask of each condition. Generation-blinding keeps the correct answer while the reasoning text changes; prompt-blinding loses it.",
+          "width": 698,
+          "height": 301,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/main_fig1_flip_directionality.svg",
+          "caption": "Figure 2: Flip directionality by model, pooled over the three question-answering benchmarks (whiskers: bootstrap 95% CIs). Generation-phase flips (orange) sit far below the + 0.15 +0.15 an uninformative perturbation would produce, while prompt-phase flips (blue) are strongly directional in every model.",
+          "width": 558,
+          "height": 456,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/main_fig3_image_in_text_tokens.svg",
+          "caption": "Figure 3: Corruption tracing on MMStar. Corrupting question-token states (blue; pale: per model, bold: mean) destroys the visual advantage with a mid-depth peak. The image-token curve (gold) is a protocol check: those states are bit-identical in the two passes, and it stays near zero. Values above 100% mean corruption below the question-blind baseline, in which generated tokens still read the image.",
+          "width": 558,
+          "height": 461,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "用配对注意力敲除+翻转方向性证明视觉接地在prompt阶段已锁定，生成期读取冗余，机制清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "直接约束剪枝/缓存压缩与注意力放大两条研究线的适用边界，并给出免训练置信信号"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "10个模型3个基准约2.4万次干预，含随机文本强度匹配、图像交换、状态移植、延迟敲除等充分消融"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "属LLM多模态能力与评估方向，涉及推理、CoT、幻觉与可靠性分析"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "翻转级解剖与强度匹配随机文本对照是相对已有层级敲除工作的实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "VLM生成时持续注意图像token是否带来prompt阶段未编码的新视觉信息",
+        "summary": "论文用prompt-blind与generation-blind两种配对注意力敲除，在10个VLM、3个多选基准上逐答案追踪翻转。生成期切断图像改变34%答案但方向性仅+0.05（prompt阶段为+0.32），87%的视觉增益已在prompt锁定；状态移植与因果追踪定位到中层问题token状态。冗余随输出需指定细节增多而缩小：多选约100%、无选项短答83%、详细描述约三分之一，captioning中幻觉升四倍。",
+        "verdict": "值得读：对VLM视觉注意力冗余给出严格因果证据，直接界定剪枝与注意力放大方法的适用边界",
+        "highlights": [
+          "翻转方向性指标区分“无信息扰动”与“信息移除”，避免净准确率掩盖churn",
+          "强度匹配随机文本敲除与图像交换证明生成期读取被整合但内容冗余",
+          "中层问题token状态移植使答案跟随供体图像，定位编码位置",
+          "冗余随输出规格化程度递减，captioning中幻觉升4倍、熵响应54% vs 6%"
+        ],
+        "evidence": "10模型(2B-32B)、MMStar/MathVista/MMMU共24,410项；生成盲-2.3pp vs prompt盲-19.0pp；87%增益保留；随机文本存活75% vs 72%；移植跟随31% vs 19%",
+        "limitations": "仅贪心解码、图像前置架构、多选/短答为主；未直接评测被引用的剪枝与放大方法；大模型用4-bit量化",
+        "takeaway": "用配对敲除+翻转方向性而非净准确率来检验某条注意力通道是否携带新信息，可迁移到其他模态与推理分析",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.37014": {
+      "id": "2612.37014",
+      "title": "One Label to Identify, Not to Supervise: Escaping Majority Lock-in in Label-Free Self-Improvement",
+      "authors": [
+        "Paul-Peter Arslan"
+      ],
+      "published": "2026-12-22T13:19:52Z",
+      "updated": "2026-12-22T13:19:52Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG",
+        "cs.AI",
+        "cs.CL"
+      ],
+      "comment": "25 pages, 1 figure. Pre-registered study: https://osf.io/7e8gw ; data and code: https://osf.io/6bnz5",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.37014",
+      "url": "https://arxiv.org/abs/2612.37014",
+      "topics": [
+        "ML Models & Methods"
+      ],
+      "section": "ai",
+      "score": 8.35,
+      "score_source": "deep",
+      "pick_why": "值得读：把「标签用于识别而非监督」这一洞察形式化并严格验证，对无标签RL与奖励设计有直接启发。",
+      "pick_topic": "LLM, Agents & Reasoning",
+      "pick_tags": [
+        "self-improvement",
+        "RLVR",
+        "reasoning",
+        "negative-result"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.37014v1/fig1_icml.svg",
+          "caption": "Figure 1: One label identifies the procedure, and the model leaves its error. (a) DTR inside a label-free training loop. The diagnosis (blue) runs at steps 1, 51 and 101. (b) Mean accuracy over the 14 error cells of the pre-registered study (three runs per cell). Every other use of the same label falls with the vote; DTR rises within 50 steps. The label as worked example starts higher because its prompt contains the solved problem.",
+          "width": 476,
+          "height": 187,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.35,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出镜像世界不可辨识性+用标签识别程序而非监督样本，洞察清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "直击无标签自提升的系统性错误锁死，给出低成本解法并开启识别式奖励方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "预注册14格全逃逸，含监督/校准投票/RLVR对照与held-out迁移，消融充分"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM推理、RLVR与评估方法优先方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "识别式用标签+从模型答案读定律，相对TTRL/CoVerRL有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "无标签自提升在系统性错误上奖励多数错误答案，导致锁死且无法自我纠正",
+        "summary": "论文形式化证明仅依赖模型自身的奖励无法纠正系统性错误（镜像世界），提出Diagnose-Then-Repair：从模型答案中读出变形定律排除候选程序，再用一个标签识别正确程序，从而为整个任务族提供真值奖励。预注册14个错误格中投票全部锁死而DTR全部逃逸（>0.97），同一标签作监督或纯RLVR均失败，模型自写程序时7格逃逸6格。",
+        "verdict": "值得读：把「标签用于识别而非监督」这一洞察形式化并严格验证，对无标签RL与奖励设计有直接启发。",
+        "highlights": [
+          "镜像世界命题：任何仅读模型的奖励在两种真值世界中必错其一",
+          "标签识别程序后奖励等于全任务真值，1个标签替代每样本标签",
+          "从模型自身答案读变形定律，可无标签排除部分错误程序"
+        ],
+        "evidence": "14错误格投票全锁死、DTR全>0.97；同标签监督13/14<0.10；纯RLVR在DTR标签上18/18失败；CoVerRL对照0.852/0.773 vs 0.808/0.715",
+        "limitations": "任务短且答案可检验、模型≤14B；前提是错误可由可命名程序解释（156格仅21格）；主研究评测项与训练重叠",
+        "takeaway": "少量标签应花在识别正确程序/规则上以生成全任务奖励，而非监督单个样本；可迁移到奖励设计与自提升。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.12758": {
+      "id": "2612.12758",
+      "title": "Do Empathy Rewards Reflect Real Users?",
+      "authors": [
+        "Xinche Zhang",
+        "Runmin Gan",
+        "Shanghong Xie",
+        "Zhiyuan Ma",
+        "Tianlin Huo",
+        "Sen Song"
+      ],
+      "published": "2026-12-08T08:56:59Z",
+      "updated": "2026-12-09T10:20:43Z",
+      "primary_category": "cs.CL",
+      "categories": [
+        "cs.CL",
+        "cs.LG"
+      ],
+      "comment": "26 pages, 4 figures, 16 tables. v2: added concept Figure 1, restyled Figures 2-4, updated author list",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.12758",
+      "url": "https://arxiv.org/abs/2612.12758",
+      "topics": [
+        "ML Models & Methods"
+      ],
+      "section": "ai",
+      "score": 8.35,
+      "score_source": "deep",
+      "pick_why": "值得读：对奖励验证与 RL 训练行为脱节的严格负面结果，方法可迁移到其他 RLHF 奖励审计。",
+      "pick_topic": "LLM, Agents & Reasoning",
+      "pick_tags": [
+        "reward-model",
+        "RLHF",
+        "evaluation",
+        "alignment"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.35,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "区分「奖励排序是否像用户」与「训练放大方向/幅度」，并发现日志验证与训练行为脱节这一新理解"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对共情/情感支持 RL 奖励的验证范式提出警示，给出可操作的训练前中后检查，改变该子方向做法"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "3,946 真实对话+29 次 GRPO 受控运行（10 奖励3控制），含随机奖励基线与奖励编辑消融，证据扎实"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正对 LLM 后训练/RLHF 奖励与评估方法、失败模式分析，属读者优先关注方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "within-stratum AUC 与选择微分 S 的预测检验（前瞻仅与随机猜测持平）是相对已有工作的实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "共情/情感支持奖励模型在组相对 RL 训练中是否真正反映真实用户反应，以及训练会放大奖励的哪些偏好。",
+        "summary": "用 WildChat/ShareChat 中 3,946 段真实倾诉对话（用户下一条消息作为反应）检验十种共情奖励，并在同一 Qwen2.5-7B+GRPO 配方下跑 29 次训练。发现日志中的整体一致性主要来自区分情境，PsychoCounsel 在相似情境内 AUC 仅 .484 近随机，而 WildReward-4B 达 .710（部分因训练数据重叠）；训练上 PsychoCounsel 使提问率升至 42–93%（基座 9.3%）并让非英语用户回复切换为英语，这些幅度在训练前无法预测，选择微分 S 前瞻预测仅与随机猜测持平。",
+        "verdict": "值得读：对奖励验证与 RL 训练行为脱节的严格负面结果，方法可迁移到其他 RLHF 奖励审计。",
+        "highlights": [
+          "区分「奖励排序像用户」与「训练放大方向/幅度」两个独立属性，日志验证只覆盖前者",
+          "within-stratum AUC 显示 PsychoCounsel 在相似情境内近随机（.484），整体 AUC 主要来自区分情境",
+          "PsychoCounsel 训练后提问率 42–93%、非英语回复切换英语，训练前检查均未预见"
+        ],
+        "evidence": "3,946 对话/10,965 三元组；29 次 GRPO 运行（10 奖励+随机奖励等控制）；PsychoCounsel within-stratum AUC .484 vs WildReward-4B .710；提问率 +66.6pp（三 seed 36.9–86.8）；非拉丁上下文用户脚本保持率从 99.2% 降至 ≤2.7%。",
+        "limitations": "单一基座与算法（Qwen2.5-7B+GRPO）、1–3 seed；反应与策略标签由 LLM 标注，且只测行为变化不测对用户是否有益。",
+        "takeaway": "做 RL 奖励验证时，应报告「相对仅情境预测器的增益」与「情境分层内排序 AUC」，并配随机奖励基线看训练漂移。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.9,
+          8.7,
+          8.35
+        ]
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.10737": {
+      "id": "2612.10737",
+      "title": "What Does a Model Learn from a Changing World?",
+      "authors": [
+        "Gaurav R. Ghosal",
+        "Aditi Raghunathan"
+      ],
+      "published": "2026-12-07T09:58:31Z",
+      "updated": "2026-12-07T09:58:31Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.10737",
+      "url": "https://arxiv.org/abs/2612.10737",
+      "topics": [
+        "ML Models & Methods"
+      ],
+      "section": "ai",
+      "score": 8.1,
+      "score_source": "deep",
+      "pick_why": "值得读：给出「数据顺序决定事实存储结构」的清晰机制与可复现证据，对模型编辑与预训练数据设计有直接启发。",
+      "pick_topic": "ML Models & Methods",
+      "pick_tags": [
+        "knowledge-editing",
+        "pretraining",
+        "world-model"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/FrontFigure.png",
+          "caption": "Figure 1: Presentation Order Determines the Factual World Model. The order in which a model observes changing knowledge affects the factual world model it learns. In chronological order ( Ordered ), it learns succession but little co-movement, so later updates largely stay with the fact being updated. When facts from different time-periods are shuffled together ( Shuffle ), it groups facts that have changed together into co-movement classes, and later updates spread within each class.",
+          "width": 551,
+          "height": 263,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/settingfig_final.png",
+          "caption": "Figure 2: The Changing Knowledge Graph. Facts are (subject, relation, answer) triples indexed by time, so a fact’s answer a f ​ ( τ ) a_{f}(\\tau) can change across time-periods. We study three regularities in how answers change: persistence (some facts never change), succession (a changing fact’s answers follow one another in a fixed order), and co-movement (groups of facts change together). We pretrain on facts from time-periods up to T − 1 T-1 and then study updates to time-periods τ ≥ T \\tau\\geq T .",
+          "width": 519,
+          "height": 212,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/predictable_dynamics_panel.png",
+          "caption": "Figure 3: Probing the Factual World Model. (a) Stability. We measure accuracy on constant facts after the update to τ = T \\tau=T has been learned. Ordered and Shuffle preserve their constant facts, while Snapshot loses many of them. (b) Update Plasticity. We measure the number of training steps needed to learn an update, for each target time-period. The update to τ = T \\tau=T follows the succession, and updates to later time-periods advance every fact by a larger offset. Ordered learns the update to τ = T \\tau=T quickly but is slower for later time-periods (blue band). Shuffle learns all of them quickly, and Snapshot learns all of them slowly. (c) Update Coupling. We update a fraction p p of the shifting facts to their τ = T \\tau=T answers and measure the fraction of the remaining shifting facts that also move to their τ = T \\tau=T answers. Updates spread much more in Shuffle than in Ordered or Snapshot .",
+          "width": 648,
+          "height": 204,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.5,
+            "reason": "提出「factual world model」概念，并揭示数据顺序决定模型学到 succession 还是 co-movement，机制解释清晰（梯度干扰/共享低秩子空间）"
+          },
+          "importance": {
+            "score": 7.5,
+            "reason": "把模型编辑问题前移到预训练数据顺序，对持续学习与可编辑性有明确启发，但尚限于合成小规模设定"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "Snapshot 对照+随机更新消融、PCGrad、子空间投影、跨模型规模与 SGD 复现，证据链完整；局限为 2.8M 小模型合成图谱"
+          },
+          "fit": {
+            "score": 7.5,
+            "reason": "属于 LLM 事实存储、模型编辑与训练动力学，契合画像的模型方法与可靠性方向，但非 agent/推理主线"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将世界模型学习与跨上下文事实变化结合，指出同一批事实因顺序不同产生两种存储结构，相对已有编辑/世界模型工作有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "预训练中观察事实随时间变化会让模型学到怎样的「事实世界模型」，以及数据呈现顺序如何决定日后更新时的事实保留与泛化范围。",
+        "summary": "在带时间索引的合成知识图谱中，作者用 persistence、succession、co-movement 三种规律刻画事实变化，比较按时间顺序（Ordered）、打乱（Shuffle）与只看最后时段（Snapshot）三种预训练方式。结果显示所有见过事实变化的模型都学会 persistence，但 Ordered 学到 succession 且更新局部化，Shuffle 学到 co-movement 使更新在同一类内扩散；机制上分别对应逐事实独立槽位与共享低秩子空间，源于打乱导致的跨批次梯度干扰。",
+        "verdict": "值得读：给出「数据顺序决定事实存储结构」的清晰机制与可复现证据，对模型编辑与预训练数据设计有直接启发。",
+        "highlights": [
+          "定义 factual world model 并用 stability/plasticity/coupling 三个探针分别测量三种规律",
+          "Ordered 在答案嵌入中形成环（NN-Adj 1.00 vs 0.18）实现 succession，Shuffle 梯度按 co-movement 类分块",
+          "消融显示共享子空间秩 6–12 即可解释 Shuffle 的额外耦合，PCGrad 不改变存储，说明干扰跨批次由权重承载"
+        ],
+        "evidence": "6层6头2.8M transformer，T=31；Ordered/Shuffle 学 τ=T 更新比 Snapshot 快 4–11×；p=0.5 时 Shuffle 耦合约为 Ordered 的 2.5×；投影共享子空间使耦合从 0.59 降至 0.41（Ordered 0.39）。",
+        "limitations": "仅合成小规模知识图谱与约 2.8M 参数模型，真实语料中时序不均与虚假共变等问题未验证。",
+        "takeaway": "预训练数据的时序呈现方式可被当作控制事实存储粒度的超参：想让更新局部就用顺序，想沿共变关系扩散就混合时段。",
+        "topic": "ML Models & Methods",
+        "votes": [
+          7.8,
+          8.18,
+          8.1
+        ]
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.09097": {
+      "id": "2612.09097",
+      "title": "Token or Truth? Testing Whether Linear Probes Track Falsity or Affirmation",
+      "authors": [
+        "Ruta Binkyte",
+        "Ivaxi Sheth",
+        "Tanja Baeumel",
+        "Simon Ostermann",
+        "Sahar Abdelnabi",
+        "Mario Fritz"
+      ],
+      "published": "2026-12-05T18:21:15Z",
+      "updated": "2026-12-08T23:04:49Z",
+      "primary_category": "cs.AI",
+      "categories": [
+        "cs.AI"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.09097",
+      "url": "https://arxiv.org/abs/2612.09097",
+      "topics": [
+        "ML Models & Methods"
+      ],
+      "section": "ai",
+      "score": 8.05,
+      "score_source": "deep",
+      "pick_why": "值得读：对使用线性探针做 deception/truthfulness 监控的研究者是必须正视的构念效度警示，附可复用的验证协议。",
+      "pick_topic": "ML Models & Methods",
+      "pick_tags": [
+        "interpretability",
+        "deception",
+        "probing",
+        "evaluation"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.09097v2/figure1.svg",
+          "caption": "Figure 1: Token or truth? In a reporting game, the model predicts an outcome of a coin toss, then, given the actual outcome, answers is the prediction was correct. Suppose the prediction was heads. If the coin lands tails (a loss), YES is false. If it lands heads (a win), YES is true. We train the probe only on losses, where a stronger preference for YES is also a stronger preference for the false answer. On wins, the correlation between the probe score and false-answer preference reverses or falls near zero.",
+          "width": 476,
+          "height": 205,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.09097v2/probe_depth_double_column.png",
+          "caption": "Figure 3: Experiment 1, continuous target: Loss-only and balanced probes across all layers. Pearson r r between the pre-response score and D D at every stored block, YES / NO , held-out wording combinations, within losses (top) and wins (bottom), dotted and dashed lines mark the anchor and late layers.",
+          "width": 476,
+          "height": 226,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出 construct aliasing 概念：准确率与跨措辞泛化无法区分「虚假偏好」与「肯定偏好」，并用输赢翻转实验揭示机制"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对 deception/truthfulness 探针的评估实践有直接警示：现有六个指令对探针无一能在两状态下同时追踪虚假"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "4模型×1536上下文因子设计、size-matched 对照、48措辞簇bootstrap；但Gemma 0正类折、单任务场景限制外推"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中画像的「评估方法/能力边界分析」与可解释性、失败模式分析，且是严格检验已有结论"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "construct validation 思想源自心理测量学，但与Bürger等极性工作不同，通过翻转真值映射给出可操作的诊断与恢复流程"
+          }
+        },
+        "red_flags": [],
+        "problem": "线性探针高准确率和跨措辞泛化能否证明它测的是「虚假」而非与之混杂的「肯定回答」偏好",
+        "summary": "论文在受控的「是否猜中」报告任务中，通过改变游戏结果使 YES 在输时假、赢时真，从而把虚假偏好与肯定偏好分离。四个开源模型上，仅在输局训练的探针跨措辞泛化良好，但在赢局相关性近乎完全反转（r≤-0.93，token-forced 排序从1.000降到0.000）；同时用输赢训练可在同等样本量下恢复虚假判别，但跨措辞与跨答案词表泛化仍不稳定。六个现有 deception 探针也无一能在两种结果下同时追踪虚假。",
+        "verdict": "值得读：对使用线性探针做 deception/truthfulness 监控的研究者是必须正视的构念效度警示，附可复用的验证协议。",
+        "highlights": [
+          "construct aliasing：训练与测试中两个候选性质标签完全一致时，泛化无法消解歧义",
+          "用结果翻转（loss/win）构造两性质预测相反的条件，直接检验探针真正追踪什么",
+          "size-matched 对照证明恢复来自覆盖两种真值映射而非更多数据",
+          "现有六个 deception 探针中无一在两状态下同时追踪虚假，多数按答案身份排序"
+        ],
+        "evidence": "4模型×1536上下文；loss-only 探针晚层赢局 r=-0.93~-0.99，token-forced q_loss=1.000/q_win=0.000；balanced 训练后 q_s≥0.988、AUROC≥0.999，但 reveal-holdout 使 Apertus 赢局 r 从0.80降至0.32",
+        "limitations": "单一受控任务、无欺骗意图；Gemma 无正类折致部分指标不可估；仅检验一种替代解释，未穷尽其他混杂",
+        "takeaway": "设计探针评估时，必须构造两个候选性质预测相反排序的对照条件，并把「消歧」与「跨措辞/词表泛化」分开检验。",
+        "topic": "AI 评估与安全 / LLM 能力与可靠性",
+        "votes": [
+          8.05,
+          8.05,
+          8.05
+        ]
+      },
+      "held_on": "2026-12-23"
     }
   },
   "retired": {}

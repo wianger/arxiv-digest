@@ -20555,6 +20555,886 @@
           "kind": "svg"
         }
       ]
+    },
+    "2612.37014": {
+      "key": "a49e92e82e5b04b0",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.35,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出镜像世界不可辨识性+用标签识别程序而非监督样本，洞察清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "直击无标签自提升的系统性错误锁死，给出低成本解法并开启识别式奖励方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "预注册14格全逃逸，含监督/校准投票/RLVR对照与held-out迁移，消融充分"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM推理、RLVR与评估方法优先方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "识别式用标签+从模型答案读定律，相对TTRL/CoVerRL有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "无标签自提升在系统性错误上奖励多数错误答案，导致锁死且无法自我纠正",
+        "summary": "论文形式化证明仅依赖模型自身的奖励无法纠正系统性错误（镜像世界），提出Diagnose-Then-Repair：从模型答案中读出变形定律排除候选程序，再用一个标签识别正确程序，从而为整个任务族提供真值奖励。预注册14个错误格中投票全部锁死而DTR全部逃逸（>0.97），同一标签作监督或纯RLVR均失败，模型自写程序时7格逃逸6格。",
+        "verdict": "值得读：把「标签用于识别而非监督」这一洞察形式化并严格验证，对无标签RL与奖励设计有直接启发。",
+        "highlights": [
+          "镜像世界命题：任何仅读模型的奖励在两种真值世界中必错其一",
+          "标签识别程序后奖励等于全任务真值，1个标签替代每样本标签",
+          "从模型自身答案读变形定律，可无标签排除部分错误程序"
+        ],
+        "evidence": "14错误格投票全锁死、DTR全>0.97；同标签监督13/14<0.10；纯RLVR在DTR标签上18/18失败；CoVerRL对照0.852/0.773 vs 0.808/0.715",
+        "limitations": "任务短且答案可检验、模型≤14B；前提是错误可由可命名程序解释（156格仅21格）；主研究评测项与训练重叠",
+        "takeaway": "少量标签应花在识别正确程序/规则上以生成全任务奖励，而非监督单个样本；可迁移到奖励设计与自提升。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.37014v1/fig1_icml.svg",
+          "caption": "Figure 1: One label identifies the procedure, and the model leaves its error. (a) DTR inside a label-free training loop. The diagnosis (blue) runs at steps 1, 51 and 101. (b) Mean accuracy over the 14 error cells of the pre-registered study (three runs per cell). Every other use of the same label falls with the vote; DTR rises within 50 steps. The label as worked example starts higher because its prompt contains the solved problem.",
+          "width": 476,
+          "height": 187,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.18988": {
+      "key": "c00d1af6a42266fb",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "用配对注意力敲除+翻转方向性证明视觉接地在prompt阶段已锁定，生成期读取冗余，机制清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "直接约束剪枝/缓存压缩与注意力放大两条研究线的适用边界，并给出免训练置信信号"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "10个模型3个基准约2.4万次干预，含随机文本强度匹配、图像交换、状态移植、延迟敲除等充分消融"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "属LLM多模态能力与评估方向，涉及推理、CoT、幻觉与可靠性分析"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "翻转级解剖与强度匹配随机文本对照是相对已有层级敲除工作的实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "VLM生成时持续注意图像token是否带来prompt阶段未编码的新视觉信息",
+        "summary": "论文用prompt-blind与generation-blind两种配对注意力敲除，在10个VLM、3个多选基准上逐答案追踪翻转。生成期切断图像改变34%答案但方向性仅+0.05（prompt阶段为+0.32），87%的视觉增益已在prompt锁定；状态移植与因果追踪定位到中层问题token状态。冗余随输出需指定细节增多而缩小：多选约100%、无选项短答83%、详细描述约三分之一，captioning中幻觉升四倍。",
+        "verdict": "值得读：对VLM视觉注意力冗余给出严格因果证据，直接界定剪枝与注意力放大方法的适用边界",
+        "highlights": [
+          "翻转方向性指标区分“无信息扰动”与“信息移除”，避免净准确率掩盖churn",
+          "强度匹配随机文本敲除与图像交换证明生成期读取被整合但内容冗余",
+          "中层问题token状态移植使答案跟随供体图像，定位编码位置",
+          "冗余随输出规格化程度递减，captioning中幻觉升4倍、熵响应54% vs 6%"
+        ],
+        "evidence": "10模型(2B-32B)、MMStar/MathVista/MMMU共24,410项；生成盲-2.3pp vs prompt盲-19.0pp；87%增益保留；随机文本存活75% vs 72%；移植跟随31% vs 19%",
+        "limitations": "仅贪心解码、图像前置架构、多选/短答为主；未直接评测被引用的剪枝与放大方法；大模型用4-bit量化",
+        "takeaway": "用配对敲除+翻转方向性而非净准确率来检验某条注意力通道是否携带新信息，可迁移到其他模态与推理分析",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/main_fig0_overview.png",
+          "caption": "Figure 1: Experimental framework. The VLM reads image tokens (gold) and question tokens (brown) at the prompt, then generates (red). Arcs point in the direction information flows, from the token being attended to (the key) to the token attending to it (the query): an arc from an image token to a question token is the question token reading the image. Knockout 1 (prompt-blinding) removes every text token’s attention to the image, so the image is never integrated. Knockout 2 (generation-blinding) removes it only for generated tokens, which is equivalent to evicting the image keys and values from the decode-time cache. Delayed blinding applies knockout 2 from a later decode step. State corruption overwrites the question-token states at mid-depth. The logit lens reads the depth at which the answer locks in. Right: an MMStar item (InternVL3-2B) and the attention mask of each condition. Generation-blinding keeps the correct answer while the reasoning text changes; prompt-blinding loses it.",
+          "width": 698,
+          "height": 301,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/main_fig1_flip_directionality.svg",
+          "caption": "Figure 2: Flip directionality by model, pooled over the three question-answering benchmarks (whiskers: bootstrap 95% CIs). Generation-phase flips (orange) sit far below the + 0.15 +0.15 an uninformative perturbation would produce, while prompt-phase flips (blue) are strongly directional in every model.",
+          "width": 558,
+          "height": 456,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/main_fig3_image_in_text_tokens.svg",
+          "caption": "Figure 3: Corruption tracing on MMStar. Corrupting question-token states (blue; pale: per model, bold: mean) destroys the visual advantage with a mid-depth peak. The image-token curve (gold) is a protocol check: those states are bit-identical in the two passes, and it stays near zero. Values above 100% mean corruption below the question-blind baseline, in which generated tokens still read the image.",
+          "width": 558,
+          "height": 461,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/main_fig6_task_boundary.svg",
+          "caption": "Figure 4: Performance lost when the image is severed during generation, per model: accuracy in question answering (navy) versus CIDEr in captioning (gold). The same intervention is nearly free in one task and costly in the other. App. L gives absolute CIDEr and CHAIR values per model and condition.",
+          "width": 558,
+          "height": 524,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/main_fig7_entropy_contrast.svg",
+          "caption": "Figure 5: Onset-locked uncertainty response: change in next-token entropy when image access is severed, relative to a typical step’s entropy for the same model and task (whiskers: bootstrap 95% CIs). The same measurement barely moves in question answering and rises sharply in captioning.",
+          "width": 558,
+          "height": 450,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.18988v2/appendix_fig_churn_schematic.svg",
+          "caption": "Figure S1: Schematic (illustrative answers, not data): an intervention that changes many answers can leave accuracy unchanged when breaks and fixes balance. Each row is one question; boxes show the chosen option, green when correct and red when wrong.",
+          "width": 663,
+          "height": 462,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.09097": {
+      "key": "aaf54ed8cb7791fb",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出 construct aliasing 概念：准确率与跨措辞泛化无法区分「虚假偏好」与「肯定偏好」，并用输赢翻转实验揭示机制"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对 deception/truthfulness 探针的评估实践有直接警示：现有六个指令对探针无一能在两状态下同时追踪虚假"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "4模型×1536上下文因子设计、size-matched 对照、48措辞簇bootstrap；但Gemma 0正类折、单任务场景限制外推"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中画像的「评估方法/能力边界分析」与可解释性、失败模式分析，且是严格检验已有结论"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "construct validation 思想源自心理测量学，但与Bürger等极性工作不同，通过翻转真值映射给出可操作的诊断与恢复流程"
+          }
+        },
+        "red_flags": [],
+        "problem": "线性探针高准确率和跨措辞泛化能否证明它测的是「虚假」而非与之混杂的「肯定回答」偏好",
+        "summary": "论文在受控的「是否猜中」报告任务中，通过改变游戏结果使 YES 在输时假、赢时真，从而把虚假偏好与肯定偏好分离。四个开源模型上，仅在输局训练的探针跨措辞泛化良好，但在赢局相关性近乎完全反转（r≤-0.93，token-forced 排序从1.000降到0.000）；同时用输赢训练可在同等样本量下恢复虚假判别，但跨措辞与跨答案词表泛化仍不稳定。六个现有 deception 探针也无一能在两种结果下同时追踪虚假。",
+        "verdict": "值得读：对使用线性探针做 deception/truthfulness 监控的研究者是必须正视的构念效度警示，附可复用的验证协议。",
+        "highlights": [
+          "construct aliasing：训练与测试中两个候选性质标签完全一致时，泛化无法消解歧义",
+          "用结果翻转（loss/win）构造两性质预测相反的条件，直接检验探针真正追踪什么",
+          "size-matched 对照证明恢复来自覆盖两种真值映射而非更多数据",
+          "现有六个 deception 探针中无一在两状态下同时追踪虚假，多数按答案身份排序"
+        ],
+        "evidence": "4模型×1536上下文；loss-only 探针晚层赢局 r=-0.93~-0.99，token-forced q_loss=1.000/q_win=0.000；balanced 训练后 q_s≥0.988、AUROC≥0.999，但 reveal-holdout 使 Apertus 赢局 r 从0.80降至0.32",
+        "limitations": "单一受控任务、无欺骗意图；Gemma 无正类折致部分指标不可估；仅检验一种替代解释，未穷尽其他混杂",
+        "takeaway": "设计探针评估时，必须构造两个候选性质预测相反排序的对照条件，并把「消歧」与「跨措辞/词表泛化」分开检验。",
+        "topic": "AI 评估与安全 / LLM 能力与可靠性",
+        "votes": [
+          8.05,
+          8.05,
+          8.05
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.09097v2/figure1.svg",
+          "caption": "Figure 1: Token or truth? In a reporting game, the model predicts an outcome of a coin toss, then, given the actual outcome, answers is the prediction was correct. Suppose the prediction was heads. If the coin lands tails (a loss), YES is false. If it lands heads (a win), YES is true. We train the probe only on losses, where a stronger preference for YES is also a stronger preference for the false answer. On wins, the correlation between the probe score and false-answer preference reverses or falls near zero.",
+          "width": 476,
+          "height": 205,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.09097v2/probe_depth_double_column.png",
+          "caption": "Figure 3: Experiment 1, continuous target: Loss-only and balanced probes across all layers. Pearson r r between the pre-response score and D D at every stored block, YES / NO , held-out wording combinations, within losses (top) and wins (bottom), dotted and dashed lines mark the anchor and late layers.",
+          "width": 476,
+          "height": 226,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.10737": {
+      "key": "9e7e4ba45e2a9a51",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.5,
+            "reason": "提出「factual world model」概念，并揭示数据顺序决定模型学到 succession 还是 co-movement，机制解释清晰（梯度干扰/共享低秩子空间）"
+          },
+          "importance": {
+            "score": 7.5,
+            "reason": "把模型编辑问题前移到预训练数据顺序，对持续学习与可编辑性有明确启发，但尚限于合成小规模设定"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "Snapshot 对照+随机更新消融、PCGrad、子空间投影、跨模型规模与 SGD 复现，证据链完整；局限为 2.8M 小模型合成图谱"
+          },
+          "fit": {
+            "score": 7.5,
+            "reason": "属于 LLM 事实存储、模型编辑与训练动力学，契合画像的模型方法与可靠性方向，但非 agent/推理主线"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将世界模型学习与跨上下文事实变化结合，指出同一批事实因顺序不同产生两种存储结构，相对已有编辑/世界模型工作有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "预训练中观察事实随时间变化会让模型学到怎样的「事实世界模型」，以及数据呈现顺序如何决定日后更新时的事实保留与泛化范围。",
+        "summary": "在带时间索引的合成知识图谱中，作者用 persistence、succession、co-movement 三种规律刻画事实变化，比较按时间顺序（Ordered）、打乱（Shuffle）与只看最后时段（Snapshot）三种预训练方式。结果显示所有见过事实变化的模型都学会 persistence，但 Ordered 学到 succession 且更新局部化，Shuffle 学到 co-movement 使更新在同一类内扩散；机制上分别对应逐事实独立槽位与共享低秩子空间，源于打乱导致的跨批次梯度干扰。",
+        "verdict": "值得读：给出「数据顺序决定事实存储结构」的清晰机制与可复现证据，对模型编辑与预训练数据设计有直接启发。",
+        "highlights": [
+          "定义 factual world model 并用 stability/plasticity/coupling 三个探针分别测量三种规律",
+          "Ordered 在答案嵌入中形成环（NN-Adj 1.00 vs 0.18）实现 succession，Shuffle 梯度按 co-movement 类分块",
+          "消融显示共享子空间秩 6–12 即可解释 Shuffle 的额外耦合，PCGrad 不改变存储，说明干扰跨批次由权重承载"
+        ],
+        "evidence": "6层6头2.8M transformer，T=31；Ordered/Shuffle 学 τ=T 更新比 Snapshot 快 4–11×；p=0.5 时 Shuffle 耦合约为 Ordered 的 2.5×；投影共享子空间使耦合从 0.59 降至 0.41（Ordered 0.39）。",
+        "limitations": "仅合成小规模知识图谱与约 2.8M 参数模型，真实语料中时序不均与虚假共变等问题未验证。",
+        "takeaway": "预训练数据的时序呈现方式可被当作控制事实存储粒度的超参：想让更新局部就用顺序，想沿共变关系扩散就混合时段。",
+        "topic": "ML Models & Methods",
+        "votes": [
+          7.8,
+          8.18,
+          8.1
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/FrontFigure.png",
+          "caption": "Figure 1: Presentation Order Determines the Factual World Model. The order in which a model observes changing knowledge affects the factual world model it learns. In chronological order ( Ordered ), it learns succession but little co-movement, so later updates largely stay with the fact being updated. When facts from different time-periods are shuffled together ( Shuffle ), it groups facts that have changed together into co-movement classes, and later updates spread within each class.",
+          "width": 551,
+          "height": 263,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/settingfig_final.png",
+          "caption": "Figure 2: The Changing Knowledge Graph. Facts are (subject, relation, answer) triples indexed by time, so a fact’s answer a f ​ ( τ ) a_{f}(\\tau) can change across time-periods. We study three regularities in how answers change: persistence (some facts never change), succession (a changing fact’s answers follow one another in a fixed order), and co-movement (groups of facts change together). We pretrain on facts from time-periods up to T − 1 T-1 and then study updates to time-periods τ ≥ T \\tau\\geq T .",
+          "width": 519,
+          "height": 212,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/predictable_dynamics_panel.png",
+          "caption": "Figure 3: Probing the Factual World Model. (a) Stability. We measure accuracy on constant facts after the update to τ = T \\tau=T has been learned. Ordered and Shuffle preserve their constant facts, while Snapshot loses many of them. (b) Update Plasticity. We measure the number of training steps needed to learn an update, for each target time-period. The update to τ = T \\tau=T follows the succession, and updates to later time-periods advance every fact by a larger offset. Ordered learns the update to τ = T \\tau=T quickly but is slower for later time-periods (blue band). Shuffle learns all of them quickly, and Snapshot learns all of them slowly. (c) Update Coupling. We update a fraction p p of the shifting facts to their τ = T \\tau=T answers and measure the fraction of the remaining shifting facts that also move to their τ = T \\tau=T answers. Updates spread much more in Shuffle than in Ordered or Snapshot .",
+          "width": 648,
+          "height": 204,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/geometry_storage_panel.png",
+          "caption": "Figure 4: Individual Timelines versus Co-Movement Classes. (a, b) Embedding Geometry. We show a Laplacian eigenmap of the answer-token embeddings, colored by position on the answer ring. Ordered places temporally adjacent answers next to each other, so its embeddings form a ring. Shuffle ’s embeddings show no such arrangement. (c, d) Update Geometry. We show the absolute cosine similarity between the gradients of every pair of shifting facts for the update to τ = T \\tau=T , grouped by co-movement class. Ordered ’s gradients show little structure, so each fact is updated along its own direction. Shuffle ’s gradients form blocks, so facts in the same class share an update direction.",
+          "width": 648,
+          "height": 192,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/cycle_training_dynamics_panel.png",
+          "caption": "Figure 5: Training Dynamics of Ordered and Shuffle . (a) Representation Rank. We measure the participation ratio of the shifting-fact activations during training (Appendix I ). Ordered ’s rank keeps rising, while Shuffle ’s stays low. (b) Phase Length. We measure the representation rank at the end of training when Ordered cycles through the time-periods in phases of t phase t_{\\textrm{phase}} steps, in the smaller setting. The rank falls toward Shuffle ’s level (dashed line) as the phases get shorter. (c) Embedding Geometry. We plot the NN-Adj of Ordered ’s answer-token embeddings during training. The ring forms in jumps as the model reaches each new time-period. (d) Persistence. We plot the cosine similarity between shifting-fact and constant-fact activations during training. Shuffle separates the two early and keeps them apart as it memorizes the facts. Ordered separates them further with each transition to a new time-period.",
+          "width": 648,
+          "height": 199,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.10737v1/figures/random_update_plasticity.png",
+          "caption": "Figure 6: Plasticity to Random Updates. We measure the number of training steps needed to reach 95 % 95\\% accuracy on the τ = T \\tau=T update (solid) and on a random update, which gives each shifting fact an arbitrary answer from its answer set (hatched). Results are from the main setting ( T = 31 T=31 ).",
+          "width": 389,
+          "height": 265,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.11064": {
+      "key": "bcfa152752f02bdf",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 7.95,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "将Adam更新拆为期望更新与更新噪声，证明遗忘随噪声方差近线性增长（指数0.98），并指出Adam二阶矩会把噪声放大回去"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为RLVR训练后期遗忘提供可操作机制与固定算力缓解方法，但仅限小模型数学任务"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "5种子、5设置、匹配学习率cut对照、固定v的受控续训与回归拟合，证据扎实；但AGN与匹配cut在遗忘/精度上无显著差异"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中RLVR后训练、评估方法与失败模式分析，属读者优先方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次在RLVR中分离期望更新与更新噪声并归因遗忘，chance校正的遗忘度量也优于Li/Qin的计数规则"
+          }
+        },
+        "red_flags": [],
+        "problem": "RLVR训练中模型会遗忘同一轮内已学会的题目，且现有计数未扣除采样误差，机制不明",
+        "summary": "论文提出扣除采样误差（chance）的组内遗忘度量，确认Dr. GRPO默认学习率下遗忘存在且集中在精度平台期后累积。通过固定Adam二阶矩、独立调节期望更新与更新噪声，发现遗忘与更新噪声方差成正比；据此提出AGN，在平台期后把无梯度prompt的答案重分配给未决prompt并校正二阶矩，在5个设置中均降低遗忘，3个设置精度提升。",
+        "verdict": "值得读：机制分析（更新噪声→遗忘）清晰可迁移，度量方法严谨，但AGN相对学习率cut的增益有限",
+        "highlights": [
+          "chance校正的遗忘度量：用超几何分布估计采样误差，避免把重采样波动误判为遗忘",
+          "更新分解实验：固定v后独立调节期望更新与噪声，遗忘指数0.98",
+          "Adam二阶矩会把噪声削减放大回去，需用S^AGN/S^base估计基准二阶矩",
+          "KL惩罚同时等量削减学习，不是可行解"
+        ],
+        "evidence": "Qwen3-0.6B/1.7B、Llama-3.2-1B，5种子；η=3e-6时AGN遗忘降至34%/31%/39%，精度+2.41/+3.81/+3.74；4×prompts使噪声方差0.19倍、遗忘0.18倍",
+        "limitations": "模型≤1.7B、仅数学任务、≤900步；AGN与匹配学习率cut在遗忘和精度上无显著差异；度量保守",
+        "takeaway": "把优化器更新拆成期望更新与噪声、并用受控续训做因果归因，是分析RLVR训练动态的可复用范式",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.95,
+          7.85,
+          7.95
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.11064v1/fig_plateau_0.6B.png",
+          "caption": "Figure 1 : Forgetting beyond chance at three learning rates (Qwen3-0.6B-Base, β = 0 \\beta=0 , 900 steps, mean of 5 seeds). (a) Validation accuracy. Dotted: each rate’s t ∗ t^{*} , the first check with 95% of the run’s accuracy gain. (b) Forgetting beyond chance since t ∗ t^{*} against the steps after each seed’s own t ∗ t^{*} . (c) | ℱ ⁡ ( s , t ) | − E ⁡ ( s , t ) |\\mathcal{F}(s,t)|-E(s,t) for every pair of checks at η = 10 − 6 \\eta=10^{-6} . Dotted: the seeds’ t ∗ t^{*} (steps 340–380).",
+          "width": 476,
+          "height": 170,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11064v1/fig_agn_all_matched_cut.svg",
+          "caption": "Figure 2 : AGN against the unchanged run in the five settings (mean of five seeds with 95 % t t -bands). Top: validation accuracy, with the steps at which the detector fired shaded. Bottom: questions forgotten beyond chance, summed over the 20-step windows after the switch. The dashed line is the matched cut, the learning-rate cut that follows the ratio b t b_{t} that AGN logs, run under Dr. GRPO only (Appendix H ). It is idealized because it requires AGN’s run to finish first.",
+          "width": 476,
+          "height": 265,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11064v1/fig_agn_direction_matched_nolabels.svg",
+          "caption": "Figure 3 : AGN against learning-rate cuts, for single updates at the unchanged run’s weights at step 200 (Adam’s metric, without the token embedding). A cut by c c has update-noise variance c 2 c^{2} and expected update c c , so every cut lies on the dashed curve. Green: AGN on Qwen3-0.6B (circle), Qwen3-1.7B (square) and Llama-3.2-1B-Instruct (triangle), with 95 % t t -intervals over five seeds. Pink: the cut with AGN’s update-noise variance, computed from this rule. Blue: the unchanged run. Both axes were defined after the measurement.",
+          "width": 476,
+          "height": 349,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.11322": {
+      "key": "003a02662e45326d",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 7.3,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "用统计流形可达性解释OPD教师选择，给出几何混合近似可达的机制与KL界"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为OPD教师选择/目标构造提供可操作原则，对后训练子方向有明确价值"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "三尺度五权重+多教师对照充分，但仅Qwen3家族、无跨家族验证"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM后训练/蒸馏与能力迁移的优先方向"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "流形视角与几何混合可达性分析相对已有OPD工作有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "OPD中学生能否表示教师输出分布，以及教师选择/目标构造如何影响可迁移性",
+        "summary": "论文从统计流形视角分析on-policy蒸馏的教师可达性：同架构RL教师天然在流形上，更大同族教师偏离流形导致拟合平台（overlap~0.75、KL~0.17-0.29）；pre-RL与RL的归一化几何混合近似可达（overlap>0.96、KL<0.01），λ=1.2外推还带来1-2%增益；多教师场景下按域路由比无路由混合更接近各域教师。",
+        "verdict": "值得读：把OPD教师选择从经验试错变成有几何解释的可达性问题，并给出可用的目标构造原则。",
+        "highlights": [
+          "同架构RL教师可达、更大同族教师不可达的流形解释",
+          "几何混合近似可达，附KL界与log-normalizer误差界",
+          "域路由MOPD比无路由混合更接近各域教师"
+        ],
+        "evidence": "Qwen3-1.7B对1.7B-RL overlap 0.9816/KL 0.0016，对4B/8B-RL约0.75/0.29与0.17；几何混合五权重overlap 0.9612-0.9829；MOPD 0.9759 vs GeoMix 0.9173 vs ProbMix 0.8910",
+        "limitations": "仅Qwen3家族1.7B-8B，未验证跨家族与更大规模；流形假设为定性论证",
+        "takeaway": "构造OPD目标时优先选同架构RL教师或pre-RL/RL几何混合，多教师用域路由而非概率混合。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.11322v1/motivation.svg",
+          "caption": "Figure 1: Teacher reachability in OPD. ℳ \\mathcal{M} denotes the student’s statistical manifold. The arrows trace the student’s optimization path from the pre-RL distribution π S \\pi_{\\mathrm{S}} . (a) The same-pipeline RL teacher π S ∗ \\pi^{*}_{\\mathrm{S}} lies on ℳ \\mathcal{M} . (b) The larger same-family teacher π T \\pi_{\\mathrm{T}} typically lies off ℳ \\mathcal{M} . Its projection π T proj \\pi^{\\mathrm{proj}}_{\\mathrm{T}} gives the best attainable fit. (c) The geometric mixture teacher π λ \\pi_{\\lambda} , which combines π S \\pi_{\\mathrm{S}} and π S ∗ \\pi^{*}_{\\mathrm{S}} with weight λ \\lambda , remains close to ℳ \\mathcal{M} . (d) Domain routing brings the student into a shared neighborhood of the RL teachers π math \\pi_{\\mathrm{math}} and π code \\pi_{\\mathrm{code}} .",
+          "width": 476,
+          "height": 106,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11322v1/offmanifold_single.svg",
+          "caption": "Figure 2: Distributional fit of Qwen3-1.7B to the 1.7B-RL, 4B-RL, and 8B-RL teachers during OPD.",
+          "width": 476,
+          "height": 389,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11322v1/chord.svg",
+          "caption": "Figure 3: Normalized geometric mixtures of the pre-RL and RL distributions remain close to the student’s statistical manifold ℳ \\mathcal{M} . A short chord and low local curvature keep the deviation small during interpolation (a) and mild extrapolation (b). π S \\pi_{\\mathrm{S}} and π S ∗ \\pi^{*}_{\\mathrm{S}} denote the pre-RL and RL distributions, and π λ \\pi_{\\lambda} and π λ ′ \\pi_{\\lambda^{\\prime}} denote the interpolated and extrapolated teachers.",
+          "width": 476,
+          "height": 314,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11322v1/converge.svg",
+          "caption": "Figure 4: Distributional fit to geometric mixture teachers during OPD training. Each column shows results for the 1.7B, 4B, and 8B students at one mixture weight λ \\lambda .",
+          "width": 476,
+          "height": 224,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.11322v1/mopd_single.svg",
+          "caption": "Figure 5: Distributional fit of Qwen3-4B during multi-teacher OPD with MOPD ( Ma et al., 2026 ) , ExOPD ( Yang et al., 2026 ) , GeoMix, and ProbMix.",
+          "width": 476,
+          "height": 425,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.12758": {
+      "key": "caffcff6bb118cfa",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.35,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "区分「奖励排序是否像用户」与「训练放大方向/幅度」，并发现日志验证与训练行为脱节这一新理解"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对共情/情感支持 RL 奖励的验证范式提出警示，给出可操作的训练前中后检查，改变该子方向做法"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "3,946 真实对话+29 次 GRPO 受控运行（10 奖励3控制），含随机奖励基线与奖励编辑消融，证据扎实"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正对 LLM 后训练/RLHF 奖励与评估方法、失败模式分析，属读者优先关注方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "within-stratum AUC 与选择微分 S 的预测检验（前瞻仅与随机猜测持平）是相对已有工作的实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "共情/情感支持奖励模型在组相对 RL 训练中是否真正反映真实用户反应，以及训练会放大奖励的哪些偏好。",
+        "summary": "用 WildChat/ShareChat 中 3,946 段真实倾诉对话（用户下一条消息作为反应）检验十种共情奖励，并在同一 Qwen2.5-7B+GRPO 配方下跑 29 次训练。发现日志中的整体一致性主要来自区分情境，PsychoCounsel 在相似情境内 AUC 仅 .484 近随机，而 WildReward-4B 达 .710（部分因训练数据重叠）；训练上 PsychoCounsel 使提问率升至 42–93%（基座 9.3%）并让非英语用户回复切换为英语，这些幅度在训练前无法预测，选择微分 S 前瞻预测仅与随机猜测持平。",
+        "verdict": "值得读：对奖励验证与 RL 训练行为脱节的严格负面结果，方法可迁移到其他 RLHF 奖励审计。",
+        "highlights": [
+          "区分「奖励排序像用户」与「训练放大方向/幅度」两个独立属性，日志验证只覆盖前者",
+          "within-stratum AUC 显示 PsychoCounsel 在相似情境内近随机（.484），整体 AUC 主要来自区分情境",
+          "PsychoCounsel 训练后提问率 42–93%、非英语回复切换英语，训练前检查均未预见"
+        ],
+        "evidence": "3,946 对话/10,965 三元组；29 次 GRPO 运行（10 奖励+随机奖励等控制）；PsychoCounsel within-stratum AUC .484 vs WildReward-4B .710；提问率 +66.6pp（三 seed 36.9–86.8）；非拉丁上下文用户脚本保持率从 99.2% 降至 ≤2.7%。",
+        "limitations": "单一基座与算法（Qwen2.5-7B+GRPO）、1–3 seed；反应与策略标签由 LLM 标注，且只测行为变化不测对用户是否有益。",
+        "takeaway": "做 RL 奖励验证时，应报告「相对仅情境预测器的增益」与「情境分层内排序 AUC」，并配随机奖励基线看训练漂移。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.9,
+          8.7,
+          8.35
+        ]
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.13660": {
+      "key": "38a683dee320bd56",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 6.8,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "提出 Cancellation Tension 棘轮机制，把 Kronecker 对称层、Cross-Hessian 与离散 holonomy 串成粗到细的泛化解释，但核心概念多为已有工具的组合"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "直接回应 Zhang et al. 随机标签记忆之谜，给出有限步 CE-SGD 下的机制性解释，对泛化理论子方向有明确价值"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "14 组设置含负对照与多数据集，但多为单种子探针、plain CNN/MLP 无归一化，且部分预注册阈值未达标（归一化 holonomy 仅 1.3–3.1×）"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属 LLM/深度学习泛化与优化理论，契合读者对能力边界与机制理解的关注，但非推理/agent 优先方向"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "τ_k 张力、离散 holonomy 压缩与 CE 边际释放的分阶段机制相对 EoS/BEA 文献有实质增量，并附 Lean 4 形式化"
+          }
+        },
+        "red_flags": [],
+        "problem": "解释过参数化网络为何能记忆 100% 随机标签却在结构化数据上泛化，且不依赖无限宽/连续时间/平方损失等理想化假设。",
+        "summary": "论文提出「相干拟合」机制：在有限步 mini-batch 交叉熵 SGD 下，Cancellation Tension τ_k 通过 Kronecker 对称层限制有效容量（stableRank(M) 与宽度无关），而 Edge-of-Stability 与离散 holonomy 在训练早期把 τ_k 压到 1/k，随后交叉熵边际饱和逐级释放该上限，使网络按粗到细顺序学习；随机标签因无共享特征而直接进入高秩记忆。理论在 Lean 4 中形式化，并在 14 组图像实验上验证 τ_2 收缩、Hessian–Cross-Hessian 对齐与谷内/谷间 holonomy 分离。",
+        "verdict": "机制叙事完整、形式化扎实，但实验多为无归一化小模型探针，适合关注泛化理论的读者精读理论部分。",
+        "highlights": [
+          "Cancellation Tension τ_k 在等函数纤维上量化冗余，有限步长 2/η 将其压缩到 Kronecker 点",
+          "Cross-Hessian 与离散 holonomy 两个桥把参数对称层与数据 Laplacian 谷结构连接",
+          "交叉熵边际饱和 e^{-γ0} 逐级释放 τ_k 上限，解释粗到细学习顺序与随机标签失效"
+        ],
+        "evidence": "CIFAR-10 上 τ_2=181 收缩至 27.8；Hessian–Cross-Hessian 对齐 0.55(CNN)/0.74(ViT)；C_intra=0.21 vs C_inter^near=7.92；随机标签 stableRank(M) 扩张 2.8–17.9×。",
+        "limitations": "仅分析无权重衰减的 vanilla CE-SGD；依赖点局部 Kronecker 层与数据谱隙假设；实验多为单种子、无归一化小网络。",
+        "takeaway": "用等函数纤维上的张力 τ_k 与有限步长稳定性来刻画隐式容量控制，这一视角可迁移到分析其他优化器与架构的泛化机制。",
+        "topic": "ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.13660v2/fig1_overview.svg",
+          "caption": "Figure 1: Architecture–data bridge and Cancellation-Tension ratchet. Parameter-space strata and τ k \\tau_{k} (blue, Section 2.1 ) meet data-space Laplacian geometry ℒ U \\mathcal{L}_{U} (green, Section 2.4 ) across the Cross-Hessian and discrete-holonomy bridges (Sections 2.2 – 2.3 ) to drive coherent fitting (red, Section 2.5 ).",
+          "width": 457,
+          "height": 161,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.13660v2/fig2_cc_parabola.svg",
+          "caption": "Figure 2: Cancellation Tension τ 2 ​ ( a ) = a 1 2 + ( 1 − a 1 ) 2 \\tau_{2}(a)=a_{1}^{2}+(1-a_{1})^{2} along the iso-functional line 𝒜 2 \\mathcal{A}_{2} : finite-step stability ejects high- τ 2 \\tau_{2} cancellation copies onto a compact ball around the Kronecker minimum a K = ( 1 2 , 1 2 ) a^{\\mathrm{K}}=(\\tfrac{1}{2},\\tfrac{1}{2}) (Theorems 2.6 and 2.9 , Lean Table 6 ; verified in Figure 6 (a)–(b)).",
+          "width": 371,
+          "height": 180,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.13660v2/fig_bridge_cross_hessian.svg",
+          "caption": "Figure 3: Cross-Hessian bridge M = D x ​ g θ M=D_{x}g_{\\theta} (Theorem 2.11 , Proposition 2.13 , Lean Table 6 ; verified in Figures 6 (c)–(d) and 8 (a)). (a) M M maps valley displacements δ ​ x \\delta x into ran ⁡ ( G θ ) ⟂ ker ⁡ ( G θ ) \\mathrm{ran}(G_{\\theta})\\perp\\ker(G_{\\theta}) ( stableRank ⁡ ( M ) ≤ p s \\mathrm{stableRank}(M)\\leq p_{s} ). (b) At the 2 / η 2/\\eta ceiling, u 1 ​ ( M ) | v 1 ​ ( H θ ) u_{1}(M)\\parallel v_{1}(H_{\\theta}) while σ 1 ​ ( M ) \\sigma_{1}(M) grows via ‖ J x ‖ 2 \\|J_{x}\\|_{2} .",
+          "width": 467,
+          "height": 179,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.13660v2/fig_bridge_holonomy.svg",
+          "caption": "Figure 4: Finite-step discrete holonomy and local Helmholtz-type curl (Theorems 2.16 and 2.17 , Lean Table 6 ; verified in Figures 7 (a), 8 (b)–(d), and 10 (a)). (a) Batch order leaves residual gap [ T B 1 , T B 2 ] ​ ( θ ) ≠ 0 [T_{B_{1}},T_{B_{2}}](\\theta)\\neq 0 for η > 0 \\eta>0 . (b) F 12 F_{12} splits into potential descent − ∇ ℒ ~ SymZero -\\nabla\\tilde{\\mathcal{L}}_{\\mathrm{SymZero}} and curl η 2 ​ ( H 2 ​ g 1 − H 1 ​ g 2 ) \\frac{\\eta}{2}(H_{2}g_{1}-H_{1}g_{2}) .",
+          "width": 467,
+          "height": 179,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.13660v2/fig3_coherent_mechanism.svg",
+          "caption": "Figure 5: Conceptual 2 × 2 2\\times 2 illustration of the Cancellation-Tension ratchet versus off-tube memorization (Theorems 2.25 and 2.28 , Lean Table 7 ; verified in Figures 6 (a)–(b), 7 (b)–(c), 9 , and 10 (b)–(c)): dashed red marks the regime ceiling / induced capacity cap and solid black marks the SGD trajectory. Column A (structured data, B s ≠ 0 B_{s}\\neq 0 ): Phase-0 coherent drift ( b coh ≠ 0 b_{\\mathrm{coh}}\\neq 0 ) pulls redundant units into the symmetric CC-fiber tube near F π 0 F_{\\pi_{0}} , activating a tight τ k \\tau_{k} ceiling near 1 / k 1/k that steps up at CE saturation notches ( T 0 , T 1 T_{0},T_{1} ); via Law I ( Δ ​ τ k ⇒ ‖ M ⟂ ‖ F ≈ 0 \\Delta\\tau_{k}\\Rightarrow\\|M_{\\perp}\\|_{F}\\approx 0 ), this notched ceiling induces a width-independent single-input Cross-Hessian cap stableRank ⁡ ( M ) ≤ p s + O ⁡ ( Δ ​ τ k ) ≪ n \\mathrm{stableRank}(M)\\leq p_{s}+O(\\Delta\\tau_{k})\\ll n (until T mem T_{\\mathrm{mem}} under partial noise ρ < 1 / 2 \\rho<1/2 ). Column B ( 100 % 100\\% random shuffle, B s ≡ 0 B_{s}\\equiv 0 ): because b coh = 0 b_{\\mathrm{coh}}=0 , Phase-0 tube lock-in never occurs; units disperse directly off F π 0 F_{\\pi_{0}} with zero CE stage notches, inflating active logit-Jacobian capacity ‖ J θ ‖ F 2 \\|J_{\\theta}\\|_{F}^{2} and stacked sample rank stableRank ⁡ ( V mem ) ≥ 2 3 ​ n = Ω ⁡ ( n ) \\mathrm{stableRank}(V_{\\mathrm{mem}})\\geq\\frac{2}{3}n=\\Omega(n) .",
+          "width": 467,
+          "height": 274,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.13660v2/fig4_empirical.svg",
+          "caption": "Figure 6: Function-preserving fiber scaling and dynamical alignment ( λ = 0 \\lambda=0 , Sections 2.1 – 2.2 ). (a) Exact slope- 1 1 initial curvature scaling with τ 2 ​ ( a ) \\tau_{2}(a) along 𝒜 2 \\mathcal{A}_{2} and subsequent contraction under plain SGD. (b) Spontaneous τ 2 \\tau_{2} contraction toward 0.50 0.50 among aligned filter pairs in Gaussian-initialized plain CNNs. (c) Edge-of-Stability curvature stratification and rightward Cross-Hessian glide on CIFAR-10. (d) Dominant Hessian–Cross-Hessian singular-vector alignment | ⟨ v 1 ​ ( H θ ) , u 1 ​ ( M ) ⟩ | |\\langle v_{1}(H_{\\theta}),u_{1}(M)\\rangle| versus random-direction baseline.",
+          "width": 457,
+          "height": 320,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.09098": {
+      "key": "d4f03291db640a4f",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 7.9,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "用每模型一个正交映射建立共享坐标系，证明残差流几何跨模型共享，且共享特征可由不同神经元实现"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "为跨模型可解释性提供统一参考系，支撑知识/多模态迁移与跨模型 steering，开启共享解释基准方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "20模型10家族、30对全枚举、ridge/stitch强baseline、未配对与留出模型、多种子消融充分"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属可解释性、表征对齐与跨模型评估，契合读者对理解与评估方法的优先关注"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "广义Procrustes+归一化读增益有实质增量，但正交映射对齐已有先例，属组合式推进"
+          }
+        },
+        "red_flags": [],
+        "problem": "独立训练的语言模型是否共享残差流的共同几何，能否用统一坐标系实现跨模型计算与可解释性迁移",
+        "summary": "TransLatent对每个模型拟合一个正交映射到4096维共享坐标系，配合均值中心化、读增益缩放和范数归一化，用广义Procrustes联合拟合6个核心模型并外挂14个留出模型。单源翻译恢复89.9%的next-token损失差距，五源池化达93.5%，超过逐对ridge与loss-trained stitch；共享SAE的478/507特征跨六模型一致，steering达同模型97%–120%。还发现跨家族一致性随token跨度增长，而共享特征的神经元写方向几乎不对齐（cos≈0.06）。",
+        "verdict": "值得读：首次给出跨模型残差流统一坐标系，证据扎实，且揭示共享特征不同神经元实现的洞察",
+        "highlights": [
+          "每模型一个正交映射替代M(M-1)对映射，几何保距且可逆，往返翻译无损",
+          "共享SAE特征跨模型一致（94%）并泛化到14个留出模型（84.9%）",
+          "共享特征由写方向几乎正交的神经元实现（cos≈0.06），跨种子亦然",
+          "跨模型一致性随上下文跨度增长，>64 token接近同架构多种子水平"
+        ],
+        "evidence": "6核心模型30对：89.9%恢复，池化93.5% vs loss-stitch 92.4%；512维SAE 478/507特征共享；14留出模型135M–72B恢复90.7%/88.7%",
+        "limitations": "仅测中深层单一层；共享特征多为表层主题/模板；事实迁移top-1仅21%；未配对拟合需上千文档",
+        "takeaway": "用几何受限（正交）映射评估表征共享，比灵活线性映射更能区分功能兼容与几何相似",
+        "topic": "ML Models & Methods",
+        "votes": [
+          7.9,
+          7.9,
+          7.9
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.09098v3/images/Fig1_idea.png",
+          "caption": "Figure 1 : TransLatent provides a unified coordinate frame for residual stream translation. (A) Models process the same text with different tokenizers, character offsets identify corresponding positions. (B) We normalize mid-depth token and passage states and fit one orthogonal map per model into a shared frame. (C) Reading from a source and writing into a receiver replaces the receiver’s mid-depth states, after which its remaining layers continue next-token prediction. (D) The same frame supports knowledge transfer, shared SAE features, and steering across model families.",
+          "width": 476,
+          "height": 166,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.09098v3/images/Fig2.png",
+          "caption": "Figure 2 : One map per model supports next-token prediction across all 30 directed pairs. (A) Centering, coordinate scaling, norm scaling, and rotation place each model’s states into the shared coordinate frame. Values are mean recovery with each model as a source or receiver. (B) Recovery is the fraction of the next-token loss gap between mean-state and native-state prediction closed by translated states on held-out documents. Colored bands show the range for individual receivers. The paired TransLatent result uses the joint token-and-passage frame; unpaired methods use token states. The token-identity baseline supplies the receiver’s average state for the current token.",
+          "width": 476,
+          "height": 210,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.09098v3/images/Fig3.png",
+          "caption": "Figure 3 : Shared passage features support steering across models. (A) Steering performance combines concept expression and fluency through their harmonic mean. Shared SAE directions are compared with crosscoder features, transferred difference-of-means directions, receiver-specific directions, random directions, and directly prompting the concept name. (B) Separately trained dictionaries at three sizes identify increasingly specific features within the illustrative topic of ghosts and hauntings (fitting corpus enriched so that 17% of fit documents concern ghosts and hauntings). Edges link features across dictionary sizes by held-out activation correlation; thicker edges indicate stronger correlation. Example continuations illustrate steering along these highlighted feature directions in all six core models.",
+          "width": 476,
+          "height": 226,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.09098v3/images/Fig4.png",
+          "caption": "Figure 4 : Models share persistent context features through different neuron implementations. (A) After subtracting the token-identity component, cross-family residual cosine increases with the span over which the signal varies, approaching agreement between independent runs of the same architecture beyond 64 tokens. Unrelated documents provide a control. (B) We compare shared feature activations, matched neuron activations, and neuron write directions across families, independent training runs, and fine-tunes. Write-direction cosine is adjusted by the sign of that correlation. Values are medians.",
+          "width": 476,
+          "height": 631,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.20402": {
+      "key": "c979e704f8b342dd",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "用扰动论把电路主张的识别问题形式化为部分识别线性规划，并给出配对交互的梯度预测，机制清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "首次为电路主张在日志允许的流量混合上给出可认证结论，把可解释性变成可审计工具，对安全监控有明确价值"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "19项预注册研究、14个模型、真实WildChat周流量；强baseline对比，消融充分，但shift margin非严格界"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中机械可解释性、评估可靠性与agent部署审计方向，强调能力边界与失败模式分析"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "部分识别加证据规划与二阶扰动预测配对效应均为新组合，配对不变性判据与并发工作重叠"
+          }
+        },
+        "red_flags": [],
+        "problem": "电路主张（哪个组件更重要）只在特定prompt集上测得，换流量分布、配对方式或名字后可能反转，现有方法无法判断其是否仍成立。",
+        "summary": "论文提出CircuitPERTURB：用线性规划在日志允许的所有流量混合上给出电路主张的尖锐部分识别区间，可认证或弃权并指出应补记的统计量；用二阶扰动论从梯度预测clean-corrupted配对对组件重要性的影响。在GPT-2到Qwen2.5-7B、MoE和CLIP上，19项预注册研究中回答87%可检验案例且仅0.3%错误，而激活/归因patch在随机与单任务混合中16-75%判错。",
+        "verdict": "值得读：把电路主张从单分布测量升级为跨流量的可认证审计，机制与证据都扎实。",
+        "highlights": [
+          "日志约束下用两个线性规划给出重要性差的尖锐上下界，可证明日志无法决定",
+          "证据规划器按区间收窄量排序统计量，匹配oracle所需数量",
+          "二阶扰动展开预测配对交互，7B上中位误差0.2-3%",
+          "shift margin与name margin把prompt/名字漂移纳入保证，诚实报告覆盖率下降"
+        ],
+        "evidence": "GPT-2/Pythia/Qwen2.5-0.5B至7B、OLMoE、CLIP共14模型；Example A中现有方法38-49%判错，CircuitPERTURB 0-3%；15,507个回答中47个错（0.3%）；配对交互相关0.965-0.996。",
+        "limitations": "shift margin只是估计而非严格界，held-out措辞下区间覆盖率降至16-75%；MoE中梯度系列在路由切换处失效；部分研究需事后修订评分顺序。",
+        "takeaway": "把「主张只在某分布上成立」显式建模为部分识别问题，用日志约束求尖锐界并弃权，比强行给点估计更可靠。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          8.2,
+          8.7,
+          8.8
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.20402v1/circuitperturb-mixed-traffic.svg",
+          "caption": "Fig. 2: Example A: which component matters more depends on the mix of requests, and the certificate tracks the change. GPT-2 Small, head 9.9 against MLP 9, over 53 days, in the prompt set’s wording. d d is head 9.9’s importance score minus MLP 9’s. a , Each point is one day, placed by its share of name requests among name and number requests. Copy requests barely change d d , so the copy-only day is not shown. Height: d d measured afterward on the audit pool’s new prompts at the day’s mix, with its 99% confidence interval. Color: CircuitPERTURB’s answer, computed beforehand from the day’s logged task and preamble shares, with no forward pass on the day’s prompts. Blue: L > 0 L>0 in equation ( 2 ), so head 9.9 is certified to matter more. Orange: U < 0 U<0 , so MLP 9 is certified. Open: the range contains zero, so CircuitPERTURB abstains. Dotted line: the crossing that the prompt set predicts. b , Certificates from logged request counts alone. Line: the median, over the five selected component pairs, of the share of simulated logs that certify, averaged over 50 random days. Band: the spread between the pairs, not an error bar. Details: Supplementary Sections S1.2, S3.4 and S1.7.",
+          "width": 476,
+          "height": 169,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.20402v1/circuitperturb-gpt2-perturbation.png",
+          "caption": "Fig. 3: Example B: perturbation theory explains when the pairing changes the heads’ ranking. GPT-2 Small, name movers 9.9 and 10.0. d = p 9.9 − p 10.0 d=p_{9.9}-p_{10.0} , where p p is the probability that the model picks the correct name rather than the subject’s name after patching: the sigmoid of the logit difference. a , The range of d d over every pairing of clean and corrupted prompts. Each category has two bars, one per rule: a corrupted prompt may receive any clean prompt of its template, or only one with its own answer name. Diamonds: each corrupted prompt with its own clean prompt. Circles: the expected d d when each corrupted prompt receives an allowed clean prompt at random. b , Measured pairing interactions R R against the first-order prediction of equation ( 5 ), on the logit scale. R R is how much the summed effect of two patches changes when two corrupted prompts swap their clean prompts. Each correlation uses all interactions of one head in one category; the plot shows a random 3,000 per head. Dashed line: y = x y=x . c , d d ’s range over name-matched pairings on the probability scale, measured and predicted, one bar per category in panel a’s order. “Probability”: the probability expanded directly. “Logit → \\to sigmoid”: the logit difference expanded, then passed through the sigmoid. Details: Supplementary Sections S3.1 and S2.4.",
+          "width": 476,
+          "height": 162,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.20402v1/circuitperturb-nmi-scorecard.svg",
+          "caption": "Fig. 4: Where traffic decides which component matters more, today’s readings often name the wrong one. a , One row per setting and model, in the prompt set’s wording. Left: the share of checkable cases on which each method names the wrong component. A case is checkable when an audit of fresh prompts decides its sign. Right: the share of checkable cases CircuitPERTURB answers. Existing methods are read off the prompt set; CircuitPERTURB answers each day from its logs. Attribution patching is unclipped, as preregistered. b , c , Two claims on Qwen2.5-7B-Instruct over 47 real ChatGPT weeks. Per week: the audit’s 95% interval (dark when its sign holds over the labels’ error range), CircuitPERTURB’s certificate (blue: certifies; pale: abstains) and the prompt-set average (dashed). Values and definitions: Extended Data Table 9 .",
+          "width": 352,
+          "height": 458,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.20402v1/circuitperturb-finite-sample-certification.svg",
+          "caption": "Extended Data Fig. 1: Logging prompt statistics instead of ablating heads. One small trained transformer (seed 40) and one target on which the two heads differ clearly; the exact difference is known for every mix. y axis: the share of 1,200 runs that certify which head matters more. x axis: the number of sampled target prompts. CircuitPERTURB counts one, two or four prompt properties in the sample. It is given the target’s exact share of each prompt type and a catalog of 1,024 head ablations, paid once, and needs no intervention on the target. Direct ablation needs two interventions per prompt and uses the better of two standard intervals. On a near-tie target, not shown, direct ablation is the better tool (Supplementary Section S1.7).",
+          "width": 381,
+          "height": 248,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "mlsys26-4f16824a-7": {
+      "key": "6dc0e94323396465",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.78,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "融合AllReduce-RMSNorm内核消除HBM读写，wave-aware两路token切分避免wave量化，仅占2-8 SM"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中LLM serving核心：TP通信重叠、KV/批调度、vLLM集成，属推理系统主线"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "8xH100/4xH100/8xB200真实测量，对比vLLM-Multimem/TileLink/NanoFlow，含消融与ShareGPT/arXiv trace"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次在1K token小批下实现TP通信重叠，RMSNorm重排+融合内核为实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "TP推理中AllReduce占9-23%、RMSNorm占4-9%开销，小token批下现有重叠方案反而更慢",
+        "summary": "TokenWeave针对张量并行LLM推理的通信开销，提出将AllReduce拆为ReduceScatter+本地RMSNorm+AllGather并融合为单一Multimem内核，消除冗余计算与HBM读写；再以wave-aware两路token切分让一批计算与另一批通信重叠，仅用2-8个SM。在8xH100上1K token即获1.2x延迟加速，端到端吞吐提升1.19x，优于TileLink与NanoFlow。",
+        "verdict": "值得精读：机制具体、真实H100/B200测量充分、已集成vLLM并开源，是TP推理通信重叠的实用方案。",
+        "highlights": [
+          "AllReduce-RMSNorm融合内核：ReduceScatter后直接在寄存器做RMSNorm，省两次HBM访问，1.34-1.39x",
+          "wave-aware smart-splitting保证两路总wave数不超过原kernel，消除切分量化开销",
+          "Multimem/NVSHARP使通信+归一化仅占2-8 SM，避免饿死计算"
+        ],
+        "evidence": "8xH100 DGX，Llama-3.3-70B/Qwen2.5-72B/Mixtral-8x22B，1K token延迟1.2x、最高1.28x，ShareGPT吞吐1.19x，融合内核1.34-1.39x，B200上1.22x",
+        "limitations": "依赖Hopper+ NVSHARP/Multimem硬件；MoE小批需阈值关闭切分；不支持CUDA Graphs与torch.compile",
+        "takeaway": "把归一化重排进集合通信的ReduceScatter阶段并融合内核，是低开销重叠的关键切入点，可迁移到其他通信-计算融合场景",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/camera_figure_1_8xh100_tdp_median.svg",
+          "caption": "Figure 1: AllReduce communication and RMSNorm overheads for three models versus sequence length on an 8 × 8\\times H100 DGX system (median across 12 runs; GPU clocks are locked to the TDP frequency Prescott (2022) ). Despite NVLink and NVSHARP, communication overheads range from 9 ​ – ​ 23 9\\text{--}23 %. RMSNorm overheads are also non-trivial, ranging from 4 ​ – ​ 9 4\\text{--}9 %.",
+          "width": 660,
+          "height": 282,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/cover_llama3_varying_seqlen_8xh100.svg",
+          "caption": "Figure 2: Inference latency of Llama-3.3-70B on an 8 × 8\\times H100 DGX system for various sequence lengths. vLLM-Multimem corresponds to vLLM with an optimized AllReduce implementation using Multimem NVIDIA (2023) and NVSHARP NVIDIA (2024) support. vLLM-nocomm is a counterfactual baseline corresponding to only the computation time without any communication. The dotted lines show performance normalized to the vLLM-Multimem baseline. TokenWeave achieves up to 1.28 × 1.28\\times speedup. Even at shorter sequence lengths, TokenWeave provides significant gains, e.g., 1.2 × 1.2\\times at a sequence length of 1 ​ K 1K tokens. At sequence lengths ≥ 4 ​ K \\geq 4K , TokenWeave outperforms vLLM-nocomm by not only recovering all communication overhead but also providing additional gains due to its AllReduce–RMSNorm fused kernel.",
+          "width": 673,
+          "height": 390,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/diagrams/cover-tokenweave-full.png",
+          "caption": "Figure 3: Selective enabling of splitting/overlap in TokenWeave. At each iteration, the num_tokens in the batch is checked against a token threshold. Full TokenWeave with splitting and overlap is enabled only for higher values of num_tokens . For smaller num_tokens , where splitting can result in higher overheads, we only enable the fused AllReduce–RMSNorm kernel. The method applies uniformly to prefill-only, mixed, and decode-only batches.",
+          "width": 666,
+          "height": 107,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/split_ar_hs_8192_gpus_8.svg",
+          "caption": "Figure 4: Splitting AllReduce (AR) into ReduceScatter (RS) and AllGather (AG) can result in non-trivial overheads. Shown are the absolute times and the relative performance (line plots) of these operations on an 8 × 8\\times H100 DGX system for varying sequence lengths. All runs are with a hidden size of 8192 8192 using b ​ f ​ 16 bf16 .",
+          "width": 552,
+          "height": 153,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/sms_ar_multimem_hs_8192_gpus_8.svg",
+          "caption": "Figure 5: Multimem-based AllReduce implementations require very few SMs. Shown is the performance of the Multimem AllReduce kernel with different numbers of SMs for varying sequence lengths (hidden size 8192 8192 , b ​ f ​ 16 bf16 ). In most cases, 4 ​ – ​ 8 4\\text{--}8 SMs are enough to achieve near-optimal performance.",
+          "width": 606,
+          "height": 422,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2505.11329v5/rs_bandwidth_hs_8192_gpus_8.svg",
+          "caption": "Figure 6: Large collective operations are more efficient. Shown is the bandwidth for ReduceScatter (RS) on an 8 × 8\\times H100 DGX system for varying sequence lengths (hidden size 8192 8192 , b ​ f ​ 16 bf16 ). Larger tensors result in much better bandwidth, demonstrating that splitting input into smaller parts results in overheads.",
+          "width": 660,
+          "height": 378,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
     }
   }
 }
