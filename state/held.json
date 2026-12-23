@@ -10566,6 +10566,845 @@
       "standing": 0.95,
       "low_days": 1,
       "held_on": "2026-12-23"
+    },
+    "mlsys26-0c877a5e-b": {
+      "id": "mlsys26-0c877a5e-b",
+      "title": "FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling",
+      "authors": [
+        "Ted Zadouri",
+        "Markus Hoehnerbach",
+        "Jay Shah",
+        "Vijay Thakkar",
+        "Tri Dao"
+      ],
+      "url": "https://mlsys.org/2026/papers/0c877a5e-b3eb-51cf-8893-ed41748ecc9d",
+      "pdf": "https://arxiv.org/pdf/2603.05451",
+      "venue": "MLSys 2026",
+      "categories": [],
+      "arxiv_id": "2603.05451",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-18",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "MLSys",
+      "score": 8.65,
+      "score_source": "deep",
+      "pick_why": "值得精读：机制具体、真实B200测量充分，是硬件感知kernel协同设计的范本",
+      "pick_topic": "AI Compiler & Kernels",
+      "pick_tags": [
+        "flash-attention",
+        "blackwell",
+        "kernel",
+        "pipelining"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2603.05451v1/Figures/FA4_FWD_p3.png",
+          "caption": "Figure 1: FlashAttention-4 forward pipeline. The superscript H denotes the matrices corresponding to the ”high” Q tile, and superscript L denotes matrices corresponding to the ”low” Q tile. Each Q tile corresponds to 128 query tokens.",
+          "width": 476,
+          "height": 263,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2603.05451v1/Figures/fa_bwd_p8.png",
+          "caption": "Figure 2: FlashAttention-4 backward computation graph (5 MMA operations + 2 elementwise operations), showing the 1-CTA MMA mode software pipeline order across the prologue, main loop, and tail.",
+          "width": 476,
+          "height": 124,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2603.05451v1/Figures/2cta_figure.png",
+          "caption": "Figure 3: In the 2-CTA backward d ​ Q dQ step, the CTA pair uses DSMEM to exchange half of the d ​ S dS tile so each CTA forms an ( M 2 × 2 ​ N ) (\\frac{M}{2}\\times 2N) operand and can run a CTA-pair UMMA with a doubled reduction.",
+          "width": 476,
+          "height": 135,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "针对Blackwell非对称扩展，提出FMA多项式模拟exp、条件softmax重缩放、2-CTA MMA+DSMEM重排dQ减半原子加等具体可迁移机制"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中读者核心方向：GPU体系结构感知的attention kernel与编译栈（CuTe-DSL），含TMEM/2-CTA等硬件机制"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "B200真实测量，对比cuDNN 9.13/Triton，1613 TFLOPs(71%)，有确定性bwd消融；但缺逐技术消融与精度端到端验证"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对FA-3/Hopper有实质增量：exp模拟、条件重缩放、2-CTA dQ分解均为新机制，但部分为已有思路的硬件适配"
+          }
+        },
+        "red_flags": [],
+        "problem": "Blackwell上tensor core吞吐翻倍而SMEM带宽与MUFU指数单元不变，attention瓶颈从MMA转向非矩阵单元",
+        "summary": "论文针对Blackwell非对称硬件扩展，重设计attention前反向流水线：用FMA多项式模拟exp并与MUFU分担、条件跳过softmax重缩放、利用TMEM与2-CTA MMA经DSMEM重排dQ以减半SMEM流量和全局原子加，并加入LPT调度与确定性反向。B200上BF16达1613 TFLOPs（71%峰值），较cuDNN 9.13快1.3×、Triton快2.7×，CuTe-DSL实现编译快20-30×。",
+        "verdict": "值得精读：机制具体、真实B200测量充分，是硬件感知kernel协同设计的范本",
+        "highlights": [
+          "FMA多项式模拟2^x并与MUFU分担10-25%指数计算，缓解MUFU瓶颈",
+          "条件softmax重缩放（阈值τ=log2(256)）跳过冗余向量乘",
+          "2-CTA MMA+DSMEM重排dQ，SMEM流量降约30%且原子加减半",
+          "LPT调度在causal/varlen下提升4-14% FLOPS"
+        ],
+        "evidence": "B200 BF16，seqlen 1k-32k，head dim 64/128/(192,128)；1613 TFLOPs(71%)，1.3× cuDNN 9.13、2.7× Triton；确定性bwd达非确定性75%速度；编译2.5s vs 55s",
+        "limitations": "仅B200/B100单卡测量，缺逐技术消融与端到端训练精度验证；cuDNN新版已吸收部分技术使对比收窄",
+        "takeaway": "当MMA吞吐远超非矩阵单元时，应把exp/重缩放等非矩阵操作显式分摊到FMA/整数ALU并重排流水线",
+        "topic": "AI Compiler & Kernels"
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.37069": {
+      "id": "2612.37069",
+      "title": "Beyond Token Balance: Chasing the Drifting Optimum of Expert Placement in MoE Serving",
+      "authors": [
+        "Yicheng Xing",
+        "Xiayi Wang",
+        "Dahu Feng",
+        "Jianan Zhang",
+        "Yuping Zhao",
+        "Rong Zhao"
+      ],
+      "published": "2026-12-22T13:46:31Z",
+      "updated": "2026-12-22T13:46:31Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC",
+        "cs.AR"
+      ],
+      "comment": "17 pages, 19 figures",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.37069",
+      "url": "https://arxiv.org/abs/2612.37069",
+      "topics": [
+        "Training & Distributed Systems"
+      ],
+      "section": "infra",
+      "score": 8.55,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、真实硬件测量充分，且开源，是 MoE 推理放置与运行时调度的扎实系统工作。",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "moe-serving",
+        "expert-parallelism",
+        "placement",
+        "vllm"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.37069v1/fig1_panel_a_pair_narrow_flat50.svg",
+          "caption": "Figure 1. Token balance misranks expert placements.",
+          "width": 476,
+          "height": 222,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37069v1/1_hero_figure.png",
+          "caption": "Figure 2. Multi-scale expert-load drift in MoE serving. (a) The measured curve exhibits token-level, request-level, and semantic-level drift; shading marks the primary regime at each scale. (b) Adjacent steps preserve similar load fingerprints, which gradually diverge as decoding proceeds. (c) Request completion continuously turns over the live batch. (d) Workload composition evolves over time.",
+          "width": 467,
+          "height": 199,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37069v1/figs/fig3_week_octweek_h115.png",
+          "caption": "Figure 3. Achievable gain retained by a fixed placement as the workload evolves.",
+          "width": 429,
+          "height": 148,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "用逐层 ready-time 递推联合建模 fused-kernel 分波计算与 A2A 流竞争，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "MoE 推理的 expert placement、A2A 通信与 vLLM 运行时，正中推理系统核心兴趣"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "8xA100/8xRTX3090/wafer-scale 真实测量，EPLB 等 baseline，含消融与端到端 18-43% 降延迟"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "指出 token balance 误排序并给出平台感知评估器+三时间尺度在线跟踪，相对 EPLB 有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE 推理中按 token 均衡选 expert placement 会误排序，且负载在 token/请求/语义三尺度漂移使最优放置失效",
+        "summary": "论文实测发现 token 均衡与真实延迟脱节（最快放置的不均衡度达最均衡候选的 5.8x/88x），原因是 fused kernel 分波粒度与 A2A 流竞争及计算-通信重叠。作者构建平台感知评估器（ready-time 递推 + 有效带宽估计）与 LP 引导优化器，并在 vLLM 中实现三时间尺度漂移跟踪与请求调度。在 8xA100、8xRTX3090 和 wafer-scale 上端到端延迟分别降低 18.0%、43.4%、22.2%。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，且开源，是 MoE 推理放置与运行时调度的扎实系统工作。",
+        "highlights": [
+          "逐层 ready-time 递推联合建模计算分波与 A2A 流竞争，预测 Spearman 0.95-0.98",
+          "增量定价使优化器约 1s 出解，比全步重算快 32-49x",
+          "三时间尺度漂移处理：副本吸收 token 漂移、漂移触发重配、语义预测提前搜索"
+        ],
+        "evidence": "8xA100/8xRTX3090/wafer-scale，vLLM 0.18.0，Qwen3-235B 等模型，EPLB baseline；端到端降延迟 18.0%/43.4%/22.2%，重配移动权重少 83%",
+        "limitations": "wafer-scale 结果依赖事件驱动仿真；语义级评估仅选一个负载变化点；调度收益仅 1.2%",
+        "takeaway": "用平台校准的延迟评估器替代 token 计数作为放置目标，并把放置当作多时间尺度在线跟踪问题。",
+        "topic": "LLM Serving & Inference"
+      },
+      "held_on": "2026-12-23"
+    },
+    "hpca26-hpca68181-2026-11408495": {
+      "id": "hpca26-hpca68181-2026-11408495",
+      "title": "FlashFuser: Expanding the Scale of Kernel Fusion for Compute-Intensive Operators via Inter-Core Connection",
+      "authors": [
+        "Ziyu Huang",
+        "Yangjie Zhou",
+        "Zihan Liu",
+        "Xinhao Luo",
+        "Yijia Diao",
+        "Minyi Guo",
+        "Jidong Zhai",
+        "Yu Feng",
+        "Chen Zhang",
+        "Anbang Wu",
+        "Jingwen Leng"
+      ],
+      "url": "https://doi.org/10.1109/hpca68181.2026.11408495",
+      "pdf": "https://arxiv.org/pdf/2512.12949",
+      "venue": "HPCA 2026",
+      "categories": [],
+      "arxiv_id": "2512.12949",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "HPCA",
+      "score": 8.55,
+      "score_source": "deep",
+      "pick_why": "值得读：DSM 融合的机制、剪枝规则与真实 H100 测量都讲得清楚，可直接借鉴到自己的融合编译器。",
+      "pick_topic": "AI Compiler & Kernels",
+      "pick_tags": [
+        "kernel-fusion",
+        "dsm",
+        "compiler",
+        "gpu"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2512.12949v1/background_cases.svg",
+          "caption": "Fig. 1 : Three common GEMM chains: (a) conv, (b) standard FFN, (c) gated FFN.",
+          "width": 229,
+          "height": 177,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2512.12949v1/MNKT_def.svg",
+          "caption": "Fig. 2 : A fused GEMM operator chain, showing its loop dimensions (M, N, K, L) and possible execution orders (mnkl, etc.).",
+          "width": 229,
+          "height": 162,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2512.12949v1/hopper_arch.drawio.svg",
+          "caption": "Fig. 3 : The memory hierarchy of the H100 GPU, including registers, SMEM, DSM, L2 cache, and global memory.",
+          "width": 476,
+          "height": 308,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "dsm_comm 抽象（all_exchange/shuffle/reduce_scatter）加 DSM 感知数据流分析与剪枝，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "GPU 编译器与 kernel 融合，直接命中编译/kernel 与 GPU 体系结构核心兴趣"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "H100 实测，对比 cuBLAS/TensorRT/BOLT/Chimera，含消融、Nsight 访存与搜索开销分析"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将 H100 DSM 纳入自动融合搜索空间，但调度/代价模型沿用 Chimera 等已有框架"
+          }
+        },
+        "red_flags": [],
+        "problem": "单 SM 的 SMEM 容量限制使 FFN 等大中间结果算子链无法融合，被迫回写 HBM",
+        "summary": "FlashFuser 是首个利用 H100 跨 SM 的 Distributed Shared Memory 做算子链融合的编译器。它提出 dsm_comm 通信原语（all_exchange/shuffle/reduce_scatter）刻画 cluster 内数据交换，用数据流分析器在 reg/SMEM/DSM 层级上贪心放置中间张量并量化各层流量，再以解析代价模型和 5 条剪枝规则在约 2.75e13 的搜索空间中找最优计划。H100 上访存减少 58%，相对调优库 3.3x、相对 SOTA 编译器 4.1x kernel 加速，端到端 1.24x。",
+        "verdict": "值得读：DSM 融合的机制、剪枝规则与真实 H100 测量都讲得清楚，可直接借鉴到自己的融合编译器。",
+        "highlights": [
+          "dsm_comm 原语统一表达 reduce/shuffle/mul，支持标准与 Gated FFN 分支结构",
+          "数据流分析器按 reg→SMEM→DSM 贪心溢出并量化各层流量，代价模型取 minimax",
+          "5 条剪枝规则将 2.75e13 搜索空间压到 1.15e6，搜索比暴力快 12–68x"
+        ],
+        "evidence": "H100 SXM，CUDA 12.4；GEMM 链平均 5.4x/4.6x/3.1x 于 BOLT/Chimera/PyTorch，conv 链 6.3x/6.4x/3.9x；消融 All 3.29x vs DA 1.52x；全局访存降 2.4x",
+        "limitations": "仅覆盖 GEMM/conv 链且 M 固定离线搜索；大模型已 compute-bound，端到端收益仅 1.16–1.24x",
+        "takeaway": "把新硬件存储层级（DSM）显式纳入融合搜索空间，并用剪枝+解析代价模型控制爆炸的组合空间。",
+        "topic": "AI Compiler & Kernels"
+      },
+      "held_on": "2026-12-23"
+    },
+    "osdi26-qiang": {
+      "id": "osdi26-qiang",
+      "title": "Syncopate: Efficient Multi-GPU AI Kernels via Automatic Chunk-Centric Compute-Communication Overlap",
+      "authors": [
+        "Xinwei Qiang",
+        "Yue Guan",
+        "Zhengding Hu",
+        "Keren Zhou",
+        "Yufei Ding",
+        "Adnan Aziz"
+      ],
+      "url": "https://www.usenix.org/conference/osdi26/presentation/qiang",
+      "pdf": "https://www.usenix.org/system/files/osdi26-qiang.pdf",
+      "venue": "OSDI 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "OSDI",
+      "score": 8.48,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、真实 H100 测量充分、开源可复现，是细粒度重叠编译的扎实工作。",
+      "pick_topic": "AI Compiler & Kernels",
+      "pick_tags": [
+        "compute-comm-overlap",
+        "triton",
+        "compiler"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "chunk 抽象解耦通信粒度与 kernel 结构，支持五种后端实现与 tile-scheduler swizzle，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练/推理的通信-计算重叠与 Triton 编译栈，属读者核心方向"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "8×H100 NVLink 真实测量，对比 ThunderKittens/AsyncTP/Flux 等，含后端/SM/chunk/tile 消融"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "chunk 抽象+自动后端选择与 tile swizzle 相对手工 Flux/AsyncTP 有实质增量，但思路延续已有细粒度重叠"
+          }
+        },
+        "red_flags": [],
+        "problem": "kernel 级重叠粒度粗，导致额外 launch、设备同步与通信尾部无法隐藏",
+        "summary": "Syncopate 提出 chunk 抽象，将通信粒度与 kernel 结构、后端解耦，在单个融合 Triton kernel 内实现细粒度计算-通信重叠。编译器根据 chunk 依赖图重写 tile 调度、插入同步，并在 copy engine/TMA/load-store 等五种后端与 chunk 大小、SM 分配上自动调优。在 8×H100 上平均 1.3×、最高 4.7× 加速，与手工 kernel 持平或更优。",
+        "verdict": "值得读：机制清晰、真实 H100 测量充分、开源可复现，是细粒度重叠编译的扎实工作。",
+        "highlights": [
+          "chunk 抽象统一表达 P2P/collective 与依赖，可复用模板",
+          "五种通信后端（copy engine/TMA/CUDA，专用或共置 SM）自动选择",
+          "tile-scheduler swizzle 原地对齐通信顺序，避免额外重排数据",
+          "与 Domino/Alpa/Mercury 的 IR 集成，验证可组合性"
+        ],
+        "evidence": "8×H100 NVLink 900GB/s；AG-GEMM/GEMM-RS 达最佳 baseline 的 99.8%(4GPU)/104%(8GPU)；后端选择与 tile 顺序可致 >2× 差异；chunk split 峰值在 2–3 分片",
+        "limitations": "仅单节点 NVLink，多节点/NIC 与动态 shape 未实现；依赖 Triton 注解与固定 shape 特化",
+        "takeaway": "把通信粒度抽象为可调 chunk 并让编译器自动选后端与 tile 顺序，是把手工重叠 kernel 泛化的关键设计",
+        "topic": "AI Compiler & Kernels"
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.17184": {
+      "id": "2612.17184",
+      "title": "Towards a Zero-Trust Communication Plane for Networked LLM Agent Systems",
+      "authors": [
+        "Md Tahmid Rashid",
+        "Md Jawad Siddique"
+      ],
+      "published": "2026-12-10T17:44:19Z",
+      "updated": "2026-12-10T17:44:19Z",
+      "primary_category": "cs.NI",
+      "categories": [
+        "cs.NI",
+        "cs.CR"
+      ],
+      "comment": "Accepted at IEEE INFOCOM 2027",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.17184",
+      "url": "https://arxiv.org/abs/2612.17184",
+      "topics": [
+        "Training & Distributed Systems"
+      ],
+      "section": "infra",
+      "score": 8.35,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、有真实mesh原型与完整消融，是agent通信安全平面少见的系统级工作",
+      "pick_topic": "Agent Runtime & Sandbox",
+      "pick_tags": [
+        "agent-runtime",
+        "security",
+        "taint",
+        "zero-trust"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.17184v1/fig_motivation.svg",
+          "caption": "Fig. 1 : Undefended measurements (1,200 attempts, five seeds, 95% CIs): (a) injection success by instruction source; (b) contagion versus relay hops.",
+          "width": 476,
+          "height": 111,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.17184v1/fig_arch.svg",
+          "caption": "Fig. 2 : Overview of the AgentGuard architecture. A mediator guards every channel, and the control plane activates inspection on selected channels.",
+          "width": 476,
+          "height": 125,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.17184v1/fig_asr.svg",
+          "caption": "Fig. 3 : Attack success by class.",
+          "width": 381,
+          "height": 217,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.35,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "四元标签(provenance/sensitivity/capability/双轨taint)跨agent边界传播+贝叶斯更新+子模贪心检查点放置，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "agent运行时安全与网络平面，属读者Agent Runtime/沙箱与网络方向，Envoy Wasm sidecar实现"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "46节点112通道K8s/Istio原型，8个baseline，ASR 55.5%→6.8%，9ms延迟，含消融与L0-L4自适应攻击"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "将IFC/taint与网络监控放置结合到agent通信图，组合新颖但各组件源自既有工作"
+          }
+        },
+        "red_flags": [],
+        "problem": "多agent LLM系统中消息无来源/权限/污点语义，单点防御无法遏制跨agent的提示注入横向传播",
+        "summary": "AgentGuard把多agent部署建模为类型化通信图，在每个通道的Envoy Wasm mediator中携带provenance、sensitivity、capability与双轨语义污点标签，用贝叶斯更新锐化污点，并把检测器放置建模为预算+延迟约束下的子模最大化问题（贪心1-1/e、在线no-regret）。在46节点K8s/Istio原型上，ASR从55.5%降至6.8%、传播reach从82%降至12%，仅增9ms延迟与12%开销。",
+        "verdict": "值得读：机制清晰、有真实mesh原型与完整消融，是agent通信安全平面少见的系统级工作",
+        "highlights": [
+          "四元标签跨agent边界传播，保守污点floor单调不降、后验可降用于放置",
+          "检查点放置NP-hard+子模贪心(1-1/e)与在线no-regret，含延迟约束",
+          "首次捕获即按flow ID全网撤销，40ms P95内隔离整个传播链"
+        ],
+        "evidence": "46节点/112通道，1200攻击样本5种子；ASR 55.5→6.8%，reach 82→12%，FPR 5%，utility 67%，+9ms P99，12%开销；消融去taint传播ASR升至15.5%",
+        "limitations": "依赖mesh默认拒绝与sidecar注入假设；长良性工作流taint floor增长未解决；仅单一拓扑与传播模型",
+        "takeaway": "把agent间消息当作带标签的网络流，用子模贪心在预算下放置检测器，可迁移到自己的agent运行时隔离设计",
+        "topic": "Agent Runtime & Sandbox"
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.15211": {
+      "id": "2612.15211",
+      "title": "Dynamic-USP: Breaking the EP-Aware Compute-Memory-Communication Impossibility in Variable-Length Multimodal DiT Training",
+      "authors": [
+        "Zhuoru Ma",
+        "Jiahao Zhang",
+        "Chuijing Zeng",
+        "Jinyuan Li",
+        "Xiaoling Zhou",
+        "Yiqiao Liao",
+        "Chengru Song"
+      ],
+      "published": "2026-12-09T16:01:47Z",
+      "updated": "2026-12-10T05:35:26Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC"
+      ],
+      "comment": "41 pages, 21 figures, 19 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.15211",
+      "url": "https://arxiv.org/abs/2612.15211",
+      "topics": [
+        "Training & Distributed Systems"
+      ],
+      "section": "infra",
+      "score": 8.35,
+      "score_source": "deep",
+      "pick_why": "值得读：机制与成本模型讲得极细，有真实多节点测量与失败分析，但端到端增益多在1-3%量级",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "distributed-training",
+        "moe",
+        "sequence-parallelism",
+        "scheduling"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.15211v2/fig_overview.svg",
+          "caption": "Figure 2 : Overview of the three-stage Dynamic-USP architecture, traced on one illustrative micro-batch. Stage 1 (Topology Crystallizer) resolves the circular dependency of tier-dependent physics by crystallizing a legal, rank-aligned 2D USP bucket topology ℬ 0 \\mathcal{B}_{0} and verified base layout A 0 A_{0} (matching the best-found offline CP-SAT reference multiset on 96.0% of evaluated steps). Stage 2 (Multi-Route Intra-Topology Portfolio) explores complementary sample arrangements via longest-processing-time-first (Compute-LPT, Memory-LPT) and dynamic-regret Sufferage under shared monotone Ring-validity and piecewise-linear memory guards, adopting a layout only if the calibrated non-additive judge predicts strict end-to-end improvement. Stage 3 (EP Group Co-Solver) activates when narrow buckets ( p b < E p_{b}<E ) share an EP group, shortening the critical path max g ⁡ T g \\max_{g}T_{g} via sample exchange (Stage 3a) and then cutting in-group EP barrier wait via constrained bucket placement (Stage 3b). All three stages are priced by the calibrated cost engine (§ 4 ) and run identically on every rank in the dataloader prefetch worker.",
+          "width": 476,
+          "height": 256,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.15211v2/fig_workload.svg",
+          "caption": "Figure 3 : Joint sequence length j i j_{i} , normalized to the median j med j_{\\mathrm{med}} , across a large sample set from the anonymized high-resolution multimodal workload evaluated in § 6 (Load 1 × \\times , 2 × \\times , and 4 × \\times consume prefixes of the same stream; no total-length truncation is applied). Single-sample quadratic attention FLOPs span over two orders of magnitude.",
+          "width": 295,
+          "height": 174,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.15211v2/fig_nonadditivity.svg",
+          "caption": "Figure 4 : Three empirical mechanisms violating sample cost additivity ( cost ⁡ ( A ∪ B ) ≠ cost ⁡ ( A ) + cost ⁡ ( B ) \\mathrm{cost}(A\\cup B)\\neq\\mathrm{cost}(A)+\\mathrm{cost}(B) ). (a) Sub-additive saturation knee : below the SonicMoE chunk size C chunk C_{\\mathrm{chunk}} , GPU under-utilization depresses effective throughput; co-packing two C chunk / 4 C_{\\mathrm{chunk}}/4 -routed-token samples into C chunk / 2 C_{\\mathrm{chunk}}/2 raises rate from 0.59 0.59 to 0.81 0.81 of the plateau and cuts combined MoE time by 28 % 28\\% . (b) Sample-count ( n b n_{b} ) bias : at matched token volume on held-out validation steps, omitting the per-sample overhead shifts bucket prediction error from + 0.3 % +0.3\\% to − 1.5 % -1.5\\% as SP2 sample count grows from 2 to 3 (a fixed per-sample cost), flipping cross-tier rankings. (c) Super-additive Ring cliff : co-packing k k short 0.18 ​ θ 4 0.18\\,\\theta_{4} samples alongside a 1.50 ​ θ 4 1.50\\,\\theta_{4} anchor in an SP32 bucket dilutes s ¯ b = Q b / J b \\bar{s}_{b}=Q_{b}/J_{b} from 1.50 ​ θ 4 1.50\\,\\theta_{4} ( k = 0 k{=}0 ) to 1.003 ​ θ 4 1.003\\,\\theta_{4} ( k = 5 k{=}5 ) and 0.946 ​ θ 4 0.946\\,\\theta_{4} ( k = 6 k{=}6 ) across the hiding threshold θ 4 \\theta_{4} , nearly tripling exposed forward-KV wait ( 1.0 → 2.9 1.0\\to 2.9 in units of the k = 0 k{=}0 level).",
+          "width": 476,
+          "height": 172,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.35,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "白盒成本引擎建模FA二次项、SonicMoE饱和膝、四类Ring暴露与分段线性显存，三阶段确定性求解器零广播"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "分布式训练系统：2D USP/EP调度、显存与通信建模，正中训练基础设施方向"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "多节点真实集群Load1x-8x配对测量，CP-SAT注入审计与消融，成本模型±2.6%闭合"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "非加性成本建模与EP组级双偏斜目标较新，但整体是DCP/打包调度的增量组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "变长多模态MoE DiT训练中，2D USP+EP下计算、显存、通信三方权衡无法同时满足，标量FLOP代理失效",
+        "summary": "针对变长多模态MoE DiT训练中样本长度跨度超20倍、注意力二次项与EP屏障耦合导致的负载失衡，提出在dataloader预取阶段运行的确定性三阶段调度器：Stage1固化2D USP桶宽，Stage2多路线打包加Ring/显存守卫，Stage3做EP组级样本交换与桶放置。配套白盒成本引擎在训练中校准，多trace闭合±2.6%，端到端在Load1x-8x匹配或超越静态USP基线，避免+59%慢化与OOM。",
+        "verdict": "值得读：机制与成本模型讲得极细，有真实多节点测量与失败分析，但端到端增益多在1-3%量级",
+        "highlights": [
+          "非加性成本三定律：MoE饱和膝、样本数n_b惩罚、Ring隐藏阈值悬崖",
+          "EP组级双偏斜目标：先降max_g T_g再在松弛内降组内等待",
+          "显存分段线性模型揭示跨节点Ring缓冲使容量降约20%，合并桶0%成功"
+        ],
+        "evidence": "8-GPU节点多机集群，Load1x-8x配对测量：Load1x比静态SP8快37%，Stage2采用步增益13.2%，Stage3a降外偏斜43%、步时-1.58%，成本模型±2.6%闭合",
+        "limitations": "端到端增益多为1-3%；仅窄尾同质模态数据；Stage3在小模型上评估；宽纯CP仅解析比较",
+        "takeaway": "把成本模型做成可校准、可证伪的白盒物理分解，并在dataloader边界做零通信确定性调度，是训练系统可迁移范式",
+        "topic": "Training & Distributed Systems"
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.36121": {
+      "id": "2612.36121",
+      "title": "ORBIT: Exact Symmetry Reduction for Distributed Training Simulation",
+      "authors": [
+        "Zhan Song",
+        "Bahar Asgari",
+        "Cunxi Yu"
+      ],
+      "published": "2026-12-22T01:59:50Z",
+      "updated": "2026-12-22T01:59:50Z",
+      "primary_category": "cs.DC",
+      "categories": [
+        "cs.DC",
+        "cs.AR"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.36121",
+      "url": "https://arxiv.org/abs/2612.36121",
+      "topics": [
+        "Training & Distributed Systems"
+      ],
+      "section": "infra",
+      "score": 8.3,
+      "score_source": "deep",
+      "pick_why": "机制清晰、证明机械化、实验扎实，是仿真基础设施中少见的可复现精确约简工作，值得读。",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "distributed-training",
+        "simulation",
+        "symmetry-reduction",
+        "astra-sim"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.3,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "提出全局秩对称+接收合成(Eq.5)与A1–A6条件，Lean 4机械化证明，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属分布式训练仿真基础设施，ASTRA-sim/STAGE trace级，非读者核心serving但同栈"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "664组全精确，含187组naive错；468设计92×加速、72.8×内存；含拥塞反例"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将模型检验对称约简引入trace驱动仿真，新增接收合成与流水线闭包条件"
+          }
+        },
+        "red_flags": [],
+        "problem": "消息级分布式训练仿真按rank重放trace，成本随集群规模线性增长，需精确约简",
+        "summary": "ORBIT在仿真前寻找保持程序与消息延迟的秩置换对称，每个轨道只保留一个rank，并用t+D合成被省略发送者的接收完成时间；Lean 4证明在延迟与流量无关等A1–A6下约简精确。在ASTRA-sim 2.0上664组比较全部精确，468个4096-rank设计总耗时降92倍、内存中位降72.8倍。",
+        "verdict": "机制清晰、证明机械化、实验扎实，是仿真基础设施中少见的可复现精确约简工作，值得读。",
+        "highlights": [
+          "对称检测只测collective算法提示的少量候选置换，按坐标传递性认证",
+          "接收合成t_syn=t+D，需A2发送者对称与A5流水线闭包",
+          "Lean 4机械化证明Theorem 1与Eq.6，并给出A2/A5反例"
+        ],
+        "evidence": "8192 rank默认规则379.55s→4.59s(83×)，内存1286→137MB；664组全精确，naive在187组错至6722%；拥塞后端ring 58组全错至76.1%",
+        "limitations": "要求延迟与流量无关，拥塞感知后端不适用；形式模型不含事件队列与rank内调度",
+        "takeaway": "把对称约简与接收合成结合，并显式列出仿真器需满足的A1–A6假设，可迁移到其他trace驱动仿真器",
+        "topic": "Training & Distributed Systems"
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.37051": {
+      "id": "2612.37051",
+      "title": "SplatAdam: Zero-Drift Sparse Optimization for Large-Scale Gaussian Splatting",
+      "authors": [
+        "Yi Bao",
+        "Ao Chen",
+        "Han Wang",
+        "Qingpeng Wang",
+        "Yizhou Lan",
+        "Mingyang Yuan",
+        "Xianzhi Ma",
+        "Zhou Huang"
+      ],
+      "published": "2026-12-22T13:37:52Z",
+      "updated": "2026-12-22T13:37:52Z",
+      "primary_category": "cs.CV",
+      "categories": [
+        "cs.CV",
+        "cs.AI"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.37051",
+      "url": "https://arxiv.org/abs/2612.37051",
+      "topics": [
+        "Training & Distributed Systems"
+      ],
+      "section": "infra",
+      "score": 8.28,
+      "score_source": "deep",
+      "pick_why": "值得读：机制推导干净、消融充分、真实硬件数据扎实，是稀疏优化器状态与显存管理的可迁移设计。",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "gaussian-splatting",
+        "sparse-optimization",
+        "memory",
+        "bf16"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.37051v1/architecture.svg",
+          "caption": "Figure 2 : Three update rules for a degree-3 Gaussian. (a) The ten geometric parameters stay fixed in equilibrium coordinates between observations. (b) For a positive gradient just after an opacity reset, a lookahead step of − 1.549 -1.549 crosses the pruning threshold. Dense Adam moves the logit by − 0.154 -0.154 . (c) The choice of SH second moments determines total state per Gaussian. Per-coefficient moments require 284 284 bytes in FP32 or 188 188 bytes with stochastic BF16 rounding. Pooling them as in SHrank [ 5 ] reduces the total to 96 96 bytes.",
+          "width": 457,
+          "height": 132,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37051v1/mechanisms.svg",
+          "caption": "Figure 3 : Effects of the three update rules. (a) PSNR on SMBU for three seeds per method. (b) Maximum absolute difference in primitive count relative to dense Adam. Updating opacity in equilibrium coordinates reduced the count by 28.8 % 28.8\\% on train . Deferring geometry updates until after backpropagation increased counts by up to 19.3 % 19.3\\% . With equilibrium geometry and dense opacity, the largest difference was 4.7 % 4.7\\% . (c) Decay from v = 1 v=1 with β 2 = 0.999 \\beta_{2}=0.999 . After 1,000 steps, the stochastic rounding result was within 0.07 % 0.07\\% of the FP64 reference in this test.",
+          "width": 452,
+          "height": 131,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37051v1/teaser.png",
+          "caption": "Figure 4 : Single-GPU training on SMBU. (a) Peak allocated memory on a modified 48 GB RTX 4090. The 24 and 32 GiB lines are reference thresholds. (b) Training times for three workloads. The labels give speedups over dense Adam within each workload. (c) With the allocator capped at 24 GiB, the largest tested models had 18M Gaussians for dense Adam and 24M for SplatAdam SR-BF16. The latter improved PSNR by 0.048 0.048 dB over full images and by 0.54 0.54 dB on the rooftop crop.",
+          "width": 467,
+          "height": 165,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.28,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "平衡坐标 z=x−F·q 使零梯度行几何零漂移，可稀疏更新且渲染器直接读 z，机制具体可迁移"
+          },
+          "fit": {
+            "score": 7.5,
+            "reason": "属训练系统/优化器与显存管理，涉及稀疏更新与 GPU 内存，但非读者核心的 LLM serving/编译方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "15 场景真实 RTX 4090 测量，含 28.33M 高斯、24GiB 压力测试、多 baseline 与逐项消融"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将 Adam 零梯度残余动量解析为平衡坐标并证明端点等价，相对 SelectiveAdam/HiGS 有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "3DGS 稀疏优化中零梯度高斯仍被 Adam 动量移动，渲染器无法在更新前判断可见性",
+        "summary": "SplatAdam 把每个几何参数表示为未来梯度全零时的平衡坐标 z=x−F·q，使非活跃行在渲染时保持零漂移，从而只更新活跃行；发现该规则用于 opacity 会在重置后一步越过剪枝阈值，故 opacity 保持稠密，SH 用延迟衰减的二阶矩与随机舍入 BF16。15 场景平均 PSNR 28.180 vs 28.135，训练时间 1024→844s；28.33M 高斯场景时间降 31.6%、峰值显存降 20.3%。",
+        "verdict": "值得读：机制推导干净、消融充分、真实硬件数据扎实，是稀疏优化器状态与显存管理的可迁移设计。",
+        "highlights": [
+          "平衡坐标 z=x−F·q 使零梯度行几何零漂移，渲染器可直接读 z 判可见性",
+          "证明 opacity 用平衡更新会在重置后一步越过剪枝阈值（−1.549 vs −0.154），故保持稠密",
+          "SH 二阶矩延迟衰减+随机舍入 BF16，状态 472B→188B/96B，40M 高斯下步时 14.18ms vs 46.34ms"
+        ],
+        "evidence": "RTX 4090 48GB，15 场景 PSNR 28.180 vs 28.135，时间 1024→844s；28.33M 高斯 2720→1860s、36.93→29.44GiB；24GiB 上限下 24M vs 18M 高斯",
+        "limitations": "光栅化与稠密梯度分配仍占主导，小场景/高可见率下稀疏收益反转；部分对比用 PyTorch 重实现而非原 CUDA kernel",
+        "takeaway": "把优化器状态重参数化为“未来零梯度终点”，可让渲染/调度器在更新前安全读取几何，是稀疏更新的通用技巧",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          8.28,
+          8.35,
+          8.05
+        ]
+      },
+      "held_on": "2026-12-23"
+    },
+    "2612.33249": {
+      "id": "2612.33249",
+      "title": "DeltaPass: Measuring How Weight Updates Interact",
+      "authors": [
+        "Zhongqi Zhao",
+        "Yonghu Cui",
+        "Lizheng Liu"
+      ],
+      "published": "2026-12-20T13:32:34Z",
+      "updated": "2026-12-20T13:32:34Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG",
+        "math.NA"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.33249",
+      "url": "https://arxiv.org/abs/2612.33249",
+      "topics": [
+        "Training & Distributed Systems"
+      ],
+      "section": "infra",
+      "score": 8.18,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、有真实大模型与 A100 测量，低精度增量传播与稳定 KL 读出可直接迁移到自己的数值/内核工作。",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "weight-update",
+        "precision",
+        "transformer",
+        "measurement"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.33249v1/overview.svg",
+          "caption": "Figure 1: The signal, its precision cost, and the quantities a network carries. a For r = t 2 ​ w + O ⁡ ( t 3 ) r=t^{2}w+O(t^{3}) , the Fisher projection onto the joint tangent v v sets both the leading cubic correction N ⁡ ( t ) = t 3 ​ ⟨ v , w ⟩ p + O ⁡ ( t 4 ) N(t)=t^{3}\\langle v,w\\rangle_{p}+O(t^{4}) (halving t t divides D D by 4 4 and N N by 8 8 , or by 16 16 when h = 0 , Q ≠ 0 h=0,Q\\neq 0 ) and the error projection t ​ ⟨ v , f ⟩ p t\\langle v,f\\rangle_{p} reaching the readout (§ 2 , § 5.4 ). b Three splits share identical C , D C,D and N ⁡ ( t ) = log ⁡ cosh ⁡ ( t 2 / 2 ) N(t)=\\log\\cosh(t^{2}/2) , yet at exact pairing ( δ = 0 \\delta=0 ) under independent componentwise perturbations and exact readout, a fixed small relative tolerance requires 0 0 ( R = M ∗ = 0 R=M_{*}=0 ), 1 / 2 1/2 ( R = 0 , M ∗ > 0 R=0,M_{*}>0 ) or 1 1 ( R > 0 R>0 ) extra bit per halving (§ 3 ). c Carrying finite increments ( DeltaPass , O ⁡ ( t ) O(t) ) and the mixed response r r directly ( Mixed DeltaPass , O ⁡ ( t 2 ) O(t^{2}) ) aligns layer state with signal scale (§ 4 ). Across 15 small-projection measurements in Qwen and Llama at t = 1 / 64 t=1/64 under a fixed FP32 direct readout, propagating r r instead of j j raises accuracy within 10 % 10\\% of FP64 from 6 / 15 6/15 to 15 / 15 15/15 .",
+          "width": 673,
+          "height": 235,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.33249v1/joint-response.svg",
+          "caption": "Figure 2: A fixed leading mixed response can raise or lower drift. (a) Changing λ \\lambda varies the joint tangent while preserving the leading mixed vector. (b) Eight runs on two passages each. Values are normalized by the absolute cubic prediction at λ = 1 / 2 \\lambda=1/2 . The dashed line joins predictions. Crosses mark three unresolved side measurements. (c) A 64 64 -step update split into 336 336 projections, normalized at s 0 = 0.07467 s_{0}=0.07467 . Dashed lines show the quadratic and cubic predictions.",
+          "width": 633,
+          "height": 180,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.33249v1/rounding-boundary.svg",
+          "caption": "Figure 3: Two coordinate errors reverse the sign. a BF16 coordinate formation on the middle split ( 𝝆 = d \\boldsymbol{\\rho}=d ). Labels identify the two coordinates evaluated by L ⁡ ( x ) = RN ⁡ ( RN ⁡ ( 5 ​ x / 3 ) − RN ⁡ ( 2 ​ x / 3 ) ) = ( 1 − u ) ​ x L(x)=\\mathrm{RN}(\\mathrm{RN}(5x/3)-\\mathrm{RN}(2x/3))=(1-u)x ; direct storage preserves the exact curve while changing both coordinates flips the sign at k = 18 k=18 . b First negative reading for the ( a 0 , r 2 ) (a_{0},r_{2}) path across nine even widths B ∈ { 8 , … , 24 } B\\in\\{8,\\dots,24\\} , matching k = 2 ​ B + 2 k=2B+2 exactly (filled circles verify CPU BF16/FP32 arithmetic; open circles use exact simulated significands; KL readout is high precision).",
+          "width": 619,
+          "height": 191,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.18,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "DeltaPass/Mixed DeltaPass 用有限差分恒等式逐层传播 O(t)/O(t²) 增量，CumulantKL 与三切片 BF16 内核机制具体可迁移"
+          },
+          "fit": {
+            "score": 7.5,
+            "reason": "属训练/推理数值基础设施（LoRA 更新交互测量、低精度内核），但偏数值分析而非 serving/调度核心"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "7B–72B 真实模型、A100 计时（46.32s vs FP64 95.04s）、多 baseline 与消融，84/84 vs 15/84 命中"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "提出交互精度定律（0/½/1 bit per halving）与混合响应层内传播，相对端点相减是实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "小步长权重更新下，叠加预测与联合预测的 KL 漂移差 N 被浮点相减淹没，无法可靠测量其符号与幅度",
+        "summary": "论文研究两个权重更新共同作用时预测 KL 漂移的非加性交互 N，证明其三次项由 Fisher 内积 ⟨v,w⟩ 决定，并给出有限扰动精度定律：同一漂移曲线在不同表示下每减半步长需 0、½ 或 1 额外比特。据此提出 DeltaPass（单份只读基权重传播 O(t) 增量）与 Mixed DeltaPass（层内传播 O(t²) 混合响应并直接读出），在 7B–72B 模型上把 84/84 修正测准，A100 上比 FP64 快 2.05×。",
+        "verdict": "值得读：机制清晰、有真实大模型与 A100 测量，低精度增量传播与稳定 KL 读出可直接迁移到自己的数值/内核工作。",
+        "highlights": [
+          "有限差分恒等式逐层传播 Δx、ΔW 与混合响应 r，避免大数相减",
+          "CumulantKL 中心化读出与三切片 BF16 外积 RTNE 内核，单份基权重达近 FP32 精度",
+          "精度定律量化表示选择：δ=t/32 泄漏使每减半比特成本从 1 降到 0"
+        ],
+        "evidence": "Qwen2.5/Llama 7B–72B，84/84 vs Matched-Backend 15/84；15 小投影案例 t=1/64 命中 6/15→15/15；A100 上 24 点 46.32s/29.60GiB vs Streaming FP64 95.04s/34.93GiB",
+        "limitations": "聚焦 LoRA 更新交互测量，非通用训练/推理加速；混合误差定理假设固定路由，MoE 切换仅小规模验证",
+        "takeaway": "把每个响应在其首次出现的量级上计算并传播（O(t) 增量、O(t²) 混合项），可避免端点相减的灾难性抵消。",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          8.18,
+          7.35,
+          8.2
+        ]
+      },
+      "held_on": "2026-12-23"
     }
   },
   "retired": {}
