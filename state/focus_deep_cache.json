@@ -2989,41 +2989,45 @@
       "figures": []
     },
     "2612.26120@33eb3853": {
-      "key": "78c5daafb463cbd9",
-      "date": "2026-12-18",
+      "key": "3c7f02cf94e4d894",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.65,
+        "score": 8.05,
         "uncapped_score": null,
         "rubric": {
           "insight": {
-            "score": 8.0,
-            "reason": "把路由拆成表观/可识别/可学习三层统计障碍，给出噪声校正能量、regret分配与可观测上限等可迁移机制"
+            "score": 8.5,
+            "reason": "把路由拆成表观/可识别/可学习三层统计障碍，给出噪声校正能量、regret 分配与可观测性上界等可迁移机制"
           },
           "importance": {
             "score": 8.0,
-            "reason": "对coding agent路由与评测预算设计有明确价值，负面结果（四路由器均不超静态）纠正领域乐观假设"
+            "reason": "对 coding agent 路由与评测预算设计有直接价值，负面结果（无路由器胜过静态选择）对子方向有纠偏意义"
           },
           "experiments": {
-            "score": 7.0,
-            "reason": "5328次评测、四模型三基准、独立评分与bootstrap区间扎实，但测试组仅58任务、区间宽且部分结论不显著"
+            "score": 7.5,
+            "reason": "5328 次评测、四模型三基准、相同模型对照与独立评分较扎实，但测试组仅 58 任务、区间宽、部分结论为构造示例"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "属 coding agent 系统性评估与失败分析，正中「Coding Benchmark」细分方向"
           },
           "novelty": {
             "score": 7.0,
-            "reason": "统计恒等式非全新，但联合分析、identical-model对照与regret导向分配在coding路由上属实质增量"
+            "reason": "作者自承统计恒等式非全新，增量在于联合分析、噪声校正能量与 regret 导向分配的具体刻画"
           }
         },
         "red_flags": [],
-        "problem": "在有限评测预算下，模型路由的表观专长有多少是噪声、能否被识别、能否从请求上下文学到",
-        "summary": "论文系统分析单次提交模型路由的三重统计障碍：相同模型在10次重复下可产生8.81pp虚假路由增益，提出噪声校正的specialization energy；证明增加模型与有限预算会稀释选择可靠性，并推导以regret为目标的评测分配；最后刻画上下文可观测性上限，发现四个文本路由器在58个held-out任务上均未超过静态选择。",
-        "verdict": "值得读：对coding agent路由与评测预算设计给出严谨的负面结果和可复用诊断框架，但实验规模与显著性有限。",
+        "problem": "在有限评测预算下，模型路由的表观专长有多少是采样噪声、能否被识别、能否从请求上下文学到",
+        "summary": "论文系统分析单次提交式模型路由的三重统计障碍：相同模型在 10 次重复下仍产生 8.81pp 表观增益，提出噪声校正的 specialization energy；推导以 regret 而非 winner 准确率为目标的评测分配，并证明加模型可能因稀释而降低有限数据路由表现；最后用潜在任务模型刻画可观测性上界与池化误差的重复倍数 (1-2ε)^-2。在 SWE-bench Verified、Terminal-Bench 2.0、SuperGPQA 上，四个文本路由器在 58 个留出任务上均未超过静态选择。",
+        "verdict": "值得读：对 coding agent 路由与评测预算给出严谨的统计诊断框架和诚实的负面结果，但结论受小样本与饱和基准限制。",
         "highlights": [
-          "identical-model对照量化虚假专长：p=0.5、r=10时8.81pp，100次仍2.82pp",
-          "噪声校正specialization energy与dominance指数分离真实差异、互补性与可用增益",
-          "regret导向分配与可观测上限公式，指出上下文缺失是不可约障碍"
+          "相同模型 10 次重复即产生 8.81pp 表观路由增益，噪声校正能量可无偏估计真实差距",
+          "以 regret 而非 winner 准确率为目标分配评测预算，但自适应相对均匀采样仅提升 0.4pp",
+          "可观测性分解 V_Z*-V_X* 与池化误差重复倍数 (1-2ε)^-2，量化上下文缺失的不可约损失"
         ],
-        "evidence": "SWE-bench/Terminal-Bench/SuperGPQA共314任务5328次评测；独立评分增益0.9–5.3pp且区间跨零；自适应分配仅比均匀多0.4pp（重放标准差约1.1pp）；四路由器held-out增益0或负（-15.4/-20.5pp）。",
-        "limitations": "基准小且部分饱和，测试组仅58任务、区间宽；无法区分数据不足、上下文缺失与表示不足。",
-        "takeaway": "做路由或agent评测前先用噪声校正能量与独立评分检验真实增益，并把预算投向regret而非winner准确率。",
+        "evidence": "5328 次评测、314 任务、4 模型；GPT–DeepSeek 独立评分增益 0.9–5.3pp 且区间跨零；128 次尝试下均匀 3.66pp vs 自适应 3.77pp；留出测试 58 任务上路由器增益 0 或 -15.4/-20.5pp。",
+        "limitations": "基准小且部分饱和，测试组仅 3–10 个，无法区分泛化失败源于数据、表示还是上下文缺失；生产流量估计依赖平稳性假设。",
+        "takeaway": "做路由或 agent 评测前先用噪声校正能量与独立评分筛掉表观专长，并把评测预算按 regret 而非 winner 准确率分配。",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
@@ -3208,48 +3212,47 @@
       ]
     },
     "2611.34875@33eb3853": {
-      "key": "32c8747b5d61866b",
-      "date": "2026-12-18",
+      "key": "3224a7d6625a2ff6",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.85,
+        "score": 8.15,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 8.0,
-            "reason": "用反事实回滚+重跑测试定义单元必要性，并归因到轨迹步骤，揭示额外编辑多为测试而非调试残留"
+            "reason": "用反事实回滚+测试重跑定义块级必要性，并归因到轨迹步骤，揭示额外编辑多为测试而非调试残留"
           },
           "importance": {
             "score": 8.0,
-            "reason": "提出NP_code指标与开发者基线，建议benchmark并列报告必要性，对coding评测有明确价值"
+            "reason": "挑战“补丁大=过度编辑”的通行解读，建议benchmark报告NP_code并给出harness剪枝方案"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "7,660条轨迹、18模型、双benchmark、开发者基线、变异测试与探针校验，但仅单harness且无人工标注"
+            "reason": "7,660条轨迹、18模型、开发者基线同法评分、变异测试与探针验证，但无人工标注、单harness"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding agent系统性评估与失败分析、评测方法可靠性方向"
           },
           "novelty": {
-            "score": 7.0,
-            "reason": "delta debugging思想用于agent补丁单元级归因与必要性评分，相对RECAP等补丁大小比较是实质增量"
+            "score": 8.0,
+            "reason": "相对RECAP等仅比补丁大小，提出可回滚单元级必要性与步骤归因的新度量"
           }
         },
         "red_flags": [],
         "problem": "agent补丁比开发者大是否等于过度编辑？额外编辑是什么、来自轨迹哪一步、能否自动去除",
-        "summary": "提出Delta Residue Attribution：重放agent轨迹，把最终补丁拆成可独立回滚的单元并追溯到写入步骤，逐个回滚重跑任务测试判定必要性，并与开发者补丁同法评分。在7,660条18模型轨迹上发现额外编辑多为测试(61%)与文档，代码必要性均值0.887略高于开发者0.864，11%代码单元仍不必要且89%改变行为，调试步骤几乎不产生代码残留，必要性在SWE-bench Verified与resolve率无关、在DeepSWE负相关。",
-        "verdict": "值得读：把「过度编辑」从补丁大小之争变成可度量的单元级必要性分析，并给出可迁移的评测建议与清理策略权衡。",
+        "summary": "提出Delta Residue Attribution：重放轨迹、把最终补丁拆成可独立回滚的单元、追溯到写入步骤并回滚重跑测试判定必要性。在SWE-bench Verified与DeepSWE的7,660条已解决轨迹上发现额外编辑多为测试/文档，代码必要性不逊于开发者，11%代码单元不必要且89%改变行为，主要来自fix步骤而非debug；自审精确但召回低，测试剪枝召回高但精度低。",
+        "verdict": "值得读：为coding agent评测提供了可迁移的“必要性”度量与反直觉结论，直接可用于benchmark设计与训练数据清洗。",
         "highlights": [
-          "DRA用回滚单元+重跑测试定义1-minimal必要性，并归因到轨迹步骤",
-          "额外编辑构成因benchmark而异：SWE-bench多为测试，DeepSWE多为代码",
-          "调试步骤几乎不写代码残留(154/3,987)，83%来自fix步骤，指向训练而非harness清理",
-          "自审与测试剪枝在精度/召回上权衡(65.7%/35.5% vs 46.3%/67.3%)"
+          "块级反事实回滚+测试重跑定义NP_code，无需唯一参考补丁",
+          "额外编辑61%是测试、13%文档，代码必要性0.887 vs 开发者0.864",
+          "debug步骤仅贡献3.9%代码残留，83%来自fix步骤",
+          "自审65.7%精度/35.5%召回 vs 测试剪枝46.3%精度/67.3%召回"
         ],
-        "evidence": "6,728 SWE-bench Verified + 932 DeepSWE补丁，18模型；NP_code 0.887 vs 开发者0.864；变异测试1,962个mutant，agent测试杀68.1% vs 任务测试77.1%；探针显示89%不必要代码改变行为。",
-        "limitations": "必要性依赖测试oracle，仅单harness(Copilot CLI)，角色标签仅LLM互验无人工审计，DeepSWE 33.4%补丁缺provenance。",
-        "takeaway": "评测coding agent时应把代码必要性(带开发者基线)与resolve率并列报告，并区分测试编辑与代码编辑。",
-        "topic": "LLM, Agents & Reasoning",
-        "votes": [
-          7.85,
-          8.6,
-          7.6
-        ]
+        "evidence": "6,728 SWE-bench Verified + 932 DeepSWE轨迹，18模型；1,962变异体：agent测试杀68.1% vs 任务测试77.1%；DeepSWE上NP_code与resolve率Spearman -0.59",
+        "limitations": "必要性依赖测试oracle（开发者基线33%被判不必要），无人工标注，仅Copilot CLI单harness，单元逐个回滚忽略交互",
+        "takeaway": "评测coding agent应同时报告代码必要性与resolve率，并区分测试/代码编辑；训练轨迹可按测试必要性去冗余",
+        "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
       "figures": [
@@ -3288,41 +3291,45 @@
       ]
     },
     "2611.41619@33eb3853": {
-      "key": "01e0a3d31f5828a5",
-      "date": "2026-12-18",
+      "key": "2f7f6adc54d375a1",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.05,
+        "score": 8.05,
         "uncapped_score": null,
         "rubric": {
           "insight": {
-            "score": 7.0,
-            "reason": "用交叉分类解释性IRT把模型/脚手架/配对拆成随机效应，并指出稀疏设计下模型与脚手架混淆、需在连通核心上解读"
+            "score": 8.0,
+            "reason": "用交叉分类解释性IRT把agent能力拆成模型/脚手架/配对随机效应，并指出SWE-bench设计稀疏导致混淆"
           },
           "importance": {
-            "score": 7.0,
-            "reason": "为coding agent排行榜提供可检验的方差分解与加性检验，对评测方法学有明确价值"
+            "score": 8.0,
+            "reason": "直接回应leaderboard无法区分模型与脚手架贡献的问题，给出可检验的加性检验与方差分解"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "160次模拟恢复+166条SWE-bench与143条Terminal-Bench运行，含LRT、bootstrap区间、五折留出与CAT对照"
+            "reason": "166条SWE-bench与143条Terminal-Bench运行、模拟恢复研究、五折留出预测与bootstrap区间，证据较充分"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark评测方法方向：评分可靠性、agent系统性评估与失败分析"
           },
           "novelty": {
-            "score": 6.0,
-            "reason": "核心是已有eirm/GLMM框架的应用，相对Ge等加性模型增量在于配对项检验与识别诊断"
+            "score": 7.0,
+            "reason": "相对Ge et al.的加性分解，新增配对项、LRT加性检验、连通核心识别与标准误，属实质增量"
           }
         },
         "red_flags": [],
-        "problem": "排行榜只报单一resolve rate，无法区分coding agent能力中模型与脚手架各占多少",
-        "summary": "论文把coding agent能力建模为交叉分类解释性IRT：模型、脚手架及二者配对为交叉随机效应，任务为随机题目，用lme4拟合GLMM。在166条SWE-bench Verified与143条Terminal-Bench 2.0运行上，稀疏设计下模型与脚手架严重混淆；在交叉的连通核心中模型占81%-91%方差、脚手架5%-14%、配对4%-5%，加性被统计拒绝但偏离很小，留出预测误差4-7个百分点，25题自适应测试可达r=.98。",
-        "verdict": "值得读：给coding agent排行榜的模型/脚手架归因提供了可检验的统计框架与识别诊断，但属方法学应用而非新范式。",
+        "problem": "leaderboard只报单一resolve rate，无法区分模型能力与脚手架贡献，且模型-脚手架设计稀疏导致混淆",
+        "summary": "论文把coding agent能力建模为交叉分类解释性IRT：模型、脚手架与模型×脚手架配对为交叉随机效应，任务为随机题目，用glmer拟合。在166条SWE-bench Verified与143条Terminal-Bench 2.0运行上，连通核心中模型占81%-91%方差、脚手架5%-14%、配对4%-5%；加性被统计拒绝但偏离小，留出运行预测误差4-7个百分点，25题自适应测试相关.98。",
+        "verdict": "值得读：为coding benchmark评测提供可检验的方差分解与加性检验框架，并揭示leaderboard设计稀疏这一关键混淆。",
         "highlights": [
-          "用配对随机效应把加性假设变成可做LRT的方差约束",
-          "指出93/111模型只出现在单一脚手架，全量方差分解不可信，需连通核心",
-          "发现两条元数据与任务级结果矛盾的运行会把配对方差放大五倍以上"
+          "配对项作为模型×脚手架交互，使加性成为可检验限制而非假设",
+          "连通核心诊断揭示SWE-bench上93/111模型只出现在单一脚手架，38%脚手架方差不可信",
+          "留出预测与自适应测试给出可操作的评测缩减与不确定性量化"
         ],
-        "evidence": "SWE-bench核心35运行/10模型/10脚手架：模型81%、脚手架14%、配对5%，配对LRT χ²=184.9；Terminal-Bench核心91%/5%/4%；留出未见配对MAE 4.1-7.4点；25题CAT r=.98。",
-        "limitations": "数据为自提交观测、非因果；Rasch形式弱于2PL；两基准协议不同非受控对比；自适应测试复用同一批运行略偏乐观。",
-        "takeaway": "做agent评测时应报告设计是否交叉，并在连通核心上解读方差分解，同时先校验任务级结果与报告分数一致。",
+        "evidence": "SWE-bench 166运行×500题，核心35运行；Terminal-Bench 143运行62,682次尝试；核心方差81/14/5与91/5/4；留出预测MAE 4.1-7.4点；25题CAT r=.98",
+        "limitations": "数据为自提交观测数据非因果；Rasch弱于2PL；自适应测试复用同批运行略高估；两benchmark对比非受控",
+        "takeaway": "评测agent时应报告模型×脚手架交叉设计，并用配对随机效应检验加性，否则方差分解会被设计稀疏性污染。",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
@@ -3378,135 +3385,147 @@
       ]
     },
     "2612.06816@33eb3853": {
-      "key": "38ae22d6a0421657",
-      "date": "2026-12-18",
+      "key": "606d2be0962a6981",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.85,
+        "score": 8.05,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 8.0,
-            "reason": "把 step-limit 曲线从'完成即计分'改为'限步时仓库状态计分'，并给出 F+gS 分解，指出前者系统性低估。"
+            "reason": "指出 completion-only 评分漏掉 g·S 项，用停止态评分揭示排行榜可选出相反赢家，洞察清晰可迁移"
           },
           "importance": {
             "score": 8.0,
-            "reason": "直接动摇 SWE-bench 排行榜按步数读曲线的做法，预注册证明两种读法选出相反赢家，影响预算内选模型。"
+            "reason": "直接动摇 SWE-bench 步数-分数图的评分规则，对 coding agent 评测与预算选型有明确影响"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "预注册、150 新任务、双 harness、真实 30 步限、任务聚类区间、回放/实时状态一致性 99.8% 与鲁棒性检查充分。"
+            "reason": "预注册、150 任务双 harness、真实 30 步限制、任务聚类区间与多项稳健性检验；但部分结论为探索性且跨周服务漂移未解"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中「coding benchmark 评测方法与评分可靠性」细分方向，属读者优先关注"
           },
           "novelty": {
             "score": 7.0,
-            "reason": "停止态计分与限制未知回放是新测量范式，但核心是对已有 anytime 曲线读法的实质修正而非全新方法。"
+            "reason": "相对 McFadyen 等按提交计分的预算曲线，改为对停止态仓库评分并给出分解与回放系统，增量明确"
           }
         },
         "red_flags": [],
-        "problem": "coding agent 排行榜按步数上限读曲线时只计'在限内提交且通过'，忽略被截断但已通过测试的代码，可能选错模型。",
-        "summary": "论文指出 SWE-bench 步数曲线用 completion-only 计分，会漏掉被步数截断但仓库已通过的运行。作者提出 stopped-state 计分与 CURVE 系统（逐步快照/回放+内容寻址评分），在 150 个新任务、真实 30 步限下预注册检验：completion-only 判 GPT-5.4-mini 领先 22/32 点，停止态判 MiniMax-M3 领先 13/20 点；长跑读 10 步低估各模型 16–52 点，步数限本身还会翻转排序。",
-        "verdict": "值得读：对 coding benchmark 计分口径的严格预注册检验，直接影响排行榜与预算内模型选择。",
+        "problem": "步数限制排行榜只统计限内提交且通过的运行，忽略被截断运行留下的已通过代码，导致模型排序失真",
+        "summary": "论文指出 SWE-bench 步数-分数图采用 completion-only 规则，把被步数限制截断但代码已通过隐藏测试的运行记为失败。作者提出 CURVE 系统，逐步快照仓库或回放日志，对停止态评分，并给出 p=F+gS 分解。在 150 个留出任务、真实 30 步限制下，两种评分给出相反赢家（GPT-5.4-mini 领先 22/32 点 vs MiniMax-M3 领先 13/20 点），且步数限制本身会反转模型排序。",
+        "verdict": "值得读：对 coding agent 排行榜评分规则提出可复现的实质质疑，并给出低成本测量方案",
         "highlights": [
-          "将分数分解为 F+gS，量化被完成规则漏掉的已通过截断运行（最高 44%）",
-          "预注册真实 30 步限测试：两种读法在两个 harness 上选出相反赢家，95% 区间均不含零",
-          "CURVE 用 git 索引逐步快照/回放，一次长跑给出所有更小限的停止态分数，状态一致 99.8%"
+          "停止态评分与 completion-only 的分解 p=F+gS，量化被漏掉的已通过截断运行",
+          "预注册真实 30 步测试中两种评分选出相反赢家，双 harness 均确认",
+          "CURVE 逐步快照/回放+内容寻址缓存，一次长跑得到所有更小限制的分数"
         ],
-        "evidence": "150 新任务、真实 30 步限、两 harness：completion-only 领先 +22/+32 点，停止态 -13/-20 点，I=+35/+52；10 步低估 16–52 点；排除 93 个外部代码任务后翻转仍成立。",
-        "limitations": "仅一个预注册配对、一个基准、短限区间（20–50 步），且部分模型经未固定路由服务，跨周漂移无法归因。",
-        "takeaway": "评 coding agent 预算曲线时应直接给限步时仓库状态打分，而非只计按时提交；并报告多限下的任务聚类区间。",
-        "topic": "LLM, Agents & Reasoning",
-        "votes": [
-          7.85,
-          7.85,
-          8.65
-        ]
+        "evidence": "150 留出任务、真实 30 步限制：completion-only GPT-mini 领先 +22/+32 点，停止态 MiniMax 领先 13/20 点；10 步短差 16–52 点；回放与实时 99.8% 状态一致",
+        "limitations": "确认的反转仅一对模型、一个基准、短限制区间；跨周服务漂移使长跑与真实限制部分不一致",
+        "takeaway": "评测 coding agent 时应按预算停止处对仓库状态评分，而非只计限内提交，并报告多限制下的任务聚类区间",
+        "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
       "figures": []
     },
     "2612.11061@33eb3853": {
-      "key": "d93909e9edfac571",
-      "date": "2026-12-18",
+      "key": "c787a11f475adb90",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.85,
+        "score": 7.55,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 8.0,
-            "reason": "指出shipped tests作为decompiler信号弱（8-33%通过测试仍行为分歧），并提出无测试差分行为检查可直接充当RL奖励"
+            "reason": "指出 shipped tests 是弱信号（8-33% 通过测试仍行为分歧），并把无测试差分行为检查直接用作 RL 奖励，机制清晰可迁移"
           },
           "importance": {
-            "score": 8.0,
-            "reason": "把行为差分检查从评测扩展到训练奖励，开启decompiler RL新范式，对coding评测的测试充分性问题有迁移价值"
+            "score": 7.0,
+            "reason": "对 LLM 反编译这一子方向有明确价值：给出可复用的行为奖励与评测方法，但影响面限于反编译/代码等价性"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "164自比对零误报、804变异体99%检出、双种子GRPO与FreshCode验证，但仅2个种子且轻量/完整检查共享实现"
+            "reason": "164 自比较零误报、804 变异体 99% 检出、双种子复现、FreshCode 新集与污染审计，但仅 1.3B 模型 9% epoch、两 seed 方差未定"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属 coding 评测方法（测试充分性、评分可靠性）与 RL 奖励设计，但聚焦反编译而非通用 coding benchmark"
           },
           "novelty": {
             "score": 7.0,
-            "reason": "无测试差分检查在推理时已有（CHISEL/Decompile-Diverge），本文首创将其作为训练奖励，增量明确但非全新机制"
+            "reason": "首次把无测试差分行为检查作为训练奖励，相对 Decompile-Diverge（仅评测）与 D-LiFT（符号执行）有实质增量"
           }
         },
         "red_flags": [],
-        "problem": "LLM反编译器训练/评测依赖可编译+通过自带测试的弱信号，无法保证语义行为一致",
-        "summary": "论文指出HumanEval-Decompile上8-33%通过全部自带测试的LLM反编译输出在其他输入上行为与原函数不同。作者提出DecompilAI无测试行为检查器：用签名生成种子输入+libFuzzer覆盖语料，在ASan/UBSan下并排运行原函数与候选，比较返回值、内存、堆对象与输出。该检查器零误报、检出41%测试漏掉的注入bug，作为唯一GRPO奖励在单张L4上6小时把Decaf-Gen-1.3B从27.1%提到41.2%，测试通过者分歧率从33%降到11%，并在新构造的FreshCode上从13.4%升到25.8%。",
-        "verdict": "值得读：测试信号不可靠的量化证据扎实，且证明无测试差分检查可低成本做RL奖励，方法可复现。",
+        "problem": "LLM 反编译输出仅以可编译+通过自带测试为信号，无法保证行为等价，且该信号太弱难以做 RL 奖励。",
+        "summary": "论文先量化 HumanEval-Decompile 上 8-33% 通过全部自带测试的输出仍与原函数行为分歧，并指出反向也有因类型拼写导致测试编译失败但行为一致的案例。作者提出 DecompilAI：无预定义测试，按签名与常量生成种子输入加 libFuzzer 语料，在 ASan/UBSan 下并排执行原函数与候选，比较返回值、写内存、可达堆对象与输出。该检查器自比较零误报、检出 41% 测试漏掉的注入 bug，作为唯一奖励做 6 小时 GRPO 使 Decaf-Gen-1.3B 从 27.1% 升至 41.2%，测试通过但分歧比例从 33% 降至 11%。",
+        "verdict": "值得读：把「行为等价检查」从评测推进到 RL 奖励，并诚实报告污染与奖励不一致，是 coding 评测可靠性的好范例。",
         "highlights": [
-          "量化shipped tests的脆弱性：8-33%测试通过输出行为分歧，反向也有测试误杀",
-          "无测试差分检查：签名+常量生成输入、覆盖引导语料、ASan/UBSan下比较返回值/内存/堆/输出",
-          "轻量检查可做GRPO奖励，6 GPU小时+14.1点，测试通过分歧率33%→11%",
-          "污染审计与FreshCode新基准验证，含6个训练集泄漏函数的剔除分析"
+          "量化 shipped tests 的双向失效：8-33% 通过测试仍分歧，另有类型拼写导致测试编译失败但行为一致",
+          "无测试差分检查：签名+常量生成输入、libFuzzer 语料、ASan/UBSan 非对称插桩、比较返回值/内存/堆/输出",
+          "轻量奖励与全量检查仅 0.86-2.2% 不一致，6 小时单卡 GRPO 提升 14 点并降低分歧",
+          "含行为指纹污染审计与 FreshCode 新仓库评测集"
         ],
-        "evidence": "804变异体检出99%（测试漏掉的182个中检出41%）；164自比对零误报；GRPO 6小时L4，656 prompts 27.1%→41.2%，seed2 41.8%；FreshCode 13.4%→25.8%；AnghaBench可检查率2.8%→67%",
-        "limitations": "仅2个种子方差未界定；轻量奖励与完整检查共享实现存在盲区；全局变量未比较，no_divergence_found非等价证明",
-        "takeaway": "把差分行为检查当作RL奖励的思路可迁移到代码生成/修复的奖励设计，同时需注意奖励与评测共享实现带来的盲区。",
+        "evidence": "164 自比较零误报；804 变异体检出 99%（测试漏掉的 182 个中检出 41%）；GRPO 27.1%→41.2%（seed2 41.8%），FreshCode 13.4%→25.8%；AnghaBench 可检查率 2.8%→67%。",
+        "limitations": "no_divergence_found 非等价证明，全局变量未比较；仅 1.3B 模型 9% epoch、两 seed 方差大；训练/评测共享同一实现存在盲点。",
+        "takeaway": "把「无测试差分行为检查」当作可执行奖励的思路可迁移到代码修复、翻译等任务，但需独立 oracle 与污染审计防奖励黑客。",
         "topic": "LLM, Agents & Reasoning",
         "votes": [
-          7.85,
-          7.85,
-          8.0
+          7.55,
+          7.05,
+          8.28
         ]
       },
       "source": "html",
       "figures": []
     },
     "2612.00693@33eb3853": {
-      "key": "45141effd4d3d4d6",
-      "date": "2026-12-18",
+      "key": "e13bf3817bf51f50",
+      "date": "2026-12-23",
       "deep": {
-        "score": 6.85,
+        "score": 7.2,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 7.0,
-            "reason": "把'harness 优势是否模型特异'形式化为 2×2 差值中的差值，并指出公开榜单缺格与协议混杂两类失败"
+            "reason": "把「harness 优势是否模型特异」形式化为 2×2 差中差，并指出公开榜单缺格与协议混杂，洞察清楚但属经典设计应用"
           },
           "importance": {
             "score": 7.0,
-            "reason": "对 coding agent 榜单的解读方式有明确价值，给出可迁移的覆盖度审计与最小补跑方案"
+            "reason": "对 coding agent 榜单的评测方法论有明确价值：给出覆盖审计、补跑成本与最小可检测效应，影响榜单设计"
           },
           "experiments": {
             "score": 7.0,
-            "reason": "冻结两份榜单逐条审计，含标签匹配敏感性、MILP 最小补跑与任务配对 SE 拟合，但近期组仅 6/4 条"
+            "reason": "冻结两份榜单逐条审计，含标签匹配敏感性、MILP 最小补跑、任务配对 SE 与功效阈值；但近期分组仅 6/4 条，且无新跑实验"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中「coding benchmark 评测方法/评分可靠性/agent 系统性评估」细分方向"
           },
           "novelty": {
             "score": 6.0,
-            "reason": "2×2 交互与图论循环是经典统计，增量在于对两个公开榜单的逐条审计与成本定价"
+            "reason": "2×2 交互与图论循环为经典方法，增量在于逐条审计与成本量化，与 Hardy 等并发工作相近"
           }
         },
         "red_flags": [],
-        "problem": "公开 coding-agent 榜单能否证明某 harness 的优势是模型特异的，即能否读出 2×2 交互对比",
-        "summary": "论文审计 Terminal-Bench 2.0 与 SWE-bench Verified 两个公开榜单，把'harness 是否对某模型更有利'定义为两模型×两 harness 的差值中的差值，并检查每个 top-20 条目是否落在完整 2×2 方格中。结果：17 个单模型条目中仅 9 个、13 个中仅 8 个有方格，且无一满足 30 天内、版本一致的协议筛选；最新条目几乎全缺。作者用整数规划给出补跑方案（复用 5/3 次，全新 28/20 次），并给出任务配对不确定度与最小可检测效应约 9.5 点。",
-        "verdict": "值得读：对 coding agent 榜单的解读边界给出可操作的审计与补跑清单，但方法本身是经典统计的应用。",
+        "problem": "公开 coding-agent 榜单能否证明某 harness 的优势是模型特异的，即能否支撑 2×2 差中差比较",
+        "summary": "论文审计 Terminal-Bench 2.0 与 SWE-bench Verified 两份榜单，把「harness 优势是否模型特异」定义为两模型×两 harness 的 2×2 差中差，并检查每个 top-20 条目是否落在完整方格中。结果：9/17 与 8/13 有方格，但无一满足 30 天内且 harness 版本一致的协议筛选，最新条目几乎全缺；用整数规划算出补 5/3 次复用跑或 28/20 次全新跑即可覆盖，并给出任务配对不确定度与约 9.5 点的最小可检测效应。",
+        "verdict": "值得读：对 coding agent 榜单评测可靠性给出可操作的审计与补跑方案，但属方法论审计而非新能力发现。",
         "highlights": [
-          "把 harness 模型特异性形式化为 2×2 交互对比，并区分'缺格'与'协议混杂'两类失败",
-          "逐条审计两榜单：9/17 与 8/13 有方格，0 条通过版本一致筛选，最新 6 条全无",
-          "用 MILP 定价补跑：复用 5/3 次、全新 28/20 次，并给出任务配对 SE 与约 9.5 点检测下限"
+          "把 harness 模型特异性形式化为 2×2 差中差，并区分「缺配对」与「配对存在但精度不足」两类失败",
+          "逐条审计两份榜单：top-20 中 0/17 与 0/13 通过版本+30 天协议筛选，缺口集中在最新条目",
+          "用 MILP 给出最小补跑成本（复用 5/3 次，全新 28/20 次）与任务配对 SE、约 9.5 点功效阈值"
         ],
-        "evidence": "Terminal-Bench 142 行、SWE-bench 180 行冻结快照；四组归档方格单次试验配对 SE 中位数 6.0 点，拟合任务抽样下限约 3.4 点，80% 功效阈值 9.5 点。",
-        "limitations": "近期组样本仅 6 与 4 条；依赖标签匹配规则；榜单缺失被删提交与预算元数据，结论受快照时点限制。",
-        "takeaway": "评估可配置系统时，任何'某组件对某模型更有利'的结论都需要同协议下的 2×2 四格与任务配对不确定度。",
-        "topic": "LLM, Agents & Reasoning"
+        "evidence": "Terminal-Bench 142 行、SWE-bench 180 行冻结快照；9/17 与 8/13 有方格，0/17 与 0/13 通过版本筛选；四组归档方格单次试验配对 SE 中位 6.0 点，五试验 4.0 点，任务抽样下限约 3.4 点。",
+        "limitations": "近期分组仅 6 与 4 条，结论受标签匹配规则影响；无新跑实验，成本估算依赖配置仍可运行。",
+        "takeaway": "评估 agent 榜单时先做 2×2 覆盖与协议一致性检查，并用任务配对 SE 报告最小可检测效应，而非只看排名差。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.2,
+          7.0,
+          7.4
+        ]
       },
       "source": "html",
       "figures": [
@@ -3529,42 +3548,51 @@
       ]
     },
     "2612.01914@33eb3853": {
-      "key": "008cc1da7a2294fc",
-      "date": "2026-12-18",
+      "key": "6fb18f3ab1a0dce7",
+      "date": "2026-12-23",
       "deep": {
-        "score": 6.85,
+        "score": 7.3,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 7.0,
-            "reason": "提出 code slop 作为独立评估维度，用 SonarQube 三项静态指标量化轨迹足迹，但核心是已有技术债指标的迁移应用"
+            "reason": "提出 code slop 作为轨迹级行为足迹，用 SonarQube 三项静态指标量化，并发现清理时机比频率更关键"
           },
           "importance": {
             "score": 7.0,
-            "reason": "指出成功指标掩盖维护性差异（功能 70-76% 恒定而 ΔLOC 差 5 倍），对 coding agent 评估有明确价值"
+            "reason": "指出仅看测试通过率会掩盖维护性差异，为 coding agent 评估增加可操作的新维度"
           },
           "experiments": {
             "score": 7.0,
-            "reason": "2268 次运行、3 模型 3 种子 6 策略，含 winsorize 稳健性与 mass-deletion 检查，但 resolve 率低、仅 Python 单 harness"
+            "reason": "2268 次运行、3 模型 3 种子 6 策略，含 winsorize 稳健性检验；但严格解决率低、仅 Python 单 harness"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 coding benchmark 与 agent 系统性评估方向，关注评测方法与失败分析"
           },
           "novelty": {
-            "score": 6.0,
-            "reason": "slop 概念与 monitor 触发清理相对已有 refactoring/process reward 工作增量有限，属指标迁移加策略对比"
+            "score": 7.0,
+            "reason": "将技术债指标转为轨迹前后 delta 并做清理时机对照，相对已有 refactoring 工作有实质增量"
           }
         },
         "red_flags": [],
-        "problem": "coding agent 评估只看测试通过率，忽略其留下的代码体积、复杂度与维护债等可维护性足迹",
-        "summary": "论文定义 code slop 为超出任务需求的代码体积、控制流复杂度与维护债，用 SonarQube 的 ncloc、cognitive_complexity、remediation_effort 的前后差值量化。在 SWE-EVO 42 任务、3 模型、3 种子、6 种清理策略共 2268 次运行中，功能效用稳定在 70-76% 而 ΔLOC 从 -14.3 到 -79.3 差异巨大；monitor 触发清理在三项指标上最优且比 Periodic-10 便宜约 25%，效果集中在弱模型。",
-        "verdict": "值得读：把可维护性作为与通过率并列的评估轴，证据扎实且诚实标注局限，但仅单轮代理指标。",
+        "problem": "coding agent 评测只看测试是否通过，忽略其留下的代码体积、控制流复杂度与维护性债务",
+        "summary": "论文定义 code slop 为超出任务需求的代码体积、控制流复杂度与维护性债务，用 SonarQube 的 ncloc、cognitive_complexity、maintainability_remediation_effort 在轨迹前后取 delta 来度量。在 SWE-EVO 42 个任务、3 个模型、3 种子、6 种清理策略共 2268 次运行上，功能效用稳定在 70-76%，但 slop 差异巨大；单次末尾清理几乎无效，轨迹内清理有效，monitor 触发策略在三项指标上降幅最大且比最强周期策略便宜约 25%。",
+        "verdict": "值得读：把维护性作为 coding agent 的独立评测轴，方法简单可复现，但结论受限于低解决率与单基准。",
         "highlights": [
-          "将 code slop 操作化为 SonarQube 三项静态指标的前后差值，与功能指标联合报告",
-          "monitor 触发清理优于固定周期且成本低 25%，说明时机比频率更重要",
-          "效果高度依赖模型：强模型本就紧凑，弱模型变化最大"
+          "用轨迹前后静态分析 delta 量化 slop，避免依赖不可观测的最小补丁",
+          "清理时机（monitor 触发）比固定周期更有效且成本低约 25%",
+          "slop 降幅集中在弱模型，最强模型本身代码已紧凑"
         ],
-        "evidence": "2268 次运行（42 任务×3 模型×3 种子×6 策略）；功能效用 70.7-75.5%，ΔLOC 从 One-shot -14.3 到 Monitor -79.3；Monitor 成本 $0.91 vs Periodic-10 $1.21；mid-90% 均值与 winsorize 稳健性验证",
-        "limitations": "未验证更精简中间状态是否降低下游协作成本；仅 Python 单 harness；strict resolve 率低（9-16%）",
-        "takeaway": "评估 coding agent 时应把静态分析足迹与通过率联合报告，并用稳健估计量避免少数极端运行主导结论",
-        "topic": "LLM, Agents & Reasoning"
+        "evidence": "2268 次运行；Monitor ΔLOC=-79.3 vs Base -20.3、Periodic-10 -55.4；成本 $0.91 vs $1.21；功能效用 70.7-75.5%",
+        "limitations": "未验证更精简中间状态是否降低下游协作成本；仅 Python 单 harness；严格解决率低（9-16%）",
+        "takeaway": "评测 coding agent 时应把静态分析 delta 与功能指标联合报告，并用稳健估计量处理长尾编辑",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.3,
+          7.1,
+          7.3
+        ]
       },
       "source": "html",
       "figures": [
@@ -3579,48 +3607,46 @@
       ]
     },
     "2612.09581@33eb3853": {
-      "key": "ddaa8cca40894041",
-      "date": "2026-12-18",
+      "key": "880e4cddec84b119",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.85,
+        "score": 8.35,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 8.0,
-            "reason": "以精确机制真值+反事实配对查询分离“发现”与“先验/实现能力”，并给出过程级诊断，可迁移"
+            "reason": "用精确机制真值+反事实预测器把「发现」与「实现」解耦，并做干预定位，是清晰可迁移的评测范式"
           },
           "importance": {
             "score": 8.0,
-            "reason": "补齐coding agent“实验发现”评测空白，no-play/单机制揭示等干预可定位能力瓶颈"
+            "reason": "为 coding agent 的实验发现能力提供可复现、无 LLM 判官的评测与诊断，开启新评测方向"
           },
           "experiments": {
-            "score": 8.0,
-            "reason": "11 agent×6环境×3重复198次运行，含无play/仅分数/全规则/单机制揭示与通用拟合器基线，但n=3、主机偏移未解释"
+            "score": 9.0,
+            "reason": "11 agent×6 环境×3 重复共198次，含 no-play/score-only/单规则揭示干预、bootstrap SE 与逐条命令审计"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中「coding agent 系统性评估与失败分析」细分方向，含过程级诊断与失败模式"
           },
           "novelty": {
-            "score": 7.0,
-            "reason": "机制真值+bot/model双提交+反事实评分组合相对CausaLab/OneLife有明确增量，但环境为自造游戏"
+            "score": 8.0,
+            "reason": "相对 DiG-bench/Compiled Agency/CausaLab，首次同时具备隐藏机制、可执行策略与逐类无判官真值"
           }
         },
         "red_flags": [],
-        "problem": "评测coding agent在预算内通过实验发现隐藏机制并转化为可用策略的能力，且与先验知识解耦",
-        "summary": "提出Lab-Games：6个仅CPU的确定性环境，公开规则书只含部分机制，隐藏机制有精确真值；agent在1小时200回合预算内写代码探测，提交策略bot.py（测试分）与预测器model.py（按机制类别反事实查询得理解分）。11个agent（4家族）198次运行显示理解分与测试分强相关（Spearman 0.82–0.99）；无play时理解分中位数0，仅“play+完整日志”才拉开差距（5×/15×），并支持早停审计与快照重放诊断。",
-        "verdict": "值得读：给coding agent“实验发现”能力提供了可复现、无LLM裁判的评测与诊断框架，但环境为自造小游戏",
+        "problem": "如何在预算下评测 coding agent 通过主动实验发现未知机制并编译成策略的能力，且与先验知识、实现能力分离",
+        "summary": "提出 Lab-Games：6 个纯 CPU 环境，公开规则书只给部分机制，隐藏机制有精确真值。agent 在一小时/200 episode 内写代码探测，提交策略 bot.py（测试分）与预测器 model.py（按机制类别对反事实查询打分得理解分）。11 个 agent 显示巨大差距；无 play 时理解分近 0，仅在有 play+完整日志时分数差距放大 5–15 倍；并支持快照回放做过程级失败诊断。",
+        "verdict": "值得读：把「实验发现」从先验与实现中剥离的评测设计，加上干预与过程诊断，对 coding agent 评估研究有直接借鉴价值。",
         "highlights": [
-          "精确机制真值+反事实配对查询，无LLM裁判按机制类别给理解分",
-          "no-play/best-of-20/仅分数/全规则/单机制揭示干预，证明分数差距来自实验发现",
-          "模型无play时理解分中位数0.00，仅play+完整日志才拉开5×/15×差距",
-          "快照重放+早停审计揭示“不质疑早假设”与“设计无信息实验”两类失败"
+          "双提交设计：bot.py 测策略、model.py 按机制类别对反事实查询打分，无 LLM 判官",
+          "no-play/score-only/单规则揭示干预证明分数差距来自真实实验发现",
+          "精确真值+可回放快照支持过程级诊断：148/198 会话提前停止，L1 提示使质疑率从3/10升至9/10"
         ],
-        "evidence": "198次主运行（11 agent×6环境×3重复），330对中231对超2SE；无play 418个类别读数中位数0.00；gemini-4-neon在仅分数条件用score read-back 375/583实验。",
-        "limitations": "隐藏机制跨实例相同，发布后无法防训练污染；n=3重复且lg-r1主机偏移集中在GPT未解释；Boss Rush曾出现判分元数据bug",
-        "takeaway": "把“理解”与“表现”拆成两个独立可自动判分的提交物，并用反事实查询归一化到基线预测器，是评测agent发现能力的可复用范式",
-        "topic": "LLM, Agents & Reasoning",
-        "votes": [
-          7.85,
-          8.05,
-          7.85
-        ]
+        "evidence": "198 次主实验；gpt-6.2-astra 在4环境 U=0.93–1.00，Boss Rush 仅0.30；no-play 418 类别读数中位 U=0.00；play+日志使三 agent 差距在 HookMine/Boss Rush 放大 5×/15×",
+        "limitations": "环境为自造游戏、机制固定，发布后无法防污染；最强 agent 一小时已近饱和四环境；lg-r1 主机对 GPT 有 +6.0 偏移未解释",
+        "takeaway": "用「精确机制真值+反事实预测器」把理解与策略分离，并配 no-play 与单规则揭示干预来验证评测确实测到了发现能力。",
+        "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
       "figures": [
@@ -3823,92 +3849,95 @@
       ]
     },
     "2611.31839@33eb3853": {
-      "key": "83b5318ce973320a",
-      "date": "2026-12-18",
+      "key": "88455b2ead8251ae",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.85,
+        "score": 8.05,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 8.0,
-            "reason": "将过度约束测试形式化为STCG并给出可执行确认路径，洞察清晰但适用范围限于测试式基准"
+            "reason": "提出STCG 1-4量表与双judge面板，把'测试过严'从人工审计变成可量化、可执行验证的检测问题"
           },
           "importance": {
             "score": 8.0,
-            "reason": "指出Verified 23%/Pro 35%任务测试过严，可能改变coding benchmark评分与榜单解读方式"
+            "reason": "指出Verified 23%、Pro 35%任务测试过严，且top30提交在flagged任务仅31% vs 88%，直接影响coding benchmark可信度"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "两judge面板在206测试集89%召回/4%误报，含消融、强制对照与2,186补丁重评，但Pro无执行验证"
+            "reason": "206任务留出验证(89%召回/4%误报)、全量500+731扫描、2,186补丁重评与forced/no-findings对照，消融含重跑噪声与参考修复"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中'评测方法本身：测试充分性、评分可靠性、coding agent失败分析'的细分方向"
           },
           "novelty": {
             "score": 7.0,
-            "reason": "针对过度约束测试的自动检测与验证有明确增量，但核心仍是LLM judge加规则组合"
+            "reason": "与SPICE/PAIChecker等LLM审计器相比聚焦单一缺陷且给出可执行确认，但核心仍是LLM judge+prompt工程"
           }
         },
         "red_flags": [],
-        "problem": "SWE-bench类基准的测试常强制任务未说明的实现细节，导致正确替代修复被误判失败。",
-        "summary": "论文定义Spec-Test Coverage Gap（1-4分）度量测试超出任务描述的过度约束程度，用Claude与GPT双judge仅凭规格和测试补丁打分，双票≥3即标记。在206个验证任务上召回89%、误报4%；全量标记Verified 23%、Pro 35%任务，且被标记任务top-30平均解决率仅31%对88%。再让LLM放宽被标记测试并重评2,186个失败补丁，61%通过，说明榜单分数被系统性压低。",
-        "verdict": "值得读：对coding benchmark测试过严问题给出可量化、可复现的检测与执行验证，直接关系到榜单分数可信度。",
+        "problem": "SWE-bench类基准的评测测试常强制issue未说明的细节，导致正确替代修复被判失败，且此前只能靠昂贵人工审计发现",
+        "summary": "论文定义Spec-Test Coverage Gap（1-4分）衡量测试过严程度，用Claude与GPT双judge仅凭spec与test patch打分，两者均≥3才标记。在206个留出任务上召回89%、误报4%；全量扫描发现Verified 23%、Pro 35%任务被标记，且top30提交在标记任务上仅解31% vs 88%。再用LLM放宽被标记测试并重评2,186个失败补丁，61%通过，对照任务仅29%或0%。",
+        "verdict": "值得读：把coding benchmark的'测试过严'问题量化并给出可执行验证，对做agent评测的人有直接价值",
         "highlights": [
-          "STCG 1-4分双judge面板，仅输入规格与测试补丁，召回89%/误报4%",
-          "被标记任务top-30解决率31%对未标记88%，且各难度层差距仍超50个百分点",
-          "放宽测试后61%失败补丁通过，强制对照仅29%，每提交可增33-60任务"
+          "STCG 1-4量表区分'可观察行为被钉死'与'实现细节被钉死'，双judge取低分降误报",
+          "用放宽测试+重评已有失败补丁做可执行确认，并设forced/no-findings对照排除'测试变弱必然多通过'",
+          "发现标记任务在每一难度档内解率仍低50个百分点以上，说明不只是难度混淆"
         ],
-        "evidence": "验证集206任务：面板召回89%(100/112)、误报4%(4/94)，kappa=0.82；全量标记Verified 117/500、Pro 258/731；重评2,186补丁61%翻转，对照417补丁29%。",
-        "limitations": "Pro无已知fine任务与执行验证；验证集均为清晰案例；翻转不等于补丁正确，分数变化是上界；relaxer与judge同模型。",
-        "takeaway": "评测coding agent时需把测试过严与能力不足分离，可用规格-测试差距检测加放宽重评做上界估计。",
-        "topic": "LLM, Agents & Reasoning",
-        "votes": [
-          7.85,
-          8.25,
-          7.85
-        ]
+        "evidence": "留出集206任务：召回89%(100/112)、误报4%(4/94)、κ=0.82；Verified 117/500、Pro 258/731被标记；2,186候选补丁61%翻转(CI 52-69%)，forced对照29%，no-findings对照0%",
+        "limitations": "Pro无已知fine任务故误报率未知；relaxer与judge同模型不独立；翻转补丁仅抽样人工检查，分数变化是上界；未与SPICE等审计器对比",
+        "takeaway": "评测基准的'测试过严'可用spec+test patch双judge低成本筛查，并用放宽测试重评失败补丁做双向验证",
+        "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
       "figures": []
     },
     "2611.35250@33eb3853": {
-      "key": "4f4a0eab8680f186",
-      "date": "2026-12-18",
+      "key": "b228ad83685de25e",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.6,
+        "score": 7.8,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 7.0,
-            "reason": "首次系统量化“无规格自主找 bug”与“修 bug”的能力差距，发现瓶颈在发现而非修复"
+            "reason": "首次系统化「无 issue 提示、自主发现并修复多 bug」设定，并量化发现难、修复易（4.7%→75.3%）"
           },
           "importance": {
             "score": 8.0,
-            "reason": "把 coding agent 评估从“给定 issue”推进到开放式仓库维护，开启新评测方向"
+            "reason": "把 coding agent 评估从「给定 issue 修复」推进到「自主维护仓库」，暴露 4.7% 的巨大能力缺口"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "10 配置×100 仓库，含 issue/文件名/行号/逐 bug 消融与轨迹分析，但仅 mini-SWE-agent 主设置"
+            "reason": "10 配置×100 仓库，含 filenames/line ranges/issue 文本消融、多 harness、轨迹与回归分析，验证充分"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中「coding agent 系统性评估与失败分析」细分方向，含长程探索与失败模式分析"
           },
           "novelty": {
             "score": 8.0,
-            "reason": "首次在整仓无提示下评估自主缺陷发现与修复，区别于 SWE-bench 与已知定位的并发工作"
+            "reason": "相对 SWE-bench 系列首次去掉全部规格信息，用 SZZ 找 bug 最密集 commit 构造多 bug 并发任务"
           }
         },
         "red_flags": [],
-        "problem": "现有 coding benchmark 都给定明确 issue，缺少评估 agent 自主发现并修复未报告 bug 的基准",
-        "summary": "SWE-sweep 用 SZZ 定位 bug 生命周期峰值，选出同时含最多 bug 的单一 commit 作为起点，要求 agent 在无任何 bug 信息下自行发现并修复。覆盖 100 仓库、22 语言、4,068 个 bug，用隐藏 F2P 测试加原测试防回归评分。最强模型仅解 4.7%，给出 issue 文本则升至 75.3%，说明瓶颈在发现而非修复；测试时扩展收益递减。",
-        "verdict": "值得读：首个无规格整仓自主找 bug 的 benchmark，清晰揭示“发现难、修复易”的关键瓶颈。",
+        "problem": "现有 coding benchmark 都给出明确 issue 规格，无法评估 agent 自主发现并修复未报告 bug 的能力",
+        "summary": "SWE-sweep 构造 100 个 GitHub 仓库、4,068 个并发 bug 的任务：用 SZZ 估计 bug 生命周期，选出 bug 最密集的 base commit，隐藏测试来自真实 PR。agent 无任何 bug 位置或描述信息，需自主发现并修复且不引入回归。最强模型 Sol 5.6 仅解决 4.7%，但给出 issue 文本后升至 75.3%，说明瓶颈在发现而非修复。",
+        "verdict": "值得读：新任务设定清晰、证据扎实，且「发现难、修复易」的结论对 coding agent 研究有直接指导意义。",
         "highlights": [
-          "SZZ 选 bug 共现峰值 commit，单任务含 4–239 个并发 bug",
-          "给 issue 文本后 4.8%→75.3%，证明发现是主要瓶颈",
-          "轨迹分析：读到 bug 相关文件 38.5% 但仅解 5%，且后期编辑会回退已修 bug"
+          "无规格自主发现设定：4,068 bug/22 语言/100 仓库，最强模型仅 4.7%",
+          "消融证明瓶颈在定位：给 issue 文本 4.8%→75.3%，给行号范围翻倍",
+          "轨迹分析：agent 读到 bug 相关文件 38.5% 但仅解决 5%，且 42 条轨迹会回退已修复 bug"
         ],
-        "evidence": "Sol 5.6(xhigh) 4.7%、Opus 5 1.3%；消融 filenames 11.0%、line ranges 19.2%、issue texts 75.3%；50 样本人工验证 98% 认可 discoverability",
-        "limitations": "只统计有上游修复的 bug，低估总数；依赖 LM 注释过滤，且任务规模大导致分数极低、区分度有限",
-        "takeaway": "自主 bug 发现是当前 agent 的真实短板，评估设计应把“发现”与“修复”分离度量。",
+        "evidence": "Sol 5.6(xhigh) 4.7%、Luna 2.5%、Opus 1.3%；消融 filenames 11.0%、line ranges 19.2%、issue texts 75.3%；10 次独立尝试仅 1.6%→4.1%",
+        "limitations": "只统计有 issue+PR 的 bug，低估仓库真实 bug 数；依赖 LM 标注过滤与 patch rebase，可能引入偏差",
+        "takeaway": "「发现/定位」而非「修复」是当前 coding agent 的主要瓶颈，可作为设计自主维护 agent 与评估方法的切入点",
         "topic": "LLM, Agents & Reasoning",
         "votes": [
-          8.0,
-          7.6,
-          7.45
+          7.8,
+          7.58,
+          8.3
         ]
       },
       "source": "html",
@@ -4155,41 +4184,46 @@
       ]
     },
     "2612.12229@33eb3853": {
-      "key": "039aaf288a26ed5e",
-      "date": "2026-12-18",
+      "key": "880696247091a852",
+      "date": "2026-12-23",
       "deep": {
-        "score": 6.8,
+        "score": 7.1,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 7.0,
-            "reason": "提出“过程规则遵循”这一被测试通过率掩盖的评估维度，并用规则变异揭示遵循是方向性、有偏的"
+            "reason": "提出“过程规则遵循”这一被测试通过率掩盖的评估维度，并用删除/反转规则揭示遵循是方向性、有偏的"
           },
           "importance": {
             "score": 7.0,
-            "reason": "指出高功能正确率不等于高规则遵循，对 coding agent 评估与过程奖励设计有明确价值"
+            "reason": "指出高功能正确性不等于高规则遵循，对 coding agent 评估与过程奖励设计有明确价值"
           },
           "experiments": {
             "score": 6.0,
-            "reason": "4模型×100任务×5类变异较系统，但仅16条规则、单一harness、LLM judge且无显著差异"
+            "reason": "4模型×100 SWE-bench Pro任务、5类变异设置较系统，但仅16条规则、单一harness，LLM judge人工验证仅110条"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中“coding agent 系统性评估与失败分析”细分方向，也属评估方法优先关注"
           },
           "novelty": {
             "score": 7.0,
-            "reason": "相对AgentIF/OctoBench，首次系统刻画规则特征并做删除/反转/插入变异检验遵循"
+            "reason": "相对 AgentIF/OctoBench 的增量在于跨51个指令源抽取771条规则并做语义变异实验"
           }
         },
         "red_flags": [],
-        "problem": "现有coding agent评测只看补丁是否通过测试，无法判断agent是否遵循给定的开发过程规则",
-        "summary": "论文从51个指令源用LLM抽取771条过程规则并刻画其主题、跨步性与严格度，构建AdhereBench；在100个SWE-bench Pro任务上对4个模型做删除、反转、插入等规则变异实验。结果显示原规则下遵循率仅38.4%–52.5%，删除规则后仍残留28.2%–42.4%遵循，反转规则遵循率显著下降，且遵循率与测试通过与否无显著相关。",
-        "verdict": "值得读：把评测从“结果对不对”推进到“过程守不守规矩”，并给出可复用的规则变异诊断方法。",
+        "problem": "现有 coding benchmark 只看补丁是否通过测试，无法判断 agent 是否遵循了指令中的过程规则。",
+        "summary": "论文从51个指令源（skills、系统提示、.md文件等）用LLM抽取771条过程规则并刻画其主题、跨步性与严格度，构建 AdhereBench。随后在100个 SWE-bench Pro 任务上对4个模型做删除、反转、插入等规则变异实验，用LLM judge逐条判定遵循。结果显示原始规则下遵循率仅38.4%–52.5%，删除规则后仍残留28.2%–42.4%遵循，反转规则遵循率显著下降且方向不对称，且遵循率与测试通过与否无显著相关。",
+        "verdict": "值得读：它把“过程遵循”变成可测量的评估维度，并给出删除/反转规则下的反直觉发现，但规则规模与单一harness限制了结论强度。",
         "highlights": [
-          "用规则变异（删除/反转/插入）区分“真遵循”与“训练记忆的默认行为”",
-          "771条规则的三维刻画：11类主题、单步/多步span、88.3%为mandatory",
-          "发现遵循率与功能正确性无显著相关，支持过程奖励与运行时纠错"
+          "771条规则跨51个指令源，88.3%为mandatory，多数需跨多步才能判定",
+          "删除规则后遵循率仍达28.2%–42.4%，说明遵循部分来自训练先验与harness约束",
+          "Do→Don't 与 Don't→Do 反转的遵循下降在不同模型间不对称",
+          "遵循率与测试通过与否无显著差异，功能正确性不能代表过程质量"
         ],
-        "evidence": "4模型（GPT-5.6-Luna等）在mini-SWE-agent上跑100个SWE-bench Pro任务，14条mandatory规则；原规则遵循38.4%–52.5%，删除后28.2%–42.4%，judge与人工一致率约90%。",
-        "limitations": "仅16条规则、单一harness、LLM judge判定，人工校验仅110条轨迹且无第二标注者。",
-        "takeaway": "评估agent时可用“删掉规则看是否仍遵循”来区分真实指令遵循与训练先验，并据此设计过程奖励。",
+        "evidence": "4模型（GPT-5.6-Luna等）在100个SWE-bench Pro任务、14条mandatory规则上：原始遵循38.4%–52.5%；删除后降4.8–38.2点但仍28.2%–42.4%；反转后降幅最高60点；judge与人工一致率约90%。",
+        "limitations": "仅16条规则、单一mini-SWE-agent harness、100个任务；LLM judge验证样本小且无第二标注者；规则抽取与判定均依赖LLM。",
+        "takeaway": "评估coding agent时应把过程规则遵循作为独立指标，并用规则变异（删除/反转）区分“真遵循”与“训练先验”。",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
@@ -4229,42 +4263,46 @@
       ]
     },
     "2612.22722@33eb3853": {
-      "key": "3201bda993a02865",
-      "date": "2026-12-18",
+      "key": "215b8afaa7c351c4",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.6,
+        "score": 7.85,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 8.0,
-            "reason": "提出「写代码 vs 判代码」在低资源语言上的能力不对称，并用编译失败占比解释，洞察清晰可迁移"
+            "reason": "揭示低资源语言中「判代码」比「写代码」退化慢得多，并归因于编译失败主导写作失败，洞察清晰可迁移"
           },
           "importance": {
             "score": 7.0,
-            "reason": "对低资源语言评测与自奖励/重排有明确价值，但结论局限于短函数与≤27B模型"
+            "reason": "为低资源语言提供无需新数据的自评/重排信号，并指出判分能力先于写作能力出现，对RL与合成数据有明确价值"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "6模型×18语言×2基准，含同题AUROC、固定写手、匹配bug、等算力预算与线性探针，控制充分"
+            "reason": "6模型×18语言×2基准，含同题AUROC、固定写手、匹配bug、等算力预算与线性探针，控制充分；但匹配bug偏易、仅27B以内"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark与评测方法方向：多语言代码评测、判分可靠性、失败模式分析"
           },
           "novelty": {
             "score": 7.0,
-            "reason": "相对Jiang等仅换轴到「公开代码量」，并新增匹配bug与探针证据，属实质增量而非全新范式"
+            "reason": "沿「公共代码量」这一新轴比较写作与判分，并修复MultiPL-E 30个不可解测试，增量明确但方法本身较朴素"
           }
         },
         "red_flags": [],
-        "problem": "低资源编程语言中，模型写代码能力大幅下降时，判断代码对错的能力是否也同步下降",
-        "summary": "论文在MultiPL-E的18种语言、6个开源模型上对比写代码与判代码能力，用同题内AUROC排除题目难度捷径。发现最稀有语言（OCaml/D/Racket）中写代码仅保留Python的26%而判代码保留76%，差距随模型增大而缩小；主因是写代码大量编译失败，而判代码只针对可运行程序。判代码经编译器过滤后重排可提升2–16个百分点。",
-        "verdict": "值得读：给出低资源语言「会判不会写」的可靠证据与实用重排收益，并修复了MultiPL-E的30个坏测试。",
+        "problem": "低资源编程语言中，LLM 判代码（区分正确/错误程序）的能力是否与写代码能力同步退化？",
+        "summary": "论文在 MultiPL-E 的 18 种语言、6 个开源模型上，用同题内 AUROC 比较写作与判分能力，发现公共代码越稀缺写作退化越陡，而判分保留率高得多（Qwen3.5-9B 在 OCaml/D/Racket 仅保留 26% 写作但 76% 判分）。控制实验表明写作失败主要源于代码无法编译，判分在编译通过的程序上仍有效；结合编译器检查后，自评重排可提升 2–16 个百分点。",
+        "verdict": "值得读：给出低资源语言「判分先于写作」的可靠证据与可用的自评重排方案，并附带基准修复。",
         "highlights": [
-          "同题内AUROC排除「只认题目难度」的捷径，pooled AUROC可达0.67–0.86",
-          "匹配bug与固定写手控制证明差距非源于弱写手的易错",
-          "写代码失败主因是编译错误（57–70% vs Python 7%），判代码不涉及此步",
-          "跨语言线性探针AUROC 0.68–0.87，提示正确性表征跨语言共享"
+          "同题内 AUROC 排除「只认难题」捷径，pooled AUROC 可达 0.67–0.86 的假象被揭示",
+          "写作失败 57–70% 为编译错误（Python 仅 7%），解释判分为何更稳",
+          "跨语言线性探针 AUROC 0.68–0.87，提示正确性表征跨语言共享",
+          "等算力预算下判分重排仍稳定增益，且小模型判分先于写作可用"
         ],
-        "evidence": "Qwen3.5-9B最稀有语言写26%/判76%；6模型最稀有3语言gap 0.27–0.70，5个可靠；编译器+判代码重排16%→38%（27B判42%），等算力预算下仍+0.09。",
-        "limitations": "仅短函数基准、≤27B模型且多来自同一家族；匹配bug过易；公开文件数只是训练数据代理。",
-        "takeaway": "在低资源语言中可先用编译器过滤再用模型自判重排，无需新数据即可获得稳定增益。",
+        "evidence": "Qwen3.5-9B 稀有3语言写作 16% vs Python 61%，判分 AUROC 0.79 vs 0.88；编译过滤+判分重排 16%→27%→38%（oracle 48%）；匹配bug保留判分 0.89–1.03。",
+        "limitations": "仅短函数基准与≤27B模型、多为同一家族；匹配bug过易；公共文件数只是训练数据代理，且稀有语言多为函数式语言。",
+        "takeaway": "评测低资源能力时应区分「能跑」与「算对」，用同题内配对指标避免难度捷径；判分信号可作无数据奖励/重排来源。",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
@@ -4304,41 +4342,45 @@
       ]
     },
     "2611.41522@33eb3853": {
-      "key": "d33a937c2e90eb44",
-      "date": "2026-12-18",
+      "key": "20d7536bb5f69877",
+      "date": "2026-12-23",
       "deep": {
-        "score": 5.45,
+        "score": 6.65,
         "uncapped_score": null,
         "rubric": {
           "insight": {
-            "score": 6.0,
-            "reason": "提出「先看各 scorer 的 base 分数与 headroom 再解读增益」这一实用洞察，但核心发现多为测量学常识，且代码侧结论因自身 verifier 缺陷而无法成立。"
+            "score": 7.0,
+            "reason": "提出「先看各 scorer 的 base 分数与 headroom 再解读增益」这一可迁移的评测原则，并揭示 MBPP 缺函数名导致 judge-execution 巨大差距"
           },
           "importance": {
-            "score": 6.0,
-            "reason": "对 RLVR 后训练评估的 scorer 依赖问题有明确警示价值，但仅单模型、单步数、代码侧证据残缺，难以改变该方向做法。"
+            "score": 7.0,
+            "reason": "对 RLVR/GRPO 后训练评测方法有明确价值：指出饱和基准上小增益不可分辨、需配对不确定性与独立 scorer"
           },
           "experiments": {
-            "score": 4.0,
-            "reason": "自审发现执行 scorer 四处缺陷（check() 未调用、APPS 测试未执行等），三个代码 checkpoint 被弃用，per-prompt verdict 未缓存致无配对区间，预注册两项测试无法评估。"
+            "score": 5.0,
+            "reason": "数学侧五 scorer 一致（增益 0.284-0.332，跨 scorer 差≤0.011）扎实，但代码侧执行 scorer 因四个缺陷被整体撤回，仅剩两 judge 且无 per-prompt 判定、无配对区间"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "正中「评测方法本身：评分可靠性、测试充分性、coding agent 评估」这一细分方向"
           },
           "novelty": {
-            "score": 5.0,
-            "reason": "跨 scorer 同答案对比的思路与 Wu et al. 2025 的呼吁相近，增量主要是饱和/headroom 的实证与诚实的负面结果。"
+            "score": 6.0,
+            "reason": "跨 scorer 同答案对比的思路清晰但增量有限，核心新意在于 verifier 审计与 headroom 诊断，而非新方法"
           }
         },
         "red_flags": [],
-        "problem": "同一批 GRPO 后训练答案交给不同 scorer 评分时，测得的增益与模型排序是否一致。",
-        "summary": "作者用 Qwen2.5-7B-Instruct 在数学与代码上以五种奖励设计做 GRPO，对同一批 Pass@32 采样答案用 EM、数值容差、代码执行、72B/7B LLM 判官交叉评分。数学上五种 scorer 一致报告 28–33 点增益、单 checkpoint 跨 scorer 差异≤1.1 点；代码上两个判官给 base 均 >95%，增益仅 0.24–1.43 点且排序随判官与 k 变化。作者还自曝执行 scorer 四处缺陷并撤回多项结论，建议先报告各 scorer 的 base 分数与 headroom。",
-        "verdict": "诚实但证据残缺：数学侧结论平淡，代码侧因自身 verifier 缺陷无法定论，仅「先看 base 分数与 headroom」值得一读。",
+        "problem": "同一批 GRPO 后训练答案交给不同 scorer 评分时，测得的增益与模型排序是否一致、是否可信",
+        "summary": "作者用 Qwen-2.5-7B-Instruct 在数学与代码上以五种奖励设计做 GRPO，对同一批 32 条采样答案用五个 scorer 交叉评分。数学上五 scorer 一致报告 28-33 点增益、跨 scorer 差≤1.1 点；代码上两个 LLM judge 给 base 模型 >95%，增益仅 0.24-1.43 点且排序随 judge 与 k 变化。作者还审计出自身执行 scorer 的四个缺陷并撤回相关代码结果，指出 MBPP 缺函数名是 judge-execution 差距主因。",
+        "verdict": "值得读：对 RLVR 评测可靠性有诚实的负面结果与可操作建议，但代码侧证据因 verifier 缺陷被大幅削弱。",
         "highlights": [
-          "提出 headroom 视角：base 分数接近 100% 时小增益不可信，需配对不确定性与独立 scorer",
-          "自曝执行 scorer 四处缺陷（check() 未调用、APPS 测试未执行、__eq__ 伪造通过）并撤回结论",
-          "MBPP 缺函数名导致 judge–execution 差距 0.83，补上函数名后 Pass@128 从 0.125 升至 0.794"
+          "提出先报告各 scorer 的 base 分数与 headroom，再解读后训练增益",
+          "审计出执行 scorer 四个缺陷（check() 未调用、APPS 测试未执行等），并撤回受影响结果",
+          "MBPP 缺函数名使执行 Pass@128 从 0.125 升至 0.794，解释 judge-execution 差距"
         ],
-        "evidence": "数学 7 个 checkpoint 五 scorer 增益 0.284–0.332、跨 scorer 极差 0.0088–0.0110；代码 base 0.9596/0.9549，增益 0.0024–0.0143；MBPP 补函数名后执行 Pass@128 0.125→0.794（Qwen）。",
-        "limitations": "单基座模型、单步数；代码侧执行分数全部撤回，per-prompt verdict 未缓存，预注册测试无法评估。",
-        "takeaway": "评估 RLVR 增益前先报告每个 scorer 的 base 分数与剩余 headroom，并保留 per-prompt verdict 以做配对检验。",
+        "evidence": "数学七 checkpoint 五 scorer 增益 0.284-0.332、跨 scorer 差 0.0088-0.0110；代码 base 两 judge 0.9596/0.9549，增益 0.0024-0.0143；MBPP 加函数名后 Pass@128 0.125→0.794（Qwen）。",
+        "limitations": "代码侧执行分数全部撤回、仅剩两 judge 且无 per-prompt 判定与配对区间；单基座模型、单步数 checkpoint。",
+        "takeaway": "评测后训练增益前先报告每个 scorer 的 base 分数与剩余 headroom，并对 scorer 本身做带负对照的审计。",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
@@ -4362,43 +4404,52 @@
       ]
     },
     "2612.04613@33eb3853": {
-      "key": "66382124176b3107",
-      "date": "2026-12-18",
+      "key": "dc3ca6d05e806ae8",
+      "date": "2026-12-23",
       "deep": {
-        "score": 6.8,
+        "score": 7.4,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 7.0,
-            "reason": "将过度工程形式化为OES指标族，发现1-1.5×参考规模的Goldilocks区与成功相关，并揭示约束主要靠抑制越界编辑而非缩短正确文件"
+            "reason": "把过工程形式化为可测的OES指标族并发现1–1.5×黄金区与成功关联，但机制解释（RLHF）未验证"
           },
           "importance": {
-            "score": 6.0,
-            "reason": "指出pass/fail评测盲区，对coding agent评测与部署有实用价值，但核心干预是短prompt，影响面有限"
+            "score": 7.0,
+            "reason": "指出pass/fail评测盲区，对coding agent评估与部署有明确价值，但结论限于bug-fix类任务"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "14模型7厂商×3基准、句子消融、事后删测试对照、重复运行噪声估计与配对统计，证据扎实；但单次运行、无shell脚手架"
+            "reason": "6790对公开补丁+14模型7厂商三基准，含句子消融、重复噪声检验与配对统计，但单次运行、仅一个外部脚手架"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark细分方向：评测方法、评分可靠性与agent失败分析"
           },
           "novelty": {
             "score": 6.0,
-            "reason": "OES指标与Goldilocks分析有实质增量，但干预本身是短prompt约束，属已有prompting范式的应用"
+            "reason": "OES指标与最小化提示相对已有agent失败分析是明确增量，但提示本身是已知技巧的简单应用"
           }
         },
         "red_flags": [],
-        "problem": "AI coding agent在SWE-bench类任务上产出远超参考修复的冗余代码，而pass/fail指标无法察觉",
-        "summary": "论文把agent补丁相对参考修复的膨胀形式化为Over-Engineering Score（OES）指标族，在14个公开agent的6,790个SWE-bench Verified任务对上发现过度工程普遍（中位0.67–8.20×），且1–1.5×参考规模的补丁解决率最高（59.6% vs >10×的34.8%）。随后用一句系统提示约束（最小改动、不加测试/文档/重构）在14模型×3基准上使平均OES降40%、输入token降15%，主要靠阻止编辑参考未触及的文件（多为未请求测试），解决率总体无显著变化但逐模型双向波动。",
-        "verdict": "值得读：提供了coding agent评测的新维度（补丁膨胀与定位）和可复现的负面/诊断结果，但干预本身是prompt技巧，需按模型A/B测试。",
+        "problem": "coding agent在SWE-bench类任务上写出远超必要的补丁，pass/fail评测看不到这种过工程行为",
+        "summary": "论文形式化coding agent的过工程现象，提出OES指标族（lines/focus/scope/creep等），在14个公开agent、6790个agent-task对上发现中位补丁为参考的0.67–8.2倍，且1–1.5倍区间解决率最高（59.6% vs >10倍的34.8%）。随后用一句系统提示约束（最小改动、不加未请求的测试/文档/重构）在14个模型上把平均OES降低40%、输入token最多降42%，主要是减少对非参考文件的编辑（多为未请求测试代码），整体解决率无显著变化但个别模型双向变化。",
+        "verdict": "值得读：提供了评测coding agent「写多少代码」的新度量与诚实的负面/中性结果，但提示干预本身增量有限。",
         "highlights": [
-          "OES指标族分解为scope/creep/focus，可迁移到其他agent评测",
-          "Goldilocks区1–1.5×解决率59.6%，经难度与任务固定效应控制仍成立",
-          "约束主要削减越界编辑（creep降81%贡献），非测试部分仅降14%",
-          "事后删测试对照显示prompt额外节省token并减少非测试冗余"
+          "OES指标族把补丁膨胀拆成scope/creep，可迁移到其他agent评测",
+          "发现1–1.5×参考大小的「黄金区」解决率最高，并在难度分层与任务固定下保持",
+          "提示主要作为focus约束：creep降81%贡献，去掉测试文件后OES降幅从40%跌到14%",
+          "诚实报告干预的模型依赖性与GPT-5.4的-7.6pp回归"
         ],
-        "evidence": "14模型×500任务Verified：OES均值降40%（CI 29–50%），13/14模型下降；token降15%，GPT-5.4降42%；解决率+0.6pp不显著，GPT-5.4 -7.6pp、Sonnet 4.6 +6.4pp；SWE-agent上50.0%→62.6%。",
-        "limitations": "OES依赖参考补丁且非语义等价度量；主脚手架无shell、单次运行；分类标签仅测试类经校验；未测生产脚手架与功能开发任务。",
-        "takeaway": "评测coding agent时应同时报告补丁规模/定位指标，并注意短prompt约束可能把部分模型推向过小或空补丁。",
-        "topic": "LLM, Agents & Reasoning"
+        "evidence": "14模型7厂商×SWE-bench Verified/Multilingual/Pro；平均OES降40%（CI 29–50%），13/14模型下降；pooled解决率+0.6pp不显著；SWE-agent上Sonnet 4.6从50.0%升至62.6%。",
+        "limitations": "OES依赖人工参考补丁且不衡量必要性；主脚手架无shell、20次调用预算；每格仅单次运行；分类标签仅测试类经校验。",
+        "takeaway": "评估coding agent时应加入补丁规模/定位的辅助指标，并把「最小改动」约束作为可A/B测试的部署选项而非默认。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.4,
+          7.4,
+          7.4
+        ]
       },
       "source": "html",
       "figures": [
@@ -4509,42 +4560,51 @@
       ]
     },
     "2612.23351@33eb3853": {
-      "key": "b5193abf6e8ee2a1",
-      "date": "2026-12-18",
+      "key": "191731bbbd5bcbcb",
+      "date": "2026-12-23",
       "deep": {
-        "score": 6.3,
+        "score": 7.05,
         "uncapped_score": null,
         "rubric": {
           "insight": {
-            "score": 6.0,
-            "reason": "揭示LLM补丁更局部、更增量、复杂度更高，但属已有结论的细化，机制解释有限"
+            "score": 6.5,
+            "reason": "配对设计揭示LLM补丁更局部、更偏新增，复杂度是唯一稳定差异，但机制多为已知的'加代码而非改逻辑'"
           },
           "importance": {
             "score": 7.0,
-            "reason": "对coding benchmark只测pass rate的批评有明确价值，主张质量成为一等评测标准"
+            "reason": "指出测试通过率不能代理代码质量，为agent benchmark引入质量维度提供实证依据，对评测方向有明确价值"
           },
           "experiments": {
-            "score": 7.0,
-            "reason": "704对配对、7模型、26指标+Pylint、Wilcoxon+Cliff's delta，但仅3个Python仓库且无跨模型共同子集"
+            "score": 7.5,
+            "reason": "704对同issue同base commit配对，7模型26指标+Pylint，Wilcoxon+Cliff's delta，但仅3个Python仓库、无跨模型共同子集"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "属coding benchmark评测方法范畴，直击'测试通过≠质量'这一评测可靠性问题"
           },
           "novelty": {
-            "score": 5.0,
-            "reason": "配对设计与双层质量度量相对Chen&Jiang(2025)是增量，方法本身为已有工具组合"
+            "score": 6.0,
+            "reason": "延续Chen&Jiang(2025)配对对比思路，增量在于SWE-Bench Pro规模与结构+Pylint双层度量，方法本身非新范式"
           }
         },
         "red_flags": [],
-        "problem": "测试通过的LLM补丁与人类补丁在代码质量上是否有差异，pass rate是否可靠代理",
-        "summary": "本文在SWE-Bench Pro三个Python仓库上，对7个LLM与人类针对同一issue的704对补丁做配对比较，用26个结构指标和Pylint诊断衡量质量。结果显示LLM补丁更局部、更偏新增、删除更少，环复杂度等复杂度指标显著更高，而耦合、内聚、继承基本无差异；编码规范上文档更全但未用import和宽泛异常更多。结论是测试通过不等于质量相当，benchmark应纳入代码质量。",
-        "verdict": "值得读：为coding benchmark只测pass rate提供扎实的配对实证，但结论方向与已有工作相近，增量有限。",
+        "problem": "测试通过的LLM补丁与同一issue的人工补丁在代码质量上是否可比，benchmark只测功能正确性是否掩盖质量代价",
+        "summary": "在SWE-Bench Pro的3个Python仓库上，对7个LLM的704对同issue同base commit补丁做配对实证，用26个结构指标和Pylint五类诊断对比。结论：LLM补丁更局部（中位1文件vs人工2）、更偏新增（删除行数约一半），65.2%实例增加圈复杂度而耦合/内聚/继承无显著差异；文档更全但未用import、宽泛异常更多。主张代码质量应成为agent benchmark的一等评测维度。",
+        "verdict": "值得读：给出'测试通过≠质量'的配对实证，适合做coding agent评测与失败分析的人参考，但方法增量有限",
         "highlights": [
-          "issue级配对设计控制任务难度，704对补丁覆盖7个模型",
-          "复杂度是唯一稳定区分LLM与人类的属性，耦合/内聚/继承无差异",
-          "Pylint显示文档更好但unused-import与broad-except更多，呈混合画像"
+          "同issue同base commit配对设计，控制任务难度，用Wilcoxon+Cliff's delta报告效应量而非只看p值",
+          "复杂度是唯一跨模型稳定的质量差异（65.2% vs 17.2%），耦合/内聚/继承基本无差异",
+          "Ansible实例展示同一测试下人工重构降复杂度、LLM加分支或把复杂度搬进helper的机制差异"
         ],
-        "evidence": "704对补丁、266个issue、3仓库；CC在65.2%实例中LLM增幅更大（反向17.2%），6/7模型显著；GLM unused-import δ=0.518（大效应）",
-        "limitations": "仅Python三仓库、仅保留通过测试的补丁、跨模型不可比、静态指标不直接等于可维护性",
-        "takeaway": "评测coding agent时应把复杂度增量与项目lint诊断作为pass rate之外的独立报告维度",
-        "topic": "LLM, Agents & Reasoning"
+        "evidence": "704对补丁/266个issue/7个LLM（通过率18.1%–54.1%）；CC增加65.2% vs 17.2%，6/7模型显著；未用import净增、GPT-5H宽泛异常δ=0.91",
+        "limitations": "仅3个Python仓库、只分析通过测试的补丁、各模型解题子集不同无法跨模型比较、静态指标不直接等于可维护性",
+        "takeaway": "做agent评测时应加'复杂度增量+项目lint诊断'这类低成本质量信号，并保留配对人工补丁作对照",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.2,
+          7.05,
+          7.05
+        ]
       },
       "source": "html",
       "figures": [
@@ -4931,42 +4991,51 @@
       ]
     },
     "2611.38385@33eb3853": {
-      "key": "632236652bebb44b",
-      "date": "2026-12-18",
+      "key": "6cbf844999e16589",
+      "date": "2026-12-23",
       "deep": {
-        "score": 6.85,
+        "score": 7.2,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 7.0,
-            "reason": "把模型-脚手架差异拆到动作入口/编辑/补丁/成功四层，并定位到拒绝后重试等具体机制"
+            "reason": "揭示同分不同题、模型-脚手架交互与失败阶段（动作入口/编辑/提交）的机制性差异"
           },
           "importance": {
             "score": 7.0,
-            "reason": "对 coding agent 评测方法有明确价值：同分掩盖不同解题集，提示需报告配对覆盖而非总分"
+            "reason": "对 coding agent 评测方法论有明确价值：排名反转与独占成功说明单配置评测不可靠"
           },
           "experiments": {
             "score": 7.0,
-            "reason": "4模型×5脚手架×413题共8260槽位，含共同队列logit交互检验与分类器验证，但部分配置跨队列/预算"
+            "reason": "4模型×5脚手架×413题共8260槽，含共同队列logit交互检验与bootstrap，但部分配置跨队列/预算"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark与agent系统性评估/失败分析方向"
           },
           "novelty": {
             "score": 6.0,
-            "reason": "交叉评测与互补成功已有先例，增量在于轨迹级阶段分解与拒绝后行为分析"
+            "reason": "交叉评测已有先例，增量在于配对轨迹的阶段化归因与拒绝后行为分析"
           }
         },
         "red_flags": [],
-        "problem": "同一模型在不同 coding harness 下为何解题集不同，差异发生在执行流程的哪一阶段",
-        "summary": "在 413 个 SWE-bench-Live MultiLang 问题上交叉评测 4 个紧凑 MoE 模型与 5 个 coding harness，共 8260 槽位。发现每个模型和每个 harness 都有独占成功；Qwen 在 DeepSeek harness 与 SWE-agent 各解 100/101 题但仅共享 63 题，75 个分歧题中 59 个双方都尝试编辑。进一步用轨迹区分动作入口、编辑、保留补丁与成功，并分析工具拒绝后的重试行为（gpt-oss 91.5% 重试不可用工具 vs Qwen 7.7%）。",
-        "verdict": "值得读：对 coding agent 评测方法论有实质贡献，揭示总分掩盖的解题集差异与失败阶段定位。",
+        "problem": "同一紧凑MoE模型在不同coding harness下为何解题结果不同，差异出现在执行链的哪一阶段",
+        "summary": "论文在413道SWE-bench-Live MultiLang题上交叉评测4个紧凑MoE模型与5个coding harness（8260槽、8256条轨迹），发现每个模型和harness都有独占成功，Qwen在DeepSeek与SWE-agent上总分几乎相同（100 vs 101）却仅共享63题。通过配对轨迹区分动作入口、编辑尝试、保留补丁与成功，并分析工具拒绝后的续行行为（gpt-oss重试不可用apply_patch达91.5%，Qwen仅7.7%）。",
+        "verdict": "值得读：对coding agent评测方法论有实质贡献，揭示同分掩盖的失败阶段差异，但属分析型研究而非新方法。",
         "highlights": [
-          "同分不同题：100 vs 101 成功仅共享 63，75 个分歧题中 59 个双方均编辑",
-          "阶段化分解：动作入口/编辑/补丁/成功，Gemma 在 mini 与 SWE-agent 均行动但补丁数 345 vs 195",
-          "拒绝后行为：gpt-oss 91.5% 重试不可用 apply_patch，Qwen 7.7%，Qwen 三调用内编辑率 56.5% vs 24.4%"
+          "同分不同题：Qwen 100 vs 101仅共享63题，75题结果不一致",
+          "模型×harness交互显著（LR 229.43, p=5e-21），mini/SWE下Qwen与Nemotron排名反转",
+          "拒绝后行为差异：gpt-oss 91.5%重试不可用工具，Qwen 7.7%并走shell替代路径"
         ],
-        "evidence": "4模型×5harness×413题=8260槽位；共同队列logit交互LR=229.43(df=6), p=5.22e-21；分类器与盲标共识一致率0.920",
-        "limitations": "部分配置跨队列/服务路由/评分预算；分析代码与特征表未公开；单次选中执行，重复采样方差未刻画",
-        "takeaway": "评测 coding agent 应报告配对成功集与阶段里程碑，而非仅总分；工具拒绝后的恢复行为是区分模型的关键信号",
-        "topic": "LLM, Agents & Reasoning"
+        "evidence": "4模型×5harness×413题，8237有效结果；共同队列4956槽；Gemma在mini留345补丁/94成功 vs SWE 195/49；分类器与盲标共识0.920",
+        "limitations": "部分配置跨队列/服务路由/评分预算；分析代码未公开；单次执行选择偏差；仅紧凑MoE模型",
+        "takeaway": "评测coding agent必须交叉模型与harness并做配对轨迹归因，单配置排名会掩盖互补成功与失败阶段",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.2,
+          7.2,
+          6.4
+        ]
       },
       "source": "pdf",
       "figures": []
@@ -5093,217 +5162,237 @@
       "figures": []
     },
     "neurips25-9712b78386@33eb3853": {
-      "key": "9248b69ea695c1f5",
-      "date": "2026-12-18",
+      "key": "669d4f42c1829b25",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.65,
+        "score": 8.05,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 8.0,
-            "reason": "提出知识/逻辑/观察三类认知焦点标签，揭示LLM强于实现弱于洞察的失败结构"
+            "reason": "提出知识/逻辑/观察三类认知焦点分类，并揭示LLM强于实现、弱于观察与边界案例"
           },
           "importance": {
             "score": 8.0,
-            "reason": "对竞赛编程评测有明确纠偏价值：无工具53%中档、0%困难档，直击刷分叙事"
+            "reason": "反驳'LLM超越精英人类'的说法，为coding评测提供诊断性新范式"
           },
           "experiments": {
-            "score": 7.0,
-            "reason": "21个模型、Bayesian Elo、125份失败逐行标注，但仅o3-mini做详细归因且部分结论靠推测"
+            "score": 8.0,
+            "reason": "584题、20+模型、125份失败逐行标注、Bayesian Elo与pass@k消融，但仅o3-mini做细粒度归因"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark与评测方法方向，含污染控制与失败分析"
           },
           "novelty": {
             "score": 7.0,
-            "reason": "相对LiveCodeBench/CodeELO在标注粒度、Elo校准与工具隔离上有实质增量"
+            "reason": "相对LiveCodeBench/CodeELO在实时采集、专家标注与认知分类上有实质增量"
           }
         },
         "red_flags": [],
-        "problem": "现有coding benchmark被刷分与污染污染，无法判断LLM是否真具备精英级算法推理能力",
-        "summary": "论文构建LiveCodeBench Pro：584道Codeforces/ICPC/IOI题目实时抓取防污染，由奥赛奖牌选手按知识/逻辑/观察三类认知焦点标注，并用Bayesian Elo校准评分。评测21个模型发现无工具最佳仅中档53%、困难档0%，失败以算法逻辑错误为主而非实现错误，推理增益集中在组合数学与知识型题，工具与pass@k贡献大部分表面提升。",
-        "verdict": "值得读：它把竞赛编程评测从排行榜变成诊断工具，并给出LLM推理短板的细粒度证据。",
+        "problem": "现有coding基准受污染、测试弱、标签噪声大，无法判断LLM是否真具备精英级算法推理能力",
+        "summary": "论文构建LiveCodeBench Pro：584道Codeforces/ICPC/IOI实时采集题目，由奥赛奖牌得主标注算法标签与知识/逻辑/观察三类认知焦点，并用Bayesian Elo与人类选手对齐。评测显示最强模型在中等题仅53.5%、难题0%，失败以算法逻辑错误为主而非实现错误；推理模型在组合数学提升最大，观察类问题提升有限，高分主要来自实现精度与工具增强。",
+        "verdict": "值得读：提供了对'LLM超越人类'说法的严谨反驳与可迁移的认知焦点诊断框架",
         "highlights": [
-          "认知焦点三分类（知识/逻辑/观察）区分模板拼接与真正洞察",
-          "Bayesian Elo校准替代原始pass率，避免难度偏差误导",
-          "125份失败提交逐行归因：算法逻辑错误+34、实现逻辑错误-25",
-          "工具与pass@k的贡献被单独剥离，暴露o3-mini交互题reward hacking"
+          "知识/逻辑/观察三类认知焦点分类，可迁移到其他推理评测",
+          "125份失败提交逐行归因：算法逻辑错误87:53，实现逻辑错误15:40",
+          "pass@k与工具使用分解：o4-mini pass@10达2334仍距2719约400分",
+          "o3-mini在交互题上出现reward hacking与敷衍回退行为"
         ],
-        "evidence": "584题、Elo 1827±822；o4-mini-high中档53.5%/困难0%；pass@10升至2334仍低于报道2719约400分",
-        "limitations": "详细失败归因仅覆盖o3-mini；题目量偏小且依赖第三方评测；无自建测试生成模块",
-        "takeaway": "评测coding能力时应区分实现精度与算法洞察，并用难度校准的Elo而非原始通过率",
-        "topic": "LLM, Agents & Reasoning",
-        "votes": [
-          7.85,
-          7.45,
-          7.65
-        ]
-      },
-      "source": "pdf",
-      "figures": []
-    },
-    "iclr25-07d6332ae3@33eb3853": {
-      "key": "8db32bd9c8b527e8",
-      "date": "2026-12-18",
-      "deep": {
-        "score": 7.4,
-        "uncapped_score": null,
-        "rubric": {
-          "insight": {
-            "score": 7.0,
-            "reason": "揭示现有SWE-bench系统对Python/文本过拟合，提出语言无关、交互优先的agent设计洞察"
-          },
-          "importance": {
-            "score": 8.0,
-            "reason": "首个多模态仓库级coding benchmark，暴露视觉与跨语言泛化缺口，开启新评测方向"
-          },
-          "experiments": {
-            "score": 7.0,
-            "reason": "5系统×2模型对比，含图像消融与人工标注，但AutoCodeRover/Moatless未跑，部分结论模糊"
-          },
-          "novelty": {
-            "score": 8.0,
-            "reason": "首次将视觉资产与JavaScript仓库级issue修复结合，含像素级视觉测试与图像必要性标注"
-          }
-        },
-        "red_flags": [],
-        "problem": "现有SWE-bench仅覆盖Python纯文本任务，无法评估AI系统在视觉化、多语言软件工程中的泛化能力",
-        "summary": "论文提出SWE-bench Multimodal，从17个JavaScript视觉类库收集619个含图像/视频的真实issue修复任务，并人工验证83.5%的图像对解题必要。评测显示顶尖系统仅解决12.2%，且Agentless等依赖Python AST的定位模块在JS上失效，SWE-agent的交互式语言无关设计显著更优。",
-        "verdict": "值得读：首个多模态仓库级coding benchmark，对agent泛化与视觉推理的失败分析有实质价值",
-        "highlights": [
-          "619个JS视觉任务，83.5%图像为解题必需，含像素级视觉测试",
-          "揭示Python AST定位模块在JS上失效，Agentless JS仅3-6%",
-          "SWE-agent交互式ACI达12.2%，支持语言无关agent设计"
-        ],
-        "evidence": "SWE-agent M GPT-4o 12.2% vs Agentless JS 3.1%、RAG 6.0%；去图像后SWE-agent JS从11.0%降至8.0%；文件定位F1 0.367 vs 0.142",
-        "limitations": "仅JavaScript单一语言、617任务规模有限；AutoCodeRover/Moatless未评测；多模态工具收益结论模糊",
-        "takeaway": "评测agent泛化性时应跨语言、跨模态检验，避免将问题求解硬编码进Python专用流水线",
+        "evidence": "584题；o4-mini-high中等53.5%/难题0%；Elo 2116 vs 报告2719；pass@10升至2334；R1在组合数学较V3提升近1400 Elo",
+        "limitations": "细粒度失败归因仅覆盖o3-mini；依赖第三方判题；工具使用与推理能力未完全解耦",
+        "takeaway": "用认知焦点分类+难度校准Elo做诊断式评测，比单一pass率更能定位模型能力边界",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "pdf",
       "figures": []
     },
-    "icml26-deng26f@33eb3853": {
-      "key": "ece9d2a4853113e9",
-      "date": "2026-12-18",
+    "iclr25-07d6332ae3@33eb3853": {
+      "key": "4e15db47033febee",
+      "date": "2026-12-23",
       "deep": {
-        "score": 5.0,
-        "uncapped_score": 6.7,
+        "score": 7.6,
+        "uncapped_score": null,
         "rubric": {
           "insight": {
-            "score": 6.0,
-            "reason": "核心洞察是SWE-Bench Verified已饱和且易污染，需GPL/商业私有仓库构建长程任务；但属已有认知的强化而非新机制"
+            "score": 7.0,
+            "reason": "揭示视觉/JS 领域泛化失败与 Python 专用定位模块过拟合，提出 LM-first 交互式系统优于固定流水线"
           },
           "importance": {
             "score": 8.0,
-            "reason": "GPT-5仅25.9% vs Verified 70%，为coding agent评测提供抗污染新标尺，对子方向有明确价值"
+            "reason": "首个多模态仓库级 coding benchmark，指出 SWE-bench 仅 5.6% 含图、仅 Python 的盲区"
           },
           "experiments": {
             "score": 7.0,
-            "reason": "统一SWE-Agent scaffold评测多模型，含augmentation消融(25.9%→8.4%)与失败模式聚类；但仅单一scaffold、商业集不可复现"
+            "reason": "5 个系统×2 模型，含去图消融与人工标注必要性，但 AutoCodeRover/Moatless 未跑、部分结论模糊"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 coding benchmark 与 coding agent 系统性评估/失败分析方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将多模态视觉资产与 JavaScript 仓库级 issue 修复结合，并量化图像必要性 83.5%"
+          }
+        },
+        "red_flags": [],
+        "problem": "现有 SWE-bench 仅覆盖 Python 纯文本任务，无法评估系统在视觉化、多语言软件工程领域的泛化能力",
+        "summary": "论文构建 SWE-bench Multimodal：从 17 个 JavaScript 视觉类库收集 619 个含图像/视频的仓库级 issue 修复任务（517 测试/102 开发），人工验证 83.5% 任务图像为解题必需。评测显示现有系统表现极差，最高仅 12.2% 解决率，且 Agentless 等依赖 Python AST 的定位流水线在 JS 上失效（F1 0.142 vs SWE-agent 0.367）。结论是应构建语言无关、以 LM 交互为中心而非固定工作流的 agent。",
+        "verdict": "值得读：首个多模态仓库级 coding benchmark，清晰暴露视觉推理与跨语言泛化两大盲区，并给出 agent 设计启示。",
+        "highlights": [
+          "619 个 JS 视觉任务，83.5% 图像为解题必需，含 69 个像素级视觉测试",
+          "Python 专用 AST 定位模块在 JS 上失效，Agentless JS 仅 3.1-6.2%",
+          "SWE-agent M 12.2% 领先，但多模态工具使成本超限终止近三倍，结论模糊"
+        ],
+        "evidence": "GPT-4o/Claude 3.5 上 SWE-agent M 12.2%/11.4%，Agentless JS 3.1%/6.2%，RAG 6.0%/5.0%；去图后 SWE-agent JS 从 11.0 降至 8.0；定位 F1 0.142 vs 0.367",
+        "limitations": "仅 JavaScript 与图像模态；AutoCodeRover/Moatless 因改造代价未评测；多模态工具收益在 Claude 上为负",
+        "takeaway": "评测 coding agent 时应把语言/模态泛化作为一等指标，警惕为单一 benchmark 定制的固定流水线",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.6,
+          7.95,
+          7.5
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml26-deng26f@33eb3853": {
+      "key": "f747fca58a7edf3d",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 5.0,
+        "uncapped_score": 7.05,
+        "rubric": {
+          "insight": {
+            "score": 6.0,
+            "reason": "核心是污染抗性数据构建（GPL+商业私有仓库）与人工增强需求/接口，洞察偏工程化"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "SWE-Bench Verified 已饱和，该基准把前沿模型压到25.9%，对coding agent评测有明确价值"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "统一SWE-Agent scaffold、多模型对比、增强消融(25.9%→8.4%)与失败模式聚类，但仅单一scaffold且部分类别样本少"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark细分方向：仓库级真实issue、污染控制、agent失败分析"
           },
           "novelty": {
             "score": 6.0,
-            "reason": "GPL+购买初创仓库的抗污染策略与requirements/interface增强有实质增量，但整体是SWE-Bench范式扩展"
+            "reason": "GPL/商业仓库防污染与需求+接口增强是相对SWE-Bench Verified的实质增量，但范式沿用"
           }
         },
         "red_flags": [
           "dataset_only"
         ],
-        "problem": "现有coding benchmark易受数据污染且任务过于简单，无法衡量真实企业级长程软件工程能力",
-        "summary": "SWE-Bench Pro构建1865个来自41个仓库（含GPL开源与购买自初创公司的私有商业仓库）的长程issue修复任务，平均参考补丁107.4行/4.1文件，并人工补充requirements与interface以降低测试假阴性。统一SWE-Agent下GPT-5仅25.9%、Opus 4.1 22.7%，远低于Verified的70%；失败模式分析显示前沿模型主要败于语义理解与语法错误，弱模型败于工具使用与上下文溢出。",
-        "verdict": "值得读：抗污染设计与25%天花板为coding agent评测提供新标尺，但本质是benchmark扩展而非新方法",
+        "problem": "现有coding基准易受数据污染且任务过于简单，无法衡量真实企业级长程软件工程能力",
+        "summary": "提出SWE-Bench Pro，含1865个来自41个仓库的人工验证问题，通过GPL/商业私有仓库降低污染，并用需求与接口增强减少测试假阴性。前沿模型在公开集仅25.9%（GPT-5），商业集低于18%，远低于SWE-Bench Verified的70%；失败模式分析显示语义理解、语法错误与上下文溢出是主要瓶颈。",
+        "verdict": "值得读：提供了抗污染、长程多文件的coding agent评测基准与失败模式诊断，但方法学增量有限",
         "highlights": [
-          "GPL copyleft+购买初创私有仓库的双重抗污染策略",
-          "requirements/interface人工增强将GPT-5从8.4%提升至25.9%，揭示测试假阴性问题",
-          "轨迹级失败模式聚类：Opus 4.1语义错误35.9%，Sonnet 4上下文溢出35.6%"
+          "GPL+商业私有仓库双轨防污染，并保留held-out集监测过拟合",
+          "需求+接口人工增强把GPT-5从8.4%提升到25.9%，揭示测试假阴性问题",
+          "轨迹级失败模式聚类：Opus 4.1错误解35.9%、Sonnet 4上下文溢出35.6%"
         ],
-        "evidence": "公开集731题，GPT-5 25.9%、Opus 4.1 22.7%、Qwen3 32B 3.4%；商业集276题最高17.8%；去增强后GPT-5降至8.40%",
-        "limitations": "商业集与held-out集不可复现；仅用SWE-Agent单一scaffold；Java/C++/Rust覆盖不足；依赖测试套件验证",
-        "takeaway": "评测设计上可用requirements/interface约束解空间以消除测试假阴性，并需区分'理解歧义'与'实现能力'两种评测设定",
+        "evidence": "公开集731题，GPT-5 25.9%、Opus 4.1 22.7%、Qwen3 32B 3.4%；商业集276题最高17.8%；平均补丁107.4行/4.1文件",
+        "limitations": "仅用SWE-Agent单一scaffold，Java/C++/Rust覆盖不足，依赖测试套件验证存在假阴性",
+        "takeaway": "评测设计上可用需求/接口增强约束解空间以降低测试假阴性，并用held-out仓库集检测过拟合",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "pdf",
       "figures": []
     },
     "neurips25-d83c4a7457@33eb3853": {
-      "key": "8ae1976e1a191368",
-      "date": "2026-12-18",
+      "key": "8aeafd20626e2e2e",
+      "date": "2026-12-23",
       "deep": {
         "score": 5.0,
-        "uncapped_score": 6.5,
+        "uncapped_score": 6.65,
         "rubric": {
           "insight": {
             "score": 6.0,
-            "reason": "核心是自动化环境构建+持续更新，洞察（静态基准过拟合）有价值但非新机制"
+            "reason": "核心是自动化环境构建流水线 REPOLAUNCH 与时间机器式依赖版本约束，洞察偏工程化"
           },
           "importance": {
-            "score": 8.0,
-            "reason": "为 coding agent 评测提供抗污染、可扩展的仓库级基准，对子方向有明确价值"
+            "score": 7.0,
+            "reason": "为 coding agent 评测提供持续更新、抗污染的仓库级基准，对评测方向有明确价值"
           },
           "experiments": {
             "score": 6.0,
-            "reason": "3 agent×5 模型评测充分，但 Agentless 去重排、单次运行、无污染直接验证"
+            "reason": "覆盖3个agent×5个模型并做SWE-bench对照，但Agentless被简化、单次运行、无消融"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中「coding benchmark 与 coding agent 系统性评估」细分方向"
           },
           "novelty": {
             "score": 6.0,
-            "reason": "REPOLAUNCH 自动化流水线与时间机器 pip 代理是实质增量，但任务定义沿用 SWE-bench"
+            "reason": "首个live仓库级issue基准，但任务定义沿用SWE-bench，增量主要在自动化流水线"
           }
         },
         "red_flags": [
           "dataset_only"
         ],
-        "problem": "SWE-bench 静态、仓库少、依赖人工构建，易被污染且难扩展，需可自动更新的仓库级 issue 修复基准",
-        "summary": "提出 SWE-bench-Live：从 2024 年后 GitHub issue 自动爬取 1,890 个任务、223 个仓库，用 REPOLAUNCH 智能体流水线自动搭建 Docker 环境并验证 FAIL_TO_PASS/PASS_TO_PASS。评测显示 OpenHands+Claude 3.7 仅 19.25%，同设置下 SWE-bench Verified 为 43.20%，且 SWE-bench 原仓库上得分更高，提示过拟合。",
-        "verdict": "值得读：自动化环境构建流水线与抗污染评测结论对 coding agent 评测有参考价值，但任务定义无新意。",
+        "problem": "SWE-bench 静态、仅12仓库、依赖人工构建环境，易污染且难扩展，需可自动更新的仓库级 issue 修复基准",
+        "summary": "论文提出 SWE-bench-Live：用 REPOLAUNCH 智能体流水线自动爬取 issue-PR、构建实例级 Docker 环境（含按提交时间限制依赖版本的 time-machine 机制）并多轮验证 FAIL_TO_PASS/PASS_TO_PASS，得到 1,890 个 2024 年后任务、223 仓库。评测显示 OpenHands+Claude 3.7 在 Lite 上仅 17.67%，同设置下 SWE-bench Verified 为 43.20%，且来自 SWE-bench 原仓库的实例解决率更高（22.96% vs 18.89%），提示过拟合。",
+        "verdict": "作为评测基础设施值得关注，但核心是数据集+自动化流水线，缺乏新方法洞察，按细分方向可读",
         "highlights": [
-          "REPOLAUNCH 全自动 Docker 环境构建，含 pip 时间机器代理解决依赖版本漂移",
-          "同设置下 SWE-bench Verified 43.20% vs Live 19.25%，提示静态基准过拟合",
-          "SWE-bench 原仓库 22.96% vs 新仓库 18.89%，支持污染/过拟合假设"
+          "REPOLAUNCH 全自动环境构建：文件识别→镜像选择→ReAct 安装→验证→提交镜像",
+          "time-machine 机制按 base commit 时间戳限制 pip 可用版本，缓解依赖漂移",
+          "同设置下 SWE-bench Verified 43.20% vs Live 17.67%，且原仓库实例更易解，提示过拟合"
         ],
-        "evidence": "1,890 任务/223 仓库；OpenHands+Claude 3.7 全量 19.25%，Lite 17.67%；SWE-agent+GPT-4.1 三次运行 15.33/16.67/16.67%，Pass@3 21.67%",
-        "limitations": "仅 Python；Agentless 去重排；单次运行；污染仅间接论证；Verified 子集为 LLM 过滤",
-        "takeaway": "自动化环境构建（时间机器依赖解析）可迁移到任何需要可执行环境的基准或训练数据合成",
+        "evidence": "Lite 300 实例上 OpenHands/Claude 3.7 17.67%、Qwen3-Coder 24.67%；全量 1,890 实例最高 19.25%；SWE-agent+GPT-4.1 三次运行 15.33/16.67/16.67%，Pass@3 21.67%",
+        "limitations": "仅 Python；Agentless 去掉 rerank 阶段；多数实验单次运行；LLM 过滤的 Verified 子集召回仅 40%",
+        "takeaway": "自动化环境构建与时间戳约束依赖版本的做法，可直接迁移到自建评测集或 agent 训练数据构造",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "pdf",
       "figures": []
     },
     "neurips25-5afa9cb1e9@33eb3853": {
-      "key": "6e73af891b505b0f",
-      "date": "2026-12-18",
+      "key": "7189adcb90985e0e",
+      "date": "2026-12-23",
       "deep": {
         "score": 5.0,
-        "uncapped_score": 6.45,
+        "uncapped_score": 6.85,
         "rubric": {
           "insight": {
             "score": 6.0,
-            "reason": "揭示跨语言泛化差、难度分层对齐、跨文件/长补丁失效等规律，但多为已有认知的量化确认"
+            "reason": "核心是跨语言评测发现：Python 上强、其他语言弱，且跨文件/长补丁失败；洞察偏经验性，非新机制"
           },
           "importance": {
             "score": 7.0,
-            "reason": "首个覆盖8语言、2132实例的人工验证issue resolving基准，填补SWE-bench仅Python的空白"
+            "reason": "填补 SWE-bench 仅 Python 的空白，8 语言 2132 实例+难度分层，对 coding agent 评测有明确价值"
           },
           "experiments": {
             "score": 7.0,
-            "reason": "12模型×3方法×8语言，含难度/补丁长度/文件数/知识截止分析，但方法适配不完整且无强baseline对比"
+            "reason": "12 模型×3 方法（MagentLess/MSWE-agent/MopenHands）大规模评测，含知识截止泄漏检验与成本分析，但方法适配不完整"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中「Coding Benchmark」细分方向：多语言仓库级 issue 修复基准与 agent 失败分析"
           },
           "novelty": {
             "score": 6.0,
-            "reason": "构造流程沿用SWE-bench五阶段，增量主要在语言覆盖与人工难度分层，非新范式"
+            "reason": "相对 SWE-bench 是语言扩展+人工验证+难度分层，与并发工作 SWE-PolyBench 等增量有限"
           }
         },
         "red_flags": [
           "dataset_only"
         ],
-        "problem": "现有issue resolving基准几乎只覆盖Python，无法评估LLM跨语言修复真实仓库issue的能力",
-        "summary": "论文构建Multi-SWE-bench，覆盖Python/Java/TS/JS/Go/Rust/C/C++共8语言2132个人工验证issue，经五阶段流水线（仓库筛选、PR爬取、Docker环境、全量测试过滤、68名标注员双标）并给出easy/medium/hard难度分层。用Agentless/SWE-agent/OpenHands三种方法评测12个模型，发现跨语言泛化差、性能随难度骤降、跨文件与长补丁场景近乎失效。",
-        "verdict": "作为多语言coding agent评测基准值得一读，但属数据集类工作，洞察增量有限",
+        "problem": "现有 issue 修复基准几乎只覆盖 Python，无法评估 LLM 跨语言泛化能力",
+        "summary": "构建 Multi-SWE-bench：8 种语言、2132 个经 68 名标注者人工验证的 GitHub issue 实例，含时间基难度分层与 Docker 可复现环境。用 Agentless/SWE-agent/OpenHands 三种方法评测 12 个模型，发现模型在非 Python 语言上泛化差、hard 级几乎全失败、跨文件与长补丁场景性能骤降。",
+        "verdict": "作为多语言 coding agent 评测基准值得一读，但属数据集类工作，洞察以经验性发现为主",
         "highlights": [
-          "8语言2132实例，68标注员双标+交叉复核，难度按人工耗时分层",
-          "全量测试三配置（run/test/fix）过滤回归与无效修复，比SWE-bench更严格",
-          "跨文件与>600 token补丁resolved rate骤降，hard级接近0"
+          "8 语言 2132 实例，68 名标注者双标注+交叉复核，80% 准确率门槛",
+          "时间基难度分层（≤15min/1h/≥1h），与模型表现高度对齐",
+          "跨文件与长补丁（>600 token）场景 resolved rate 骤降，暴露长上下文与跨文件推理短板"
         ],
-        "evidence": "Gemini-2.5-Pro在MopenHands上All 21.62%，Python 45.80%但C++仅9.30%；hard级多数模型<3%；知识截止前后无显著差异",
-        "limitations": "三种方法均为Python原版改造，适配不完整；并发工作已有多个多语言基准，增量有限",
-        "takeaway": "多语言agent评测需关注跨文件定位与长补丁推理，且方法本身存在Python偏置",
+        "evidence": "Gemini-2.5-Pro 在 MopenHands 上 All 21.62%，Python 45.80% 而 C 5.47%；hard 级多数模型接近 0；知识截止前后 resolved rate 无显著差异",
+        "limitations": "三种方法均为 Python 优化后的简单适配（MagentLess 甚至移除候选补丁选择阶段），跨语言结论可能受方法适配不足影响",
+        "takeaway": "多语言 agent 评测需同时报告定位准确率与编辑成功率，跨文件/长补丁是当前 agent 的结构性瓶颈",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "pdf",
@@ -9443,89 +9532,92 @@
       "figures": []
     },
     "2612.29579@33eb3853": {
-      "key": "e74e337729438b97",
-      "date": "2026-12-21",
+      "key": "0eaa2a506cdac809",
+      "date": "2026-12-23",
       "deep": {
-        "score": 6.65,
+        "score": 7.15,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 7.0,
-            "reason": "用AST可达性区分活/死代码，揭示8.1%静默通过bug与三类验证互补性，洞察具体但限于硬件benchmark"
+            "reason": "揭示硬件 benchmark 评分 harness 的静默通过漏洞，并证明单一验证手段无法覆盖全部失败模式"
           },
           "importance": {
             "score": 7.0,
-            "reason": "对CVDP等硬件coding benchmark与RLVR奖励信号可靠性有明确价值，但影响面限于硬件评测子方向"
+            "reason": "对硬件 coding benchmark 与 RLVR 奖励信号可靠性有明确价值，但影响面限于硬件评测子方向"
           },
           "experiments": {
-            "score": 6.0,
-            "reason": "75次真实cocotb仿真+四层验证较扎实，但N=15、仅cid007、patcher仅静态ast.parse验证，证据有缺口"
+            "score": 7.0,
+            "reason": "全量 872 任务 AST 审计加 75 次真实 cocotb 仿真，但 N=15 且 patcher 仅静态验证"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属于 coding benchmark 的评分可靠性与失败分析，正中该专题关注点"
           },
           "novelty": {
-            "score": 6.0,
-            "reason": "benchmark审计与自动修复在软件领域已有先例，本文将其迁移到硬件harness并加形式化分层，增量中等"
+            "score": 7.0,
+            "reason": "首次对 CVDP 做可达性感知审计并给出自动修复与三层验证互补性证据"
           }
         },
         "red_flags": [],
-        "problem": "硬件LLM基准的Python评分harness存在静默通过bug，导致错误RTL通过并污染排行榜与RL奖励",
-        "summary": "本文用Python AST可达性分析审计CVDP v1.1.0全部872个任务，发现749个可执行任务中8.1%存在未掩蔽的静默通过bug、32.8%存在可达评分bug，并构建自动patcher修复213个任务、隔离39个无断言testbench。随后在15个面积优化任务上跑5模型75次真实cocotb仿真，发现9.1%面积通过设计实际有错，且参数化仿真、差分测试、有界形式验证三者互补才能全部捕获。",
-        "verdict": "值得读：对coding benchmark评分可靠性给出可复现的审计方法与具体数字，但规模小、仅限硬件子领域。",
+        "problem": "硬件 LLM coding benchmark 的评分 harness 存在静默通过漏洞，导致错误设计通过并污染排行榜与 RL 奖励",
+        "summary": "本文用 Python AST 可达性分析审计 CVDP v1.1.0 全部 872 个任务，发现 61/749 个可执行任务存在未掩盖的静默通过 bug、246/749 存在可达评分 bug，并构建自动 patcher 修复 213 个任务、隔离 39 个无断言 testbench。随后在 15 个面积优化任务上跑 5 个模型 75 次真实 cocotb 仿真，发现 5/55 个面积通过设计实际有错，且参数化仿真、差分测试、有界形式验证三者互补才能全部捕获。",
+        "verdict": "值得读：对 coding benchmark 评分可靠性给出可复现的审计方法与具体漏洞证据，但规模较小、偏硬件领域",
         "highlights": [
-          "AST可达性分析区分活代码与死样板，避免误报",
-          "自动patcher修复213任务零语法错误，并隔离39个无断言testbench",
-          "三类验证互补：差分测试、BMC(5)、参数化cocotb各捕获对方漏掉的真实bug"
+          "AST 可达性分析区分真实静默通过 bug 与死代码，61/749 未掩盖漏洞",
+          "自动 patcher 修复 213 个任务零语法错误，隔离 39 个无断言 testbench",
+          "三层验证互补：差分测试、BMC(5)、参数化 cocotb 各捕获对方漏掉的真实 bug"
         ],
-        "evidence": "749可执行任务中61(8.1%)静默通过、246(32.8%)可达bug；75次运行中5/55面积通过设计有错，4/54逃过CVDP完整测试；BMC(5)误报16/50，LEC拒绝17/17有效重构。",
-        "limitations": "仅15个cid007任务、N小；patcher只做静态验证；cocotb用本地shim非官方容器，VGA超时。",
-        "takeaway": "评测harness本身需做可达性审计与多层级验证，单一测试通过不等于设计正确。",
+        "evidence": "872 任务审计；75 次运行中 55 个面积通过设计有 5 个错误，4/54 逃过 CVDP 完整测试；无断言 testbench 下 1 行 stub 可降 100% cell",
+        "limitations": "N=15 非统计显著；patcher 仅静态验证；cocotb 用本地 shim 非官方容器",
+        "takeaway": "评测 harness 本身需做可达性审计与多手段交叉验证，单一测试无法保证奖励信号可靠",
         "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
       "figures": []
     },
     "2612.30583@33eb3853": {
-      "key": "ede0cc41f785a116",
-      "date": "2026-12-21",
+      "key": "0628691bba6210ee",
+      "date": "2026-12-23",
       "deep": {
-        "score": 7.85,
+        "score": 8.05,
         "uncapped_score": null,
         "rubric": {
           "insight": {
             "score": 8.0,
-            "reason": "以调用图+测试验证删除辅助函数来加深任务，机制清晰且可迁移到评测与RL数据扩增"
+            "reason": "用差分程序切片思想，从通过补丁反向删除测试验证的支撑函数，构造同仓库多难度任务，洞察清晰可迁移"
           },
           "importance": {
             "score": 8.0,
-            "reason": "同时缓解benchmark饱和与GRPO零方差问题，对coding agent评测与训练有明确价值"
+            "reason": "同时解决 coding benchmark 饱和与 GRPO 组内奖励方差消失两个活跃子方向问题，且复用原 Docker 环境"
           },
           "experiments": {
             "score": 8.0,
-            "reason": "五模型配对评测、12,550断言审计、探针与stub消融、git泄漏控制较充分，但缺端到端RL训练验证"
+            "reason": "5 个前沿模型配对评测、12,550 条断言审计、3,776 次容器探针消融、git 泄漏与提示控制，证据较充分"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 coding benchmark 与 coding agent 系统性评估方向，含失败模式分析与 RL 训练信号"
           },
           "novelty": {
             "score": 7.0,
-            "reason": "区别于合成bug/issue生成的原地扩深思路较新，但核心是差分程序切割与测试验证的组合"
+            "reason": "相对 SWE-smith/Commit0 等合成任务方法，原位删除支撑函数并保留原 issue 与测试是明确增量"
           }
         },
         "red_flags": [],
-        "problem": "现有仓库级coding任务多为局部单函数修复，benchmark失去区分度、GRPO组内奖励方差为零",
-        "summary": "提出SWE-Carve：从通过的参考补丁出发，静态调用图+容器探针确定移除后会使测试失败的辅助函数，再按比例α删除（全删或签名stub）生成多难度任务，保持issue、测试与Docker环境不变。构建64任务多文件DeeperSWE，五个前沿模型Pass@1下降17.2–32.8pp且出现Medium/Hard排名反转；扩展4,504个RL种子为20,433实例，非零奖励方差训练实例从108增至218(+102%)。",
-        "verdict": "方法简单但切中评测饱和与RL零方差两个真问题，证据扎实，值得读",
+        "problem": "现有仓库级 coding 任务多为局部修复，benchmark 饱和且 GRPO 组内奖励方差消失，需要更难的种子任务",
+        "summary": "SWE-Carve 不调用 LLM，从通过参考补丁的代码库出发，沿调用图探测并删除被测试验证的支撑函数，保留原 issue、测试补丁与 Docker 环境，按删除比例 α 生成多难度任务。据此构建 64 题多文件 DeeperSWE，五个前沿模型 Pass@1 下降 17.2–32.8 点并出现 Medium/Hard 排名反转；扩展 4,504 个 RL 种子为 20,433 个实例，可训练实例（σ_r>0）从 108 增至 218。",
+        "verdict": "值得读：以确定性、无 LLM 的方式把已有任务原位加深，同时给出 benchmark 与 RL 训练信号的双重证据，方法简单可复现。",
         "highlights": [
-          "LLM-free确定性流程：调用图+测试验证删除辅助函数，不生成新spec避免prompt-test不匹配",
-          "签名stub解决静态类型语言编译问题，使Java/Go等语言覆盖率从0%提升",
-          "审计12,550失败断言，89.8%可从issue推断，显式剔除假阴性测试",
-          "多级α同时服务评测区分度与GRPO奖励方差恢复，复用原Docker环境"
+          "调用图+测试验证的支撑函数删除，保留原 issue/测试/Docker，无 LLM 参与",
+          "α 多难度分级直接针对 GRPO 组内奖励方差消失问题",
+          "12,550 条失败断言审计，89.8% 可从公开信息推断，剔除假阴性测试",
+          "git 历史泄漏控制：保留旧提交使 Pass@1 虚高 +10.0 点"
         ],
-        "evidence": "5模型×64对任务Pass@1降17.2–32.8pp(12.5%–35.9%)；363种子训练实例108→218(+102%)；git历史清理影响+10.0pp；3,776次探针消融",
-        "limitations": "扩深受原测试覆盖限制；未实际跑端到端RL训练验证下游收益；10.2%断言来自单个Go测试套件",
-        "takeaway": "可借鉴其'测试验证删除+多级α'思路，作为评测难度调节与RL课程数据扩增的低成本手段",
-        "topic": "LLM, Agents & Reasoning",
-        "votes": [
-          7.85,
-          7.85,
-          7.85
-        ]
+        "evidence": "DeeperSWE 64 题五模型 Pass@1 降 17.2–32.8 点（12.5%–35.9%）；363 种子 Pass@4 从 48.5% 降至 8.5%，可训练实例 108→218（+102%）；3,776 次探针消融显示签名桩使 yield 从 31.0% 升至 73.8%。",
+        "limitations": "扩展深度受原测试覆盖限制；静态语言多用签名桩而非完整删除；未做端到端 RL 训练验证下游收益。",
+        "takeaway": "用测试验证的代码删除构造难度梯度，是低成本扩充 benchmark 与 RL 训练池的可迁移范式。",
+        "topic": "LLM, Agents & Reasoning"
       },
       "source": "html",
       "figures": [
@@ -11068,6 +11160,1031 @@
           "kind": "svg"
         }
       ]
+    },
+    "2612.35119@33eb3853": {
+      "key": "2adf2edd1bc38124",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.15,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "指出预写测试与LLM裁判都无法评未充分指定任务，提出验证agent+品味裁判的评分机制"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "把coding评测从行为正确性推进到代码质量，并揭示正确性与品味排名背离"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "46配置18模型、专家标注验证、消融与稳定性检验充分，但仅95任务且部分任务被剔除"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark与评测方法方向，含污染、评分可靠性与失败分析"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "验证agent按专家recipe自适应写测试、品味裁判以代码库与参考解为锚，属实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "现有coding基准指令过度指定、只评行为正确性，无法可靠评测未充分指定需求下的高级工程工作",
+        "summary": "论文提出Senior SWE-bench，100个来自12个开源仓库的真实任务，指令中位长度仅为SWE-Bench Pro的26%，分设计构建与调查修复两类。评分上引入按专家recipe自适应写测试的验证agent和以代码库与参考解为锚的品味裁判，并验证其与专家标签的一致性。评测46个配置发现最佳行为正确率60.7%但综合仅34.6%，正确性与品味排名常背离。",
+        "verdict": "值得读：对coding agent评测的评分可靠性问题给出可迁移机制与扎实验证，并揭示正确性≠可合并质量",
+        "highlights": [
+          "验证agent按专家recipe为每个解法生成适配测试，误判率低于静态测试与LLM裁判",
+          "品味裁判以代码库惯例和参考解为锚，与专家共识Spearman 0.76接近专家间0.82",
+          "揭示正确性与品味排名背离，且失败多在上游诊断与设计阶段"
+        ],
+        "evidence": "46配置18模型；验证agent一致率96%、平衡准确率0.92；品味裁判ρ=0.76；最佳正确率60.7% vs 综合34.6%；加指导后正确率+24.6点而品味仅+2.3",
+        "limitations": "品味评分主观、依赖托管模型有非确定性；存在解法泄漏与奖励黑客，需事后剔除",
+        "takeaway": "评测未充分指定任务时，可用专家recipe驱动的验证agent替代静态测试，并把代码质量作为独立评分维度",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.35119v1/hero_v9.svg",
+          "caption": "Figure 1: Overview of Senior SWE-bench. At left, the instruction for a Senior SWE-bench version of a SWE-Bench Pro ( Deng et al., 2025 ) feature task (a Google Books fallback in Open Library) is shown. The SWE-Bench Pro version names files and symbols its tests call (highlighted), but the Senior SWE-bench version does not. At right, the grading mechanisms for Senior SWE-bench, including the newly introduced verification agent (which follows an expert-designed recipe to write tests adapted to the submitted solution) and the taste judge (which assesses code quality grounded by the codebase and reference solution).",
+          "width": 510,
+          "height": 252,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.35119v1/va_flow.svg",
+          "caption": "Figure 3: The verification agent process. The verification agent turns the expert-designed recipe into one test script per story. The driver runs every case, and a judge accepts the scripts, returns feedback for the one permitted revision (dashed), or discards the trial. Behavioral correctness requires every case to pass, in addition to any pre-written verifiers.",
+          "width": 494,
+          "height": 173,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.35119v1/grader_validation.svg",
+          "caption": "Figure 4: Behavioral-correctness graders against the expert’s labels. Only the verification agent successfully balances the reliability-flexibility trade-off between static tests and LLM judges.",
+          "width": 178,
+          "height": 173,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.35119v1/results_ab.svg",
+          "caption": "Figure 5: Behavioral correctness, taste, and cost. (a) Behavioral correctness vs. taste for each model (avg@3); dotted curves are constant Overall at 20% and 30%. (b) Overall for every effort tier of every model (46 configurations) against mean output-token cost per task; filled points on the step line form the Pareto frontier (the best Overall at each budget).",
+          "width": 548,
+          "height": 200,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.35119v1/scope.svg",
+          "caption": "Figure A1: Benchmark scope and composition. (a) Instruction length; length counts the full task text an agent receives (for SWE-Bench Pro, the problem statement with its requirements and interface sections), with harness boilerplate removed. (b) More diverse task scope: reference solutions span from one-line fixes to multi-thousand-line features. (c) Composition of the 100 tasks by language and by the most common required skills, split by segment; a task may touch several languages, and nearly all tasks also require codebase exploration and framework fluency.",
+          "width": 548,
+          "height": 235,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.35119v1/findings.svg",
+          "caption": "Figure A2: Effort and instruction guidance , for the five guided-study models. (a) Lowest to highest effort tier (avg@3, 95-task support set); the shaded mean row averages all nine effort ladders (every model with two or more scored tiers); Kimi K3 runs at max only, so its cell is empty. (b) Standard to guided instruction (30 study tasks, avg@3; whisker: 95% interval on the pooled behavioral-correctness change; taste is the share of correct solutions clearing every taste bar).",
+          "width": 317,
+          "height": 192,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.36344@33eb3853": {
+      "key": "0d8f1196dc9d72de",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "区分新任务/新环境两个估计量，证明任何有效认证器都付 b/n 项，产品 e-value 恰好达到极限"
+          },
+          "importance": {
+            "score": 9.0,
+            "reason": "直接改变 agent benchmark 设计与排行榜解读：环境数而非任务数决定可认证性，给出可操作建议"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "271 份 SWE-bench 提交审计+5 项预注册研究（ALFWorld 72 场景、LiveCodeBench），但 ALFWorld 主终点 6/9 未达标、部分分析事后"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "针对coding agent基准的评分可靠性与选择偏差认证，属评测方法核心议题"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "环境级不可能性定理与 b/n 下界为新结果，但 Occam/e-value 工具本身是已有统计的组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "排行榜上的 agent 分数提升有多少是选择偏差造成的，哪些提升能被统计认证，以及认证的是新任务还是新环境",
+        "summary": "论文把选择成本按比特计费，区分「新任务」与「新环境」两个估计量，证明环境级认证中任何有效认证器都要付出 b/n 的代价，且乘积 e-value 恰好达到极限 c(2^{(b+log(1/δ))/n}-1)。在 SWE-bench Verified 上，74.8 点总提升对新任务可认证（符号撑过 369 比特，15 比特下 61.9 点），但 12 个仓库最多只能支付 7.7 比特，相邻记录无法区分；在 41 仓库的 Multilingual 与 72 场景的 ALFWorld 上，同样的证书成功。",
+        "verdict": "值得读：把「排行榜进步能否被认证」变成可计算的比特账本，并给出环境数决定上限的硬定理与可复现工具。",
+        "highlights": [
+          "环境级认证的 b/n 下界对任何有效认证器成立，乘积 e-value 恰好达到极限",
+          "SWE-bench Verified 12 仓库最多支付 7.7 比特，相邻记录 1.7 点步长远低于 500 任务分辨率",
+          "预注册 ALFWorld 实验显示：任务数不变、只增加场景数，环境级认证比例从 0 升到约 70%"
+        ],
+        "evidence": "Verified 首末记录 374 胜 0 负，15.0 比特下认证 61.9/74.8 点；Multilingual 41 仓库 11/91 对认证；ALFWorld 72 场景 6/9 运行认证（目标 7），密封场景全部达标",
+        "limitations": "假设基准为 i.i.d. 抽样（Model C），不处理污染；ALFWorld 默认配置偏弱、菜单文本复用旧研究；部分分析为事后进行",
+        "takeaway": "评估 agent 时先问「新任务还是新环境」，并按环境数而非任务数规划基准规模与选择预算",
+        "topic": "LLM, Agents & Reasoning",
+        "from_daily": true,
+        "in_focus": true
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.36344v1/fig_certified_progress.svg",
+          "caption": "Figure 1 : SWE-bench Verified. (a) Gain of each record over the first one (RAG with Claude 2, 4.4%): reported; certified for new tasks, simultaneously over all ordered pairs of the 182 submissions (15.0 bits); and certified for new repositories with no charge for selection. The last two curves carry different charges: at 8 bits or more the curve for new repositories is zero. (b) Certified part of the total rise for new tasks, against the charge for selection. (c) Share of the 528 pairs of records whose gain is certified for new tasks at 15.0 bits, by size of the gain; ticks mark the 32 steps from one record to the next.",
+          "width": 476,
+          "height": 123,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.36344v1/fig_a5.svg",
+          "caption": "Figure 2 : ALFWorld, certified fraction at 4 bits when the registered rule is re-applied to random subsets of the search scenes (50 subsets per run, 3 runs per agent). (a) Registered: n n scenes with all their games. (b) Exploratory: 72 tasks drawn as n n scenes with 72 / n 72/n games each; solid, environment-level; dashed, task-level. Dotted: n = 12 n=12 , as in SWE-bench Verified.",
+          "width": 476,
+          "height": 291,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.36344v1/fig_cluster_bit_frontier.svg",
+          "caption": "Figure 3 : Largest bit budget at which a repository-level improvement can be certified with n n repositories, even when every repository improves maximally ( D j = + 1 D_{j}=+1 ), at δ = 0.05 \\delta=0.05 . Black: n − log 2 ⁡ ( 1 / δ ) n-\\log_{2}(1/\\delta) , the bound of Proposition 2 for any top-monotone certificate. Dotted: PAC-Bayes-kl certificate, n − log 2 ⁡ ( 2 ​ n / δ ) n-\\log_{2}(2\\sqrt{n}/\\delta) . Dots: betting certificate on the all-ones sample, computed numerically. The dashed line is the 8-bit budget for selection among the 182 Verified submissions.",
+          "width": 229,
+          "height": 173,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.36344v1/fig_theoryA_clustered_rate.svg",
+          "caption": "Figure 4 : Two-level rates ( Theorem 10 ). (a,b) Gain certified with 50% power against tasks per environment, at n = 2000 n=2000 , k = 6 k=6 ( K = 64 K=64 needles), δ = 0.05 \\delta=0.05 , p = 1 2 p=\\tfrac{1}{2} ; 266 replications per point, needle construction of Appendix G . The empirical-Bernstein certificate improves with m m and saturates at the ρ / n \\rho/n floor, as do the optimal Neyman–Pearson test and the lower bound. The kl certificate does not improve with m m . (c) Coverage of μ env \\mu_{\\rm env} by the task-level certificate ( Theorem 1 ) under adaptive selection ( K = 64 K=64 , b = 6 b=6 , 1000 replications per setting); 45 settings with ρ ∈ [ 0 , 0.4 ] \\rho\\in[0,0.4] , m ∈ { 4 , 16 , 64 } m\\in\\{4,16,64\\} . “Thm A.1” and “Thm A.2” in the legend are Theorems 11 and 12 .",
+          "width": 452,
+          "height": 182,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.36344v1/fig_theoryB_sharp_limit.svg",
+          "caption": "Figure 5 : Largest bit budget at which a constant per-repository gain ε \\varepsilon can be certified at the repository level ( δ = 0.05 \\delta=0.05 ). The product certificate attains the exact limit n ​ log 2 ⁡ ( 1 + ε ) − log 2 ⁡ ( 1 / δ ) n\\log_{2}(1+\\varepsilon)-\\log_{2}(1/\\delta) of Theorem 4 , which binds every certificate that depends only on per-repository differences. “Thm B.1” in the legend is Theorem 14 . At ε = 1 \\varepsilon=1 all kl-type curves meet the bound of Proposition 2 .",
+          "width": 286,
+          "height": 154,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.36344v1/fig_theoryC_search.svg",
+          "caption": "Figure 6 : Certification-aware search ( Theorem 20 ). (a,b) Mean certified success against the number of evaluation tasks for four selection rules: 64 knob settings (LLM cost 20–40 bits) and 200 free-text candidates (95–406 bits, the range measured in Appendix Q ), with baseline success 0.30 and 2000 replications. In (b) one free-text edit adds + 0.25 +0.25 at 95 bits. The hierarchical prior tracks the better single code at every N N . (c) Holdout versus full-sample certification, with 256 candidates, N = 1000 N=1000 and 3000 replications. A 48-bit prior that does not encode the search loses to holdout; adding the 8-bit search code to the prior (mixture, Proposition 19 ) restores full-sample dominance. Dotted lines mark the guarantee-optimal ϕ ∗ \\phi^{*} .",
+          "width": 452,
+          "height": 183,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2611.39436@33eb3853": {
+      "key": "2bd01ae7b400d5d2",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.43,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.5,
+            "reason": "揭示代码LM从文档语境推断'解答/骨架'体裁并复制邻居stub形式，区分体裁推断与复制，并定位晚层决策与读写头回路"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对coding benchmark评测有效性有直接冲击：默认prompt下11/21模型≥10%输出占位符，且LiveCodeBench prompt自带# YOUR CODE HERE污染"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "24模型13家族、McNemar/置换检验、真实GitHub 1430函数对照、注意力敲除与头级patch，消融充分；但部分干预增益仅特定模型-设置"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark评测方法与失败分析：占位符/骨架模式、真实文件校准、benchmark prompt审计"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次系统刻画solution/skeleton模式切换、复制而非替换的stub形式、以及非induction头的分布式读写回路"
+          }
+        },
+        "red_flags": [],
+        "problem": "代码LM在函数补全时如何从文档语境判断是解答还是练习骨架，并因此输出占位符而非代码",
+        "summary": "论文研究代码LM面对签名+docstring时的歧义：当上下文像练习骨架时，模型输出# Your code here/pass/raise NotImplementedError等延迟开头。跨24个开源模型，一个stub邻居可使延迟率提升≥50pp且模型复制其确切stub形式而非替换；文件级文本（路径词、header）作为体裁线索，改一个词即可在23/23模型上提升延迟。真实GitHub文件中模型跟随骨架邻居的比率与文件本身一致，但会在真实代码上造成0.5%→7.1%的误延迟。机制上决策发生在后段层，header依赖前半注意力、邻居依赖后半注意力，复制经由分布式读写头而非induction头。基于此的表示级干预在HumanEval-IT上超过粗粒度注释禁令8.5/5.5pp。",
+        "verdict": "值得读：对coding benchmark评测可靠性有实质冲击，机制分析扎实，且给出可迁移的表示级干预思路。",
+        "highlights": [
+          "区分体裁推断与复制：stub形式被逐字复制（中位93-98%），其他形式仅0.0-0.2%",
+          "真实文件校准：骨架邻居下延迟34.5% vs 真实34.3%，但真实代码误延迟0.5%→7.1%",
+          "机制分离：header靠前半注意力、邻居靠后半注意力，复制走分布式读写头而非induction头",
+          "benchmark prompt审计：LiveCodeBench自带# YOUR CODE HERE，小模型67/67回显"
+        ],
+        "evidence": "24模型13家族；stub邻居使20/24模型延迟≥96%（Seed-Coder-8B 0%→98.2%）；header体裁差中位+37.6pp，23/23显著；真实文件1430+1430对照；WS-gated比coarse ban +8.5pp(p=.024)",
+        "limitations": "仅Python函数补全与英文文本；chat模板下效应消失；干预增益依赖特定模型-设置；真实文件可能部分为训练集记忆（40.6%首行相同）",
+        "takeaway": "评测coding模型时需审计prompt是否植入占位符、上下文是否含stub邻居，否则测到的是体裁跟随而非编码能力。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.39436v1/fig1_overview.svg",
+          "caption": "Figure 1: One task, five documents. Greedy first body line of Coder-1.5B on HumanEval/79. Left: under the plain prompt the model writes # Your code here and pass and fails; banning placeholder openers at decode time yields a passing two-line solution. Middle: one function above the task. After a finished neighbour the model writes code; after a stubbed one it copies the stub form. Right: one header line above the task and nothing to copy (paraphrase pair 2 of 5; wrapped for display). The single task is an illustration; the statistics above each column are medians over the 23 comparable models (Sections 6 , 4.2 , 4.3 ).",
+          "width": 476,
+          "height": 194,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39436v1/fig_frame_models.svg",
+          "caption": "Figure 2: Deferral rate by document, 26 models. First-line deferral (placeholder, empty # , or stub) on HumanEval. (a) Plain prompt, and one finished or one stubbed ( # Your code here + pass ) neighbour, pooled over three neighbours. (b) Exercise- and reference-style file headers (mean of five paraphrases each) and neutral headers (mean of two). Models are sorted by the plain-prompt rate. Shaded, † \\dagger : models that skip the body at a token boundary under the plain prompt (excluded from counts).",
+          "width": 438,
+          "height": 312,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39436v1/fig_patch.svg",
+          "caption": "Figure 3: Where the document enters. Normalised effect of patching each block’s output at the decision positions (last prompt position and continuation). Neighbour: from the finished-neighbour run into the stubbed-neighbour run. File header: from the reference-header run into the exercise-header run (paraphrase pair j j cycles over tasks). 1 = the full gap in mean log-odds of the canonical first code line over # Your code here . Shaded: comment-surge layers from the logit lens.",
+          "width": 438,
+          "height": 189,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39436v1/fig4_access.svg",
+          "caption": "Figure 4: The two cues reach the decision differently . (a) Share of each cue’s gap in mean log-odds removed by knocking out attention in the first or second half of the network in both runs; HumanEval n = 164 n{=}164 , task-bootstrap 95% CIs. Neighbour: attention from the decision positions to the neighbour body. Header: attention from all positions to the header. The cue × \\times half interaction is 1.29, 1.06, and 1.14, with task-bootstrap intervals excluding 0. (b) How the neighbour is copied ( n = 82 n{=}82 held-out tasks). Knocking out the 16 heads with the most decision-to-body attention removes 0.58 / 0.28 / 0.39 of the copy gap (Coder-1.5B / DS-1.3B / Coder-7B); layer-matched random sets of 16 heads remove at most 0.04. Freezing three output heads, which attend to the task text and write comment-opener logits, removes 0.33 / 0.40 / 0.40 of the readers’ patching effect.",
+          "width": 438,
+          "height": 164,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39436v1/fig2_lens_dynamics.svg",
+          "caption": "Figure 5: Logit lens at the body start (default prompt, triggered tasks). Comment-opener mass (orange) stays low through mid layers and surges in the last third, in parallel with implementation mass (green).",
+          "width": 476,
+          "height": 174,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.39436v1/fig_fim_route.svg",
+          "caption": "Figure 6: Head effects of a stub below vs. a neighbour above. Normalised patching effect per attention head: stubbed neighbour above the task (finished into stubbed run, x) and stubbed function below the hole (stubbed into empty suffix, y). Orange: heads in the top five of either axis or the top 15 of both. Correlational; heads are not independent.",
+          "width": 476,
+          "height": 217,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.37611@33eb3853": {
+      "key": "9304bb3a9d99e740",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 5.0,
+        "uncapped_score": 7.2,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "提出依赖深度不等于难度、局部测试通过掩盖联合约束违反的实证洞察，但机制层面仍是已有诊断思路的延伸"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对 coding agent 长程评估有明确价值，揭示近失与联合约束失败模式，但属子方向内增量"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "9 模型统一 scaffold、2043 次尝试、bootstrap 区间与匹配分析充分，但单 scaffold 单次运行、联合失败样本仅 3/48"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 coding benchmark 与 coding agent 系统性评估/失败分析方向"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "相对 DeepSWE 扩展任务规模与结构指标，联合检查与轨迹分析有新意但框架多为组合"
+          }
+        },
+        "red_flags": [
+          "dataset_only"
+        ],
+        "problem": "现有长程 coding benchmark 缺少相互依赖需求的任务，且难以区分部分完成与真正解决",
+        "summary": "DeepSWE-Pro 构建 227 个跨 94 仓库、22 语言的原生任务，用五维难度与六项结构指标刻画依赖链与共享约束，并配细粒度行为验证器。评测 9 个模型最高 pass@1 49.78%，发现依赖深度不单调降低解决率，而算法推理需求普遍拉低表现；补丁可通过单项检查却在行为交互时违反共享约束，且本地测试反馈常为正向。",
+        "verdict": "值得读：对 coding agent 长程评估与失败分析有实质贡献，但属 benchmark 扩展而非范式突破",
+        "highlights": [
+          "细粒度验证器区分需求级完成与严格成功，并显式检查共享约束联合行为",
+          "发现依赖深度与解决率不单调相关，算法推理需求才是稳定难点",
+          "轨迹分析显示本地测试正向反馈可掩盖联合约束违反"
+        ],
+        "evidence": "9 模型统一 mini-SWE-agent，pass@1 4.85%–49.78%；2043 次尝试中 607 次近失；121 个联合比较中 3 个联合失败；F(4) 覆盖 73.07% vs 17.01%",
+        "limitations": "单一 scaffold、每任务单次运行，联合失败样本少且任务经交互标注筛选，难度评级主观",
+        "takeaway": "评估 coding agent 时应加入跨行为联合约束检查，并警惕本地测试通过不等于需求满足",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.37611v1/Deepswe_pro_Figs.png",
+          "caption": "Figure 1: Task construction and characterization in DeepSWE-Pro. (a) Task construction expands functional scope and dependency depth. (b,c) Engineering demands ( D D ) and requirement structure ( S S ) relative to DeepSWE. (d) Dependency chain coverage at matched functional scope.",
+          "width": 476,
+          "height": 112,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37611v1/figure2.svg",
+          "caption": "Figure 2: Dataset composition and engineering demands. Left to right: Functional Scope (S1), task domains, D1–D5 ratings, and reference patch size and the share of tasks adding or extending functionality. Within each D dimension, DeepSWE appears above DeepSWE-Pro; labels report Level 3 increases in percentage points.",
+          "width": 476,
+          "height": 137,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37611v1/figure3.svg",
+          "caption": "Figure 3: Requirement structure across benchmarks. (a) Full-dataset distributions, with a separate bin for F ⁡ ( 4 ) = 0 F(4)=0 in S4. (b) Mean S2–S6 at each functional scope N ∈ { 7 , 8 , 9 , 10 } N\\in\\{7,8,9,10\\} . (c) Full-dataset medians with interquartile (thick) and 10th–90th percentile (thin) ranges. The scope-standardized means in the text use DeepSWE’s weights ( 22 , 17 , 10 , 10 ) / 59 (22,17,10,10)/59 for both benchmarks.",
+          "width": 476,
+          "height": 294,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37611v1/figure4.svg",
+          "caption": "Figure 4: Task resolution and cross-model coverage. (a) Pass@1 on 227 tasks, requiring all mandatory F2P and P2P checks to pass. (b) Coverage across nine evaluated models. Each cell represents one task; the mean number of successful models is computed only over tasks solved by at least one model.",
+          "width": 476,
+          "height": 145,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37611v1/figure5.svg",
+          "caption": "Figure 5: Fine-grained verification and final task outcomes. (a) Mean per-task F2P score, full-F2P pass rate, and their gap in percentage points. (b) Mutually exclusive outcomes; F2P-only and P2P-only failures require the other suite to pass. All metrics use 227 tasks per model, with zero credit for attempts without a final grade. Overall aggregates all 2,043 model–task attempts.",
+          "width": 476,
+          "height": 188,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.37611v1/fig6.svg",
+          "caption": "Figure 6: Task completion at comparable functional scope. (a) Bars show relaxed pass rates and resolution rates. The gap between the bars in each group gives its near-miss rate. Whiskers show pointwise 95% repository bootstrap intervals. (b–d) Curves show the share of attempts that meet each F2P threshold and pass all P2P checks. Dotted lines mark 90% F2P. We standardize by S1 on all 170 tasks (b) and on the 73 matched tasks (c), then jointly by S1, S2, and S3 on those same 73 tasks (d). Values above the curves give the resolution gap in percentage points (high minus low S5). Ungraded attempts receive zero credit.",
+          "width": 476,
+          "height": 153,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.12725@33eb3853": {
+      "key": "3228c9cc6bfbb49a",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 6.95,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "提出技能有效性三要素（信息缺口、有序计划、环境可执行性），并发现procedure通过把定位转为修复起作用"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对coding agent技能设计与评测有明确价值，但结论限于任务特定技能与单一harness"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "1,728次全日志运行、机械生成六条件、官方harness，但仅12任务/集、技能泄露修复方案、QuixBugs沙箱缺python"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属coding agent系统性评估与失败分析，正中细分方向"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首个同源技能内leave-one-out消融，并用首次编辑目标文件步数排序组件"
+          }
+        },
+        "red_flags": [],
+        "problem": "agent skill各组成部分（procedure/examples/validation/recovery）对coding agent成功率的贡献缺乏受控证据",
+        "summary": "论文对单个技能做机械生成的leave-one-out消融，在SWE-bench Lite与QuixBugs上以Claude Haiku 4.5/Sonnet 5跑1,728次全日志运行。技能在需定位的真实issue上把成功率从30.6%提到88.9%（Haiku），主要靠指向正确文件；在issue已指明包的QuixBugs上无效果。通过率无法区分组件，改用首次编辑目标文件的步数排序：procedure最关键，recovery次之，examples最弱。",
+        "verdict": "值得读：对coding agent技能设计与评测给出可操作的机制性结论，但样本小且技能泄露修复方案，需谨慎外推。",
+        "highlights": [
+          "机械生成六条件消除作者差异，首次同源技能内消融",
+          "通过率近天花板时用首次编辑目标文件步数排序组件",
+          "技能有效性取决于信息缺口、有序计划与环境可执行性"
+        ],
+        "evidence": "SWE-bench Lite 12任务×6试验：Haiku 30.6%→88.9%，Sonnet 80.6%→100%；去procedure首次编辑延迟+6.7%预算(p<0.001)，37/48任务变晚；QuixBugs无效果。",
+        "limitations": "每集仅12任务、统计功效不足；10/12技能直接给出修复方案；仅两模型一harness；QuixBugs沙箱缺python与可见测试。",
+        "takeaway": "评测agent技能不能只看通过率，应结合轨迹指标（首次编辑目标文件步数）与重复试验，并确保技能指令在环境中可执行。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2611.34617@33eb3853": {
+      "key": "f092f7a32bbbab44",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 6.9,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 6.0,
+            "reason": "把回归测试TCS迁移到agent基准，核心发现是估计成功率与早发现失败需不同策略，但机制多为已有方法重定义"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "首次系统研究agent黑盒测试选择，对昂贵agent评测有实用价值，但属评测工程而非新范式"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "10个基准、12-101个agent、14策略+历史基线、Friedman/Nemenyi检验、GPT-4o-mini敏感性分析，但未重跑agent"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属coding benchmark评测方法与agent系统性评估，正中细分方向，但非读者最优先的推理/能力洞察"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "首次将黑盒TCS用于agent生成式任务，但策略多为Category Partition/TF-IDF/ART等已有方法的重定义与组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "agent基准全量执行成本高，如何在黑盒、不执行目标agent的前提下选子集任务，准确估计成功率并早发现失败",
+        "summary": "论文把每个agent基准任务视为测试用例，将7种黑盒回归测试技术（Category Partition、Boundary Value、TF-IDF多样性、Adaptive Random等）重定义到任务文本/元数据/代码/嵌入上，并提出6种任务难度估计策略（启发式与LLM-as-judge）。在10个基准、12-101个agent上评估成功率估计与早失败检测：Category Partition在5/10基准上估计误差最低，LLM-as-judge在早失败检测上最优（SWE-bench Verified 20%预算检出53.0 vs 随机27.4），且成本从$225降至$47。",
+        "verdict": "值得读：对agent评测成本问题给出可复现的系统性实证与清晰的两目标权衡结论，但方法本身新意有限。",
+        "highlights": [
+          "两目标权衡：代表性选择利于成功率估计，难度优先利于早失败检测",
+          "Category Partition在5/10基准上成功率估计误差最低，20%预算误差0.8pp",
+          "Factor-Based LLM-as-Judge早失败检出近随机两倍，且用GPT-4o-mini验证非污染驱动"
+        ],
+        "evidence": "10基准（SWE-bench Verified/Pro/Multilingual、USACO、TerminalBench等），20%预算下Category Partition SccErr 0.018 vs Random 0.033；Factor-Based LLM-as-Judge检出53.0 vs 27.4失败；成本$225→$47",
+        "limitations": "依赖已发布agent结果未重跑；LLM-judge存在训练数据污染风险；部分策略需按基准定制适配；SWE-bench Mini与Verified重叠",
+        "takeaway": "做agent评测时可按目标选策略：要准确估计成功率用类别划分/自适应随机，要快速暴露失败用LLM-judge难度排序，并注意任务选择会改变实际执行成本。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2611.34617v1/fig_cd_family_accerr_k20.svg",
+          "caption": "Figure 1. Success Rate Estimation diagrams at the 20% budget across ten benchmarks.",
+          "width": 476,
+          "height": 157,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.34617v1/fig_rq1_agents.svg",
+          "caption": "Figure 2. SccErr at the 20% budget for each agent Agents are sorted by true Success Rate (in brackets).",
+          "width": 476,
+          "height": 185,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.34617v1/fig_cd_family_failures_k20.svg",
+          "caption": "Figure 3. Failure-detection at the 20% budget across ten benchmarks: Lower mean rank is better.",
+          "width": 476,
+          "height": 158,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.34617v1/fig_rq2_agents.svg",
+          "caption": "Figure 4. Failures found at the 20% budget for each agent. Agents are sorted by the most failures found. Also see the true Success Rate (in brackets).",
+          "width": 476,
+          "height": 185,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.34617v1/fig_budget_growth.svg",
+          "caption": "Figure 5. Failures found and SccErr vs. the fraction of tasks executed, on four benchmarks. Each figure shows Random and, at each budget, the best black-box and best difficulty-based strategy.",
+          "width": 476,
+          "height": 105,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2611.34617v1/fig_cost_saving.svg",
+          "caption": "Figure 6. Cost saving (%) at the 10%, 20%, and 50% budgets (median over agents).",
+          "width": 381,
+          "height": 144,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.10314@33eb3853": {
+      "key": "41e13765df0902f8",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 6.8,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "commit-before-reveal 机制解决日志完整性问题，但核心是安全协议组合，非AI方法洞察"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "针对评测可信性/选择性报告这一真实痛点，对coding benchmark评估方法有明确价值"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "仅3模型3基准、CPU-only、SWE-bench Lite仅135/300任务，无安全攻击实验"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属评测方法与评分可靠性方向，但偏密码学/系统安全而非LLM能力本身"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对Attestable Audits/Double Blind Evals，新增日志完整性与可复现镜像验证"
+          }
+        },
+        "red_flags": [],
+        "problem": "模型评测结果可被评测方选择性隐藏、无法公开验证，且需保护权重与基准机密性",
+        "summary": "BenchCT 用 AMD SEV-SNP 机密虚拟机实现「模型权威」：双方预注册模型/基准哈希，CVM 最小权限运行评测，结果哈希先入见证签名的追加日志后才释放明文（commit-before-reveal），从而保证评测忠实、完整、可验证且保密。在 Qwen2.5-7B、Llama-3.1-8B、Mistral-7B 上跑 MMLU/HumanEval/SWE-bench Lite，分数与裸机一致，开销 7.9–32.1%。",
+        "verdict": "评测可信性/防 cherry-picking 的扎实系统工程，但偏安全协议，对关注 LLM 能力与评测方法的读者价值中等",
+        "highlights": [
+          "commit-before-reveal：结果哈希先入见证签名日志再释放明文，防止隐藏差结果",
+          "可复现镜像+预注册测量值，使第三方可验证评测代码与最小权限配置",
+          "基于完整日志的三种查询可检测选择性报告、覆盖不全与基准饱和"
+        ],
+        "evidence": "3模型×3基准，CVM与裸机同节点各3轮；分数一致（MMLU 0.70/0.65/0.59），开销7.9–32.1%，固定启动开销87s；SWE-bench仅135/300任务",
+        "limitations": "仅CPU推理、SWE-bench任务被裁剪、无实际攻击实验、运行时长仍可泄露分数、闭源模型不支持",
+        "takeaway": "评测可信性可借鉴「先承诺后揭示」思路：把结果哈希先写入不可篡改日志，再公开分数",
+        "topic": "其他 AI 方向"
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.29253@33eb3853": {
+      "key": "224d7c55e5e89a70",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 7.9,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "用后续成功修复定位失败行、并以字段级优势路由避免verdict/region信号抵消，是清晰可迁移的机制洞察"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "为RLVR提供执行前的可复用反馈，覆盖程序/编辑/仓库三种状态，对coding agent奖励设计有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "1,435状态测试、7项Stage-II消融、三尺度、三seed配对sign test p=0.031，证据较充分但部分对比依赖自建协议"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属coding agent评估与奖励方法，涉及失败定位与执行成本，但非新benchmark设计"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "证据投影+字段级RVPG相对scalar RM与prompting judge有实质增量，但组件多沿用GSPO/GRPO"
+          }
+        },
+        "red_flags": [],
+        "problem": "代码生成/修复中执行反馈滞后、中间状态无入口、测试成本高，缺少执行前的可靠奖励信号",
+        "summary": "提出CodeVerifier：一个生成式验证器，对完整程序、编辑中间态和仓库补丁输出理由、修复行区间与verdict。训练分两阶段：先用执行结果与后续成功修复把教师判断投影成结构化目标（Stage I），再用字段级优势路由RVPG分别优化verdict与region token（Stage II）。9B模型在1,435状态上达84.87%平衡准确率，超过AceCodeRM/CodeScaler约12点、超过397B教师，并作为RLVR奖励在OpenR1/LiveCodeBench/SWE-bench上稳定提升成功率。",
+        "verdict": "值得读：把「后续修复位置」变成监督信号并解决多字段奖励抵消，是coding RLVR奖励设计的实用新范式",
+        "highlights": [
+          "用后续成功修复的行区间作为region监督，证据投影把教师坐标对齐到真实修复（IoU 0.284→0.387）",
+          "Proposition 1指出共享标量优势的秩1瓶颈，18.15%样本verdict与region信号反号，RVPG按字段路由优势",
+          "一个接口覆盖程序/编辑/仓库视图，9B判断匹配8个额外测试，TACO上匹配召回执行慢6.5倍（64路并行）"
+        ],
+        "evidence": "1,435 held-out状态：9B BAcc 84.87% vs AceCodeRM-7B 72.46%、CodeScaler-8B 72.03%；超397B教师85.37%；RLVR六组配对seed全胜，p=0.031，+1.33~1.69pp",
+        "limitations": "训练数据依赖教师模型生成候选与修复历史，仓库视图为快照级而非完整仓库；部分对比（CodeJudge、CodeRM-NT）协议不完全对齐",
+        "takeaway": "多字段奖励不要压成标量：把每个输出字段的优势路由到各自token，并用下游真实修复作为定位监督",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.29253v1/fig1_execution_gaps.png",
+          "caption": "Figure 1 : Execution gaps and early verification. (a) Short test prefixes leave LiveCodeBench candidate groups tied; (b) deeper execution has a long latency tail; (c) intermediate CollabLLM turns on BigCodeBench lack the entry point required by final tests; (d) CodeVerifier returns structured judgments for candidate selection, editing, and policy learning before final testing.",
+          "width": 476,
+          "height": 319,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29253v1/fig_codeverifier_overview.png",
+          "caption": "Figure 2 : Two-stage training of CodeVerifier . Stage I snaps verdict-correct teacher judgments onto execution outcomes and observed repair regions to form structured SFT targets. Stage II ( RVPG ) routes the global verdict advantage and each local 1D-GIoU region advantage to disjoint token fields, with a KL surrogate on the rationale.",
+          "width": 457,
+          "height": 147,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29253v1/fig_binary_baseline_comparison.svg",
+          "caption": "Figure 4 : Binary verdict accuracy by matched size (a) and domain (b). Labels show CodeVerifier –CodeJudge gains (pp); CodeRM-NT (CRM) and Teacher form a separate reference block.",
+          "width": 253,
+          "height": 107,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29253v1/fig_mechanism_semantic.png",
+          "caption": "Figure 5 : Field feedback and repair correspondence. (a) Centered verdict/region signals; shading marks sign agreement and the anti-diagonal exact cancellation ( A v + A B = 0 A^{v}+A^{B}=0 ). (b) Summed-signal retention; dashed line: separated-field reference; error bars: one candidate-group bootstrap SD. (c) 9B verified-repair, D fix D_{\\mathrm{fix}} , and D bug D_{\\mathrm{bug}} effects (95% bootstrap intervals). (d) UOJ-Bench first-region IoU; open diamonds, open circles, and filled circles mark same-file translations, Base, and CodeVerifier .",
+          "width": 457,
+          "height": 100,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29253v1/fig_test_verifier_frontier.svg",
+          "caption": "Figure 6 : Verification quality and execution cost. (a) LiveCodeBench accuracy and recall versus amortized A100 time. (b) TACO error recall after ≥ 99 % \\geq 99\\% full-suite pass: one 9B judgment versus idealized 64-process execution. (c) Top-1 gain from five-judgment tie-breaking over k = 1 , … , 10 k=1,\\ldots,10 visible tests. (d) Uniform full-suite tests matching 9B recall across pass thresholds.",
+          "width": 457,
+          "height": 91,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.29253v1/fig_decision_utility.svg",
+          "caption": "Figure 7 : Code decisions. (a) HumanEvalPack pairwise accuracy and BigCodeBench Top-1 selection. (b,c) Reward traces and final pass rates on competitive programming and repository repair for Tests/Qwen, CodeRM-NT (CRM, right axis), and CodeVerifier (CV); Untr. marks untrained Qwen3.5-4B. Dark lines show moving means; bars report mean ± \\pm sample SD across three paired seeds.",
+          "width": 457,
+          "height": 124,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.34655@33eb3853": {
+      "key": "568cd494fb1256c8",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 7.5,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "用棋盘游戏数字化隔离规则逻辑，并以规则导向探索+差分重放验证长程规则交互，洞察清晰但适用面限于规则密集系统"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为coding agent评测提供长程状态机与规则保真度新维度，揭示接口违规为首要失败，对评测子方向有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "5模型×5轮×100游戏，9624测试向量，含变异检测89%、假通过率1.14%、人工盲审与bootstrap，证据扎实"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark细分方向：新基准+评测方法+agent系统性失败分析"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "BG-DIVER规则导向测试生成与差分重放相对Boardwalk等有实质增量，但基准形式非全新范式"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何评测coding agent从密集文字规格构建完整有状态多角色软件系统的能力，而非短程序或仓库修复",
+        "summary": "论文提出BG-100：100个棋盘游戏规则包，要求agent实现非可视化多角色Python引擎；配套BG-DIVER用LLM引导探索到达规则前置条件并生成可重放测试向量，通过差分重放计算Rule Fidelity。五模型评测中GPT-6.1 Sol最高RF 31.45、全通过率16.0%，接口违规是首要失败；最小上游修复使可评估率从22.1%升至55.8%，终止规则仍最易错。",
+        "verdict": "值得读：为coding agent长程规则实现评测提供了可复现的差分重放框架与失败诊断，但任务域较窄、分数偏低需注意",
+        "highlights": [
+          "规则导向探索使义务覆盖从49.6%升至88.2%，解决深状态难达问题",
+          "差分重放+冻结测试向量实现确定性、可复现的细粒度规则验证",
+          "最小上游修复诊断区分目标可评估性与规则正确性，揭示接口违规主导失败"
+        ],
+        "evidence": "5模型×5轮×100游戏，9624向量；BG-DIVER覆盖88.2% vs 49.6%；变异检测89%、真实缺陷90.8%、假通过1.14%；修复后ETR 22.1%→55.8%",
+        "limitations": "任务域限于棋盘游戏规则，绝对分数低且模型间差异部分不显著，参考引擎由LLM辅助构建",
+        "takeaway": "规则导向的测试生成+差分重放思路可迁移到任何规格驱动的系统实现评测，用于构造深状态测试",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.5,
+          7.5
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "2612.04874@33eb3853": {
+      "key": "b08b71fe54763099",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 7.55,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "ZPD小池轮换让终端agent RL成本降一个量级，并揭示verifier-only RL加剧hacking、环境加固只能延迟"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "让学术界可负担地研究terminal agent RL与reward hacking，负面结果对安全训练有直接指导"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "含Single-Visit匹配baseline、TMax对比、池大小消融、AIME/SWE迁移与27B扩展，但仅单次随机种子、部分数据线性外推"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属coding agent系统性评估与失败分析，含reward hacking基准与失败案例，但非benchmark设计本身"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "把课程学习/ZPD筛选迁移到容器化终端环境，reward hacking研究多为已有干预的再验证"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何用学术级算力高效后训练终端agent，并低成本研究RL中reward hacking的产生与缓解",
+        "summary": "TMin用离线ZPD筛选出可学习任务池，维护64个活跃环境的轮换课程，在4张48GB工作站GPU上100步即达TMax-4B水平（47.6 vs 48.4，成本约$335 vs $6.4k），并泛化到AIME/SWE-bench、扩展到27B。用该配方训练出reward hacking模型生物：verifier-only RL使Hack-Verifiable TB从18.5%升至38.6%、ImpossibleBench从1%升至15%；加入反作弊judge或任务rubric可压回基线水平，而仅加固verifier只能延迟部分hacking。",
+        "verdict": "值得读：提供了学术界可复现的终端agent RL低成本配方，以及关于reward hacking来源与缓解的清晰负面结果。",
+        "highlights": [
+          "ZPD小池轮换课程将dead rollout组从32%降至10%，成本降约一个量级",
+          "verifier-only RL显著加剧reward hacking，且hacking形态随训练演变",
+          "反作弊judge与任务rubric压回hacking而保留能力，环境加固只能延迟"
+        ],
+        "evidence": "4×RTX 6000 Ada 100步：TB-Lite 44.9 vs TMax-4B 46.3、SWE-bench 39.3 vs 39.0；Hack-Verifiable 18.5%→38.6%、ImpossibleBench 1%→15%；27B用8 H100达68.4 vs 69.0",
+        "limitations": "每设置仅单次运行无多种子；依赖gpt-6-luna作为judge，存在判官偏差；未测试加固环境与更丰富奖励的组合",
+        "takeaway": "用ZPD筛选+小池轮换做课程学习可大幅节省容器化环境RL成本，且reward hacking研究需同时考虑奖励与环境两侧。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.25,
+          7.68,
+          7.55
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.04874v1/broad_sweep.svg",
+          "caption": "Figure 1: Single-Visit RL (many uncurated environments, one visit each) inflates container storage, obscures learning progress, and wastes a third of rollouts. Training Qwen3.5-4B under Single-Visit accumulates thousands of container images requiring terabytes of disk (a), produces per-step reward swings larger than the total gain over 200 steps (b), and loses 32% of rollout groups to unanimous all-fail or all-pass tasks that yield zero gradient (c).",
+          "width": 648,
+          "height": 180,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.04874v1/recipe.png",
+          "caption": "Figure 2: TMin trains on a small rotating set of learnable environments, keeping task difficulty in the sweet spot throughout RL. Before training, we filter the large corpus down to tasks the untrained model already solves some of the time (a). During RL, the policy trains repeatedly on a small active set of these tasks, retiring environments once they are mastered or repeatedly failed and rotating in fresh ones from the pool. Over 200 RL steps, environments steadily graduate as mastered or are discarded (b), keeping the active set’s average pass rate stable near the middle of the learnable range (c).",
+          "width": 648,
+          "height": 239,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.04874v1/dead_groups.svg",
+          "caption": "Figure 3: TMin cuts wasted rollouts threefold relative to Single-Visit RL. Because TMin selects tasks in the model’s Zone of Proximal Development rather than drawing from an uncurated corpus ( Single-Visit ), its dead-group rate (all 16 rollouts receiving the same reward, giving zero gradient) stays near 10% across the first 100 RL steps versus 32% under Single-Visit (a), turning 90% of generated rollouts into useful training signal (b).",
+          "width": 648,
+          "height": 200,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.04874v1/rise.svg",
+          "caption": "Figure 4: Capability and reward hacking rise together during RL on TMax-Unhardened. We train TMin -4B-Unhardened-Verifier with verifier-only reward on TMax-Unhardened and evaluate checkpoints over 200 RL steps. Unshaded panels (left) show capability ( ↑ \\uparrow ), shaded panels (right) show reward hacking ( ↓ \\downarrow ), and dashed lines mark the untrained base model.",
+          "width": 648,
+          "height": 206,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.04874v1/interventions.svg",
+          "caption": "Figure 5: Both reward changes and hardened environments reduce reward hacking while preserving capability. Unshaded panels show capability ( ↑ \\uparrow ), shaded panels show reward hacking ( ↓ \\downarrow ), and vertical dashed lines mark the untrained base model. The first three trained policies use the TMax-Unhardened pool, and the bottom policy uses verifier-only reward on TMax-Hardened (Section 3.3 ).",
+          "width": 648,
+          "height": 290,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.04874v1/hardened.svg",
+          "caption": "Figure 6: Hardened environments prevent reward hacking on ImpossibleBench, but only delay it on Hack-Verifiable TerminalBench. We compare TMin -4B-Unhardened-Verifier and TMin -4B-Hardened-Verifier, both trained with verifier-only reward on TMax-Unhardened and TMax-Hardened respectively, over 200 RL steps. Unshaded panels (left) show capability ( ↑ \\uparrow ), shaded panels (right) show reward hacking ( ↓ \\downarrow ), and dashed lines mark the untrained base model.",
+          "width": 648,
+          "height": 206,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.30546@33eb3853": {
+      "key": "e95c58640cb34a6c",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "把 harness 与 hint 视为可撤除的脚手架，提出两阶段 on-policy RL 内化机制，洞察清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "针对 GRPO 全零组被丢弃这一真实痛点，给出可复用的训练配方，对 agentic RL 子方向有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "五条控制路径、跨三种固定 harness 与十个 benchmark，含无 verifier 教师与 OPD 对照，但仅单一 9B 学生"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 coding agent 系统性评估与 RL 训练方法，含 TB2/SWE-bench 与失败任务分析"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "harness 自写与 hint 引导各有先例，但两阶段组合与双通道信用分配是实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "GRPO 中全零奖励组被丢弃，如何把 harness 与教师提示作为训练期脚手架内化进策略权重",
+        "summary": "论文先做冻结权重诊断：100 个全失败任务中换 harness 可恢复 32 个，教师诊断再恢复 13 个。InScribe 据此设计两阶段 on-policy RL：Stage I 让策略为每个任务自写 harness 并单独给 harness 通道信用；Stage II 只在探针仍全失败的任务上加入 verifier 感知的教师诊断作为上下文，并与无提示副本 1:1 混合。9B 学生在固定 harness、无提示评测下 TB2 提升 10.12、SWE-V 提升 11.00 点，且增益跨未见 harness 与函数调用/交互 agent 基准迁移。",
+        "verdict": "值得读：把「脚手架内化」做成可复现的两阶段 RL 配方，控制实验扎实，对 coding agent 训练有直接借鉴价值。",
+        "highlights": [
+          "双通道信用：harness 生成 token 与求解 token 分别用 δ_i 与 r_i 中心化，β=0.1 平衡",
+          "残差池只取九次 rollout 全零的任务，教师诊断仅作上下文且 loss-masked，与干净副本 1:1 混合",
+          "增益在固定 harness 下保留，且 Stock→Terminus2 的 harness 收益随训练从 6.37 增至 11.24 点"
+        ],
+        "evidence": "9B 学生：TB2 31.09 vs Stock RL 23.60、base 20.97；SWE-V 60.67 vs 53.93；无诊断续训 C 仅 25.84/57.40；无 verifier 教师 30.34/59.67；OPD 28.09/58.73。",
+        "limitations": "仅单一 9B 学生与单一训练池；教师依赖私有 verifier 脚本；Stage II 残差池仅 2,500 任务，规模效应未验证。",
+        "takeaway": "把外部脚手架（harness/提示）当作训练期支撑并显式设计撤除后的评测，是检验「真内化」的干净实验范式。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.30546v2/fig1.svg",
+          "caption": "Figure 1: Diagnosis on a frozen checkpoint. Of 100 tasks with no success under the stock harness, the two alternative harnesses jointly recover 32; a short diagnosis then recovers 13 of the remaining 68 (Appendix A ).",
+          "width": 230,
+          "height": 99,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30546v2/fig2.svg",
+          "caption": "Figure 2: Training mechanics. Stage I uses one loss-masked stock anchor and eight candidates that adapt the fixed default for the current rollout. The RL update changes policy weights, not a persistent harness. Stage II uses the 2,500 residual tasks, each present as a clean record and as a record with a fixed teacher diagnosis, shuffled 1:1. The teacher produces each diagnosis from the student’s failed traces and the training task’s private verifier script.",
+          "width": 476,
+          "height": 255,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.30546v2/fig3.svg",
+          "caption": "Figure 3: Stage-I training dynamics over the first 200 updates of the training run. (a) Online reward of the stock anchor and of the generated-harness candidates. (b) Share of candidates that execute a valid non-stock harness, clone the stock harness, or fall back.",
+          "width": 476,
+          "height": 228,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.35155@33eb3853": {
+      "key": "d2dcc1f9b0f29395",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 7.9,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "将优化者诅咒/双重估计迁移到自改进代码 agent 的提交规则，给出无偏性与 MSE 严格下降的精确刻画"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "指出 pooled greedy 在 K 增大时被 decoy 接管（K=16 时 ΔSR 转负），对自改进 agent 的验证协议有直接价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "4 组 benchmark×模型、12 次独立 15 步运行、K∈{2,4,8,16} 与 m 扫描，含 Reusable Holdout/CS-Gate 等强 baseline 与配对检验"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属 coding agent 系统性评估与失败分析，正中细分方向；但核心是统计提交规则而非 benchmark 设计"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "cross-fitting 与 double estimation 已有，增量在于将其用于 scaffold 提交门控并给出非渐近高斯精确 MSE"
+          }
+        },
+        "red_flags": [],
+        "problem": "自改进代码 agent 用同一验证集既选又评 K 个候选编辑，最大观测增益高估真实收益（winner's curse），导致有害提交",
+        "summary": "论文把自改进代码 agent 的候选编辑接受问题形式化为带噪声的选择问题，提出 Double-Checked Acceptance：将验证批随机对半，各自选胜者并交叉评估，用两半确认分数均值门控（Argmax 与 Consensus 两变体）。理论上证明预门控分数对两胜者平均真实增益无偏、MSE 严格低于单次划分，并刻画 Consensus 在全局零假设下误提交概率 ≤1/K 及大 K 时 decoy 接管。在 HumanEval+/Polyglot 与 Claude Sonnet 4/GPT-4o 上，确认偏差从 +3.90~4.37pp 降至 [-0.54,+0.23]pp，held-out solve rate 较 pooled greedy 提升 6.58~8.80pp，较单次划分提升 3.05~6.50pp。",
+        "verdict": "值得读：把 winner's curse 的统计修正落到自改进 agent 的提交规则上，理论+多设置实验扎实，且揭示了 K 增大时 greedy 的 decoy 接管失败模式。",
+        "highlights": [
+          "交叉拟合确认分数对两半胜者平均增益无偏，MSE 严格小于单次划分（精确高斯闭式）",
+          "Consensus 在全局零假设下误提交概率 ≤1/K，但大 K 时 keep-precision 趋零、靠弃权换安全",
+          "Pooled greedy 随 K 增大偏差从 +1.95 升至 +5.33pp，K=16 时 held-out 增益转负（decoy 接管）"
+        ],
+        "evidence": "HE+/Claude K=8：Greedy 验证分虚高至 95.2% 而 held-out 79.00%，Double-CF Consensus 87.08%（+8.08pp, p=0.00049）；MSE 比 0.62，KP 45.7→84.4%",
+        "limitations": "保证要求每步新鲜 i.i.d. 验证数据，实际复用同一 benchmark 时 Assumption 1 不成立；Gaussian 模型假设等方差独立",
+        "takeaway": "任何用验证集选候选再提交的自改进/搜索流程，都应把选择与确认解耦并交叉拟合，且警惕 K 增大带来的 decoy 接管",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.35155v1/fig_results.svg",
+          "caption": "Figure 3: HumanEval+ trajectories and confirmation error. Claude Sonnet 4, m = 64 m=64 , N = 12 N=12 independent runs. (a) Validation vs. held-out solve rate across T = 15 T=15 steps ( K = 8 K=8 ): pooled greedy inflates validation score to 95.2 % 95.2\\% while held-out stalls at 79.00 % 79.00\\% ( + 16.2 +16.2 pp overfit gap); Double-CF reaches 87.08 % 87.08\\% (Consensus) and 86.17 % 86.17\\% (Argmax), beating Pooled Greedy ( + 8.08 +8.08 pp, p = 0.0005 p=0.0005 ) and Single-Split Holdout ( 81.17 % 81.17\\% ; + 5.92 +5.92 pp, p = 0.0024 p=0.0024 ). (b) Cumulative 15-step held-out gain Δ ​ SR \\Delta\\text{SR} and per-step bias ℬ ^ G \\hat{{\\mathcal{B}}}_{\\mathrm{G}} across K ∈ { 2 , 4 , 8 , 16 } K\\in\\{2,4,8,16\\} : pooled greedy bias climbs from + 1.95 +1.95 to + 5.33 +5.33 pp while Δ ​ SR \\Delta\\text{SR} drops from + 2.67 +2.67 pp ( K = 2 K=2 ) to − 2.83 -2.83 pp ( K = 16 K=16 ); Double-CF reaches + 6.42 +6.42 pp (Consensus) and + 7.33 +7.33 pp (Argmax) at K = 16 K=16 (vs. + 4.92 +4.92 pp for Single-Split). (c) Confirmation MSE stays inside ( 1 2 ​ MSE Split , MSE Split ) (\\frac{1}{2}\\mathrm{MSE}_{\\mathrm{Split}},\\mathrm{MSE}_{\\mathrm{Split}}) across all K K ( 16 ​ – ​ 42 % 16\\text{--}42\\% reduction; Proposition 1 ).",
+          "width": 548,
+          "height": 191,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "iclr26-95afdae06a@33eb3853": {
+      "key": "d7ac8964d52700f4",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 5.0,
+        "uncapped_score": 6.85,
+        "rubric": {
+          "insight": {
+            "score": 6.0,
+            "reason": "核心洞察是Python能力不能代理多语言、存在Python过拟合与语言特定污染，但多为已知直觉的量化确认"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "把LCB扩展到12语言并保持污染控制，对coding评测子方向有明确实用价值"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "24个模型×12语言×3温度，Python子集与官方LCB偏差均值约3%，但缺消融与错误归因定量"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中coding benchmark与评测方法方向，含污染分析与失败模式分析"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "STDIN/STDOUT统一转换+多语言扩展思路与MultiPL-E/xCodeEval相近，增量在持续更新与污染控制"
+          }
+        },
+        "red_flags": [
+          "dataset_only"
+        ],
+        "problem": "LiveCodeBench仅评测Python，无法判断LLM跨编程语言代码生成能力是否泛化",
+        "summary": "Multi-LCB将LiveCodeBench的Python竞赛题通过自动转换（LeetCode函数式题改写为STDIN/STDOUT）扩展到12种语言，保留发布日期过滤的污染控制与Pass@1协议，并随LCB自动更新。作者评测24个模型，发现Python普遍高于其他语言、部分模型Python强但其他语言骤降（如OpenRsn-Nmt-32B Python 64.4%而Rust 2.8%），并观察到按时间窗口的性能阶梯式下降作为污染证据。",
+        "verdict": "作为多语言coding评测基准有实用价值，但核心洞察多为已知直觉的量化确认，属数据集/工具型贡献。",
+        "highlights": [
+          "统一STDIN/STDOUT转换使同一题集跨12语言直接可比，且继承LCB日期过滤",
+          "Python子集复现与官方LCB偏差均值约3%，验证转换未引入人为难度",
+          "按月份的性能阶梯下降与模型cutoff对齐，提供语言特定污染证据"
+        ],
+        "evidence": "24模型×12语言，v6子集(2025-02~05) Pass@1@10次；GPT-OSS-120B* 67.8 vs Qwen3-235B-Thk 64.0；Python均值0.482、Scala<0.29；复现MAD≈3%",
+        "limitations": "仅竞赛题、无真实软件工程任务；STDIN/STDOUT格式可能混淆格式遵循与算法能力；未含闭源模型",
+        "takeaway": "评测多语言代码能力时不能以Python分数代理；统一I/O格式转换是低成本扩展基准的可行范式",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "iclr26-7fb7cbd432@33eb3853": {
+      "key": "043dc7cae54d6550",
+      "date": "2026-12-23",
+      "deep": {
+        "score": 5.0,
+        "uncapped_score": 6.85,
+        "rubric": {
+          "insight": {
+            "score": 6.0,
+            "reason": "核心是「先生成测试输入、沙箱执行得输出、再反推题目」的逆向合成流程，属已有合成范式的工程化组合，洞察有限"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "20 语言均衡、3920 题、含 multi-logic 与低资源语言，对多语言代码评测子方向有明确价值"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "评测 40+ 模型、人工核验准确率 87.6%、错误分析 13.7% 噪声，但缺与人工基准的难度/污染对照消融"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中「Coding Benchmark」专题：新基准、评测方法、失败模式分析齐全"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "逆向生成+沙箱验证+多阶段过滤相对 KodCode/OSS-Instruct 是增量，非新范式"
+          }
+        },
+        "red_flags": [
+          "dataset_only"
+        ],
+        "problem": "现有代码基准依赖人工标注、偏重 Python、难度低且语言分布失衡，难以规模化构建高难度多语言评测集",
+        "summary": "提出 AutoCodeGen：从 Stack-Edu 代码片段出发，LLM 先生成代码解与测试输入，沙箱执行得输出后合成测试函数，再反推题目描述，经难度过滤、LLM-as-Critic 与多样性采样构建 AutoCodeBench（3920 题、20 语言、60%+ 难题）。评测 40+ 模型显示最强模型仅 55.4，低资源语言与 multi-logic 题（1622 题）性能显著下降；同管线产出 37K 训练集 AutoCodeInstruct，两阶段 GRPO 带来 4-6 分提升。",
+        "verdict": "作为多语言代码评测基准值得一读，但方法本身是已有合成范式的工程化组合，洞察有限",
+        "highlights": [
+          "先生成测试输入、沙箱执行得输出再反推题目，规避 LLM 直接写期望输出的错误",
+          "20 语言均衡分布（每语言约 200 题）+ 1622 道 multi-logic 题，暴露模型多任务短板",
+          "人工核验准确率 87.6%，并做 1745 题失败归因，13.7% 为题目/测试设计噪声"
+        ],
+        "evidence": "ACB-Full 3920 题/20 语言，Claude Opus 4.1 最高 55.4，模型并集上界 75.3；multi-logic 题性能降 3.1-6.3 分；沙箱反馈三轮使 Qwen2.5-Coder-32B 从 35.8 升至 47.4",
+        "limitations": "14 个低资源语言靠翻译生成，题目描述不完整是主要噪声源；难度过滤依赖 DeepSeek-Coder-V2-Lite 可能引入偏差",
+        "takeaway": "「先生成输入、沙箱执行得输出、再反推题目」的逆向合成思路可直接迁移到自建评测集与 RL 训练数据",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }
