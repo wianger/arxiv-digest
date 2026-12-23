@@ -105,6 +105,7 @@ def _keyword_match(text: str, keywords: list[str]) -> bool:
 
 PAGE_SIZE = 200
 MAX_PAGES = 50          # 安全上限（1 万篇）：正常翻不到，只防 API 异常时无限翻页
+FETCH_COOLDOWN = 150    # 抓取失败（多半是 arXiv 限流）的：等其他主题 / 专题跑完，再隔这么多秒重试一次
 FETCH_MIN_BUDGET = 420  # 运行时间预算剩不到这么多秒就不再翻页，留给打分和精读
 
 

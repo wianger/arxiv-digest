@@ -237,6 +237,7 @@ def run_scenarios() -> dict:
                     ("llm_chat", fake_llm), ("fetch_fulltext", fake_fulltext),
                     ("SCORE_WORKERS", 1), ("DEEP_WORKERS", 1),
                     ("http_get", http_get_limited if fetcher is fetch_limited else fake_http_get), ("fetch_pdf_text", fake_pdf_text),
+                    ("FETCH_COOLDOWN", 0),
                     ("load_anchors", lambda *a: {}),  # 标杆线在 test_compare.py 里测
                     ("fetch_image", lambda *a, **k: None),
                     # 阶段耗时用假时钟（每次读数 +1s）：不依赖机器快慢，日志里的 [耗时] 一行稳定

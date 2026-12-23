@@ -123,6 +123,7 @@ class FocusRunTest(unittest.TestCase):
     BUDGET_OUT: tuple = ()
     LLM_FAIL: tuple = ()
     OFF_TOPIC: tuple = ()
+    fetcher = None
     DEEP = {"2612.00001": 9.5, "2612.00002": 9.0, "2612.00003": 8.8, "2612.00004": 8.6, "2612.00005": 6.0}
 
     def setUp(self):
@@ -167,7 +168,7 @@ class FocusRunTest(unittest.TestCase):
             return ok
 
         with patch_all("ROOT", self.root), \
-                patch_all("fetch_topic", return_value=[dict(p) for p in papers]) as fetch, \
+                patch_all("fetch_topic", side_effect=self.fetcher or (lambda *a: [dict(p) for p in papers])) as fetch, \
                 patch_all("fetch_code_links", return_value={}), \
                 patch_all("score_with_llm", fake_score), \
                 patch_all("deep_read_candidates", fake_deep), \
@@ -294,6 +295,26 @@ class FocusRunTest(unittest.TestCase):
             "last_run": datetime.now(UTC).isoformat()}}}), encoding="utf-8")   # 今天已跑过、会被跳过
         rc, _, _ = self.run_focus(self.papers(1), cfg={**CFG, "focus": [FOCUS, other]}, delivered=False)
         self.assertEqual(rc, 1)                                                # 另一个专题邮件没发出去
+
+    def test_rate_limited_topic_is_retried_after_the_others(self):
+        other = {**FOCUS, "name": "Other"}
+        cfg = {**CFG, "focus": [FOCUS, other]}
+        for broken, rc_want in ((1, 0), (9, 1)):                               # 一时限流 / 一直限流
+            calls = []
+
+            def fetch(topic, start, end, calls=calls, broken=broken):
+                calls.append(topic["name"])
+                if topic["name"] == "KV Cache" and calls.count("KV Cache") <= broken:
+                    raise OSError("429")
+                return [dict(p) for p in self.papers(1)]
+            (self.root / "state" / "focus.json").unlink(missing_ok=True)
+            self.fetcher = fetch
+            with patch_all("FETCH_COOLDOWN", 0), patch_all("notify") as notify:
+                rc, _, deliver = self.run_focus([], cfg=cfg)
+            self.assertEqual((rc, calls), (rc_want, ["KV Cache", "Other", "KV Cache"]))
+            self.assertEqual(deliver.call_count, 2 - rc_want)
+            self.assertEqual(notify.call_count, rc_want)                       # 没抓到要说一声
+            self.assertEqual("KV Cache" in self.state()["topics"], not rc_want)
 
     def test_picks_capped_overflow_held_and_seen(self):
         rc, _, deliver = self.run_focus(self.papers(1, 2, 3, 4, 5, 6))

@@ -4,6 +4,8 @@ on:
   schedule:
     # 北京 12:45：日报（12:10）通常已经跑完；就算没跑完也互不影响（见下面的 concurrency）
     - cron: "45 4 * * *"
+    # 北京 13:15 兜底：今天已经完整跑过的专题会跳过，只补没跑成的（比如 arXiv 限流）
+    - cron: "15 5 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

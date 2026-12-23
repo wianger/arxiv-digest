@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import time
 from datetime import UTC, datetime, timedelta
 
 from . import core
@@ -22,8 +23,8 @@ from .backlog import write_backlog_page
 from .context import Rendered, RunContext, Selection
 from .core import StageTimer, fatal, local_date, log
 from .delivery import deliver, notify
-from .fetch import fetch_code_links, fetch_topic
-from .llm import USAGE, llm_ready, set_run_budget, usage_summary
+from .fetch import FETCH_COOLDOWN, fetch_code_links, fetch_topic
+from .llm import USAGE, budget_left, llm_ready, set_run_budget, usage_summary
 from .prompts import _paper_section
 from .render import render_digest, render_email_html
 from .signals import accepted_venue
@@ -83,9 +84,6 @@ def prepare_run(cfg: dict, args: argparse.Namespace) -> RunContext | int:
         notify(cfg, f"{e}。本次已停止运行，请检查 state/ 目录。")
         return 1
     lookback_hours = compute_lookback_hours(meta.get("last_run"), now)
-    if meta.get("resume_from"):  # 上次没评完：从那次的起点接着抓，评过的有已读记录
-        since = (now - datetime.fromisoformat(meta["resume_from"])).total_seconds() / 3600
-        lookback_hours = min(MAX_LOOKBACK_HOURS, max(lookback_hours, int(since) + 1))
     start = now - timedelta(hours=lookback_hours)
 
     recheck_run = needs_recheck(meta, local_today)
@@ -128,6 +126,47 @@ def run_weekly(ctx: RunContext) -> int:
 
 # ── 1) 抓取 + 2) 展示信息 + 3) 去重 ────────────────────────────────────────
 
+FETCH_RETRY_MIN_BUDGET = 900  # 运行时间剩不到这么多秒就不等了，留给打分和精读，失败的下次再抓
+
+
+def topic_start(ctx: RunContext, name: str) -> datetime:
+    """这个主题从哪里开始抓：上次没抓到或没评完的，从它自己当时的起点接着抓（最多 30 天）。
+
+    起点按主题分开记：共用一个的话，只要有一个主题总被限流，所有主题的窗口就越拉越长、更容易被限流。"""
+    since = (ctx.meta.get("resume_topics") or {}).get(name)
+    if not since:
+        return ctx.start
+    return min(ctx.start, max(datetime.fromisoformat(since), ctx.now - timedelta(hours=MAX_LOOKBACK_HOURS)))
+
+
+def fetch_topics(ctx: RunContext, topics: list[dict]) -> dict[str, list[dict]]:
+    """返回 {主题名: 论文}，没抓到的不在里面。超过一半失败就不再往下抓；冷却后把没抓到的再试一次。"""
+    got: dict[str, list[dict]] = {}
+
+    def attempt(todo: list[dict], max_errors: float) -> None:
+        errors = 0
+        for topic in todo:  # 请求间隔由 fetch.ARXIV_API_LIMITER 统一控制
+            name = topic["name"]
+            start = topic_start(ctx, name)
+            try:
+                got[name] = fetch_topic(topic, start, ctx.now)
+            except Exception as e:  # noqa: BLE001
+                log(f"[抓取] {name}：失败（{e}）")
+                errors += 1
+                if errors > max_errors:
+                    return
+                continue
+            log(f"[抓取] {name}：{len(got[name])} 篇" + (f"（从 {start:%m-%d %H:%M}Z 接着抓）" if start < ctx.start else ""))
+
+    attempt(topics, len(topics) / 2)
+    missing = [t for t in topics if t["name"] not in got]
+    if missing and budget_left() > FETCH_RETRY_MIN_BUDGET:
+        log(f"[抓取] {len(missing)} 个主题没抓到，等 {FETCH_COOLDOWN}s 再试一次")
+        time.sleep(FETCH_COOLDOWN)
+        attempt(missing, 0)  # 还在限流就别再试了
+    return got
+
+
 def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
     """按主题抓取并合并（同一篇出现在多个主题时合并主题列表）。超过一半主题失败时返回 None。"""
     cfg, stats = ctx.cfg, ctx.stats
@@ -135,18 +174,12 @@ def fetch_candidates(ctx: RunContext) -> dict[str, dict] | None:
     if not topics:
         fatal("config.toml 里没有 [[topics]]，请先配置跟踪主题")
     candidates: dict[str, dict] = {}
-    fetch_errors = 0
-    for topic in topics:  # 请求间隔由 fetch.ARXIV_API_LIMITER 统一控制
+    got = fetch_topics(ctx, topics)
+    ctx.failed_topics = [t["name"] for t in topics if t["name"] not in got]
+    fetch_errors = len(ctx.failed_topics)
+    for topic in topics:
         name = topic["name"]
-        try:
-            papers = fetch_topic(topic, ctx.start, ctx.now)
-        except Exception as e:  # noqa: BLE001
-            log(f"[抓取] {name}：失败（{e}），这个主题的论文下次再抓")
-            fetch_errors += 1
-            if fetch_errors * 2 > len(topics):
-                break
-            continue
-        log(f"[抓取] {name}：{len(papers)} 篇")
+        papers = got.get(name) or []
         stats["fetched"] += len(papers)
         section = "ai" if str(topic.get("section") or "infra") == "ai" else "infra"
         for paper in papers:
@@ -298,14 +331,19 @@ def _mark_seen(ctx: RunContext, candidates: dict[str, dict], picks: list[dict]) 
 
 
 def _update_resume(ctx: RunContext, candidates: dict[str, dict]) -> None:
-    """大量没评完（打分成批失败或时间预算用完）：记下这次窗口的起点，下次从那里接着抓；评完了就清掉。"""
+    """没抓到的主题、大量没评完（打分成批失败或时间预算用完）时论文所在的主题：记下各自窗口的起点，
+    下次从那里接着抓；抓到并评完的主题就清掉。"""
     # 零星几篇没打上分的靠平时 96 小时的窗口重试就够，不为它们拉长窗口
     unfinished = (sum(bool(p.get("unscored")) for p in candidates.values()) > 50
                   or (ctx.stats.get("deep_fail_reasons") or {}).get("budget"))
+    behind = set(ctx.failed_topics)
     if unfinished:
-        ctx.meta.setdefault("resume_from", ctx.start.isoformat())
-    elif not ctx.incomplete:  # 有主题没抓到时保留原来的起点
-        ctx.meta.pop("resume_from", None)
+        behind |= {t for p in candidates.values() if p.get("unscored") or p.get("deep_failed")
+                   for t in p.get("topics") or []}
+    resume = {name: topic_start(ctx, name).isoformat() for name in sorted(behind)}
+    ctx.meta.pop("resume_topics", None)
+    if resume:
+        ctx.meta["resume_topics"] = resume
 
 
 def rerun_without_new_picks(ctx: RunContext, sel: Selection) -> bool:
@@ -376,7 +414,7 @@ def run_daily(cfg: dict, args: argparse.Namespace) -> int:
 
     candidates = fetch_candidates(ctx)
     if candidates is None:
-        return retry_later(ctx, f"{ctx.stats['fetch_errors']} 个主题抓取失败（可能是 arXiv 限流）")
+        return retry_later(ctx, f"{ctx.stats['fetch_errors']} 个主题没抓到（可能是 arXiv 限流）")
     add_paper_info(ctx, candidates)
     fresh = dedup(ctx, candidates)
     if not fresh and not ctx.supplement_run:

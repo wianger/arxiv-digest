@@ -299,6 +299,8 @@ class WeeklyDeliveryTest(unittest.TestCase):
 
 
 class MostTopicsFailedTest(unittest.TestCase):
+    NOW = datetime(2026, 12, 3, tzinfo=UTC)
+
     def test_retry_later_only_when_more_than_half_fail(self):
         from types import SimpleNamespace
 
@@ -310,6 +312,31 @@ class MostTopicsFailedTest(unittest.TestCase):
             return [make_paper()]
         for bad, gives_up in ((3, True), (2, False)):
             ctx = SimpleNamespace(cfg={"topics": [{"name": str(i), "bad": i < bad} for i in range(4)]},
-                                  stats={"fetched": 0}, timer=StageTimer(), start=None, now=None)
-            with patch_all("fetch_topic", side_effect=fetch):
+                                  stats={"fetched": 0}, timer=StageTimer(), start=self.NOW, now=self.NOW, meta={})
+            with patch_all("fetch_topic", side_effect=fetch), patch_all("FETCH_COOLDOWN", 0):
                 self.assertEqual(fetch_candidates(ctx) is None, gives_up)
+            self.assertEqual("0" in ctx.failed_topics, True)
+
+    def test_failed_topics_are_retried_once_after_a_cooldown(self):
+        from types import SimpleNamespace
+
+        from arxiv_digest.pipeline import fetch_candidates
+        calls = []
+
+        def fetch(topic, *args):
+            calls.append(topic["name"])
+            if topic["name"] == "b" and calls.count("b") == 1:
+                raise OSError("429")
+            return [make_paper(id=topic["name"])]
+
+        def run(budget):
+            calls.clear()
+            ctx = SimpleNamespace(cfg={"topics": [{"name": n} for n in "abc"]}, stats={"fetched": 0},
+                                  timer=StageTimer(), start=self.NOW, now=self.NOW, meta={}, failed_topics=[])
+            with patch_all("fetch_topic", side_effect=fetch), patch_all("FETCH_COOLDOWN", 0), \
+                    patch_all("budget_left", return_value=budget):
+                return ctx, fetch_candidates(ctx)
+        ctx, got = run(1400)
+        self.assertEqual((calls, set(got), ctx.failed_topics), (["a", "b", "c", "b"], {"a", "b", "c"}, []))
+        ctx, got = run(600)                                         # 时间不够：不等，留给打分和精读
+        self.assertEqual((calls, set(got), ctx.failed_topics), (["a", "b", "c"], {"a", "c"}, ["b"]))

@@ -15682,6 +15682,8 @@
     "last_run_local": "2026-12-23",
     "empty_day": false,
     "incomplete": true,
-    "resume_from": "2026-12-05T00:00:00+00:00"
+    "resume_topics": {
+      "ML Models & Methods": "2026-12-05T00:00:00+00:00"
+    }
   }
 }

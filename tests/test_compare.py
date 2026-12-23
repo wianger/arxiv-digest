@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from arxiv_digest.backlog import best_backlog, merge_held, write_backlog_page
 from arxiv_digest.compare import compare_papers, parse_comparison
 from arxiv_digest.context import Thresholds
-from arxiv_digest.pipeline import _update_resume, prepare_run
+from arxiv_digest.pipeline import _update_resume, prepare_run, topic_start
 from arxiv_digest.scoring import score_with_llm
 from arxiv_digest.stages import select_picks
 from arxiv_digest.store import save_doc
@@ -241,17 +241,23 @@ class ResumeTest(unittest.TestCase):
     def test_unfinished_window_is_resumed_then_cleared(self):
         now = datetime.now(UTC)
         start = now - timedelta(days=10)
-        ctx = SimpleNamespace(meta={}, stats={}, start=start, incomplete=False)
-        _update_resume(ctx, {str(i): {"unscored": True} for i in range(5)})
+        ctx = SimpleNamespace(meta={}, stats={}, start=start, now=now, failed_topics=[])
+        _update_resume(ctx, {str(i): {"unscored": True, "topics": ["A"]} for i in range(5)})
         self.assertEqual(ctx.meta, {})                                                 # 零星几篇不拉长窗口
-        _update_resume(ctx, {str(i): {"unscored": True} for i in range(60)})
-        self.assertEqual(ctx.meta["resume_from"], start.isoformat())
+        _update_resume(ctx, {**{str(i): {"unscored": True, "topics": ["A"]} for i in range(60)}, "x": {"topics": ["B"]}})
+        self.assertEqual(ctx.meta["resume_topics"], {"A": start.isoformat()})          # 只记没评完的主题
         meta = {**ctx.meta, "last_run": now.isoformat()}
         with patch_all("load_state", return_value=({}, meta)), patch_all("load_pushed"):
             run = prepare_run({}, SimpleNamespace(dry_run=False, only_if_missed=False))
-        self.assertLessEqual(run.start, start)
-        _update_resume(ctx, {"1": {}})
-        self.assertNotIn("resume_from", ctx.meta)
+        self.assertEqual(topic_start(run, "A"), start)
+        self.assertEqual(topic_start(run, "B"), run.start)                             # 其他主题照常 96 小时
+        self.assertGreater(run.start, start)
+        run.failed_topics = ["A", "B"]                                                  # 又没抓到：A 的起点不变
+        _update_resume(run, {})
+        self.assertEqual(run.meta["resume_topics"], {"A": start.isoformat(), "B": run.start.isoformat()})
+        run.failed_topics = []
+        _update_resume(run, {"1": {"topics": ["A"]}})
+        self.assertNotIn("resume_topics", run.meta)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 
@@ -18,9 +19,9 @@ from .compare import compare_papers
 from .context import RunContext, Selection, Thresholds
 from .core import StageTimer, fatal, local_date, log
 from .delivery import deliver, notify
-from .fetch import fetch_topic
+from .fetch import FETCH_COOLDOWN, fetch_topic
 from .fulltext import check_in_focus, reusable_daily_ids, selection_pool
-from .llm import USAGE, llm_ready, set_run_budget, usage_summary
+from .llm import USAGE, budget_left, llm_ready, set_run_budget, usage_summary
 from .pipeline import _mark_seen, add_paper_info, compute_lookback_hours, dedup, render_outputs
 from .scoring import rank_candidates
 from .stages import attach_figures, deep_read_sections, log_venue_stats, score_papers
@@ -33,6 +34,13 @@ FIRST_LOOKBACK_HOURS = 720  # 专题第一次运行往回看 30 天
 DEEP_BAND = 0.5             # 摘要分达到达标线 - DEEP_BAND 的都读全文
 DEEP_MAX = 30               # 每次最多读几篇；超出的不记已读、算没评完，下次接着读
 KEEP_DAYS = 30              # 专题过期这么多天后清掉它的状态
+
+
+FETCH_RETRY_MIN_BUDGET = 600  # 运行时间剩不到这么多秒就不重试了
+
+
+class FetchFailed(Exception):
+    """专题没抓到论文。"""
 
 
 def focus_interests(focus: dict) -> str:
@@ -67,18 +75,37 @@ def run_focus(cfg: dict, args: argparse.Namespace) -> int:
     set_run_budget(25)  # 和日报一样，要明显小于 focus.yml 的 timeout-minutes（35）
     USAGE.reset()
     failed = 0
-    for focus in active:
+    not_fetched: list[str] = []
+    queue = [(focus, False) for focus in active]
+    while queue:
+        focus, retrying = queue.pop(0)
         name = str(focus["name"])
         last_run = (topics.get(name) or {}).get("last_run")
         if last_run and local_date(datetime.fromisoformat(last_run)).isoformat() == today and not args.dry_run:
             log(f"[专题] {name}：今天已经完整跑过，跳过（避免重复推送）")
             continue
-        state = run_one(cfg, args, focus, copy.deepcopy(topics.get(name) or {}), now, today)
+        if retrying and not not_fetched:  # 重试的都排在最后；等过一次、又失败了就不再试
+            log(f"[专题] {name}：{FETCH_COOLDOWN}s 后重试")
+            time.sleep(FETCH_COOLDOWN)
+        try:
+            state = run_one(cfg, args, focus, copy.deepcopy(topics.get(name) or {}), now, today)
+        except FetchFailed as e:
+            if not retrying and budget_left() > FETCH_RETRY_MIN_BUDGET:
+                log(f"[专题] {name}：抓取失败（{e}），等其他专题跑完再试一次")
+                queue.append((focus, True))
+            else:
+                log(f"[专题] {name}：抓取失败（{e}），这次跳过，不记录状态")
+                not_fetched.append(name)
+                failed += 1
+            continue
         if state is None:
             failed += 1
         elif not args.dry_run:
             topics[name] = state
             save_doc("focus", {**doc, "topics": topics})  # 每个专题跑完就存，后面的超时被杀也不会重复推
+    if not_fetched and not args.dry_run:  # 不说一声的话，和「今天没有值得推的」分不清
+        notify(cfg, f"专题「{'」「'.join(not_fetched)}」今天没抓到论文（多半是 arXiv 限流），所以没有邮件。"
+                    "论文不会漏，下次运行从上次的位置接着抓。")
     log(f"[LLM] {usage_summary()}")
     if args.dry_run:
         log("（dry-run：未推送、未写状态）")
@@ -87,7 +114,7 @@ def run_focus(cfg: dict, args: argparse.Namespace) -> int:
 
 def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
             now: datetime, today: str) -> dict | None:
-    """跑一个专题，返回更新后的状态；抓取失败或邮件没发出去时返回 None（不记录状态，明天重试）。"""
+    """跑一个专题，返回更新后的状态；邮件没发出去时返回 None（不记录状态，明天重试），抓取失败时抛 FetchFailed。"""
     name, section = str(focus["name"]), str(focus["section"])
     min_score = float(focus.get("min_score", MIN_SCORE))
     cfg = {**cfg, "ignore_flags": list(focus.get("ignore_flags") or [])}
@@ -110,8 +137,7 @@ def run_one(cfg: dict, args: argparse.Namespace, focus: dict, st: dict,
         papers = fetch_topic({"name": name, "arxiv_categories": list(dict.fromkeys(cats)),
                               "keywords": focus["keywords"]}, ctx.start, now)
     except Exception as e:  # noqa: BLE001
-        log(f"[专题] {name}：抓取失败（{e}），今天先跳过，不记录状态")
-        return None
+        raise FetchFailed(str(e)) from e
     log(f"[抓取] {name}：{len(papers)} 篇")
     ctx.timer.mark("fetch")
     ctx.stats["fetched"] = len(papers)
