@@ -1,33 +1,5 @@
 {
   "days": {
-    "2026-10-23": {
-      "picked": 1,
-      "titles": [
-        {
-          "id": "2610.29873",
-          "title": "HAWK: Heterogeneity-Aware KV Cache Transfer for Efficient GPU-NPU Phase-Disaggregated LLM Inference",
-          "score": 6.8,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "Agent Runtime & Sandbox",
-          "tags": [
-            "kv-cache",
-            "heterogeneous",
-            "gpu-npu",
-            "disaggregation"
-          ],
-          "why": "机制具体、有真实异构硬件测量，但增量偏工程化，适合关注 KV 传输与异构部署的读者速读。"
-        }
-      ],
-      "must_read": [
-        "CRIU — Checkpoint/Restore In Userspace"
-      ],
-      "stats": {
-        "fresh": 20,
-        "deep_read_ok": 12,
-        "min_pick": 8.0
-      }
-    },
     "2026-10-24": {
       "picked": 1,
       "titles": [
@@ -2845,6 +2817,95 @@
       ],
       "must_read": [
         "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts (MLSys'23)"
+      ]
+    },
+    "2026-12-23": {
+      "picked": 6,
+      "titles": [
+        {
+          "id": "2612.19167",
+          "title": "Dissecting NVIDIA Blackwell: Tensor Memory And The Limits Of Isolated Kernel Benchmarks",
+          "score": 8.75,
+          "section": "infra",
+          "topic": "GPU & Accelerator Systems",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 9.5,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.16178",
+          "title": "Edro: Microsecond-Scale Memory Bandwidth Control on Shared GPUs",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.14413",
+          "title": "TimelyRT: Compiling LLM Serving Engines with Explicit Time",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.14811",
+          "title": "The Shelf Life of LLM Findings",
+          "score": 8.15,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.13256",
+          "title": "A Randomized Framework for Validating Benchmark Contamination Claims",
+          "score": 8.5,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.36344",
+          "title": "How Much of Agent-Benchmark Progress Is Certifiable?",
+          "score": 8.7,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 9.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "CheckFreq: Frequent, Fine-Grained DNN Checkpointing (FAST'21)"
       ]
     }
   }

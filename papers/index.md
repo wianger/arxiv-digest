@@ -1,24 +1,30 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **148** 篇 · 最近更新 2026-12-22
+> 由 arxiv-digest 自动维护 · 共 **154** 篇 · 最近更新 2026-12-23 · [备选清单](backlog.md)
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 66 | 2026-12-22 | 9.1 · [Reducing KV Cache Restoration Stalls in LLM Ser…](2612.29939.md) |
+| LLM Serving & Inference | 68 | 2026-12-23 | 9.1 · [Reducing KV Cache Restoration Stalls in LLM Ser…](2612.29939.md) |
+| LLM, Agents & Reasoning | 23 | 2026-12-23 | 8.7 · [How Much of Agent-Benchmark Progress Is Certifi…](2612.36344.md) |
 | AI Compiler & Kernels | 20 | 2026-12-21 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
-| LLM, Agents & Reasoning | 20 | 2026-12-22 | 8.65 · [Taught Alike, Graded Alike: Why Better Models M…](2612.02380.md) |
 | Training & Distributed Systems | 18 | 2026-12-20 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
 | Agent Runtime & Sandbox | 10 | 2026-12-19 | 8.85 · [Shale: Co-Virtualizing Memory and Layered Stora…](2612.20824.md) |
-| GPU & Accelerator Systems | 5 | 2026-12-22 | 8.85 · [Sandglass: One Narrow Waist, Many GPU Sharing P…](2612.31910.md) |
+| GPU & Accelerator Systems | 6 | 2026-12-23 | 8.85 · [Sandglass: One Narrow Waist, Many GPU Sharing P…](2612.31910.md) |
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 | ML Models & Methods | 4 | 2026-12-22 | 8.8 · [d-DNNF is Not Polynomially Closed Under Negation](2612.32138.md) |
 
-## 2026 年 12 月（71 篇）
+## 2026 年 12 月（77 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-23 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Edro: Microsecond-Scale Memory Bandwidth Control on Shared GPUs](https://arxiv.org/abs/2612.16178) · [详情](2612.16178.md) | 机制清晰、测量扎实、可复现性强，是GPU共享与LLM serving方向值得精读的系统工作。 |
+| 2026-12-23 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [TimelyRT: Compiling LLM Serving Engines with Explicit Time](https://arxiv.org/abs/2612.14413) · [详情](2612.14413.md) | 值得精读：机制具体可迁移，真实硬件测量充分，是serving编译器方向少见的端到端系统工作 |
+| 2026-12-23 | 8.75 | 机 8.5 · 契 9 · 实 9.5 · 新 8 | GPU & Accelerator Systems | [Dissecting NVIDIA Blackwell: Tensor Memory And The Limits Of Isolated Kernel Benchmarks](https://arxiv.org/abs/2612.19167) · [详情](2612.19167.md) | 值得读：机制模型清晰、四卡真实测量、含负面结果，对kernel调优与推理性能建模直接可用。 |
+| 2026-12-23 | 8.7 | 洞 9 · 重 9 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [How Much of Agent-Benchmark Progress Is Certifiable?](https://arxiv.org/abs/2612.36344) · [详情](2612.36344.md) | 值得读：把「排行榜进步能否被认证」变成可计算的比特账本，并给出环境数决定上限的硬定理与可复现工具。 |
+| 2026-12-23 | 8.5 | 洞 9 · 重 8 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [A Randomized Framework for Validating Benchmark Contamination Claims](https://arxiv.org/abs/2612.13256) · [详情](2612.13256.md) | 值得读：把污染审计从「是否见过」推进到「是否真的抬高分数」，方法学与协议对评估研究有直接借鉴。 |
+| 2026-12-23 | 8.15 | 洞 8 · 重 8 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [The Shelf Life of LLM Findings](https://arxiv.org/abs/2612.14811) · [详情](2612.14811.md) | 值得读：把「旧结论是否还成立」变成可量化问题，并给出能力失败消退、偏好类行为持久的可迁移规律。 |
 | 2026-12-22 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [RackRelay: Dynamic, High-Density Multi-LLM Serving on Rack-Scale GPUs](https://arxiv.org/abs/2612.32713) · [详情](2612.32713.md) | 值得精读：机制清晰、真实机架测量充分，是 LLM serving 多模型共享 HBM 的强参考 |
 | 2026-12-22 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | GPU & Accelerator Systems | [Sandglass: One Narrow Waist, Many GPU Sharing Policies](https://arxiv.org/abs/2612.31910) · [详情](2612.31910.md) | 值得精读：机制清晰、真实硬件测量充分，是 GPU 共享与推理服务多租户隔离的可迁移设计 |
 | 2026-12-22 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [CertK: Distributed Certified Indexing for Sharded Sparse Attention in Long-Context Language Models](https://arxiv.org/abs/2612.31652) · [详情](2612.31652.md) | 值得精读：机制清晰、证明完整、真实大模型与 128 GPU 测量充分，是长上下文分布式推理的可复现系统工作。 |
