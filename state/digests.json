@@ -1,33 +1,5 @@
 {
   "days": {
-    "2026-10-24": {
-      "picked": 1,
-      "titles": [
-        {
-          "id": "2610.31479",
-          "title": "Evaluating the Applicability of LLM Inference Optimizations on Apple Silicon",
-          "score": 7.5,
-          "score_source": "deep",
-          "venue": "NeurIPS 2026",
-          "topic": "AI Compiler & Kernels",
-          "tags": [
-            "inference",
-            "apple-silicon",
-            "negative-result",
-            "measurement"
-          ],
-          "why": "机制级负面结果与 Metal 契约分析很值钱，适合做异构 runtime/编译移植的读者精读。"
-        }
-      ],
-      "must_read": [
-        "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering"
-      ],
-      "stats": {
-        "fresh": 30,
-        "deep_read_ok": 12,
-        "min_pick": 8.0
-      }
-    },
     "2026-10-25": {
       "picked": 0,
       "titles": [],
@@ -2906,6 +2878,97 @@
       ],
       "must_read": [
         "CheckFreq: Frequent, Fine-Grained DNN Checkpointing (FAST'21)"
+      ]
+    },
+    "2026-12-24": {
+      "picked": 6,
+      "titles": [
+        {
+          "id": "2612.17776",
+          "title": "Premix: Towards Optimal Caching for Hybrid LLM Serving",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.38356",
+          "title": "Atrium: Toward Oracle-Level KV Cache Management",
+          "score": 9.1,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 10.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "osdi26-yu-shan",
+          "title": "Prism: Cost-Efficient Multi-LLM Serving via GPU Memory Ballooning",
+          "score": 8.85,
+          "url": "https://www.usenix.org/conference/osdi26/presentation/yu-shan",
+          "source": "venue",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.35807",
+          "title": "Counterfactual Ground Truth for Credit Assignment in Agent Trajectories",
+          "score": 8.9,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 9.0,
+            "experiments": 9.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.13306",
+          "title": "Explain First, Abstain Less: How Reasoning RL Bypasses Format-Bound Abstention",
+          "score": 8.7,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.12235",
+          "title": "From Hating Owls to Hating People: Preference Labels Pass On a Judge's Persona but Not Its Target",
+          "score": 8.9,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 9.0,
+            "experiments": 9.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "SGLang: Efficient Execution of Structured Language Model Programs"
       ]
     }
   }

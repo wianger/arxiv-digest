@@ -1,13 +1,13 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **154** 篇 · 最近更新 2026-12-23 · [备选清单](backlog.md)
+> 由 arxiv-digest 自动维护 · 共 **160** 篇 · 最近更新 2026-12-24 · [备选清单](backlog.md)
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 68 | 2026-12-23 | 9.1 · [Reducing KV Cache Restoration Stalls in LLM Ser…](2612.29939.md) |
-| LLM, Agents & Reasoning | 23 | 2026-12-23 | 8.7 · [How Much of Agent-Benchmark Progress Is Certifi…](2612.36344.md) |
+| LLM Serving & Inference | 71 | 2026-12-24 | 9.1 · [Atrium: Toward Oracle-Level KV Cache Management](2612.38356.md) |
+| LLM, Agents & Reasoning | 26 | 2026-12-24 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
 | AI Compiler & Kernels | 20 | 2026-12-21 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
 | Training & Distributed Systems | 18 | 2026-12-20 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
 | Agent Runtime & Sandbox | 10 | 2026-12-19 | 8.85 · [Shale: Co-Virtualizing Memory and Layered Stora…](2612.20824.md) |
@@ -15,10 +15,16 @@
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 | ML Models & Methods | 4 | 2026-12-22 | 8.8 · [d-DNNF is Not Polynomially Closed Under Negation](2612.32138.md) |
 
-## 2026 年 12 月（77 篇）
+## 2026 年 12 月（83 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-24 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Atrium: Toward Oracle-Level KV Cache Management](https://arxiv.org/abs/2612.38356) · [详情](2612.38356.md) | 值得精读：机制清晰可迁移，真实硬件测量充分，是 KV cache 池化与分离式 serving 的高质量系统工作。 |
+| 2026-12-24 | 8.9 | 洞 9 · 重 9 · 证 9 · 契 9 · 新 8 | LLM, Agents & Reasoning | [Counterfactual Ground Truth for Credit Assignment in Agent Trajectories](https://arxiv.org/abs/2612.35807) · [详情](2612.35807.md) | 值得精读：提供了agent信用分配的首个因果真值评测，并给出对judge信用本质的强负面证据 |
+| 2026-12-24 | 8.9 | 洞 9 · 重 9 · 证 9 · 契 9 · 新 8 | LLM, Agents & Reasoning | [From Hating Owls to Hating People: Preference Labels Pass On a Judge's Persona but Not Its Target](https://arxiv.org/abs/2612.12235) · [详情](2612.12235.md) | 值得精读：对偏好学习与自蒸馏安全有直接警示，机制与因果证据扎实，实验设计堪称范本 |
+| 2026-12-24 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference · OSDI 2026 | [Prism: Cost-Efficient Multi-LLM Serving via GPU Memory Ballooning](https://www.usenix.org/conference/osdi26/presentation/yu-shan) · [详情](osdi26-yu-shan.md) | 值得精读：机制具体可复现、有真实集群与生产数据，是显存弹性共享的强参考 |
+| 2026-12-24 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Premix: Towards Optimal Caching for Hybrid LLM Serving](https://arxiv.org/abs/2612.17776) · [详情](2612.17776.md) | 机制清晰、理论+真实硬件测量完整，是混合LLM serving缓存管理的必读工作 |
+| 2026-12-24 | 8.7 | 洞 9 · 重 8 · 证 9 · 契 9 · 新 8 | LLM, Agents & Reasoning | [Explain First, Abstain Less: How Reasoning RL Bypasses Format-Bound Abstention](https://arxiv.org/abs/2612.13306) · [详情](2612.13306.md) | 值得精读：机制清晰、因果干预扎实，对推理 RL 与安全行为评估有直接启示。 |
 | 2026-12-23 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Edro: Microsecond-Scale Memory Bandwidth Control on Shared GPUs](https://arxiv.org/abs/2612.16178) · [详情](2612.16178.md) | 机制清晰、测量扎实、可复现性强，是GPU共享与LLM serving方向值得精读的系统工作。 |
 | 2026-12-23 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [TimelyRT: Compiling LLM Serving Engines with Explicit Time](https://arxiv.org/abs/2612.14413) · [详情](2612.14413.md) | 值得精读：机制具体可迁移，真实硬件测量充分，是serving编译器方向少见的端到端系统工作 |
 | 2026-12-23 | 8.75 | 机 8.5 · 契 9 · 实 9.5 · 新 8 | GPU & Accelerator Systems | [Dissecting NVIDIA Blackwell: Tensor Memory And The Limits Of Isolated Kernel Benchmarks](https://arxiv.org/abs/2612.19167) · [详情](2612.19167.md) | 值得读：机制模型清晰、四卡真实测量、含负面结果，对kernel调优与推理性能建模直接可用。 |
