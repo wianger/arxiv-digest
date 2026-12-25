@@ -1,18 +1,5 @@
 {
   "days": {
-    "2026-10-25": {
-      "picked": 0,
-      "titles": [],
-      "must_read": [
-        "OSWorld: Benchmarking Multimodal Agents in Real Computer Environments"
-      ],
-      "stats": {
-        "fresh": 0,
-        "deep_read_ok": 0,
-        "min_pick": 7.5,
-        "low_score": false
-      }
-    },
     "2026-10-26": {
       "picked": 1,
       "titles": [
@@ -2969,6 +2956,97 @@
       ],
       "must_read": [
         "SGLang: Efficient Execution of Structured Language Model Programs"
+      ]
+    },
+    "2026-12-25": {
+      "picked": 6,
+      "titles": [
+        {
+          "id": "mlsys26-0c877a5e-b",
+          "title": "FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling",
+          "score": 8.65,
+          "url": "https://mlsys.org/2026/papers/0c877a5e-b3eb-51cf-8893-ed41748ecc9d",
+          "source": "venue",
+          "section": "infra",
+          "topic": "AI Compiler & Kernels",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 8.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.40458",
+          "title": "Rivus: Out of HBM? Serving Infinite Remote CPU KV Cache at Local GPU Speed",
+          "score": 9.1,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 10.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.39729",
+          "title": "Characterizing and Optimizing LLM Serving on Chiplet GPUs",
+          "score": 8.65,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.39507",
+          "title": "The Goodhart mirage: how frontier benchmarks distort rankings and inflate optimization gains",
+          "score": 8.7,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 9.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.20295",
+          "title": "How Language Models Use Tools: A Counterfactual Study",
+          "score": 8.15,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.40749",
+          "title": "What Drives On-Policy Self-Distillation? From Privileged Information to Epistemic Contrast",
+          "score": 8.15,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "TetriServe: Efficiently Serving Multi-Model Workloads Using Dynamic Tensor Parallelism"
       ]
     }
   }

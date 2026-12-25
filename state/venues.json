@@ -158,12 +158,12 @@
       "matched": 80
     },
     "mlsys-2026": {
-      "checked": "2026-12-18",
+      "checked": "2026-12-25",
       "papers": 135,
       "matched": 135
     },
     "mlsys-2025": {
-      "checked": "2026-12-18",
+      "checked": "2026-12-25",
       "papers": 61,
       "matched": 61
     }
@@ -2462,29 +2462,6 @@
         "storage"
       ]
     },
-    "fast26-zeng": {
-      "id": "fast26-zeng",
-      "title": "GPU Checkpoint/Restore Made Fast and Lightweight",
-      "authors": "Shaoxun Zeng; Tingxu Ren; Jiwu Shu; Youyou Lu",
-      "url": "https://www.usenix.org/conference/fast26/presentation/zeng",
-      "pdf": "https://www.usenix.org/system/files/fast26-zeng.pdf",
-      "venue": "FAST 2026",
-      "year": 2026,
-      "source_name": "FAST",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "System-level GPU checkpoint/restore (C/R) enables several critical features such as elastic scaling, task switching, and fault tolerance, for modern GPU workloads in a unified and application-transparent manner. However, existing approaches present fundamental limitations: they fail to simultaneously achieve low C/R latency and low overhead imposed on normal GPU execution, while also lacking efficient support for incremental checkpointing. We propose GCR, a GPU checkpoint/restore system that addresses all these limitations simultaneously. GCR employs a hybrid C/R scheme through control/data separation to deliver low C/R latency and negligible overhead imposed on normal GPU execution. To efficiently support incremental checkpointing, GCR introduces shadow execution on the CPU to reduce the overhead of dirty buffer identification, utilizing dirty templates for both lightweight CPU shadow execution and identification at a fine-grained instruction level. Our evaluations demonstrate that GCR reduces GPU checkpointing latency by 72.1% and 63.6% compared to cuda-ckpt (NVIDIA’s official solution) and PhOS (the current state-of-the-art), respectively, and restoration latency by 54.2% and 87.1%, while imposing negligible overhead (less than 1%). GCR also supports efficient incremental checkpointing, which reduces checkpoint sizes by 86.6% and latency by 43.8%.",
-      "score": 8.5,
-      "why": "控制/数据分离的混合GPU检查点方案，CPU影子执行识别脏页，兼顾低延迟与低开销增量C/R",
-      "scored_on": "2026-12-19",
-      "topic": "GPU & Accelerator Systems",
-      "tags": [
-        "gpu",
-        "checkpoint-restore",
-        "fault-tolerance",
-        "elastic"
-      ]
-    },
     "fast26-song": {
       "id": "fast26-song",
       "title": "Characterizing and Emulating FDP SSDs with WARP",
@@ -3678,8 +3655,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sosp26-3843908": {
       "id": "sosp26-3843908",
@@ -3730,8 +3707,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-25"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sosp26-3843855": {
       "id": "sosp26-3843855",
@@ -3744,8 +3721,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sosp26-3843913": {
       "id": "sosp26-3843913",
@@ -3814,8 +3791,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sosp26-3843867": {
       "id": "sosp26-3843867",
@@ -3828,8 +3805,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sosp26-3843879": {
       "id": "sosp26-3843879",
@@ -3842,8 +3819,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sosp25-3764808": {
       "id": "sosp25-3764808",
@@ -4108,8 +4085,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-25"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "eurosys26-3769393": {
       "id": "eurosys26-3769393",
@@ -4187,8 +4164,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "eurosys26-3769379": {
       "id": "eurosys26-3769379",
@@ -4229,8 +4206,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "eurosys26-3803591": {
       "id": "eurosys26-3803591",
@@ -4323,8 +4300,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-25"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "eurosys26-3769367": {
       "id": "eurosys26-3769367",
@@ -4351,8 +4328,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "eurosys26-3803620": {
       "id": "eurosys26-3803620",
@@ -4407,8 +4384,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "eurosys26-3769353": {
       "id": "eurosys26-3769353",
@@ -4445,8 +4422,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "eurosys26-3803618": {
       "id": "eurosys26-3803618",
@@ -4856,8 +4833,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "asplos26-3790135": {
       "id": "asplos26-3790135",
@@ -4870,8 +4847,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "asplos26-3790160": {
       "id": "asplos26-3790160",
@@ -4958,8 +4935,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-24"
+      "attempts": 2,
+      "next_try": "2027-01-01"
     },
     "asplos26-3790219": {
       "id": "asplos26-3790219",
@@ -5051,8 +5028,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-01"
     },
     "asplos26-3790197": {
       "id": "asplos26-3790197",
@@ -5089,8 +5066,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-01"
     },
     "asplos26-3790153": {
       "id": "asplos26-3790153",
@@ -5103,8 +5080,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-24"
+      "attempts": 2,
+      "next_try": "2027-01-01"
     },
     "asplos26-3790149": {
       "id": "asplos26-3790149",
@@ -5117,8 +5094,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "asplos26-3790240": {
       "id": "asplos26-3790240",
@@ -6125,8 +6102,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sigmod26-11453769769": {
       "id": "sigmod26-11453769769",
@@ -6139,8 +6116,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sigmod26-11453769778": {
       "id": "sigmod26-11453769778",
@@ -6153,8 +6130,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sigmod26-11453769796": {
       "id": "sigmod26-11453769796",
@@ -6167,8 +6144,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sigmod26-11453802009": {
       "id": "sigmod26-11453802009",
@@ -6335,8 +6312,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-01"
     },
     "sigmod26-11453802025": {
       "id": "sigmod26-11453802025",
@@ -6363,8 +6340,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "sigmod26-11453802104": {
       "id": "sigmod26-11453802104",
@@ -6883,30 +6860,6 @@
       "attempts": 1,
       "next_try": "2026-12-25"
     },
-    "isca26-isca66397-2026-00180": {
-      "id": "isca26-isca66397-2026-00180",
-      "title": "DCC: Data-Centric Compilation of Machine Learning Kernels for Processing-In-Memory Architectures",
-      "authors": "Peiming Yang; Sankeerth Durvasula; Ivan Fernandez; Mohammad Sadrosadati; Onur Mutlu; Gennady Pekhimenko; Christina Giannoula",
-      "url": "https://doi.org/10.1109/isca66397.2026.00180",
-      "via_arxiv": true,
-      "venue": "ISCA 2026",
-      "year": 2026,
-      "source_name": "ISCA",
-      "section": "infra",
-      "added": "2026-12-04",
-      "arxiv_id": "2511.15503",
-      "abstract": "High-performance Host processors can integrate Processing-In-Memory (PIM) devices, which can accelerate memory-intensive kernels of Machine Learning (ML) models, including Large Language Models (LLMs), by leveraging the large memory bandwidth available at PIM cores. However, Host processor needs consecutive elements distributed across DRAM banks, while PIM cores need consecutive elements within their local banks. This necessitates data rearrangements in ML kernel execution that pose significant performance and programmability challenges, further exacerbated by the need to support diverse PIM devices. Current compilation approaches lack systematic optimization for diverse ML kernels and multiple PIM devices, and may largely ignore data rearrangement costs during the compute code optimization step. We show that data rearrangements and compute code optimization are interdependent, and need to be jointly optimized during the tuning process. Therefore, we design DCC, the first data-centric ML compiler for PIM systems that jointly co-optimizes data rearrangements and compute code in a unified tuning process. DCC integrates a multi-layer PIM abstraction to support multiple PIM backends. DCC enables effective co-optimization of data partitioning strategies with compute loop partitioning schemes. DCC applies PIM-specific code optimizations, and leverages a fast and accurate performance prediction model to select the bestperforming code schedule for a given kernel on a target PIM architecture. Our evaluations in various individual ML kernels show that DCC achieves up to 7.68x speedup (2.21x average) on HBM-PIM, and up to 13.17x speedup (3.92x average) on AttAcc PIM, over GPU-only execution. In end-to-end LLM inference, DCC on AttAcc accelerates GPT-3 and LLaMA-2 by 4.52x average (up to 7.71x in LLaMA-2) over GPU. DCC is open-sourced at https://github.com/SPIN-Research-Group/DCC.",
-      "score": 8.5,
-      "why": "首个PIM数据重排与计算代码联合调优编译器，多层PIM抽象支持多后端，实测最高13x",
-      "scored_on": "2026-12-23",
-      "topic": "Compiler & Kernel",
-      "tags": [
-        "pim",
-        "compiler",
-        "data-rearrangement",
-        "llm-inference"
-      ]
-    },
     "isca26-isca66397-2026-00183": {
       "id": "isca26-isca66397-2026-00183",
       "title": "Early Silicon of Raptor: The First 3D-DRAM Accelerator for Generative Inference",
@@ -7044,8 +6997,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "isca26-isca66397-2026-00057": {
       "id": "isca26-isca66397-2026-00057",
@@ -7408,8 +7361,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "isca26-isca66397-2026-00120": {
       "id": "isca26-isca66397-2026-00120",
@@ -7436,8 +7389,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "isca26-isca66397-2026-00177": {
       "id": "isca26-isca66397-2026-00177",
@@ -8304,8 +8257,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "hpca26-hpca68181-2026-11408519": {
       "id": "hpca26-hpca68181-2026-11408519",
@@ -8356,8 +8309,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-01"
     },
     "hpca26-hpca68181-2026-11408600": {
       "id": "hpca26-hpca68181-2026-11408600",
@@ -8384,8 +8337,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "hpca26-hpca68181-2026-11408623": {
       "id": "hpca26-hpca68181-2026-11408623",
@@ -8415,30 +8368,6 @@
       "attempts": 1,
       "next_try": "2026-12-28"
     },
-    "hpca26-hpca68181-2026-11408481": {
-      "id": "hpca26-hpca68181-2026-11408481",
-      "title": "BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache",
-      "authors": "Dayou Du; Shijie Cao; Jianyi Cheng; Luo Mai; Ting Cao; Mao Yang",
-      "url": "https://doi.org/10.1109/hpca68181.2026.11408481",
-      "via_arxiv": true,
-      "venue": "HPCA 2026",
-      "year": 2026,
-      "source_name": "HPCA",
-      "section": "infra",
-      "added": "2026-12-04",
-      "arxiv_id": "2503.18773",
-      "abstract": "The growth of long-context Large Language Models (LLMs) significantly increases memory and bandwidth pressure during autoregressive decoding due to the expanding Key-Value (KV) cache. While accuracy-preserving KV-cache quantization (e.g., 4-bit or 2-bit) reduces memory footprint, existing systems decode inefficiently by relying solely on CUDA cores, underutilizing Tensor Cores-the dominant compute resource on GPUs. We present BitDecoding, the first inference system to efficiently decode low-bit KV caches by cooperatively leveraging CUDA cores and Tensor Cores. BitDecoding smartly induces Tensor-Core-friendly layouts, introduces warp-level dequantization parallelism, and provides unified system support through query transformation, high-performance tensor- and channel-wise quantization, and a software-pipelined dequantization kernel enabling mixed-precision execution. Architecture-aware optimizations further leverage Hopper's warpgroup tensor instructions and Blackwell's NVFP4 (MXFP4) tensor formats. Evaluated on Blackwell, Hopper, and Ampere GPUs, BitDecoding achieves an average 7.5x decoding speedup over FP16 FlashDecoding-v2, up to 8.6x on Blackwell with NVFP4, and up to 4.3x over state-of-the-art approaches. On LLaMA-3.1-8B with a 128K context, BitDecoding reduces single-batch decoding latency by 3x. BitDecoding is open-sourced at https://github.com/OpenBitSys/BitDecoding.",
-      "score": 8.5,
-      "why": "让低比特KV cache解码协同使用CUDA核与Tensor Core，含warp级反量化与软件流水线",
-      "scored_on": "2026-12-19",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "quantization",
-        "tensor-core",
-        "decoding"
-      ]
-    },
     "hpca26-hpca68181-2026-11408595": {
       "id": "hpca26-hpca68181-2026-11408595",
       "title": "CoCoTree: A Computation-Capable Architecture for Collective Communication in Scalable PIM",
@@ -8464,8 +8393,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "hpca26-hpca68181-2026-11408598": {
       "id": "hpca26-hpca68181-2026-11408598",
@@ -8480,30 +8409,6 @@
       "added": "2026-12-04",
       "attempts": 1,
       "next_try": "2026-12-30"
-    },
-    "hpca26-hpca68181-2026-11408592": {
-      "id": "hpca26-hpca68181-2026-11408592",
-      "title": "PIMphony: Overcoming Bandwidth and Capacity Inefficiency in PIM-Based Long-Context LLM Inference System",
-      "authors": "Hyucksung Kwon; Kyungmo Koo; Janghyeon Kim; Woongkyu Lee; Minjae Lee; Gyeonggeun Jung; Hyungdeok Lee; Yousub Jung; Jaehan Park; Yosub Song; Byeongsu Yang; Haerang Choi; Guhyun Kim; Jongsoon Won; Woojae Shin; Changhyun Kim; Gyeongcheol Shin; Yongkee Kwon; Ilkon Kim; Euicheol Lim; John Kim; Jungwook Choi",
-      "url": "https://doi.org/10.1109/hpca68181.2026.11408592",
-      "via_arxiv": true,
-      "venue": "HPCA 2026",
-      "year": 2026,
-      "source_name": "HPCA",
-      "section": "infra",
-      "added": "2026-12-04",
-      "arxiv_id": "2412.20166",
-      "abstract": "The expansion of long-context Large Language Models (LLMs) creates significant memory system challenges. While Processing-in-Memory (PIM) is a promising accelerator, we identify that it suffers from critical inefficiencies when scaled to long contexts: severe channel underutilization, performance-limiting I/O bottlenecks, and massive memory waste from static KV cache management. In this work, we propose PIMphony, a PIM orchestrator that systematically resolves these issues with three co-designed techniques. First, Token-Centric PIM Partitioning (TCP) ensures high channel utilization regardless of batch size. Second, Dynamic PIM Command Scheduling (DCS) mitigates the I/O bottleneck by overlapping data movement and computation. Finally, a Dynamic PIM Access (DPA) controller enables dynamic memory management to eliminate static memory waste. Implemented via an MLIR-based compiler and evaluated on a cycle-accurate simulator, PIMphony significantly improves throughput for long-context LLM inference (up to 72B parameters and 1M context length). Our evaluations show performance boosts of up to 11.3x on PIM-only systems and 8.4x on xPU+PIM systems, enabling more efficient deployment of LLMs in real-world long-context applications.",
-      "score": 8.5,
-      "why": "PIM长上下文推理：token-centric分区+动态命令调度+动态KV管理，MLIR编译器实现，机制清晰",
-      "scored_on": "2026-12-22",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "pim",
-        "kv-cache",
-        "long-context",
-        "mlir"
-      ]
     },
     "hpca26-hpca68181-2026-11408528": {
       "id": "hpca26-hpca68181-2026-11408528",
@@ -8746,8 +8651,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-24"
+      "attempts": 3,
+      "next_try": "2027-01-01"
     },
     "hpca26-hpca68181-2026-11408503": {
       "id": "hpca26-hpca68181-2026-11408503",
@@ -11208,29 +11113,6 @@
         "kv-selection"
       ]
     },
-    "iclr26-76fb92288b": {
-      "id": "iclr26-76fb92288b",
-      "title": "TileLang: Bridge Programmability and Performance in Modern Neural Kernels",
-      "authors": "Lei Wang; Yu Cheng; Yining Shi; Zhiwen Mo; Zhengju Tang; Wenhao Xie; Tong Wu; Lingxiao Ma; Yuqing Xia; Jilong Xue; Fan Yang; Zhi Yang",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/76fb92288bf90360c527efb0d1c2aba6-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Modern AI algorithms increasingly adopt fused kernels for performance, but implementing them remains complex due to the lack of fine-grained control in existing compilers like Triton. We introduce TileLang, a controllable programming system for fused neural kernels. TileLang provides explicit tile-level primitives for memory placement, data movement, and parallel scheduling. To guide developers in hardware-aware programming, the TileLang introduces two key techniques: tile inference which models tile programs as fused graphs and automatically deduces tile configuration from partial annotations; and tile recommendation that suggests efficient tile configurations based on hardware profiles and heuristics. TileLang makes it easy to express a wide range of fused attention kernels in under 80 lines of Python code, reducing code size by up to 90% compared to manual implementations. Evaluations show that TileLang achieves up to 5x speedup over Triton on NVIDIA H100 and up to 6 on AMD GPUs, demonstrating its ability to bridge programmability and performance.",
-      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/76fb92288bf90360c527efb0d1c2aba6-Paper-Conference.pdf",
-      "score": 8.5,
-      "why": "TileLang显式tile级原语+tile推断/推荐，融合kernel代码量降90%，可迁移的编程抽象",
-      "scored_on": "2026-12-20",
-      "topic": "编译器 / Kernel",
-      "tags": [
-        "tilelang",
-        "kernel",
-        "compiler",
-        "triton"
-      ]
-    },
     "iclr26-86ba836d4c": {
       "id": "iclr26-86ba836d4c",
       "title": "Kevin: Multi-Turn RL for Generating CUDA Kernels",
@@ -11390,28 +11272,6 @@
         "scheduling"
       ]
     },
-    "iclr26-c4e40d310a": {
-      "id": "iclr26-c4e40d310a",
-      "title": "From Large to Small: Transferring CUDA Optimization Expertise via Reasoning Graph",
-      "authors": "Junfeng Gong; Zhiyi Wei; Junying Chen; Cheng Liu; Huawei Li",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/c4e40d310af1be55f2c0f32cb16a9a16-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-c64dfa06f2": {
-      "id": "iclr26-c64dfa06f2",
-      "title": "No Prompt Left Behind: Exploiting Zero-Variance Prompts in LLM Reinforcement Learning via Entropy-Guided Advantage Shaping",
-      "authors": "Thanh-Long V. Le; Myeongho Jeon; Kim Vu; Viet Lai; Eunho Yang",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/c64dfa06f20f746486da743d64f4c624-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "iclr26-c94bbbef46": {
       "id": "iclr26-c94bbbef46",
       "title": "CUDA-L1: Improving CUDA Optimization via Contrastive Reinforcement Learning",
@@ -11421,40 +11281,19 @@
       "year": 2026,
       "source_name": "ICLR",
       "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-ca97c1a8c5": {
-      "id": "iclr26-ca97c1a8c5",
-      "title": "Mixing Importance with Diversity: Joint Optimization for KV Cache Compression in Large Vision-Language Models",
-      "authors": "Xuyang Liu; Xiyan Gui; Yuchao Zhang; Linfeng Zhang",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/ca97c1a8c52889c49e16497912244c3b-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-cb825b4e5d": {
-      "id": "iclr26-cb825b4e5d",
-      "title": "Unlocking the Power of Co-Occurrence in CLIP: A DualPrompt-Driven Method for Training-Free Zero-Shot Multi-Label Classification",
-      "authors": "Ming-Kun Xie; Zhiqiang Kou; Zhongnian Li; Gang Niu; Masashi Sugiyama",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/cb825b4e5d0665a339e8d1aa08d1ca7e-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-cd7fe6d521": {
-      "id": "iclr26-cd7fe6d521",
-      "title": "Zero-Shot Adaptation of Behavioral Foundation Models to Unseen Dynamics",
-      "authors": "Maksim Bobrin; Ilya Zisman; Alexander Nikulin; Vladislav Kurenkov; Dmitry Dylov",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/cd7fe6d521c3fc74c5363a7e29f47910-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "The exponential growth in demand for GPU computing resources has created an urgent need for automated CUDA optimization strategies. While recent advances in LLMs show promise for code generation, current state-of-the-art models achieve low success rates in improving CUDA speed. In this paper, we introduce CUDA-L1, an automated reinforcement learning (RL) framework for CUDA optimization that employs a novel contrastive RL algorithm. CUDA-L1 achieves significant performance improvements on the CUDA optimization task: trained on NVIDIA A100, it delivers an average speedup of {\\bf ×3.12} with a median speedup of {\\bf ×1.42} against default baselines over across all 250 CUDA kernels of KernelBench, with peak speedups reaching {\\bf ×120}. In addition to the default baseline provided by KernelBench, CUDA-L1 demonstrates {\\bf ×2.77} over Torch Compile, {\\bf ×2.88} over Torch Compile with reduce overhead, and {\\bf ×2.81} over CUDA Graph implementations. Furthermore, the model also demonstrates portability across GPU architectures, achieving average speedups of {\\bf ×3.85} (median {\\bf ×1.32}) on H100, {\\bf ×3.13} (median {\\bf ×1.31}) on L40, {\\bf ×2.51} (median {\\bf ×1.18}) on RTX 3090, and {\\bf ×2.38} (median {\\bf ×1.34}) on H20 despite being optimized specifically for A100. Beyond these benchmark results, CUDA-L1 demonstrates several properties: CUDA-L1 1) discovers a variety of CUDA optimization techniques and learns to combine them strategically to achieve optimal performance; 2) uncovers fundamental principles of CUDA optimization, such as the multiplicative nature of optimizations; 3) identifies non-obvious performance bottlenecks and rejects seemingly beneficial optimizations that actually harm performance. The capabilities demonstrate that, RL can transform an initially poor-performing LLM into an effective CUDA optimizer through speedup-based reward signals alone, without human expertise or domain knowledge. In this process, it identifies CUDA optimization patterns, discovers new techniques, synthesizes them to achieve speedups, and more importantly, extends the acquired reasoning abilities to new kernels. This paradigm opens possibilities for automated optimization of CUDA operations, and holds promise to substantially promote GPU efficiency and alleviate the rising pressure on GPU computing resources.",
+      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/c94bbbef466ab1b2cfa100e41413b3a8-Paper-Conference.pdf",
+      "score": 7.8,
+      "why": "对比式RL训练LLM优化CUDA，KernelBench 250核平均3.12x加速且跨GPU架构可迁移",
+      "scored_on": "2026-12-25",
+      "topic": "编译器 / Kernel",
+      "tags": [
+        "cuda",
+        "rl",
+        "kernel-optimization",
+        "llm-codegen"
+      ]
     },
     "iclr26-ce5f18eba5": {
       "id": "iclr26-ce5f18eba5",
@@ -13036,42 +12875,6 @@
       "section": "infra",
       "added": "2026-12-04"
     },
-    "icml26-liu26bx": {
-      "id": "icml26-liu26bx",
-      "title": "RDT2: Exploring the Scaling Limit of UMI Data Towards Zero-Shot Cross-Embodiment Generalization",
-      "authors": "Songming Liu; Bangguo Li; Kai Ma; Lingxuan Wu; Hengkai Tan; Xiao Ouyang; Hang Su; Jun Zhu",
-      "url": "https://proceedings.mlr.press/v306/liu26bx.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26bx/liu26bx.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-liu26bz": {
-      "id": "icml26-liu26bz",
-      "title": "Random Selection Reveals Implicit Knowledge Consensus in Code Generation",
-      "authors": "Ren-Biao Liu; Xin-Ye Li; Hui Sun; Yali Du; Jiang-Tian Xue; Ming Li",
-      "url": "https://proceedings.mlr.press/v306/liu26bz.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26bz/liu26bz.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-liu26dz": {
-      "id": "icml26-liu26dz",
-      "title": "Semantic Integrity Matters: Benchmarking and Preserving High-Density Reasoning in KV Cache Compression",
-      "authors": "Xiang Liu; Zhenheng Tang; Hong Chen; Peijie Dong; Zeyu Li; Xiuze Zhou; Bo Li; Xuming Hu; Xiaowen Chu",
-      "url": "https://proceedings.mlr.press/v306/liu26dz.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26dz/liu26dz.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "icml26-liu26fd": {
       "id": "icml26-liu26fd",
       "title": "Dr. Kernel: Reinforcement Learning Done Right for Triton Kernel Generations",
@@ -13082,19 +12885,18 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-liu26fi": {
-      "id": "icml26-liu26fi",
-      "title": "dLLM-Cache: Accelerating Diffusion Large Language Models with Adaptive Caching",
-      "authors": "Zhiyuan Liu; Yicun Yang; Yaojie Zhang; Junjie Chen; Chang Zou; Qingyan Wei; Shaobo Wang; Yichen Zhu; Linfeng Zhang",
-      "url": "https://proceedings.mlr.press/v306/liu26fi.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26fi/liu26fi.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "High-quality kernel is critical for scalable AI systems, and enabling LLMs to generate such code would advance AI development. However, training LLMs for this task requires sufficient data, a robust environment, and the process is often vulnerable to reward hacking and lazy optimization . In these cases, models may hack training rewards or prioritize trivial correctness over meaningful speedup. In this paper, we systematically study reinforcement learning (RL) for kernel generation. We first design KernelGYM , a robust distributed GPU environment that supports reward hacking check, data collection from multi-turn interactions and long-term RL training. Building on KernelGYM, we investigate effective multi-turn RL methods and identify a biased policy gradient issue caused by self-inclusion in GRPO. To solve this, we propose Turn-level Reinforce-Leave-One-Out ( TRLOO ) to provide unbiased advantage estimation for multi-turn RL. To alleviate lazy optimization, we incorporate mismatch correction for training stability and introduce Profiling-based Rewards ( PR ) and Profiling-based Rejection Sampling ( PRS ) to overcome the issue. The trained model, Dr. Kernel-14B, reach performance competitive with Claude-4.5-Sonnet in Kernelbench. Finally, we study sequential test-time scaling for Dr. Kernel-14B, which even outperforms GPT-5 and Claude-4.5-Sonnet in the Kernelbench level-2 subset.",
+      "score": 8.0,
+      "why": "KernelGYM分布式RL环境+TRLOO无偏优势估计+profiling奖励，14B模型KernelBench媲美Claude",
+      "scored_on": "2026-12-25",
+      "topic": "编译器 / Kernel",
+      "tags": [
+        "triton",
+        "rl",
+        "kernel-generation",
+        "distributed"
+      ]
     },
     "icml26-liu26ga": {
       "id": "icml26-liu26ga",
@@ -13106,7 +12908,18 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Large Language Models (LLMs) are increasingly vulnerable to Prompt Injection (PI) attacks, where adversarial instructions hidden within retrieved contexts hijack the model’s execution flow. Current defenses typically face a critical trade-off: prevention-based fine-tuning often degrades general utility via the \"alignment tax\", while detection-based filtering incurs prohibitive latency and memory costs. To bridge this gap, we propose RedVisor , a unified framework that synthesizes the explainability of detection systems with the seamless integration of prevention strategies. To the best of our knowledge, RedVisor is the first approach to leverage fine-grained reasoning paths to simultaneously detect attacks and guide the model’s safe response. We implement this via a lightweight, removable adapter positioned atop the frozen backbone. This adapter serves a dual function: it first generates an explainable analysis that precisely localizes the injection and articulates the threat, which then explicitly conditions the model to reject the malicious command. Uniquely, the adapter is active only during this reasoning phase and is effectively muted during the subsequent response generation. This architecture yields two distinct advantages: (1) it mathematically preserves the backbone’s original utility on benign inputs; and (2) it enables a novel KV Cache Reuse strategy, eliminating the redundant prefill computation inherent to decoupled pipelines. We further pioneer the integration of this defense into the vLLM serving engine with custom kernels. Experiments demonstrate that RedVisor outperforms state-of-the-art defenses in detection accuracy and throughput while incurring negligible utility loss.",
+      "score": 7.5,
+      "why": "可移除adapter做推理路径检测，零拷贝KV cache复用消除重复prefill，集成vLLM自定义kernel",
+      "scored_on": "2026-12-25",
+      "topic": "Agent 运行时 / 安全",
+      "tags": [
+        "prompt-injection",
+        "kv-cache",
+        "vllm",
+        "security"
+      ]
     },
     "icml26-lou26f": {
       "id": "icml26-lou26f",
@@ -15327,8 +15140,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-01"
     },
     "mlsys26-d4f7d255-2": {
       "id": "mlsys26-d4f7d255-2",
@@ -15546,7 +15359,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-01"
     },
     "mlsys26-fe2bb913-b": {
       "id": "mlsys26-fe2bb913-b",
@@ -15727,7 +15542,19 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2512.12131",
+      "abstract": "The scale of transformer model pre-training is constrained by the increasing computation and communication cost. Low-rank bottleneck architectures offer a promising solution to significantly reduce the training time and memory footprint with minimum impact on accuracy. Despite algorithmic efficiency, bottleneck architectures scale poorly under standard tensor parallelism. Simply applying 3D parallelism designed for full-rank methods leads to excessive communication and poor GPU utilization. To address this limitation, we propose BOOST, an efficient training framework tailored for large-scale low-rank bottleneck architectures. BOOST introduces a novel Bottleneck-aware Tensor Parallelism, and combines optimizations such as online-RMSNorm, linear layer grouping, and low-rank activation checkpointing to achieve end-to-end training speedup. Evaluations on different low-rank bottleneck architectures demonstrate that BOOST achieves 1.46-1.91$\\times$ speedup over full-rank model baselines and 1.87-2.27$\\times$ speedup over low-rank model with naively integrated 3D parallelism, with improved GPU utilization and reduced communication overhead.",
+      "score": 7.6,
+      "why": "低秩瓶颈架构专用张量并行，解决标准TP通信爆炸，端到端1.46-1.91x加速",
+      "scored_on": "2026-12-25",
+      "topic": "训练 / 分布式系统",
+      "tags": [
+        "tensor-parallelism",
+        "training",
+        "low-rank",
+        "communication"
+      ]
     },
     "mlsys26-37df5158-d": {
       "id": "mlsys26-37df5158-d",
@@ -16119,7 +15946,19 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2605.00831",
+      "abstract": "The rise of million-token, agent-based applications has placed unprecedented demands on large language model (LLM) inference services. The long-running nature of these tasks increases their susceptibility to hardware and software faults, leading to costly job failures, wasted resources, and degraded user experience. The stateful key-value (KV) cache, which grows with the sequence length, presents a central challenge as it is a critical and vulnerable component in distributed serving systems. In this work, we propose GhostServe, a novel checkpointing solution to facilitate fault-tolerant LLM serving. Specifically, GhostServe protects the streaming KV cache in the shadow by applying erasure coding to generate and store the parity shards in host memory. In the event of device failures, GhostServe enables fast reconstruction of the lost KV cache, allowing the inference process to resume seamlessly without costly full recomputation or state replication. Evaluations demonstrate that GhostServe reduces checkpointing latency by up to 2.7x and recovery latency by 2.1x for a single batch, and 1.2x median response latency compared to existing methods, in the presence of system failures, paving the way for high-availability and cost-effective LLM serving at scale.",
+      "score": 8.0,
+      "why": "用纠删码在host内存影子存KV cache校验分片，故障时快速重建，checkpoint延迟降2.7x",
+      "scored_on": "2026-12-25",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "fault-tolerance",
+        "kv-cache",
+        "erasure-coding",
+        "serving"
+      ]
     },
     "mlsys26-f2fa91d2-4": {
       "id": "mlsys26-f2fa91d2-4",
@@ -16433,30 +16272,6 @@
       "section": "infra",
       "added": "2026-12-18"
     },
-    "mlsys26-0cda52eb-0": {
-      "id": "mlsys26-0cda52eb-0",
-      "title": "BatchLLM: Optimizing Large Batched LLM Inference with Global Prefix Sharing and Throughput-oriented Token Batching",
-      "authors": "Zhen Zheng; Xin Ji; Taosong Fang; Fanghao Zhou; Chuanjie Liu; Gang Peng",
-      "url": "https://mlsys.org/2026/papers/0cda52eb-0778-55b9-ac78-6af2b246f128",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18",
-      "arxiv_id": "2412.03594",
-      "abstract": "Large language models (LLMs) increasingly play an important role in a wide range of information processing and management tasks in industry. Many of these tasks are performed in large batches or even offline, and the performance indicator for which is throughput. These tasks usually show the characteristic of prefix sharing, where different prompt input can partially show the common prefix. However, the existing LLM inference engines tend to optimize the streaming requests and show limitations of supporting the large batched tasks with the prefix sharing characteristic. The existing solutions use the LRU-based cache to reuse the KV context of common prefix between requests. The KV context that are about to be reused may be prematurely evicted with the implicit cache management. Besides, the streaming oriented systems do not leverage the request-batch information and can not mix the decoding tokens with the prefill chunks to the best for the batched scenarios, and thus fails to saturate the GPU. We propose BatchLLM to address the above problems. BatchLLM explicitly identifies the common prefixes globally. The requests sharing the same prefix will be scheduled together to reuse the KV context the best. BatchLLM reorders the requests and schedules the requests with larger ratio of decoding first to better mix the decoding tokens with the latter prefill chunks, and applies memory-centric token batching to enlarge the token-batch sizes, which helps to increase the GPU utilization. Extensive evaluation shows that BatchLLM outperforms vLLM and SGLang by $1.3\\times$ to $10.8\\times$ on a set of microbenchmarks and a typical industry workload under different hardware environments. Code is available at https://github.com/microsoft/MixLLM/tree/batchllm_vllm_064.",
-      "score": 8.5,
-      "why": "面向大批量离线任务，全局前缀共享+吞吐导向token批调度，突破LRU缓存过早驱逐",
-      "scored_on": "2026-12-19",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "prefix-cache",
-        "batching",
-        "throughput",
-        "serving"
-      ]
-    },
     "mlsys26-a12f2799-8": {
       "id": "mlsys26-a12f2799-8",
       "title": "REPARO: LOSS-RESILIENT GENERATIVE CODEC FOR VIDEO CONFERENCING",
@@ -16519,7 +16334,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-01"
     },
     "mlsys26-5686c1d9-4": {
       "id": "mlsys26-5686c1d9-4",
@@ -16531,7 +16348,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-01"
     },
     "mlsys26-ebdb5af6-c": {
       "id": "mlsys26-ebdb5af6-c",
@@ -17587,30 +17406,6 @@
         "locking"
       ]
     },
-    "osdi26-chen-zhenqian": {
-      "id": "osdi26-chen-zhenqian",
-      "title": "RobustRL: Role-Based Fault Tolerance System for RL Post-Training",
-      "authors": "Zhenqian Chen; Baoquan Zhong; Xiang Li; Qing Dai; Xinkui Zhao; Miao Ye; Ren Cheng; Lufei Zhang; Jianwei Yin",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/chen-zhenqian",
-      "pdf": "https://www.usenix.org/system/files/osdi26-chen-zhenqian.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-24"
-    },
-    "osdi26-du": {
-      "id": "osdi26-du",
-      "title": "Efficient LLM Serving on Commodity GPU Clusters with Data-Reduced Cross-Instance Orchestration",
-      "authors": "Jiangsu Du; Hongbin Zhang; Taosheng Wei; Zhenyi Zheng; Jiazhi Jiang; Kaiyi Wu; Zhiguang Chen; Yutong Lu",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/du",
-      "pdf": "https://www.usenix.org/system/files/osdi26-du.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-24"
-    },
     "osdi26-chai": {
       "id": "osdi26-chai",
       "title": "Stop Pretending to Be Busy: A Case for Serverless Paradigms in Co-Located Batch Workloads (Operational Systems)",
@@ -17731,7 +17526,18 @@
       "year": 2026,
       "source_name": "FAST",
       "section": "infra",
-      "added": "2026-12-24"
+      "added": "2026-12-24",
+      "abstract": "This paper examines the model loading bottleneck during the LLM inference startup. Existing solutions often optimize model loading performance at the expense of compatibility. However, compatibility is a crucial factor determining whether a technology can be widely applied in real-world scenarios. This work achieves both high performance and strong compatibility by optimizing the cache policy of the kernel file system. We design PPC, a programmable page cache framework that allows users to customize page cache policies in a non-intrusive, flexible, and lightweight manner. Furthermore, we design MAIO, a cache policy implemented based on PPC, to optimize model loading. MAIO introduces an I/O template-based mechanism to fully utilize SSD bandwidth, XPU affinity, and data locality to enhance the efficiency of prefetching and eviction. Our evaluation shows that MAIO reduces the model loading latency by up to 79% compared to existing optimizations. In a real-world application, MAIO achieves up to 36% improvement in inference throughput over other tested solutions in the elastic deployment scenario.",
+      "score": 8.2,
+      "why": "内核文件系统可编程页缓存策略，非侵入式优化模型加载，真实弹性部署吞吐提升36%",
+      "scored_on": "2026-12-25",
+      "topic": "存储 / 文件系统",
+      "tags": [
+        "page-cache",
+        "model-loading",
+        "filesystem",
+        "llm-serving"
+      ]
     },
     "fast26-hao": {
       "id": "fast26-hao",
@@ -17787,7 +17593,19 @@
       "year": 2026,
       "source_name": "SOSP",
       "section": "infra",
-      "added": "2026-12-24"
+      "added": "2026-12-24",
+      "arxiv_id": "2604.17104",
+      "abstract": "Modern model hubs store hundreds of petabytes of large language models (LLMs), with fine-tuned variants dominating the storage footprint. These variants contain substantial cross-model redundancy that delta compression can exploit by storing only the difference between a target and a reference model. However, compression effectiveness depends critically on choosing a similar reference. At model-hub scale, this is challenging because model lineage metadata is often missing or unreliable, and different tensors within the same model may be most similar to tensors from different models. Consequently, model-level pairing leaves substantial redundancy unexploited. We present TensorDex, a lossless, tensor-centric storage system that performs delta compression at tensor granularity. TensorDex decomposes models into tensors, uses compact bit-level fingerprints to predict tensor-pair compressibility, and incrementally organizes tensors into multi-center clusters to select effective bases as new models arrive. Evaluated on 2,890 randomly sampled Hugging Face models, TensorDex reduces storage footprint by 70.5%, 37% lower than the state-of-the-art design. It achieves 22.9 GB/s compression and 28.4 GB/s decompression throughput, 3.86x and 1.49x faster than the next-best system, respectively.",
+      "score": 7.8,
+      "why": "张量粒度delta压缩+位级指纹预测可压缩性，2890个HF模型实测存储降70.5%，压缩/解压吞吐有真实测量",
+      "scored_on": "2026-12-25",
+      "topic": "Storage & Data Infrastructure",
+      "tags": [
+        "storage",
+        "delta-compression",
+        "model-hub",
+        "tensor"
+      ]
     },
     "eurosys26-3769316": {
       "id": "eurosys26-3769316",
@@ -17927,42 +17745,6 @@
         "tiering"
       ]
     },
-    "isca26-isca66397-2026-00018": {
-      "id": "isca26-isca66397-2026-00018",
-      "title": "CODO: An Automated Compiler for Comprehensive Dataflow Optimization",
-      "authors": "Weichuang Zhang; Yiquan Wang; Xinzhou Zhang; Chi Zhang; Yu Feng; Xiaofeng Hou; Chao Li; Jieru Zhao; Minyi Guo",
-      "url": "https://doi.org/10.1109/isca66397.2026.00018",
-      "via_arxiv": true,
-      "venue": "ISCA 2026",
-      "year": 2026,
-      "source_name": "ISCA",
-      "section": "infra",
-      "added": "2026-12-24"
-    },
-    "isca26-isca66397-2026-00023": {
-      "id": "isca26-isca66397-2026-00023",
-      "title": "Combating the Memory Walls: Optimization Pathways for Long-Context Agentic Llm Inference",
-      "authors": "Haoran Wu; Can Xiao; Jiayi Nie; Xuan Guo; Binglei Lou; Jeffrey T.H. Wong; Zhiwen Mo; Cheng Zhang; Przemyslaw Forys; Chengyang Ai; Timi Adeniran; Wayne Luk; Hongxiang Fan; Jianyi Cheng; Timothy M. Jones; Rika Antonova; Robert Mullins; Aaron Zhao",
-      "url": "https://doi.org/10.1109/isca66397.2026.00023",
-      "via_arxiv": true,
-      "venue": "ISCA 2026",
-      "year": 2026,
-      "source_name": "ISCA",
-      "section": "infra",
-      "added": "2026-12-24"
-    },
-    "isca26-isca66397-2026-00022": {
-      "id": "isca26-isca66397-2026-00022",
-      "title": "Cassandra: Enabling Reasoning LLMs at Edge via Self-Speculative Decoding",
-      "authors": "Soongyu Choi; Yuntae Kim; Muyoung Son; Joo-Young Kim",
-      "url": "https://doi.org/10.1109/isca66397.2026.00022",
-      "via_arxiv": true,
-      "venue": "ISCA 2026",
-      "year": 2026,
-      "source_name": "ISCA",
-      "section": "infra",
-      "added": "2026-12-24"
-    },
     "hpca26-hpca68181-2026-11408448": {
       "id": "hpca26-hpca68181-2026-11408448",
       "title": "PADE: A Predictor-Free Sparse Attention Accelerator via Unified Execution and Stage Fusion",
@@ -17973,7 +17755,19 @@
       "year": 2026,
       "source_name": "HPCA",
       "section": "infra",
-      "added": "2026-12-24"
+      "added": "2026-12-24",
+      "arxiv_id": "2512.14322",
+      "abstract": "Attention-based models have revolutionized AI, but the quadratic cost of self-attention incurs severe computational and memory overhead. Sparse attention methods alleviate this by skipping low-relevance token pairs. However, current approaches lack practicality due to the heavy expense of added sparsity predictor, which severely drops their hardware efficiency. This paper advances the state-of-the-art (SOTA) by proposing a bit-serial enable stage-fusion (BSF) mechanism, which eliminates the need for a separate predictor. However, it faces key challenges: 1) Inaccurate bit-sliced sparsity speculation leads to incorrect pruning; 2) Hardware under-utilization due to fine-grained and imbalanced bit-level workloads. 3) Tiling difficulty caused by the row-wise dependency in sparsity pruning criteria. We propose PADE, a predictor-free algorithm-hardware co-design for dynamic sparse attention acceleration. PADE features three key innovations: 1) Bit-wise uncertainty interval-enabled guard filtering (BUI-GF) strategy to accurately identify trivial tokens during each bit round; 2) Bidirectional sparsity-based out-of-order execution (BS-OOE) to improve hardware utilization; 3) Interleaving-based sparsity-tiled attention (ISTA) to reduce both I/O and computational complexity. These techniques, combined with custom accelerator designs, enable practical sparsity acceleration without relying on an added sparsity predictor. Extensive experiments on 22 benchmarks show that PADE achieves 7.43x speed up and 31.1x higher energy efficiency than Nvidia H100 GPU. Compared to SOTA accelerators, PADE achieves 5.1x, 4.3x and 3.4x energy saving than Sanger, DOTA and SOFA.",
+      "score": 7.6,
+      "why": "无预测器稀疏注意力加速器，位串行阶段融合+乱序执行，对比H100有7.4x加速与31x能效",
+      "scored_on": "2026-12-25",
+      "topic": "GPU / 加速器架构",
+      "tags": [
+        "sparse-attention",
+        "accelerator",
+        "co-design",
+        "energy-efficiency"
+      ]
     },
     "iclr26-1b96f01343": {
       "id": "iclr26-1b96f01343",
@@ -19389,8 +19183,8 @@
       "score": 6.8
     },
     "mlsys26-0c877a5e-b": {
-      "date": "2026-12-23",
-      "outcome": "held",
+      "date": "2026-12-25",
+      "outcome": "picked",
       "score": 8.65
     },
     "hpca26-hpca68181-2026-11408495": {
@@ -19667,7 +19461,107 @@
       "date": "2026-12-24",
       "outcome": "held",
       "score": 8.55
+    },
+    "iclr26-c4e40d310a": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 6.8
+    },
+    "icml26-liu26bx": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "iclr26-c64dfa06f2": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 2.0
+    },
+    "icml26-liu26bz": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 2.0
+    },
+    "icml26-liu26dz": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 6.5
+    },
+    "iclr26-ca97c1a8c5": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 5.2
+    },
+    "iclr26-cb825b4e5d": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "icml26-liu26fi": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 7.2
+    },
+    "iclr26-cd7fe6d521": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "isca26-isca66397-2026-00018": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 7.0
+    },
+    "isca26-isca66397-2026-00022": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 7.4
+    },
+    "isca26-isca66397-2026-00023": {
+      "date": "2026-12-25",
+      "outcome": "below_abstract",
+      "score": 7.3
+    },
+    "isca26-isca66397-2026-00180": {
+      "date": "2026-12-25",
+      "outcome": "below",
+      "score": 7.6
+    },
+    "mlsys26-0cda52eb-0": {
+      "date": "2026-12-25",
+      "outcome": "below",
+      "score": 7.93
+    },
+    "iclr26-76fb92288b": {
+      "date": "2026-12-25",
+      "outcome": "held",
+      "score": 8.58
+    },
+    "hpca26-hpca68181-2026-11408481": {
+      "date": "2026-12-25",
+      "outcome": "held",
+      "score": 8.85
+    },
+    "fast26-zeng": {
+      "date": "2026-12-25",
+      "outcome": "held",
+      "score": 8.85
+    },
+    "osdi26-chen-zhenqian": {
+      "date": "2026-12-25",
+      "outcome": "held",
+      "score": 8.1
+    },
+    "osdi26-du": {
+      "date": "2026-12-25",
+      "outcome": "held",
+      "score": 8.0
+    },
+    "hpca26-hpca68181-2026-11408592": {
+      "date": "2026-12-25",
+      "outcome": "held",
+      "score": 8.03
     }
   },
-  "last_run": "2026-12-24"
+  "last_run": "2026-12-25"
 }

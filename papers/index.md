@@ -1,24 +1,30 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **160** 篇 · 最近更新 2026-12-24 · [备选清单](backlog.md)
+> 由 arxiv-digest 自动维护 · 共 **166** 篇 · 最近更新 2026-12-25 · [备选清单](backlog.md)
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 71 | 2026-12-24 | 9.1 · [Atrium: Toward Oracle-Level KV Cache Management](2612.38356.md) |
-| LLM, Agents & Reasoning | 26 | 2026-12-24 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
-| AI Compiler & Kernels | 20 | 2026-12-21 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
+| LLM Serving & Inference | 73 | 2026-12-25 | 9.1 · [Rivus: Out of HBM? Serving Infinite Remote CPU …](2612.40458.md) |
+| LLM, Agents & Reasoning | 29 | 2026-12-25 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
+| AI Compiler & Kernels | 21 | 2026-12-25 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
 | Training & Distributed Systems | 18 | 2026-12-20 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
 | Agent Runtime & Sandbox | 10 | 2026-12-19 | 8.85 · [Shale: Co-Virtualizing Memory and Layered Stora…](2612.20824.md) |
 | GPU & Accelerator Systems | 6 | 2026-12-23 | 8.85 · [Sandglass: One Narrow Waist, Many GPU Sharing P…](2612.31910.md) |
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 | ML Models & Methods | 4 | 2026-12-22 | 8.8 · [d-DNNF is Not Polynomially Closed Under Negation](2612.32138.md) |
 
-## 2026 年 12 月（83 篇）
+## 2026 年 12 月（89 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-25 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Rivus: Out of HBM? Serving Infinite Remote CPU KV Cache at Local GPU Speed](https://arxiv.org/abs/2612.40458) · [详情](2612.40458.md) | 值得精读：机制清晰、真实硬件测量充分，是远程KV数据面设计的强参考 |
+| 2026-12-25 | 8.7 | 洞 9 · 重 9 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [The Goodhart mirage: how frontier benchmarks distort rankings and inflate optimization gains](https://arxiv.org/abs/2612.39507) · [详情](2612.39507.md) | 值得读：对评估可靠性与 agent 优化有直接冲击，机制清晰、证据扎实，但 Oracle 依赖人工校准。 |
+| 2026-12-25 | 8.65 | 机 9 · 契 9 · 实 8 · 新 8 | AI Compiler & Kernels · MLSys 2026 | [FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling](https://mlsys.org/2026/papers/0c877a5e-b3eb-51cf-8893-ed41748ecc9d) · [详情](mlsys26-0c877a5e-b.md) | 值得精读：机制具体、真实B200测量充分，是硬件感知kernel协同设计的范本 |
+| 2026-12-25 | 8.65 | 机 8.5 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Characterizing and Optimizing LLM Serving on Chiplet GPUs](https://arxiv.org/abs/2612.39729) · [详情](2612.39729.md) | 值得精读：机制刻画扎实、数字可信，是chiplet GPU上serving系统设计的直接参考 |
+| 2026-12-25 | 8.15 | 洞 8 · 重 8 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [What Drives On-Policy Self-Distillation? From Privileged Information to Epistemic Contrast](https://arxiv.org/abs/2612.40749) · [详情](2612.40749.md) | 值得读：把自蒸馏从“传知识”重构为“放大认知对比”，有清晰机制律、可预测诊断和强实验支撑。 |
+| 2026-12-25 | 8.15 | 洞 8 · 重 8 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [How Language Models Use Tools: A Counterfactual Study](https://arxiv.org/abs/2612.20295) · [详情](2612.20295.md) | 值得读：用干净的反事实重放把「工具增益从哪来、何时检查、检查测什么」讲清楚，是 agent 可靠性研究的好范式。 |
 | 2026-12-24 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Atrium: Toward Oracle-Level KV Cache Management](https://arxiv.org/abs/2612.38356) · [详情](2612.38356.md) | 值得精读：机制清晰可迁移，真实硬件测量充分，是 KV cache 池化与分离式 serving 的高质量系统工作。 |
 | 2026-12-24 | 8.9 | 洞 9 · 重 9 · 证 9 · 契 9 · 新 8 | LLM, Agents & Reasoning | [Counterfactual Ground Truth for Credit Assignment in Agent Trajectories](https://arxiv.org/abs/2612.35807) · [详情](2612.35807.md) | 值得精读：提供了agent信用分配的首个因果真值评测，并给出对judge信用本质的强负面证据 |
 | 2026-12-24 | 8.9 | 洞 9 · 重 9 · 证 9 · 契 9 · 新 8 | LLM, Agents & Reasoning | [From Hating Owls to Hating People: Preference Labels Pass On a Judge's Persona but Not Its Target](https://arxiv.org/abs/2612.12235) · [详情](2612.12235.md) | 值得精读：对偏好学习与自蒸馏安全有直接警示，机制与因果证据扎实，实验设计堪称范本 |
