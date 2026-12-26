@@ -14474,6 +14474,94 @@
           "kind": "raster"
         }
       ]
+    },
+    "iclr26-3fb6f10bd2@88b45a5e": {
+      "key": "47ad7d3197e10d9d",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "PCA跨层跨头去相关+DP逐分量比特分配+DEFLATE熵编码，机制具体可迁移，但属经典变换编码组合"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache压缩/卸载存储方向，覆盖HBM/DRAM分层与prefill-decode传输场景"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "H100上1.5B-70B模型、多benchmark与KIVI/GEAR/xKV/H2O/TOVA对比，含sink/窗口消融，但缺端到端吞吐与kernel级开销"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "将media transform coding引入KV cache，一次性校准PCA+DP比特分配有别于per-prompt SVD的xKV/SVDq"
+          }
+        },
+        "red_flags": [],
+        "problem": "多轮对话中陈旧KV cache占用GPU显存或需卸载/重算，缺乏高压缩率且保精度的紧凑存储方案",
+        "summary": "KVTC借鉴图像变换编码：用校准数据一次性算出跨层跨头拼接的PCA基，经DP在比特预算下为各主分量分配可变位宽（含组缩放），再用nvCOMP的DEFLATE熵编码，并保留sink与最近128 token不压缩。在Llama 3.1 8B、Mistral NeMo 12B、R1-Qwen 2.5及70B上，16×（含DEFLATE约20×）压缩下多数任务与vanilla差距<1分，64×仍可用，优于KIVI/GEAR/xKV/Tova/H2O；8K上下文TTFT可由重算3098ms降至380ms。",
+        "verdict": "值得读：机制清晰、压缩比显著且实验扎实，是KV cache存储压缩的可复现参考实现。",
+        "highlights": [
+          "跨层跨头拼接后一次性PCA，避免per-prompt SVD开销",
+          "DP在比特预算下联合优化分量位宽与分组大小，尾部主分量置零",
+          "sink token与128-token滑窗免压缩，避免高压缩下精度崩溃",
+          "70B pipeline-parallel与vLLM+LMCache多客户端场景实测"
+        ],
+        "evidence": "H100上Llama 3.1 8B：16×时GSM8K 56.9 vs 56.8，LITM 99.3 vs 99.4，KIVI 2bit仅88.8；8K/BS=8重算TTFT 3098ms，解压380ms；vLLM 12客户端尾延迟155.7s→27.9s。",
+        "limitations": "仅存储/传输阶段压缩，未压缩在线解码显存；压缩/解压开销未做kernel融合，模拟多轮而非真实生产负载。",
+        "takeaway": "用一次性全局PCA基+DP比特分配替代per-prompt SVD，是低成本可复用的KV压缩设计范式。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.1
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml25-li25du@88b45a5e": {
+      "key": "f9051d87e3ae51cb",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.75,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "RoPE可交换码本+加法量化，重排注意力矩阵乘使解码开销从Nc倍降至(R+1)/2倍"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中KV cache压缩/量化方向，含Triton实现与真实显存测量"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "LongBench/InfiniteBench/GSM8K/NIAH对比KIVI、KVQuant、VQLLM，含消融与H100显存测量"
+          },
+          "novelty": {
+            "score": 8.5,
+            "reason": "首次将RoPE可交换性引入向量量化码本设计，实现1-bit可用量化"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文LLM推理中KV cache显存占用过大，低比特量化精度损失严重",
+        "summary": "CommVQ用加法向量量化将每个token的K/V向量整体编码为低比特码，并设计与RoPE旋转矩阵可交换的码本，使解码可融入注意力计算、复用(qRt)C^T_K。EM算法训练码本，Triton实现验证真实显存节省。2-bit下LongBench平均47.98接近FP16的48.05，1-bit达44.94远超VQLLM的27.42，128K上下文可在单张RTX 4090运行。",
+        "verdict": "值得读：机制清晰可迁移，1-bit量化精度优势显著且有真实硬件测量",
+        "highlights": [
+          "RoPE可交换码本使(qRt)C^T_K跨token复用，解码开销降为(R+1)/2倍",
+          "加法量化+残差聚类(EM)实现1-bit KV量化，MSE比非对称量化低14倍",
+          "Triton实现：120K上下文显存60GB→20GB，32K批大小8→128"
+        ],
+        "evidence": "LLaMA-3.1-8B：LongBench 2-bit 47.98 vs FP16 48.05；1-bit 44.94 vs VQLLM 27.42；GSM8K 1-bit 66.57 vs KIVI 2.20；优化实现128K延迟36.6→3.8ms",
+        "limitations": "码本需离线EM训练且依赖校准集；1-bit下InfiniteBench检索任务仍有明显退化",
+        "takeaway": "利用RoPE块对角旋转矩阵的可交换性，把量化解码折叠进注意力矩阵乘，是低比特KV量化的通用技巧",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }
