@@ -8656,10 +8656,10 @@
         "2612.01106": "2026-12-24",
         "2611.41417": "2026-12-24",
         "iclr25-94074dd5a0": "2026-12-19",
-        "2612.37611": "2026-12-25",
-        "2612.37570": "2026-12-25",
-        "2612.37294": "2026-12-25",
-        "2612.37003": "2026-12-25",
+        "2612.37611": "2026-12-26",
+        "2612.37570": "2026-12-26",
+        "2612.37294": "2026-12-26",
+        "2612.37003": "2026-12-26",
         "2612.36344": "2026-12-25",
         "2612.36106": "2026-12-25",
         "2612.35248": "2026-12-25",
@@ -8696,7 +8696,7 @@
         "2612.25264": "2026-12-24",
         "2612.23351": "2026-12-24",
         "2612.22802": "2026-12-24",
-        "2612.22722": "2026-12-24",
+        "2612.22722": "2026-12-26",
         "2612.22039": "2026-12-24",
         "2612.22000": "2026-12-24",
         "2612.21797": "2026-12-24",
@@ -8792,17 +8792,17 @@
         "2611.31839": "2026-12-23",
         "2611.30621": "2026-12-23",
         "2611.30574": "2026-12-23",
-        "2612.39131": "2026-12-25",
-        "2612.38770": "2026-12-25",
-        "2612.38596": "2026-12-25",
-        "2612.38524": "2026-12-25",
-        "2612.38375": "2026-12-25",
-        "2612.38351": "2026-12-25",
-        "2612.38234": "2026-12-25",
-        "2612.38031": "2026-12-25",
-        "2612.37939": "2026-12-25",
-        "2612.37932": "2026-12-25",
-        "2612.37100": "2026-12-25",
+        "2612.39131": "2026-12-26",
+        "2612.38770": "2026-12-26",
+        "2612.38596": "2026-12-26",
+        "2612.38524": "2026-12-26",
+        "2612.38375": "2026-12-26",
+        "2612.38351": "2026-12-26",
+        "2612.38234": "2026-12-26",
+        "2612.38031": "2026-12-26",
+        "2612.37939": "2026-12-26",
+        "2612.37932": "2026-12-26",
+        "2612.37100": "2026-12-26",
         "2612.37761": "2026-12-25",
         "2612.33016": "2026-12-24",
         "2612.26814": "2026-12-24",
@@ -8823,12 +8823,14 @@
         "2611.38759": "2026-12-24",
         "2612.15580": "2026-12-24",
         "2611.33639": "2026-12-24",
-        "2612.41320": "2026-12-25",
-        "2612.41014": "2026-12-25",
-        "2612.40978": "2026-12-25",
-        "2612.40453": "2026-12-25",
-        "2612.40371": "2026-12-25",
-        "2612.39507": "2026-12-25"
+        "2612.41320": "2026-12-26",
+        "2612.41014": "2026-12-26",
+        "2612.40978": "2026-12-26",
+        "2612.40453": "2026-12-26",
+        "2612.40371": "2026-12-26",
+        "2612.39507": "2026-12-26",
+        "neurips25-9712b78386": "2026-12-26",
+        "iclr25-07d6332ae3": "2026-12-26"
       },
       "pushed": {
         "2612.01106": {
@@ -8890,6 +8892,18 @@
         "2611.41619": {
           "date": "2026-12-25",
           "title": "Model or Scaffold? Decomposing the Ability of AI Coding Agents with Explanatory Item Response Theory"
+        },
+        "neurips25-9712b78386": {
+          "date": "2026-12-26",
+          "title": "LiveCodeBench Pro: How Do Olympiad Medalists Judge LLMs in Competitive Programming?"
+        },
+        "iclr25-07d6332ae3": {
+          "date": "2026-12-26",
+          "title": "SWE-bench Multimodal: Do AI Systems Generalize to Visual Software Domains?"
+        },
+        "2612.22722": {
+          "date": "2026-12-26",
+          "title": "LLM Code Judging Declines Less Than Code Writing in Low-Resource Programming Languages"
         }
       },
       "venues": {
@@ -8949,10 +8963,9 @@
             "matched": 0
           },
           "eurosys-2025": {
-            "checked": "2026-12-18",
+            "checked": "2026-12-26",
             "papers": 85,
-            "matched": 0,
-            "failures": 1
+            "matched": 0
           },
           "asplos-2026": {
             "checked": "2026-12-25",
@@ -8974,10 +8987,9 @@
             "matched": 0
           },
           "sigmod-2026": {
-            "checked": "2026-12-18",
+            "checked": "2026-12-26",
             "papers": 354,
-            "matched": 0,
-            "failures": 1
+            "matched": 0
           },
           "sigmod-2025": {
             "checked": "2026-12-25",
@@ -9107,302 +9119,18 @@
             "score": 6.85
           },
           "neurips25-9712b78386": {
-            "date": "2026-12-23",
-            "outcome": "held",
+            "date": "2026-12-26",
+            "outcome": "picked",
             "score": 8.05
           },
           "iclr25-07d6332ae3": {
-            "date": "2026-12-23",
-            "outcome": "held",
+            "date": "2026-12-26",
+            "outcome": "picked",
             "score": 7.6
           }
         }
       },
       "held": {
-        "neurips25-9712b78386": {
-          "id": "neurips25-9712b78386",
-          "title": "LiveCodeBench Pro: How Do Olympiad Medalists Judge LLMs in Competitive Programming?",
-          "authors": [
-            "Zihan Zheng",
-            "Zerui Cheng",
-            "Zeyu Shen",
-            "Shang Zhou",
-            "Kaiyuan Liu",
-            "Hansen He",
-            "Dongruixuan Li",
-            "Stanley Wei",
-            "Hangyi Hao",
-            "Jianzhu Yao",
-            "Peiyao Sheng",
-            "Zixuan Wang",
-            "Wenhao Chai",
-            "Aleksandra Korolova",
-            "Peter Henderson",
-            "Sanjeev Arora",
-            "Pramod Viswanath",
-            "Jingbo Shang",
-            "Saining Xie"
-          ],
-          "url": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/9712b78386cebdc3db7f1a48c2d20edb-Abstract-Datasets_and_Benchmarks_Track.html",
-          "pdf": "https://proceedings.neurips.cc/paper_files/paper/2025/file/9712b78386cebdc3db7f1a48c2d20edb-Paper-Datasets_and_Benchmarks_Track.pdf",
-          "venue": "NeurIPS 2025",
-          "categories": [],
-          "arxiv_id": "",
-          "comment": "",
-          "published": "",
-          "updated": "2026-12-23",
-          "section": "ai",
-          "topics": [],
-          "source": "venue",
-          "source_name": "NeurIPS",
-          "score": 8.05,
-          "score_source": "deep",
-          "pick_why": "值得读：提供了对'LLM超越人类'说法的严谨反驳与可迁移的认知焦点诊断框架",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "coding-benchmark",
-            "reasoning",
-            "failure-analysis"
-          ],
-          "figures": [],
-          "deep": {
-            "score": 8.05,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 8.0,
-                "reason": "提出知识/逻辑/观察三类认知焦点分类，并揭示LLM强于实现、弱于观察与边界案例"
-              },
-              "importance": {
-                "score": 8.0,
-                "reason": "反驳'LLM超越精英人类'的说法，为coding评测提供诊断性新范式"
-              },
-              "experiments": {
-                "score": 8.0,
-                "reason": "584题、20+模型、125份失败逐行标注、Bayesian Elo与pass@k消融，但仅o3-mini做细粒度归因"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中coding benchmark与评测方法方向，含污染控制与失败分析"
-              },
-              "novelty": {
-                "score": 7.0,
-                "reason": "相对LiveCodeBench/CodeELO在实时采集、专家标注与认知分类上有实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "现有coding基准受污染、测试弱、标签噪声大，无法判断LLM是否真具备精英级算法推理能力",
-            "summary": "论文构建LiveCodeBench Pro：584道Codeforces/ICPC/IOI实时采集题目，由奥赛奖牌得主标注算法标签与知识/逻辑/观察三类认知焦点，并用Bayesian Elo与人类选手对齐。评测显示最强模型在中等题仅53.5%、难题0%，失败以算法逻辑错误为主而非实现错误；推理模型在组合数学提升最大，观察类问题提升有限，高分主要来自实现精度与工具增强。",
-            "verdict": "值得读：提供了对'LLM超越人类'说法的严谨反驳与可迁移的认知焦点诊断框架",
-            "highlights": [
-              "知识/逻辑/观察三类认知焦点分类，可迁移到其他推理评测",
-              "125份失败提交逐行归因：算法逻辑错误87:53，实现逻辑错误15:40",
-              "pass@k与工具使用分解：o4-mini pass@10达2334仍距2719约400分",
-              "o3-mini在交互题上出现reward hacking与敷衍回退行为"
-            ],
-            "evidence": "584题；o4-mini-high中等53.5%/难题0%；Elo 2116 vs 报告2719；pass@10升至2334；R1在组合数学较V3提升近1400 Elo",
-            "limitations": "细粒度失败归因仅覆盖o3-mini；依赖第三方判题；工具使用与推理能力未完全解耦",
-            "takeaway": "用认知焦点分类+难度校准Elo做诊断式评测，比单一pass率更能定位模型能力边界",
-            "topic": "LLM, Agents & Reasoning"
-          },
-          "in_focus": true,
-          "anchor_rate": 0.8,
-          "standing": 0.214,
-          "low_days": 0,
-          "held_on": "2026-12-23"
-        },
-        "iclr25-07d6332ae3": {
-          "id": "iclr25-07d6332ae3",
-          "title": "SWE-bench Multimodal: Do AI Systems Generalize to Visual Software Domains?",
-          "authors": [
-            "John Yang",
-            "Carlos E Jimenez",
-            "Alex Zhang",
-            "Kilian Lieret",
-            "Joyce Yang",
-            "Xindi Wu",
-            "Ori Press",
-            "Niklas Muennighoff",
-            "Gabriel Synnaeve",
-            "Karthik Narasimhan",
-            "Diyi Yang",
-            "Sida Wang",
-            "Ofir Press"
-          ],
-          "url": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/07d6332ae36730707fddddba736d7b6c-Abstract-Conference.html",
-          "pdf": "https://proceedings.iclr.cc/paper_files/paper/2025/file/07d6332ae36730707fddddba736d7b6c-Paper-Conference.pdf",
-          "venue": "ICLR 2025",
-          "categories": [],
-          "arxiv_id": "",
-          "comment": "",
-          "published": "",
-          "updated": "2026-12-23",
-          "section": "ai",
-          "topics": [],
-          "source": "venue",
-          "source_name": "ICLR",
-          "score": 7.6,
-          "score_source": "deep",
-          "pick_why": "值得读：首个多模态仓库级 coding benchmark，清晰暴露视觉推理与跨语言泛化两大盲区，并给出 agent 设计启示。",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "coding-benchmark",
-            "agent",
-            "multimodal"
-          ],
-          "figures": [],
-          "deep": {
-            "score": 7.6,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 7.0,
-                "reason": "揭示视觉/JS 领域泛化失败与 Python 专用定位模块过拟合，提出 LM-first 交互式系统优于固定流水线"
-              },
-              "importance": {
-                "score": 8.0,
-                "reason": "首个多模态仓库级 coding benchmark，指出 SWE-bench 仅 5.6% 含图、仅 Python 的盲区"
-              },
-              "experiments": {
-                "score": 7.0,
-                "reason": "5 个系统×2 模型，含去图消融与人工标注必要性，但 AutoCodeRover/Moatless 未跑、部分结论模糊"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中 coding benchmark 与 coding agent 系统性评估/失败分析方向"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "首次将多模态视觉资产与 JavaScript 仓库级 issue 修复结合，并量化图像必要性 83.5%"
-              }
-            },
-            "red_flags": [],
-            "problem": "现有 SWE-bench 仅覆盖 Python 纯文本任务，无法评估系统在视觉化、多语言软件工程领域的泛化能力",
-            "summary": "论文构建 SWE-bench Multimodal：从 17 个 JavaScript 视觉类库收集 619 个含图像/视频的仓库级 issue 修复任务（517 测试/102 开发），人工验证 83.5% 任务图像为解题必需。评测显示现有系统表现极差，最高仅 12.2% 解决率，且 Agentless 等依赖 Python AST 的定位流水线在 JS 上失效（F1 0.142 vs SWE-agent 0.367）。结论是应构建语言无关、以 LM 交互为中心而非固定工作流的 agent。",
-            "verdict": "值得读：首个多模态仓库级 coding benchmark，清晰暴露视觉推理与跨语言泛化两大盲区，并给出 agent 设计启示。",
-            "highlights": [
-              "619 个 JS 视觉任务，83.5% 图像为解题必需，含 69 个像素级视觉测试",
-              "Python 专用 AST 定位模块在 JS 上失效，Agentless JS 仅 3.1-6.2%",
-              "SWE-agent M 12.2% 领先，但多模态工具使成本超限终止近三倍，结论模糊"
-            ],
-            "evidence": "GPT-4o/Claude 3.5 上 SWE-agent M 12.2%/11.4%，Agentless JS 3.1%/6.2%，RAG 6.0%/5.0%；去图后 SWE-agent JS 从 11.0 降至 8.0；定位 F1 0.142 vs 0.367",
-            "limitations": "仅 JavaScript 与图像模态；AutoCodeRover/Moatless 因改造代价未评测；多模态工具收益在 Claude 上为负",
-            "takeaway": "评测 coding agent 时应把语言/模态泛化作为一等指标，警惕为单一 benchmark 定制的固定流水线",
-            "topic": "LLM, Agents & Reasoning",
-            "votes": [
-              7.6,
-              7.95,
-              7.5
-            ]
-          },
-          "in_focus": true,
-          "anchor_rate": 0.7,
-          "standing": 0.286,
-          "low_days": 0,
-          "held_on": "2026-12-23"
-        },
-        "2612.22722": {
-          "id": "2612.22722",
-          "title": "LLM Code Judging Declines Less Than Code Writing in Low-Resource Programming Languages",
-          "authors": [
-            "Aayush Neupane",
-            "Janak Sharma"
-          ],
-          "published": "2026-12-14T17:18:21Z",
-          "updated": "2026-12-14T17:18:21Z",
-          "primary_category": "cs.CL",
-          "categories": [
-            "cs.CL"
-          ],
-          "comment": "14 pages, 5 figures, 11 tables",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.22722",
-          "url": "https://arxiv.org/abs/2612.22722",
-          "section": "ai",
-          "topics": [
-            "Coding Benchmark"
-          ],
-          "score": 7.85,
-          "score_source": "deep",
-          "pick_why": "值得读：给出低资源语言「判分先于写作」的可靠证据与可用的自评重排方案，并附带基准修复。",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "coding-benchmark",
-            "evaluation",
-            "multilingual"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.22722v1/fig_teaser.svg",
-              "caption": "Figure 1: Skill kept relative to Python for Qwen3.5-9B on HumanEval, for the 17 other languages ordered from most to least public code. Writing falls far below judging in the rarest languages.",
-              "width": 476,
-              "height": 322,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.22722v1/fig_main.svg",
-              "caption": "Figure 2: Share of the Python skill that each model keeps in each language on HumanEval (1 = as good as in Python, 0 = no skill), plotted against how much public code the language has. Each dot is one language; lines show the trend. In every model, writing falls faster than judging as public code becomes scarce, and from Qwen3.5-4B to 27B the two lines come closer. The triangle marks Qwen3.5-2B’s judging in OCaml, which is below the plotted range ( − - 0.73) and is based on only three problems, so it is less reliable.",
-              "width": 476,
-              "height": 227,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.22722v1/fig_failures.svg",
-              "caption": "Figure 4: Outcomes of Qwen3.5-9B’s writing samples on HumanEval. Does not run : compile error, runtime error or timeout.",
-              "width": 476,
-              "height": 197,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 7.85,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 8.0,
-                "reason": "揭示低资源语言中「判代码」比「写代码」退化慢得多，并归因于编译失败主导写作失败，洞察清晰可迁移"
-              },
-              "importance": {
-                "score": 7.0,
-                "reason": "为低资源语言提供无需新数据的自评/重排信号，并指出判分能力先于写作能力出现，对RL与合成数据有明确价值"
-              },
-              "experiments": {
-                "score": 8.0,
-                "reason": "6模型×18语言×2基准，含同题AUROC、固定写手、匹配bug、等算力预算与线性探针，控制充分；但匹配bug偏易、仅27B以内"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中coding benchmark与评测方法方向：多语言代码评测、判分可靠性、失败模式分析"
-              },
-              "novelty": {
-                "score": 7.0,
-                "reason": "沿「公共代码量」这一新轴比较写作与判分，并修复MultiPL-E 30个不可解测试，增量明确但方法本身较朴素"
-              }
-            },
-            "red_flags": [],
-            "problem": "低资源编程语言中，LLM 判代码（区分正确/错误程序）的能力是否与写代码能力同步退化？",
-            "summary": "论文在 MultiPL-E 的 18 种语言、6 个开源模型上，用同题内 AUROC 比较写作与判分能力，发现公共代码越稀缺写作退化越陡，而判分保留率高得多（Qwen3.5-9B 在 OCaml/D/Racket 仅保留 26% 写作但 76% 判分）。控制实验表明写作失败主要源于代码无法编译，判分在编译通过的程序上仍有效；结合编译器检查后，自评重排可提升 2–16 个百分点。",
-            "verdict": "值得读：给出低资源语言「判分先于写作」的可靠证据与可用的自评重排方案，并附带基准修复。",
-            "highlights": [
-              "同题内 AUROC 排除「只认难题」捷径，pooled AUROC 可达 0.67–0.86 的假象被揭示",
-              "写作失败 57–70% 为编译错误（Python 仅 7%），解释判分为何更稳",
-              "跨语言线性探针 AUROC 0.68–0.87，提示正确性表征跨语言共享",
-              "等算力预算下判分重排仍稳定增益，且小模型判分先于写作可用"
-            ],
-            "evidence": "Qwen3.5-9B 稀有3语言写作 16% vs Python 61%，判分 AUROC 0.79 vs 0.88；编译过滤+判分重排 16%→27%→38%（oracle 48%）；匹配bug保留判分 0.89–1.03。",
-            "limitations": "仅短函数基准与≤27B模型、多为同一家族；匹配bug过易；公共文件数只是训练数据代理，且稀有语言多为函数式语言。",
-            "takeaway": "评测低资源能力时应区分「能跑」与「算对」，用同题内配对指标避免难度捷径；判分信号可作无数据奖励/重排来源。",
-            "topic": "LLM, Agents & Reasoning"
-          },
-          "in_focus": true,
-          "anchor_rate": 0.72,
-          "standing": 0.5,
-          "low_days": 3,
-          "held_on": "2026-12-23"
-        },
         "2612.34655": {
           "id": "2612.34655",
           "title": "Beyond Code Generation: Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization",
@@ -9486,9 +9214,9 @@
             ]
           },
           "in_focus": true,
-          "anchor_rate": 0.69,
-          "standing": 0.643,
-          "low_days": 3,
+          "anchor_rate": 0.61,
+          "standing": 0.545,
+          "low_days": 0,
           "held_on": "2026-12-23"
         },
         "2612.09581": {
@@ -9592,10 +9320,10 @@
             "topic": "LLM, Agents & Reasoning"
           },
           "in_focus": true,
-          "standing": 0.429,
+          "standing": 0.455,
           "low_days": 0,
           "held_on": "2026-12-23",
-          "anchor_rate": 0.77
+          "anchor_rate": 0.61
         },
         "2612.29253": {
           "id": "2612.29253",
@@ -9700,10 +9428,10 @@
             "topic": "LLM, Agents & Reasoning"
           },
           "in_focus": true,
-          "standing": 0.857,
-          "low_days": 3,
+          "standing": 0.727,
+          "low_days": 0,
           "held_on": "2026-12-23",
-          "anchor_rate": 0.48
+          "anchor_rate": 0.44
         },
         "2612.11061": {
           "id": "2612.11061",
@@ -9783,9 +9511,10 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.929,
-          "low_days": 3,
-          "held_on": "2026-12-23"
+          "standing": 0.909,
+          "low_days": 0,
+          "held_on": "2026-12-23",
+          "anchor_rate": 0.42
         },
         "2611.33639": {
           "id": "2611.33639",
@@ -9893,8 +9622,8 @@
             ]
           },
           "in_focus": true,
-          "anchor_rate": 0.72,
-          "standing": 0.357,
+          "anchor_rate": 0.61,
+          "standing": 0.273,
           "low_days": 0,
           "held_on": "2026-12-24"
         },
@@ -9999,10 +9728,10 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.714,
-          "low_days": 2,
+          "standing": 0.636,
+          "low_days": 0,
           "held_on": "2026-12-24",
-          "anchor_rate": 0.67
+          "anchor_rate": 0.58
         },
         "2612.04946": {
           "id": "2612.04946",
@@ -10106,10 +9835,10 @@
             "topic": "LLM, Agents & Reasoning"
           },
           "in_focus": true,
-          "standing": 0.786,
-          "low_days": 2,
+          "standing": 0.818,
+          "low_days": 0,
           "held_on": "2026-12-24",
-          "anchor_rate": 0.55
+          "anchor_rate": 0.41
         },
         "2612.40453": {
           "id": "2612.40453",
@@ -10209,13 +9938,13 @@
             ]
           },
           "in_focus": true,
-          "anchor_rate": 0.72,
-          "standing": 0.571,
-          "low_days": 1,
+          "anchor_rate": 0.61,
+          "standing": 0.364,
+          "low_days": 0,
           "held_on": "2026-12-25"
         }
       },
-      "last_run": "2026-12-25T04:45:34.417759+00:00",
+      "last_run": "2026-12-26T11:15:30.988237+00:00",
       "retired": {}
     }
   }
