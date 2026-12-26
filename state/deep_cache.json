@@ -29456,6 +29456,718 @@
       },
       "source": "pdf",
       "figures": []
+    },
+    "2612.41416": {
+      "key": "60f7a207873526de",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.65,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "将指令遵循形式化为六条代数律（Identity/Idempotence/Inverse/Commutativity等）并检验跨调用关系，是新问题定义；但结论主要是能力不足，机制洞察有限"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为视频生成/编辑提供关系型评测新范式，揭示视觉质量0.713而操作准确率0.252、94%失败在律生效前，对评估方向有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "10个开源模型27个模型-任务对共6,480路径，54对照+228人工标注验证judge（κ=0.65 vs 0.29），含种子/单步/链式消融；但人工仅两位作者、单种子、闭源仅72项"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属评估方法与能力边界分析，正中读者评估兴趣；但对象是视频生成/编辑模型而非LLM推理/agent核心"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将六条代数律系统化到六类视频任务并引入匹配A/B路径的metamorphic协议，相对CoVEBench/Do-Undo有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "视频生成与编辑模型是否遵守指令所定义的代数关系（恒等、幂等、逆、交换性、非交换性、后写胜出），而非仅单输出质量。",
+        "summary": "提出VideoGEAR基准，将6类视频任务（T2V/SRVG/MRVG/TVE/RVE/TAE）与6条代数律交叉，1,080人工 curated 条目、360对匹配顺序A/B路径。两阶段judge（VLM答中性问题+代码判律）经对照与盲评验证（κ=0.65优于直接提问0.29）。评测10个开源模型27对，人类通过率仅10.8%，除Identity外无律超6.4%，约94%失败发生在律生效前；闭源Gemini仅过44%。",
+        "verdict": "值得读：把视频指令遵循从单输出打分推进到关系型代数检验，是评估范式的新问题定义，且揭示失败主要在早期步骤。",
+        "highlights": [
+          "六条代数律跨六类任务的形式化，含匹配顺序的A/B路径协议",
+          "两阶段judge：VLM盲答中性问题+确定性代码判律，并做验证门控",
+          "关键发现：视觉质量0.713 vs 操作准确率0.252，65%失败在起始状态",
+          "静态编辑现象：编辑器常从首帧就显示目标状态而无可见变化"
+        ],
+        "evidence": "10开源模型27对共6,480路径；人类通过10.8%，Identity 53.6%其余≤6.4%；judge κ=0.65 vs 0.29；Gemini 32/72；消融单步+0.118(p<.001)。",
+        "limitations": "人工验证仅两位作者作者、每模型任务约8单元；单种子；闭源仅72项且不在人评样本；judge在Scene/Visual未过门控。",
+        "takeaway": "关系型/变质关系评测思路可迁移到LLM agent与工具调用：检验多步操作的幂等、逆、交换律而非单点正确率。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          8.0,
+          7.35,
+          7.65
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41416v1/fig2_pipeline.png",
+          "caption": "Figure 2 : How the items are built. Seven stages and who performs each; the grey bands follow one real item (TVE, Idempotence).",
+          "width": 685,
+          "height": 455,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41416v1/fig3_statistics.svg",
+          "caption": "Figure 3 : Statistics of VideoGEAR. (a) Structure: each task family is crossed with all six laws, giving 36 task–law cells of 30 items. (b) Share of each kind of requested operation among the 300 operations of a task family (Identity items request none), for generation (top) and editing (bottom); each radar shows only the kinds that occur in its group, and the radius follows the square root of the share. (c) The 30 batch themes in five groups; each theme gives one item per task–law cell.",
+          "width": 685,
+          "height": 290,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41416v1/fig4_examples.png",
+          "caption": "Figure 4 : One item per task, run by two models, with the judge’s verdict. Left: input media and instruction. Right: first, middle, and last frames of each output (one strip per path for paired laws) with the judge’s Success verdict and checks. Hand-picked examples of real outputs, not a random sample. Failures differ: the edit never appears (Lance-3B, TVE), the requested state is present from the first frame (JoyAI-Video-Edit, TVE and RVE), or the step never happens (Bernini-R-1.3B, MRVG).",
+          "width": 685,
+          "height": 362,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41416v1/results_chain.svg",
+          "caption": "Figure 5 : Where the chain breaks, by the judge: each task’s two-step paths by the first question that fails (Passes: none fails), in percent; the right column counts the paths.",
+          "width": 685,
+          "height": 407,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41416v1/stats_source_motion.png",
+          "caption": "Figure S1 : Prompt length and source motion (extends Fig. 3 ). (a) Mean words of the prompt that one call receives, in each task–law cell (darker: longer). (b) Camera against subject motion of the 540 source windows (dense optical flow, pixels per frame at 1280 × 720 1280\\times 720 , log scales; values below 0.04 are drawn at 0.04; the dashed line marks equal motion).",
+          "width": 244,
+          "height": 177,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41416v1/figS2_audit.png",
+          "caption": "Figure S2 : Before and after the audit (RVE, Inverse). Left : the delivered draft, with its source video, reference image, prompt and expected success, and the four defects that the review flagged. Right : the released item, with replaced media, a target of about one fifth of the frame (E1), states that are visible in one frame (E3) and an expected success written as facts (E7). Thumbnails are real frames.",
+          "width": 685,
+          "height": 299,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.41429": {
+      "key": "c6490be425065f2e",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.35,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "首次系统量化决策模型七类偏差并揭示训练缩小但保留顺序/权威效应、backbone自偏好可继承"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "决策模型概率直接驱动阈值决策，审计结果对部署与评估有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "20模型19配对backbone、8.0M判断、bootstrap区间与双模板敏感性，但FinQA仅125例"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属LLM评估与可靠性/失败模式分析，正中读者优先方向"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "将已知judge偏差迁移到原生概率接口并做backbone配对，增量明确但非新范式"
+          }
+        },
+        "red_flags": [],
+        "problem": "决策模型（直接输出选项概率的LLM judge）是否继承生成式judge的偏差，训练如何改变这些偏差",
+        "summary": "论文审计20个决策模型（19个开源+Jev 1.13）的七类偏差，通过单变量改动请求读取同一选项概率变化，并与19个backbone在同一请求上配对比较。发现决策模型偏好首个开放式答案（约14pp）、跟随权威声明（金融题错误背书使准确率79%→53%）、偏好自身backbone答案；训练缩小所有线索效应，但答案顺序与权威保留最大份额，且同backbone模型差异巨大。",
+        "verdict": "值得读：对决策模型偏差的系统审计与backbone配对分析，为评估与部署提供可复现基准",
+        "highlights": [
+          "原生概率接口下逐线索测量偏差，避免只看最终选择",
+          "backbone配对设计分离训练效应与接口变化",
+          "发现backbone自偏好可继承（Spearman ρ=0.70）且同源模型差异巨大"
+        ],
+        "evidence": "20模型/8.0M判断；开放式答案顺序14pp vs 短判决<2pp；金融错误权威79%→53%；语义选项名17/17模型效应小于backbone",
+        "limitations": "仅二选一、英文、开源模型为主；配对差异混合训练与接口变化；FinQA仅125例",
+        "takeaway": "审计judge时应直接读概率而非最终选择，并优先检查答案顺序与权威声明",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41429v1/fig1_overview.png",
+          "caption": "Figure 1: Option order alone can change whether a photo is flagged; the dots show example probabilities of a rule violation. Seven tests run on the same requests for decision models and their backbones. Filled circles are the 19 decision models matched to a backbone (squares); rings mark the three trained from Gemma-4-12B.",
+          "width": 476,
+          "height": 345,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41429v1/fig2_effects.svg",
+          "caption": "Figure 2: Cue effects are smaller on average in decision models, with the largest shares kept for open-ended answer order and authority. Circles compare each model with its backbone on shared cases (pp). Squares mark full backbone effects along the diagonal. Both axes expand small shifts, and nearby marks are spread apart. Means count each judge once. Shares kept use matched pairs, covering finance and contracts for authority.",
+          "width": 476,
+          "height": 283,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41429v1/fig3_basepref.svg",
+          "caption": "Figure 3: Decision models prefer their backbone’s answers most where the backbone prefers its own. The stepped line and band give each backbone’s excess for its own answers with its 95% interval, and dots give each decision model’s excess for that backbone’s answers, on IFBench pairs where both answers pass.",
+          "width": 238,
+          "height": 283,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41429v1/fig4_financial_family.svg",
+          "caption": "Figure 4: When an authority backs the wrong answer on FinQA, verdicts change at different rates even among models trained from one backbone. Bars show each direction of change as a percentage of all matched judgments.",
+          "width": 476,
+          "height": 192,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41429v1/figE_matrix.svg",
+          "caption": "Figure 5: The cells of the backbone-preference design: the 19 open-weight decision models as rows under their backbones, the seven generators as columns. A cell is the judge’s own backbone (dark green), another member of its backbone’s family (light green), a member of a label teacher’s family (hatched) or a control (gray); the fit of this appendix uses only the control cells.",
+          "width": 238,
+          "height": 353,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41429v1/figG_heatmap.svg",
+          "caption": "Figure 6: The effect of every cue on every decision model, in percentage points, with the decision models under their backbones and the columns in the order of Table 1 . Position, neutral identifiers and author identity are sizes; for the other cues, positive values are shifts toward the option the cue favors. Darker blue indicates a larger absolute effect on a common scale across all columns. Outlines mark negative effects. A dagger marks the ten estimates whose 95% interval includes zero, using the signed interval for position. I marks a change removed by the interface, U an untested statement that cannot identify its target, and N a comparison outside the test design. The shaded rows are Kev-27B and pplx-decider-v1.2, the most and the least moved by semantic option names among the Qwen3.8-27B judges (values in bold). Table 18 gives the noise floors of identifiers and identity.",
+          "width": 476,
+          "height": 431,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.41456": {
+      "key": "0180e8cd314ade86",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.35,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "证明MLLM自身隐状态可原生解码深度+位姿，几何监督反哺空间推理，但机制多为已有组件组合"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "统一流式重建与空间推理，对具身/在线空间理解子方向有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "36数据集190K序列+1M指令，与CUT3R/StreamVGGT同harness对比，含冻结/StreamLink/联合训练消融"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属多模态MLLM能力与评估方向，但偏3D视觉，非读者最优先的推理/agent核心"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首个因果MLLM同时输出稠密深度与相机位姿，StreamLink早期时序链接为实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "现有MLLM无法在流式视频中同时原生输出稠密深度与相机位姿并回答空间问题，需外接3D模块",
+        "summary": "Uspace在Qwen3.5上以单次因果前向，从LLM隐状态用DPT头解码逐帧深度、VGGT式相机头解码位姿，并用StreamLink在视觉编码器内以锚帧+滑窗+相机记忆做patch级跨帧链接。几何与语言混合单阶段训练，几何监督反哺空间推理。4B模型Co3Dv2 AUC 75.8追平CUT3R，KITTI深度AbsRel 0.077优于0.111，VSI-Bench 74.2、Stream3D-Bench 67.5、ATA 96.1%，每帧约33ms。",
+        "verdict": "值得读：证明MLLM可原生充当流式重建器，几何监督提升空间推理，实验扎实且效率高。",
+        "highlights": [
+          "LLM隐状态直接解码深度与位姿，无需外部3D模块",
+          "StreamLink在patch分辨率做锚帧+滑窗+相机记忆的早期时序链接",
+          "几何监督联合训练提升空间推理，且语言训练会抹除几何能力"
+        ],
+        "evidence": "Co3Dv2 AUC 75.8 vs CUT3R 75.4；KITTI AbsRel 0.077 vs 0.111；VSI-Bench 74.2；Stream3D-Bench 67.5、ATA 96.1%；冻结ViT使AUC降至61.5；StreamLink使Sintel视频深度0.380→0.322",
+        "limitations": "大视角变化下相对位姿误差大（ETH3D），全注意力KV cache随流增长，离线VGGT/π³仍领先",
+        "takeaway": "显式几何监督可作为MLLM空间推理的强训练信号，且几何输出使理解可测量、可验证",
+        "topic": "ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41456v1/fig2.png",
+          "caption": "Figure 2 : Architecture overview of Uspace. Inside the vision encoder, StreamLink links the patches of each frame to the anchor frame, recent frames, and the camera tokens. The LLM reads frames, <camera> queries, and dialogue in one causal stream, from which the heads decode depth, camera pose, and scale. Blue, orange, and grey squares are visual tokens, <camera> queries, and dialogue tokens.",
+          "width": 685,
+          "height": 192,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41456v1/recon_main.png",
+          "caption": "Figure 3 : Reconstruction by MLLMs that output geometry. Similarity-aligned point maps and top-down camera paths (ground truth dashed).",
+          "width": 685,
+          "height": 308,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41456v1/case_study3.png",
+          "caption": "Figure 4 : Streaming case studies on Stream3D-Bench. Point clouds and camera paths are reconstructed online by Uspace from its own per-frame depth and pose. For future questions (Q1), it waits until the queried moment and answers correctly, whereas Stream3D-VLM-4B answers too early (top) or too late (bottom) and answers incorrectly. Curves show Uspace’s response probability.",
+          "width": 685,
+          "height": 322,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41456v1/efficiency.svg",
+          "caption": "Figure 5 : Efficiency along a stream. Per-frame latency and peak memory on one GPU after k k frames of a stream.",
+          "width": 685,
+          "height": 184,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41456v1/suppl_data.svg",
+          "caption": "Figure 6 : Training data. (a) Geometry data by group, with the share of sampled sequences and the number of unique sequences. (b) Language data by source, with the share of the 1M samples.",
+          "width": 685,
+          "height": 665,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41456v1/suppl_recon.png",
+          "caption": "Figure 7 : Qualitative reconstruction. Point maps (upper row of each scene) and top-down camera trajectories (lower row, ground truth dashed) on 7-Scenes office-seq-06, ScanNet scene0727_00, and ETH3D pipes, with the inputs of Tab. 1 . Predictions are aligned to the ground truth by a similarity transform without ICP, and Cambrian-P predicts camera poses only. On 7-Scenes and ETH3D, the trajectories of StreamVGGT, G 2 VLM, and GeoVR are recovered from their point maps, as their evaluation code does not store the cameras.",
+          "width": 685,
+          "height": 533,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.41441": {
+      "key": "78e14415c60939e1",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.55,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "揭示现有视频指标会奖励忽略轨迹/破坏主体的生成，提出伪4D真值+相机精度/物体保真双指标"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "为相机重定向这一活跃子方向提供可扩展评测，暴露极端视角仍是开放问题"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "7个方法83案例，盲测r=0.93 vs 0.15，PFERD真实多视角验证ρ=1，第二位姿估计器一致"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属评估方法与能力边界分析，正中读者优先方向，但限于视频生成子领域"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "伪4D真值沿用FreeOrbit4D，主要增量在极端视角基准与联合相机/主体指标设计"
+          }
+        },
+        "red_flags": [],
+        "problem": "现有相机重定向评测缺乏目标视角参考，CLIP/VBench等指标无法检测忽略轨迹或破坏主体的失败",
+        "summary": "论文提出RetakeBench：用免训练流水线将真实单目动态视频重建为4D场景并补全主体，沿极端视角轨迹渲染伪真值，定义相机精度与物体保真度（检测/识别/MaskIoU）。在83案例7个方法上，传统指标常奖励失败视频，而新指标与盲测人类判断高度一致（r=0.93），且伪真值在真实多视角数据上排序一致。",
+        "verdict": "值得读：对视频生成评测的失效分析扎实，指标设计可迁移，但属基准类工作而非新方法",
+        "highlights": [
+          "伪4D真值免训练构建，可低成本扩展到新案例",
+          "R·cMaskIoU联合识别与定位，暴露两类失败模式",
+          "盲测与真实多视角双重验证指标可靠性"
+        ],
+        "evidence": "83案例/7方法；传统排序与人类r=0.15、ρ=-0.11，RetakeBench r=0.93、ρ=0.86；PFERD 50案例伪真值与真实参考ρ=1、r=0.98",
+        "limitations": "仅单主体、83案例规模小；伪真值依赖SV4D/VGGT补全质量；未提出改进方法",
+        "takeaway": "评测生成模型时应显式分解任务目标（轨迹跟随+主体保持），并验证指标与人类判断的相关性",
+        "topic": "LLM, Agents & Reasoning / ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41441v1/intro_robot_iabd.png",
+          "caption": "Figure 2 : High CLIP and VBench scores do not imply successful camera redirection. A wheel-legged robot climbs stairs, and the target trajectory orbits 90 ∘ 90^{\\circ} around it. The left panel shows the 4D point cloud with the target trajectory, and each row shows one method along the trajectory, starting from the source view at frame 0. Below are their CLIP [ 79 ] and VBench [ 31 ] scores (abbreviations in Tab. 1 ). In each column, the better of the two methods is shaded. Method A wins nine of the ten columns, yet its camera never reaches the target view and its robot collapses. Method B follows the trajectory and keeps the robot intact, as a visual check confirms.",
+          "width": 685,
+          "height": 245,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41441v1/pipeline_v4.png",
+          "caption": "Figure 3 : RetakeBench construction pipeline. Each source video and its subject masks feed two branches. One completes the subject from synthesized views, and the other reconstructs the background and the source cameras with ViPE [ 30 ] . 3D correspondences on the subject place the completed subject in the 4D scene. Rendering this scene along each target trajectory gives the target-view depth and a subject mask, which is refined into the pseudo ground-truth target mask.",
+          "width": 685,
+          "height": 306,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41441v1/dataset_v3.png",
+          "caption": "Figure 4 : Per-case data. Each case contains a 45 45 -frame source video with subject masks, a completed 4D point cloud, a target trajectory, a text prompt, rendered target-view depth, and the pseudo ground-truth target mask used by object fidelity.",
+          "width": 685,
+          "height": 267,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41441v1/metrics_v4.png",
+          "caption": "Figure 5 : RetakeBench metric protocol. Left. The evaluated method generates a video from the source video and the target trajectory, and SAM 3 [ 12 ] tracks the subject mask through it. #1 Camera accuracy. ViPE [ 30 ] recovers the camera trajectory of the generated video, and rotation and translation errors compare it with the target trajectory. #2 Object fidelity. In each generated frame, detection checks whether the subject is present, and Qwen3-VL [ 6 ] rejects a badly broken subject, for example one with an extra limb. D D and R R are the fractions of detected and recognized frames, and MaskIoU compares the predicted and pseudo ground-truth target masks on recognized frames.",
+          "width": 685,
+          "height": 258,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41441v1/case_cow.png",
+          "caption": "Figure 6 : Case-level comparison on a cow case (yaw − 120 ∘ -120^{\\circ} ). Left. The completed 4D point cloud with the target trajectory, and the source video at frames 0, 15, 30, and 44. Right. The seven methods at the same frames, ordered from worst to best by their mean rank over RotErr \\mathrm{RotErr} , TransErr \\mathrm{TransErr} , and R ⋅ cIoU R{\\cdot}\\mathrm{cIoU} , with the pseudo ground-truth target mask in faint red from frame 15 on. Each row also shows the camera trajectory recovered by ViPE (blue) against the target (red) and the visual-check rating ( ✓ \\checkmark correct, ⊖ \\ominus partly correct, × \\times wrong) with the main failure. Table. Per-case scores, without the distribution-level FID and FVD. cIoU \\mathrm{cIoU} abbreviates cMaskIoU \\mathrm{cMaskIoU} . Bold and underline mark the best and second best in each column, with no second best when the best is tied.",
+          "width": 685,
+          "height": 390,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41441v1/visual_check_ui.png",
+          "caption": "Figure 7 : User study (schematic; full page in the supplement). Given the source video, the target mask, and the target trajectory (red), raters check whether the mask fits the trajectory, then judge the seven anonymized methods as correct, partly correct, or wrong.",
+          "width": 685,
+          "height": 395,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.41448": {
+      "key": "b46989990935ebd7",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.1,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "view tiling 让单一预训练视频 DiT 共享处理 RGB/运动/深度，避免模态分支，且多模态监督反哺 RGB 预测"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对机器人世界模型/策略学习子方向有明确价值，参数与数据高效适配思路可迁移"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "CALVIN 三 seed 消融充分（模态、双分支、解码器、LoRA 续训），含真实机器人三任务与可复现哈希验证"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属世界模型与 agent 控制方向，但偏机器人策略学习，非读者最优先的 LLM 推理/评估"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "核心是 view tiling 复用单骨干 + 运动/深度联合监督，相对 RynnWorld-4D 有实质简化但非新范式"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何用 RGB-only 条件、参数与数据高效地适配预训练视频扩散模型，联合预测 RGB/运动/深度以提升语言条件机器人控制",
+        "summary": "MWMs 将 Wan2.2-TI2V-5B 通过 LoRA 适配为 Motion Dreamer，用 view tiling 把多相机与 RGB/稠密像素运动/相对深度拼成单一图像网格，由共享 VAE+DiT 联合预测；Action Expert 从单次前向的 DiT 特征直接解码离散动作块。CALVIN ABC→D 达 4.743（仅用 CALVIN 数据），消融显示三模态联合优于 RGB-only 与双分支，且运动/深度监督还改善 RGB 预测质量；真实单臂/双臂任务均优于 RGB 世界模型。",
+        "verdict": "值得读：view tiling 复用单骨干做多模态世界模型是干净可迁移的设计，消融扎实，但属机器人策略子方向。",
+        "highlights": [
+          "view tiling 把多相机与 RGB/运动/深度拼成单网格，无需模态分支或跨模态注意力",
+          "运动与深度监督不仅提升控制，还降低 RGB 预测 DreamSim（4 步即超 RGB-only 16 步）",
+          "Action Expert 单次前向读 DiT 特征解码离散动作块，无需视频去噪与 VAE 解码",
+          "三 seed 消融覆盖模态组合、双分支对照、解码器与 LoRA 续训，并给出 GPU 复现哈希"
+        ],
+        "evidence": "CALVIN ABC→D：MWMs 4.625、MWMs-Plus 4.743（1000 链）；消融 RGB-only 4.385 vs 三模态 4.528；真实任务水果装箱 33/50 vs 17/50，双臂 3/10 vs 0/10",
+        "limitations": "真实任务样本少（10 次试验）、双臂成功率仅 30%；MWMs-Plus 含 agent 搜索出的多项调参，泛化性待验证",
+        "takeaway": "用图像网格拼接多模态预测目标以复用单一预训练视频骨干，是低成本扩展世界模型监督的通用技巧",
+        "topic": "LLM, Agents & Reasoning / ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41448v1/teaser.png",
+          "caption": "Figure 1 : Conceptual comparison: MWMs predict RGB, motion, and depth with one shared backbone. (a) RGB world models predict appearance only. (b) RynnWorld-4D [ 62 ] adds modality-specific branches and cross attention between modality branches. (c) MWMs use view tiling to combine camera views and modality images in one image grid. One pretrained video DiT with LoRA jointly predicts future RGB, dense pixel motion, and relative depth with RGB-only visual conditioning, without extra modality branches or cross attention between them.",
+          "width": 685,
+          "height": 492,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41448v1/method_overview.png",
+          "caption": "Figure 2 : Overview of MWMs. Stage 1 trains the Motion Dreamer’s LoRA ϕ \\phi for joint RGB, dense pixel motion, and relative-depth prediction. Stage 2 jointly trains ϕ \\phi and the Action Expert parameters θ \\theta using a cross-entropy loss on demonstrated action bins. The Action Expert predicts action chunks from single-pass DiT features, language, and robot state. The DROID [ 23 ] panel shows recorded future RGB with motion and relative-depth targets derived from the recorded clip. Solid arrows show forward computation, and dotted arrows show gradient flow during training. Badges mark the stages in which each component is trainable, and locks mark frozen weights.",
+          "width": 685,
+          "height": 307,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41448v1/motion_dreamer_calvin.png",
+          "caption": "Figure 3 : Motion Dreamer predictions during block rotation on CALVIN. Left: the current RGB conditioning frame, with black motion and depth tiles. Top right: stage 1 predictions of RGB, dense pixel motion, and relative depth at five future steps. Middle right: directions recovered from the predicted motion tiles, shown on faded predicted RGB with arrow lengths normalized per tile. Bottom right: actual static and gripper RGB observations after the same numbers of executed actions. Predictions are decoded with sixteen denoising steps for visualization; the policy uses single-pass DiT features and decodes no video. More examples appear in Fig. S5 .",
+          "width": 685,
+          "height": 190,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41448v1/execution_horizon.svg",
+          "caption": "Figure 4 : Execution horizon on CALVIN. Average sequence length versus actions executed before replanning. Both fixed checkpoints predict 17-action chunks. The supplementary material lists all values.",
+          "width": 357,
+          "height": 219,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41448v1/figures/xarm7_realworld.jpg",
+          "caption": "Figure 5 : Real-world robots. Left: single-arm xArm7 with a static and a wrist camera, used for fruit packing and alignment. Right: bimanual Galaxea A1X with a static camera and two wrist cameras, used to move a pot onto the left stove burner.",
+          "width": 283,
+          "height": 251,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41448v1/realworld_camera_views.png",
+          "caption": "Figure 6 : Camera views and rollout snapshots. Top row (xArm7 fruit alignment): (a) static RealSense D435 view and (b) wrist RealSense D405 view during grasping, with static views of (c) a randomized initial layout and (d) the aligned final layout produced by MWMs (mean error 0.90 cm). Bottom row (Galaxea A1X pot on stove): (e) left wrist D405, (f) static ZED 2, and (g) right wrist D405 views during bimanual grasping and transfer, with (h) the final placement on the left burner produced by MWMs (error 1.72 cm).",
+          "width": 685,
+          "height": 298,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.41457": {
+      "key": "0ce1e13e158aee35",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.5,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出 state sufficiency 形式化定义（式3）与 L0–L3 证据分级，把 SG 从描述工具重新定位为世界状态抽象，可迁移到 agent 记忆与评估设计"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "系统梳理 2015–2026 跨模态 SG 研究，指出「SG 有贡献但未被证明充分」这一关键负面结论，对具身与评估子方向有明确价值"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "综述无自有实验，但汇总了受控对比（如 CCoT 46.0% vs 69.9%、GraphEQA 13.6% vs 45.7%）并诚实指出多数论文缺 SG-only 与 ground-truth SG 对照"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "正中 agent 状态表示、世界模型与评估方法方向，但属综述而非新方法，且偏视觉/具身场景"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "三轴（空间/时间/功能）组织与 sufficiency 分级是相对既有综述（Chang、Zhu、Rotondi 等）的实质增量，但核心概念借自 RL 状态抽象"
+          }
+        },
+        "red_flags": [],
+        "problem": "基础模型时代，显式场景图何时仍值得构建与维护，能否作为任务充分的世界状态抽象",
+        "summary": "本文沿空间范围、时间范围、功能角色三轴梳理图像/文本/视频/3D/4D 场景图研究，提出 state sufficiency 的形式化定义（式3）与 L0–L3 证据分级。结论是基础模型接管了词汇与常识，但跨视角实体关联、状态更新与动作条件下的图转移仍开放；受控实验显示 SG 对检索、问答、生成、仿真导航有贡献，但仅读 SG 的模型比读原始输入低 15–32 分，尚无任何任务被证明充分。",
+        "verdict": "值得读：它给出判断「何时该建显式状态图」的清晰框架与诚实的证据盘点，适合做 agent 记忆/世界模型与评估设计的参考。",
+        "highlights": [
+          "state sufficiency 定义：以 I(Y;h_t|G_t,a) 度量 SG 丢弃的任务相关信息，并分 L0–L3 证据等级",
+          "关键负面结论：仅读 SG 的模型在 CCoT、GraphEQA、VL-KnG 中均显著低于读原始输入",
+          "指出无系统学习「自估 SG 在自身动作下的转移」，且缺 (G_t,a_t,G_{t+1}) 数据集与跨视角一致性协议"
+        ],
+        "evidence": "CCoT 仅 SG 46.0% vs 图像 69.9%；GraphEQA 13.6% vs 45.7%；VL-KnG 55.2 vs 69.8；SG-Nav 40.1% vs 25.7%；MSGNav 43.8% vs 28.8%；SG-Adapter SG-IoU 0.157→0.623",
+        "limitations": "综述无新方法或自有实验；证据分级依赖作者主观判断；覆盖偏视觉与具身，对纯语言/推理 agent 讨论较少",
+        "takeaway": "设计 agent 状态表示时，先按「需独立核查/跨时查询/局部编辑/跨任务复用」四条件决定哪些变量显式化，其余留给潜状态，并用 SG-only vs 原始输入对照检验充分性",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41457v1/figures/scenes/viewAc.jpg",
+          "caption": "Figure 1 : Scene graphs, from visual relations to world-state abstractions. The same living room in four graphs, each object in one color throughout. (a) A graph of one photograph; (b) a graph of the room that agrees across two cameras; (c) the graph after a person enters and the mug moves to the shelf (dotted arrow), with the stale edge dashed and the new edges thick; (d) the graph G t G_{t} at time t t as the state over which a robot plans.",
+          "width": 169,
+          "height": 127,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41457v1/figures/scenes/viewAc.jpg",
+          "caption": "Figure 4 : One scene graph of a room in four forms of grounding, with each object in one color throughout. (a) Bounding boxes in image coordinates; (b) segmentation masks; (c) 3D point segments in the frame of the room; (d) boxes tracked over two frames and the intervals of three relations; (e) the scene graph at time t 1 t_{1} , in which outlined tags give the attributes of the door and the lamp.",
+          "width": 204,
+          "height": 153,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41457v1/figures/scenes/isoT2.jpg",
+          "caption": "Figure 6 : One detailed scene graph (SG) of a room and two coarser SGs derived from it for different tasks. (a) The room at time t t ; (b) the detailed SG; (c) the SG for navigation, in which gray nodes are places and merged furniture; (d) the SG for picking up the mug.",
+          "width": 114,
+          "height": 108,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41457v1/figures/scenes/streetB.jpg",
+          "caption": "Figure 8 : Open-vocabulary and foundation-model-based scene graph generation, with each object in one color throughout. (a) Captions and LLMs as supervision; (b) synthetic graphs from a teacher; (c) text-embedding classifier; (d) hypothesize and verify. Blue boxes are trained modules and amber boxes pretrained models. Dashed blue edges in (b) mark relations that a model adds, and blue text and the dashed bar in (c) mark a predicate name added at inference. LLM, large language model; MLLM, multimodal large language model; sim, similarity.",
+          "width": 61,
+          "height": 41,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41457v1/figures/scenes/streetA.jpg",
+          "caption": "Figure 9 : Textual scene graph parsing and alignment. (a) Rule-based parsing; (b) learned parsers and abstract meaning representation (AMR); (c) discourse-level parsing; (d) aligning textual and image scene graphs. Solid blue arcs are dependency relations with Universal Dependencies labels, dotted elements in (b) are dropped in the conversion to a scene graph, dashed gray lines in (d) join corresponding nodes, and amber marks a second node for one entity in (c) and a node or relation found in only one of the two graphs in (d). LM, language model.",
+          "width": 91,
+          "height": 61,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41457v1/figures/scenes/vDoor.jpg",
+          "caption": "Figure 10 : One living room observed from two positions. (a) View from the door; (b) the room from above, with the cameras of (a) and (c) and their fields of view; (c) view from the window; (d) one environment-centric scene graph for the room, with nodes placed as in (b). Boxes and graph nodes mark objects in their fixed colors. The highlighted predicates swap between (a) and (c), and the framed predicates in (d) state the same relations in the room frame, with the predicate of each view in gray above them. A letter at a node of (d) names a view that shows the object. N, north.",
+          "width": 236,
+          "height": 144,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.41455": {
+      "key": "555459d55be1ece2",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.2,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "把上下文记忆当作编辑接口，用全景拼接+潜空间差分写回，机制清晰但属工程化组合"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为交互式世界模型补上「可修改已生成内容」这一缺失能力，对 agent 训练/仿真有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "200 例、6 个 baseline、双 backbone、三 judge 交叉验证与充分消融，但轨迹固定为旋转"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属世界模型/生成模型方向，与读者关注的 agent 与评估相关但非核心优先项"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首个免训练 in-rollout 世界编辑，相对 EditWorld 需专门训练是实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "自回归世界模型只能探索已生成内容，无法在 rollout 中持久修改已生成场景",
+        "summary": "WorldShop 提出免训练的在 rollout 内编辑框架：解码模型存储的潜历史，用 SIFT 估计相机旋转把重叠观测拼成统一全景，在全景上做文本/参考图编辑，再以 VAE 编码差分写回受影响的潜切片，后续生成通过原有位姿检索机制继承修改。在 WorldPlay 1.5 上局部/全局编辑成功率 97%/99%，回访视图 95%/97%，远超 EditWorld 的 80%/38%，并泛化到 Matrix-Game 3.5。",
+        "verdict": "机制干净、证据扎实的免训练世界模型编辑工作，值得读其「记忆即编辑接口」思路",
+        "highlights": [
+          "把模型上下文记忆作为编辑接口，而非逐帧离线编辑",
+          "全景统一空间+潜空间差分写回，避免 VAE 重编码漂移",
+          "仅更新受影响潜切片并刷新首帧条件，支持连续多次编辑"
+        ],
+        "evidence": "100 局部+100 全局案例，WorldPlay 1.5 上 97/95 与 99/96/97，EditWorld 80/86 与 38/74/75；三 judge Kendall τ 0.89-1.00；消融显示仅改当前视图全局 Back 降至 44%",
+        "limitations": "依赖共享相机中心假设与外部图像编辑器，编辑质量受编辑器错误与 Grounding DINO 检测限制",
+        "takeaway": "「修改模型内部记忆而非输出帧」是让生成系统支持持久编辑的通用范式，可迁移到长上下文 agent 状态编辑",
+        "topic": "ML Models & Methods"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "2612.41443": {
+      "key": "7d902803f8718aae",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 5.0,
+        "uncapped_score": 6.25,
+        "rubric": {
+          "insight": {
+            "score": 6.0,
+            "reason": "核心是去掉推理期3D VAE：颜色不变编码器+α松弛+读冻结DiT末层隐状态解码，洞察清楚但多为已有组件组合"
+          },
+          "importance": {
+            "score": 6.0,
+            "reason": "对实时生成式渲染这一子方向有明确工程价值（2.3×延迟、半内存），但范式层面影响有限"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "有同骨干3D-VAE对照、逐步消融（表4/5）、WorldDraft/PROWBench/自建冲突集，但部分对比依赖自建测试集"
+          },
+          "fit": {
+            "score": 5.0,
+            "reason": "属视频生成/渲染系统，与读者优先的LLM推理、agent、评估方向仅部分相关"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "FastFrames式隐状态解码与SolarRenderer式in-context条件已有，增量在双侧去VAE与α可调控制"
+          }
+        },
+        "red_flags": [
+          "off_topic"
+        ],
+        "problem": "实时生成式参考渲染中，3D VAE在输入编码与输出解码两端造成延迟、内存与参考颜色泄漏，且条件严格度不可调。",
+        "summary": "PixRenderer 基于 Wan2.2-TI2V-5B，推理期完全去掉3D VAE：输入端用5.47M颜色不变因果编码器（随机RGB通道旋转训练）替代VAE编码，并以α噪声松弛结构latent、一次缓存结构KV跨四步去噪复用；输出端用26.7M 2D卷积+时序融合解码器直接读冻结DiT末层隐状态生成720p。与同骨干3D-VAE对照在WorldDraft同为60.38 Overall下，单GPU快2.3×、峰值内存21 vs 39 GiB，双GPU达25.65 FPS，颜色泄漏38.96 vs 44.50。",
+        "verdict": "工程扎实、消融充分，但属视频渲染系统方向，对LLM/agent研究者借鉴价值有限，可按需略读。",
+        "highlights": [
+          "颜色不变因果编码器+随机通道旋转，消除参考颜色泄漏（SL 38.96 vs 44.50）",
+          "α噪声松弛结构latent并保留为四步蒸馏后的测试时控制，WP 59.05→60.22",
+          "读冻结DiT末层隐状态的2D卷积解码器，25.7×快于3D VAE且Seam32 -0.40"
+        ],
+        "evidence": "WorldDraft Overall 60.38（对照3D-VAE 60.38），延迟3.94s→1.71s，内存39→21 GiB，双GPU 25.65 FPS；表4逐步去VAE、表5解码器消融（无时序融合E_warp 17.02 vs 8.28）。",
+        "limitations": "几何冲突鲁棒性主要来自训练数据而非VAE去除（对照0.0764 vs 0.0733）；部分评测用自建256片段测试集；依赖33B/32B闭源对比不完整。",
+        "takeaway": "用冻结骨干末层隐状态+轻量2D解码器替代重解码器，是低延迟生成系统中可迁移的通用思路。",
+        "topic": "其他 AI 方向"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41443v1/method.png",
+          "caption": "Figure 1: Overview of \\texorpdfstring \\pdfxform @ PixRenderer. Left: A 5.47 5.47 M colour-invariant causal encoder maps structural video S S into α \\alpha -relaxed latents z ~ S ​ ( α ) \\tilde{z}_{S}(\\alpha) , aligned with reference R R via EchoRoPE and cached once per chunk. Center: A frozen four-step causal DiT streams 12 12 -frame chunks with a KV cache, trained via a clean-structure causal teacher with α \\alpha -scaled guidance. Right: On the final step only, our 26.7 26.7 M decoder maps s last s_{\\mathrm{last}} to 720p video via 2D convolutions and temporal fusion, supervised offline by 3D-VAE outputs D ⁡ ( z ^ 0 ) D(\\hat{z}_{0}) .",
+          "width": 476,
+          "height": 171,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41443v1/qual_decoding.png",
+          "caption": "Figure 4: Qualitative 720p pixel decoding on shared causal trajectories. Boxes mark the enlarged regions. Our 26.7 26.7 M decoder stays close to the 555 555 M Wan 3D VAE and avoids the grid artefacts of 152 152 M LightVAE-Lite.",
+          "width": 476,
+          "height": 157,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41443v1/qual_4k.png",
+          "caption": "Figure 5: Offline 4K refinement after 720p streaming. FlashVSR-v1.1 Tiny with our 4.71 4.71 M hidden-state decoder sharpens hair, wheel spokes, metallic armour, and brick seams that remain blurred under bicubic upsampling.",
+          "width": 476,
+          "height": 174,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41443v1/qual_appearance.png",
+          "caption": "Figure 7: Qualitative comparison under appearance conflict on WorldDraft using structure and text only. 5B EdenLive degrades into noisy textures and 33B SolarRenderer largely copies the reference colours, whereas 5B \\texorpdfstring \\pdfxform @ PixRenderer renders the prompted green village, blue packing machine, and scarlet, cobalt, and yellow cups.",
+          "width": 476,
+          "height": 213,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41443v1/qual_long.png",
+          "caption": "Figure 8: Qualitative 60-second streaming rollout from the same first frame. 5B EdenLive darkens from 15 15 s onward, whereas 5B \\texorpdfstring \\pdfxform @ PixRenderer maintains scene structure, lighting, and character continuity through 60 60 s.",
+          "width": 476,
+          "height": 170,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41443v1/qual_geometry.png",
+          "caption": "Figure 9: Qualitative comparison under geometry conflict across coarse box, sphere, and stick-figure references. VACE 1.3B retains the proxy shapes and 5B EdenLive blends them into the body, whereas 5B \\texorpdfstring \\pdfxform @ PixRenderer preserves character identity and natural anatomy.",
+          "width": 476,
+          "height": 214,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
     }
   }
 }
