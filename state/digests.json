@@ -1,34 +1,5 @@
 {
   "days": {
-    "2026-10-26": {
-      "picked": 1,
-      "titles": [
-        {
-          "id": "2610.30868",
-          "title": "uGDS: A User-Space Development Kit for High-Performance GPU Direct Storage",
-          "score": 7.8,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "Agent Runtime & Sandbox",
-          "tags": [
-            "gds",
-            "nvme",
-            "user-space",
-            "p2p-dma"
-          ],
-          "why": "用户态 NVMe 控制路径 + 队列分区 + DMA 生命周期管理讲得具体、有真实硬件数字且开源，值得读。"
-        }
-      ],
-      "must_read": [
-        "Model Context Protocol (MCP) Specification"
-      ],
-      "stats": {
-        "fresh": 40,
-        "deep_read_ok": 12,
-        "min_pick": 7.5,
-        "low_score": false
-      }
-    },
     "2026-10-27": {
       "picked": 1,
       "titles": [
@@ -3047,6 +3018,99 @@
       ],
       "must_read": [
         "TetriServe: Efficiently Serving Multi-Model Workloads Using Dynamic Tensor Parallelism"
+      ]
+    },
+    "2026-12-26": {
+      "picked": 6,
+      "titles": [
+        {
+          "id": "2612.09588",
+          "title": "MFlashKV: LLM Model and Storage Infrastructure Co-Design for High-Performance Sparse Attention Serving",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "osdi26-xu-tairan",
+          "title": "BatchGen: An Architecture for Scalable and Efficient Batch Inference",
+          "score": 8.65,
+          "url": "https://www.usenix.org/conference/osdi26/presentation/xu-tairan",
+          "source": "venue",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "nsdi26-bhardwaj",
+          "title": "Checkmate: Zero Performance Overhead Model Checkpointing via Network Gradient Replication",
+          "score": 8.8,
+          "url": "https://www.usenix.org/conference/nsdi26/presentation/bhardwaj",
+          "source": "venue",
+          "section": "infra",
+          "topic": "Training & Distributed Systems",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 8.0,
+            "novelty": 9.0
+          }
+        },
+        {
+          "id": "2612.11641",
+          "title": "The Trace of a Lucky Answer: Measuring Confidence on Chain-Following Tasks",
+          "score": 8.35,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.15369",
+          "title": "Learning to Share, Not to Reason: What Recursive Collective Intelligence Teaches LLM Agent Groups",
+          "score": 8.7,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.11363",
+          "title": "Successful Trajectories Are Not Enough: Understanding Model-Dependent RL in Compositional Reasoning",
+          "score": 8.15,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "TileLang: A Composable Tiled Programming Model for AI Systems"
       ]
     }
   }

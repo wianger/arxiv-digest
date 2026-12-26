@@ -28195,6 +28195,1267 @@
           "kind": "svg"
         }
       ]
+    },
+    "2612.41437": {
+      "key": "6aa1a8fc4645ef9c",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.8,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "RUA-Harness 统一坐标系与 TCP，DAGPO 三策略解耦校正，RUA-Infra 按 episode 释放槽位并限制快池，机制具体可迁移"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属 RL 训练系统与异步 rollout 基础设施，含 20x 时长偏斜调度，但主体是机器人 RL 应用"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "7 模拟器 13,890 场景、11,000 H100 小时、受控 1/2/5/7-Sim 消融及四台真机零样本部署"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "跨模拟器多样性抑制 2D 捷径的命题与异构异步 RL 调度有实质增量，但组件多为已有机制组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何跨异构模拟器大规模做无示教在线 RL，使机器人 agent 泛化且训练系统不被时长偏斜拖垮",
+        "summary": "RUA-R1 从 Qwen3.8-27B 出发，在 7 个模拟器、5 个物理引擎、10 种本体上做纯在线 RL。RUA-Harness 用规范基座坐标系、内垫 TCP、RGB-D 反投影工具和四动作分块解决冷启动；DAGPO 用三策略解耦 off-policy 校正与两阶段前沿课程；RUA-Infra 用 episode 级槽位释放和快池刹车应对 20x 时长偏斜。四基准均值 80.0%，LIBERO-PRO 88.3%，并零样本迁移到四台真机。",
+        "verdict": "值得读：异构模拟器 RL 的调度与课程机制讲得清楚，且有受控消融和真机数据，系统部分可迁移。",
+        "highlights": [
+          "RUA-Harness 规范基座坐标系+内垫 TCP+RGB-D 反投影，冷启动成功率提升 8x",
+          "DAGPO 三策略解耦 off-policy 校正与前沿难度采样，零方差组丢弃率从 62.7% 降到 33-38%",
+          "RUA-Infra episode 级槽位释放+快池刹车+配额批组装，应对 20.4x 中位时长偏斜",
+          "受控 1/2/5/7-Sim 消融：2-Sim 仅加 2 任务即消除 81% OOD 掉点"
+        ],
+        "evidence": "1-Sim OOD 掉 -6.4pp，2-Sim -1.2pp，7-Sim +2.0pp；达 85% 所需 LIBERO episode 减少 2.3x；训练 11,000 H100 小时，PEAR 约 50,000；真机 67.5s vs GPT-6 Astra 207.3s",
+        "limitations": "依赖模拟器程序化成功判定；与轻量 VLA 仍有推理延迟差距；未覆盖灵巧手与触觉",
+        "takeaway": "异构环境 RL 的瓶颈在有效批分布：用 episode 级槽位释放和每池配额防止快环境淹没慢环境，可直接迁移到多环境异步 RL 系统",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          7.8,
+          7.95,
+          6.95
+        ]
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.41428": {
+      "key": "9d62e43f10abc621",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 4.7,
+        "uncapped_score": 4.7,
+        "rubric": {
+          "mechanism": {
+            "score": 5.0,
+            "reason": "把NSGA-II式Pareto支配与距离过滤archive套到GEPA反思变异上，机制具体但属已有EMO原则的移植"
+          },
+          "fit": {
+            "score": 3.0,
+            "reason": "属prompt工程/文本进化优化，非LLM serving、训练系统、编译器或agent运行时等底层infra"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "两模型三任务三seed真实测量，含nR2/HV与test-Pareto诊断，但仅3seed且无显著性检验"
+          },
+          "novelty": {
+            "score": 5.0,
+            "reason": "相对GEPA的增量是完整非支配集父选择与ε距离archive，思路直接来自NSGA-II"
+          }
+        },
+        "red_flags": [
+          "orchestration"
+        ],
+        "problem": "在反思式prompt进化中同时优化任务准确率与推理成本，并保留多样化的Pareto权衡解",
+        "summary": "MO-GEPA在GEPA反思变异框架上引入Pareto支配的候选接受与父选择，并用ε距离过滤的多样性archive限制父选择。在Qwen3-30B与Mistral-3.2-24B、GSM8K/Subj/AG News上，六设置中五设置nR2与HV优于MO-CAPO和NSGA-II-PO；archive保留少36%的prompt却保住99.2%训练HV，选中prompt在18次运行中12次测试集仍非支配，成本比单目标GEPA低2.3–9.2倍。",
+        "verdict": "机制是EMO原则的移植、属prompt工程层，对AI infra读者价值有限，不建议精读。",
+        "highlights": [
+          "Pareto支配接受准则替代标量改进，保留权衡解",
+          "ε=0.05归一化距离archive做父选择，front压缩36%",
+          "test-Pareto存活率诊断与oracle上界分析"
+        ],
+        "evidence": "7.5M token预算、3seed、300训练/500测试；D-MO-GEPA(A) GSM8K HVpes 1.021 vs MO-CAPO 0.510；archive 9.1 vs 14.2 prompt保99.2% HV",
+        "limitations": "仅3seed无显著性检验，单一ε与两目标，未分离非支配接受与父选择的贡献",
+        "takeaway": "若做多目标搜索，可用距离过滤archive压缩front并提升选中解泛化，但需注意其优势部分来自front更小。",
+        "topic": "AI Compiler & Kernels"
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.41423": {
+      "key": "f8042c05d7b0a6c8",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 4.05,
+        "uncapped_score": 4.05,
+        "rubric": {
+          "mechanism": {
+            "score": 4.0,
+            "reason": "Case2EHR 是 LLM 提示流水线（五检测器多数投票+验证器），无底层系统机制"
+          },
+          "fit": {
+            "score": 2.0,
+            "reason": "临床 EHR 基准与 LLM 评测，不属 AI Infra 栈任何方向"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "4,831 条笔记、15 模型、MIMIC-IV 外部验证与人工标注，但无系统测量"
+          },
+          "novelty": {
+            "score": 5.0,
+            "reason": "insight generation 任务较新，但转换流水线是已有 LLM 提示组合"
+          }
+        },
+        "red_flags": [
+          "off_stack"
+        ],
+        "problem": "将病例报告转为标准化 EHR 笔记，评测 LLM 的入院时结局预测与单病例洞察生成",
+        "summary": "论文构建 EdgeCase-EHR：用 Case2EHR 流水线把 4,831 篇病例报告改写为 MIMIC 风格单次住院笔记，并用五检测器多数投票加验证器抑制时间泄漏与误归属。评测 15 个 LLM 的入院时结局预测与洞察生成，发现脓毒症/器官衰竭精度仅 16.7–20.4%，机制与研究问题类洞察大量漏检，微调开源模型可提升预测。",
+        "verdict": "纯临床 NLP 基准论文，与 AI Infra 系统机制无关，不值得读。",
+        "highlights": [
+          "Case2EHR 用五检测器多数投票+独立验证器抑制时间泄漏，泄漏从 18 降至 0",
+          "insight generation 单病例发现任务，无异常提示",
+          "MIMIC-IV 外部验证：死亡率标注 99.2% 敏感度"
+        ],
+        "evidence": "4,831 笔记/47,925 洞察；GPT-6.3 Astra 脓毒症精度 16.7%、Any AOF 20.4%；TF-IDF 在 Any AOF 31.6% 与最佳提示持平",
+        "limitations": "45.3% 报告未记录住院终点；洞察仅评 recall 无 precision；标注依赖 LLM 与医学生",
+        "takeaway": "可借鉴其“多检测器投票+独立验证器”的纠错模式，但整体与系统研究无关。",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41423v1/figure1_edge.png",
+          "caption": "Figure 1: New case reports document anomalies at the edge of clinical understanding. We convert them into EdgeCase-EHR for training and evaluating LLMs.",
+          "width": 476,
+          "height": 352,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41423v1/figure2_overview.svg",
+          "caption": "Figure 2: Case2EHR and the benchmark. (1) Hospitalization selection and bounded drafting use only events until one hospitalization ends (blue), excluding later outcomes (red). (2) Note structuring converts the draft into a note; the sections known at admission (green) form the admission note. (3) Five error detectors flag sections by majority vote, including those with post-discharge content (temporal leakage), and verified corrections are applied. (4) Generated insights are matched to the authors’ insights, and an LLM predicts outcomes from the admission note.",
+          "width": 476,
+          "height": 199,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41423v1/figure_results_bars.svg",
+          "caption": "Figure 3: Performance (%) of eight zero-shot settings (top), the three open models evaluated zero-shot with tuned thresholds (middle, below the dashed line), and their fine-tuned counterparts alongside TF-IDF (bottom, below the solid line). Rows below the dashed line use thresholds for binary outcomes tuned in the training folds. Bars show F1, exact accuracy for LOS, and micro-recall for insights; circles and diamonds mark precision and recall, and numbers give the recall values beyond the axis.",
+          "width": 476,
+          "height": 166,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41423v1/figure_precision_recall.svg",
+          "caption": "Figure 4: Precision against recall (%) on sepsis and Any AOF for the eight zero-shot settings, the fine-tuned models, and TF-IDF of Figure 3 .",
+          "width": 476,
+          "height": 385,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41423v1/figure_note_sections.svg",
+          "caption": "Figure E.1: The eleven-section discharge note in schema order. Outcome prediction receives only the eight sections known at admission (green), which form the admission note, and insight generation receives the complete note. Annotations on the right mark the sections used for each reference label; LOS, postoperative length of stay.",
+          "width": 476,
+          "height": 342,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41423v1/figureG1_icd_coding.svg",
+          "caption": "Figure F.1: The two-pass ICD-10-CM coding pipeline. Blue italic text shows a worked example for one diagnosis entry. The first pass uses only the entry; if the coding model reports low confidence, a second pass searches again with the complete note. Both passes may select only codes and descriptions returned by the terminology index.",
+          "width": 438,
+          "height": 141,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.41432": {
+      "key": "e4e83d84bebf5b1e",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "提出loop权重编程：LLM用闭式公式写单步权重+exact lookup/snapping，揭示GD在窄峰上失败"
+          },
+          "importance": {
+            "score": 9.0,
+            "reason": "证明架构能表示算法而优化找不到，为优化与可解释性研究提供已知解基准"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "9个benchmark全100%，含16x宽1690 PFLOP训练仍0%，但部分任务仅50题且单LLM构建"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM算法推理、agent工具使用、评估与可解释性优先方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "已有手写/编译权重工作，但LLM写循环块权重并外推到100000x100000为实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM能描述算法却难以在文本中长程正确执行，训练模型也难学且不泛化到更大输入",
+        "summary": "论文让LLM用闭式公式把一个算法步骤写入循环transformer的共享块权重，不使用梯度。Maze-Hard上约2万权重100%解出测试迷宫，同架构梯度下降0%，16倍宽1690 PFLOP训练仍0%。权重可外推到100000×100000迷宫，并在9个benchmark达100%，且权重可被LLM和可解释性工具读出。",
+        "verdict": "值得读：把“优化找不到已知解”做成了可复现的强证据，并给出可解释性测试的已知答案基准",
+        "highlights": [
+          "exact lookup+snapping使每步误差被钳制，循环数百次不漂移",
+          "权重位于窄峰：混入1e-4随机权重即0%，而HRM/TRM容忍1e-2",
+          "written transformer作为已知解，暴露attribution patching在snapping下失效"
+        ],
+        "evidence": "Maze-Hard 100% vs LDT 99.8%(90倍权重)/GPT-6.2 Sol 94%；GD 0%，1690 PFLOP训练0%；100000×100000迷宫119395步路径正确",
+        "limitations": "需已知算法，依赖单一LLM可能记忆任务；文本类transformer依赖benchmark措辞，组合多模块未解",
+        "takeaway": "用LLM写精确权重构造“已知解”，可严格检验优化器与可解释性方法的能力边界",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          8.0,
+          8.7,
+          8.7
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41432v1/maze_hook.svg",
+          "caption": "Figure 1 : A transformer with weights written in 39 minutes and no training solves 100% of the 1,000 test mazes. The trained models we ran take 2 to 55 hours of training and solve fewer. Bubble size shows the number of weights, 19,936 for ours and 1.8M to 27M for trained models. Training times are from our runs on a single H200 GPU.",
+          "width": 476,
+          "height": 337,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41432v1/snap.svg",
+          "caption": "Figure 2 : Snapping with two ReLU neurons. Left, the difference τ ⁡ ( z ) = ReLU ⁡ ( z ) − ReLU ⁡ ( z − 1 ) \\tau(z)=\\mathrm{ReLU}(z)-\\mathrm{ReLU}(z-1) is 0 for z ≤ 0 z\\leq 0 and 1 for z ≥ 1 z\\geq 1 . Right, the weights keep z ≤ − 0.5 z\\leq-0.5 when the result should be 0 and z ≥ 1.5 z\\geq 1.5 when it should be 1 (circles). An error below 0.5 in z z keeps z z inside the shaded band and leaves the output unchanged, so small errors do not accumulate across loops.",
+          "width": 312,
+          "height": 136,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41432v1/build_protocol_col.svg",
+          "caption": "Figure 3 : The build protocol. The builder receives a task description 1 and writes code that sets each weight by a formula, revising the weights after at most 20 runs on the development set (DEV) 2 . The written block is looped R R times 3 and must give the same answer at R R , 2 ​ R 2R and 4 ​ R 4R loops 4 . A fixed runner then runs the hidden test set once 5 .",
+          "width": 312,
+          "height": 187,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41432v1/cell_state.svg",
+          "caption": "Figure 4 : The hidden state of a maze cell. Each cell is a token with 35 hidden numbers in three groups. The cell description holds a constant 1, the row r r , the column c c , r 2 + c 2 r^{2}+c^{2} and flags for wall , start and goal . The search state holds the distance to the goal modulo 3, a pointer toward the goal and a path flag. The block rewrites it in every loop. The buffer holds the five search flags that each attention head copies from one neighbor.",
+          "width": 312,
+          "height": 163,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41432v1/maze_method.svg",
+          "caption": "Figure 5 : The LLM takes the task as input and writes the weights of a looped transformer. The looped transformer runs the same block repeatedly to solve the maze. In each loop, attention reads the neighbors of each cell and the MLP updates the cell. The blue dot is the start and the green dot is the goal.",
+          "width": 476,
+          "height": 131,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41432v1/maze_parts.png",
+          "caption": "Figure 6 : Training solves 0% of the test mazes from scratch, and most of them once the attention weights are written. Each bar keeps more written weights. We train the rest to copy single loops of the written transformer and round values after each loop.",
+          "width": 476,
+          "height": 209,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.41450": {
+      "key": "98eb7101c5069e7f",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.3,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "提出递归 harness 自改进的严格评测框架，并发现执行控制类编辑比 prompt 编辑更可迁移、初始能力与 RSI lift 无关"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为 RSI 这一活跃方向提供可复现的 held-out 评测基准，揭示训练门控增益常不泛化"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "7 模型×4 域×5 轮共 28 次运行，含单模块消融、跨域迁移、30 轮与成本对比，但每格仅单次搜索、基线方差大"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM agent 与工具使用、评估方法、能力边界分析等优先方向"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对 Evo-Bench/Self-Harness 的关键增量是继承式递归与严格 held-out 评测，但方法本身是已有循环的规范化"
+          }
+        },
+        "red_flags": [],
+        "problem": "固定权重下，AI agent 能否递归修改自身 harness 并在未见任务上泛化增益",
+        "summary": "RSIBench 让 7 个冻结模型在 100 个四域任务上迭代修改开源 Pi harness 的 18 个模块，仅用训练任务门控接受修订，最后在 50 个 held-out 任务上测 RSI lift。所有模型均获正增益（Opus 5 +8.33pp），但 GPT-5.5 在 Science 上训练涨、held-out 跌 8.33pp；执行控制类编辑（Agent Loop/Coding Session/Tool Runtime）比 prompt 编辑更稳定迁移，跨域迁移不对称且依赖模型。",
+        "verdict": "值得读：提供了 RSI 的严格 held-out 评测与失败模式分析，但单次搜索方差大、递归归因未隔离。",
+        "highlights": [
+          "训练门控接受的修订常不泛化到 held-out（GPT-5.5 Science 训练+2/36、held-out 4/36→1/36）",
+          "执行控制类编辑 9/9 提升（均值+8.14pp），prompt-only 仅 4/6（+1.87pp）",
+          "初始能力与 RSI lift 无秩相关（Spearman -0.018），自改进独立于初始水平",
+          "30 轮搜索在第 4 轮后停滞，缓存阈值与回归否决阻断后续候选"
+        ],
+        "evidence": "28 次五轮运行，7 模型×4 域，50 held-out 任务；Opus 5 +8.33pp，GPT-5.5 +0.55pp；32/140 修订被接受；跨域均值 -0.89 至 +5.00pp；单模块消融 32 次运行。",
+        "limitations": "每模型-域仅一次搜索，基线方差大（Opus 5 Terminal 初始 33.33 vs 46.67–66.67）；无固定 H0 proposer 对照，无法隔离递归贡献。",
+        "takeaway": "评估自改进必须用严格 held-out 且警惕训练门控的假阳性；执行控制类改动比 prompt 改动更可迁移。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41450v1/asset01.png",
+          "caption": "Figure 1: Left: comparison of three paradigms. In RSIBench , the revised harness helps produce its next revision. Middle: a conceptual illustration of splitting an overloaded context among subagents (top; Section 4.2 analyzes concrete empirical revisions from the main runs). The curves show training scores on 15 Terminal tasks for the two main runs with a full candidate evaluation in every round (bottom). R0 shows the initial score. R1–R5 show each candidate’s score, including rejected candidates. Right: held-out RSI lift versus cost per test task for seven models (top); four evaluation domains with separate training and held-out tasks (bottom).",
+          "width": 548,
+          "height": 309,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41450v1/asset02.svg",
+          "caption": "Figure 2: Harness revision and evaluation in RSIBench . Left: editable shared resources and Pi source-code modules. Top right: the agent runs training tasks with the current harness and uses the resulting trajectories to propose a revision. A fixed rule checks the revision and its training-task performance. If accepted, the revised harness is used in the next round; otherwise the current harness remains. Bottom right: after the final round, we evaluate the final harness on held-out tasks.",
+          "width": 548,
+          "height": 309,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41450v1/asset08.png",
+          "caption": "Figure 3: An accepted Claude Opus 5 Coding Session revision from the main SWE run ( exp-07 , round 3). (A) The meta-agent compares mixed-outcome training rollouts that stop early with unused budget against passing siblings and adds a guarded (10–40 min) one-shot pre-finish review to agent-session.ts . (B) On actionlint-action-pinning-lint ( repeat_01 ), the baseline exits after its first commit and fails one test ( 199/200 ); the revised harness injects the review pass after the initial commit ( 6d18c6f ), during which the agent catches and fixes a version-suggestion bug ( v1.0.2.0.0 → \\rightarrow v1.0.2 ), re-verifies clauses, commits 18de016 , and passes (task 1 / 3 → 3 / 3 1/3\\rightarrow 3/3 ; held-out SWE 16 / 24 → 19 / 24 16/24\\rightarrow 19/24 ).",
+          "width": 548,
+          "height": 392,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41450v1/asset09.png",
+          "caption": "Figure 4: Cross-domain transfer after five rounds of harness evolution. Columns denote the evolution domain and rows the held-out test domain. Each cell reports the test score (%) and the change from the corresponding main run’s initial Pi score in percentage points. Each row uses one baseline for all four cells. Blue indicates gains and red indicates losses. Outlined diagonal cells correspond to in-domain evolution.",
+          "width": 548,
+          "height": 196,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41450v1/asset10.svg",
+          "caption": "Figure 6: Initial held-out score and RSI lift across 28 runs (Spearman ρ = − 0.018 \\rho=-0.018 , two-sided p = 0.929 p=0.929 ). Lines connect names to the observed coordinates. Two pairs share a point: Kimi K3 and Opus 4.8 on Science, and DeepSeek V4 Pro and Opus 5 on Terminal.",
+          "width": 505,
+          "height": 267,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41450v1/asset11.png",
+          "caption": "Figure 7: Module edits and acceptance across all 28 main runs (140 scheduled rounds). (a) Accepted/edited rounds per model and module across all 140 rounds; shading encodes total edits, and the bottom row reports accepted rounds per model out of 20. (b) Exact row sums from (a), showing module-level acceptance rates across all 11 touched registered modules (seven zero-edit modules are omitted).",
+          "width": 548,
+          "height": 339,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.41447": {
+      "key": "3436256a642f84d0",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.9,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出语言粒度×语言整合两维框架，论证语言承载因果与状态、生成器仅作渲染，信息缺口概念清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对视频世界模型的漂移与记忆两大核心难题给出新范式，可能改变该子方向的做法"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "七模型对照覆盖粒度与整合两轴，266窗口、双噪声水平、盲评与FVD/FID/LPIPS一致，但仅Minecraft单一域"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属世界模型与多模态生成，涉及agent式rollout与记忆评估，契合画像但非LLM推理主线"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "dense state+联合训练相对TV2TV/LMFusion有明确增量，但架构沿用Transfusion式共享注意力"
+          }
+        },
+        "red_flags": [],
+        "problem": "视频世界模型如何用语言承载因果与状态，以缓解长rollout漂移和记忆丢失",
+        "summary": "论文提出强语言中心的世界模型：每0.2秒视频块前由语言模型自回归写出细粒度dense state描述场景，流匹配视频生成器仅作渲染，二者共享注意力并联合训练。在Minecraft的Solaris/VPT上，与六种降低粒度或整合度的模型对比，联合训练+dense state在零/低历史噪声下漂移更少、FVD/FID/LPIPS更低，回访与方块改动记忆显著更好（Kept|made 84% vs 13–49%）。",
+        "verdict": "值得读：把语言从prompt提升为逐步世界状态，并用七模型对照干净地拆解粒度与整合的贡献。",
+        "highlights": [
+          "语言粒度（47 token/帧、5次/秒）与整合度两维定义，可作设计坐标系",
+          "dense state每块重述场景，使生成器在伪影后可重绘，提升恢复率",
+          "联合训练缩小信息缺口：冻结LM即使有dense state也几乎无增益"
+        ],
+        "evidence": "266测试窗口、τ=0/0.1；Joint(+s_k) VPT Valid 70% vs 32–53%，FVD 117 vs 153–297；Kept|made 84% vs 13–49%；盲评首选74%",
+        "limitations": "仅Minecraft单一域，模型2B规模，未测跨环境迁移与规模效应",
+        "takeaway": "把中间状态显式写成文本并让语言模型与生成器联合训练，是缓解长程rollout漂移的可迁移配方",
+        "topic": "ML Models & Methods",
+        "votes": [
+          7.9,
+          7.7,
+          8.05
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41447v1/language_spectrum_column.svg",
+          "caption": "Figure 1: Language granularity and language integration in popular generation models. Orange dots ( ) mark video models, purple diamonds ( ) image models, and the blue dot ( ) our model, whose jointly trained language model writes a dense state before every video chunk.",
+          "width": 476,
+          "height": 438,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41447v1/architecture.png",
+          "caption": "Figure 2: How the video model accesses language and which weights train. Top: A text route and the visual expert θ \\theta share attention at every layer in each setup (Eq. 2 ). In the separate-encoder setup, resembling an MMDiT ( Esser et al., 2024 ) , a frozen encoder E E passes its n n -th-layer features E ( n ) E^{(n)} to a trainable text stream ψ \\psi , and ψ \\psi and θ \\theta train with the flow loss ℒ flow \\mathcal{L}_{\\mathrm{flow}} alone. The frozen-LM setup, resembling LMFusion ( Shi et al., 2025 ) , keeps the text trunk ϕ \\phi fixed, while joint training, a Transfusion-like setup ( Zhou et al., 2025 ) used in our final model, updates it together with θ \\theta . Bottom: Each rollout step of our model takes an action a k a_{k} , predicts a dense state s k s_{k} , and generates a video chunk x k x_{k} .",
+          "width": 476,
+          "height": 310,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41447v1/dense_state_column_img.png",
+          "caption": "Figure 3: What a dense state contains. The annotated dense state of chunk 50 in a bot-play test episode, in the most detailed of three tiers (Tier 3), written from the ground-truth frames that close chunks 49 and 50 (top). It opens with what changes between the two frames, then names the objects in view and their layout.",
+          "width": 476,
+          "height": 131,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41447v1/rollout_qualitative_img.png",
+          "caption": "Figure 4: Rollout stability (drifting). The seven models on a human-play test episode in which the player sneaks along a lava lake in a stone cave, every row starting from the same frame. Both our final model, Joint training (+ s k s_{k} ), and Separate encoder (+ s 0 s_{0} ) keep the lava lake and stone walls recognizable to the end, while Separate encoder (+ s k s_{k} ) and the frozen-LM rows smear, recolor, or darken them.",
+          "width": 476,
+          "height": 321,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41447v1/block_qualitative_img.png",
+          "caption": "Figure 5: Block changes across a look-away. The player digs a stone block out of the floor of a small pit, then turns away and back; each row shows one model’s rollout with the ground-truth action. In both Return columns, the hole dug in Break should reappear at the same spot. Our final model, Joint training (+ s k s_{k} ), shows it there (boxed) and names it in its dense states after the change and on return. Separate encoder (+ s k s_{k} ) shows it too, while the other rows fill the hole or return to another place or a smeared view.",
+          "width": 476,
+          "height": 321,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41447v1/state_sequence_img.png",
+          "caption": "Figure 6: What the model writes during a rollout. Dense states that our final model, Joint training (+ s k s_{k} ), predicts in its rollout of Fig. 5 , each written before the generated chunk below it, naming the square hole after it is dug out and again on return.",
+          "width": 476,
+          "height": 141,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.41454": {
+      "key": "694f7b4b80c95474",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 6.95,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "控制变量后分离出视频监督是WAM优势来源，w/o VCT在六个设置全败，机制清晰但属已有Fast-WAM设计的验证"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为VLA vs WAM之争提供首个较严格的控制对比，并揭示语言/背景扰动的反向排序，对具身策略选型有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "三仿真基准+两扰动基准+真机四任务，匹配专家/数据/调度，含数据缩放与消融；但真机仅100试次且π0.5外部参考远强"
+          },
+          "fit": {
+            "score": 6.0,
+            "reason": "属多模态/世界模型与agent决策范畴，但聚焦机器人策略范式对比，非读者优先的LLM推理/agent核心方向"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "方法沿用Fast-WAM与MoT，增量在于严格匹配的对照实验与视频监督归因，非新方法范式"
+          }
+        },
+        "red_flags": [],
+        "problem": "在匹配骨干规模、动作专家与训练数据的前提下，VLA与WAM哪种范式任务成功率更高、优势来源是什么",
+        "summary": "论文用Qwen3-VL-8B与Wan2.2-TI2V-5B配同一638M flow-matching动作专家，在相同演示与调度下训练Q-VLA与W-WAM，在LIBERO/RoboTwin/RoboCasa及扰动基准和真机上对比。W-WAM在114个任务中赢62个，扰动下领先扩大至6.43/9.08点，真机78% vs 72%。消融显示优势来自训练期视频监督：去掉后W-WAM在六个设置全败，而推理期生成未来视频仅增0.5–4.67点却使延迟增至4.8倍。",
+        "verdict": "值得读：罕见的严格控制对比，把WAM优势归因到视频监督而非骨干，但方向偏机器人策略而非LLM核心。",
+        "highlights": [
+          "匹配骨干规模、动作专家与数据，隔离范式差异",
+          "w/o VCT消融证明视频监督是优势来源，非视频骨干本身",
+          "语言扰动W-WAM大胜、背景扰动大败，揭示范式互补性",
+          "固定预算下数据翻倍W-WAM升、Q-VLA降"
+        ],
+        "evidence": "LIBERO 97.30 vs 96.25；RoboTwin 91.91 vs 89.06；RoboCasa 60.25 vs 57.25；Plus 71.05 vs 64.62；Pro 43.55 vs 34.47；真机78% vs 72%，干扰物40% vs 26.7%；Joint延迟399.91ms vs 83.25ms",
+        "limitations": "真机样本小且π0.5外部参考显著更强；骨干规模/架构不完全对等；背景扰动下WAM明显落后未解释",
+        "takeaway": "做范式对比时须匹配专家与数据，并用消融把增益归因到具体监督信号而非骨干先验。",
+        "topic": "ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41454v1/task_outcomes.svg",
+          "caption": "Figure 2: Simulation results for W-WAM versus Q-VLA and its variants. Numbers give wins, ties, and losses in that order. Vertical ticks mark 50%. (a) Each RoboTwin task counts once in the total, using the mean of its Clean and Randomized success rates. (b) We first compare individual task–category pairs, then pool all perturbed trials within each base task. Parentheses give the number of comparisons.",
+          "width": 685,
+          "height": 329,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41454v1/realrobot_task_completion.svg",
+          "caption": "Figure 3: Efficiency on four standard real-robot tasks. For each policy and task, we average (a) completion time and (b) inference requests over that policy’s own successful trials. The legend gives mean inference time per action chunk. Timing starts at task acceptance and ends at the operator’s confirmation of success. It includes inference and action execution but excludes scene and initial-pose resets.",
+          "width": 685,
+          "height": 289,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41454v1/figures/franka/stand-standard.png",
+          "caption": "Figure 4 : Initial scenes for the four Franka tasks. The top row shows the standard setup. The remaining rows show challenging layouts from unsuccessful Q-VLA and W-WAM trials. In the third row, two red packages and a tomato share the target block’s color. Figure S3 shows the outcome of this stacking trial.",
+          "width": 140,
+          "height": 105,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41454v1/data_scaling.svg",
+          "caption": "Figure 5: RoboCasa under a fixed training budget. (a) The horizontal axis gives demonstrations per task relative to the baseline. The vertical axis gives success across 24 tasks. (b) Rows pair each data scale with its epoch count. Bar segments show the fractions of tasks won, tied, or lost by W-WAM against Q-VLA (L30). The product of scale and epochs is always 20.",
+          "width": 685,
+          "height": 219,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.41421": {
+      "key": "7d9d58c36c28a09c",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.05,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "用梯度SNR推导预测/策略两阶段的最优算力分配（Eq.4-6），指出即使策略头SNR不更高，分离仍可省算力，洞察清晰但适用面限于低SNR监督场景"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对'已知任务且监督充足时为何还要学世界模型'给出计算层面的新论证，对world model与decision-focused learning子方向有明确价值"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "共享编码器/预测器/交易目标，含Frozen Return与Supervised双baseline、10年滚动回测、EFQ成本模型、batch size与无动力学模型消融，但baseline在最大预算仍未收敛"
+          },
+          "fit": {
+            "score": 6.0,
+            "reason": "属学习方法与评估范畴（算力分配、预测vs决策），但金融交易是窄应用场景，非读者优先的LLM/agent/推理方向"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "将LeJEPA表示+因果Transformer潜空间预测用于交易，并给出两阶段算力分配的闭式准则，相对Merchant et al.有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "在监督充足但信噪比极低的金融决策中，固定算力下先学预测世界再学行动是否优于直接学行动",
+        "summary": "论文在金融市场中检验'先学预测再学行动'：用LeJEPA冻结编码器+因果Transformer自回归预测下一窗口潜表示，再训练轻量MLP策略头最大化扣费Sharpe。理论上以局部梯度估计误差推导预测/策略的最优算力分配，证明即使策略头SNR不高于直接监督，分离仍可省算力。十年回测中世界模型以约1/4算力取得高于直接监督与收益预测基线的净Sharpe（8.55 vs 7.43/6.81）。",
+        "verdict": "值得读：把'为何要学世界模型'从任务未知/交互昂贵扩展到纯计算效率论证，且实验控制严格；但金融场景窄、基线未收敛需谨慎外推。",
+        "highlights": [
+          "梯度SNR框架下推导两阶段最优算力分配闭式解，分离优势不依赖策略头SNR更高",
+          "共享编码器/预测器/交易目标的受控对比，隔离'潜预测vs收益预测vs直接监督'",
+          "消融显示仅用编码器嵌入几乎无收益，优势来自序列预测下一嵌入"
+        ],
+        "evidence": "10年滚动回测(2015-2024)，EFQ成本模型；净Sharpe：World Model 8.55 vs Frozen Return 6.81 vs Supervised 7.43（liquid），算力3.8e17 vs 1.2e18/1.4e18；拼接特征达9.61。",
+        "limitations": "监督基线在最大预算仍快速上升、收益预测基线未收敛，渐近性能未知；超参固定于2014，早期高Sharpe疑有技术前瞻偏差。",
+        "takeaway": "低SNR监督下可把昂贵模型放在高SNR的预测目标上、把噪声任务监督限制在轻量头上，并用梯度SNR估计指导算力分配。",
+        "topic": "ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41421v1/fig_years_test_liquid.svg",
+          "caption": "Figure 4: Net Sharpe ratio and trading participation across years. All models exhibit a marked decline, but the world model maintains higher Sharpe ratios and participation throughout. The high absolute Sharpe ratios of the early years most likely reflect technological look-ahead bias and changing market efficiency (Section 5.1 ). The 2014 point is the validation fold. In-sample results are in Figure 9 and performance without retraining in Figure 8 . Liquid stocks; full stock sample in Figure 12 .",
+          "width": 476,
+          "height": 225,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41421v1/fig_growth_liquid.svg",
+          "caption": "Figure 5: Growth of $1 invested at the start of 2015. The three methods’ portfolios after costs, with four index funds for scale: the total U.S. market (VTI), the S&P 500 (SPY), the Russell 2000 (IWM) and the Nasdaq-100 (QQQ). The aim is not to end above the S&P 500 but to earn a return that does not depend on the market, especially when the market is going down . A method’s daily return is its profit over the year’s largest gross stock exposure in any 15-minute window, so the levels depend on this choice of capital. Liquid stocks; full stock sample in Figure 15 .",
+          "width": 476,
+          "height": 211,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41421v1/fig_minibatch_sharpe.svg",
+          "caption": "Figure 6: Bias and variability of mini-batch Sharpe estimates. Each panel fixes one model’s trades and takes every 15-minute window of its training years as the population; the dashed line is the Sharpe ratio over all of them, the objective a full-batch step would optimize. Violins show the Sharpe ratio of repeatedly sampled mini-batches of whole trading days (markers: mean; bars: 5th to 95th percentile). Rows show the trades at the start of policy training, graded without costs (the objective of the first steps, as costs are ramped in from zero) and with full costs, and the trades after training. A small batch underestimates the standard deviation of profits, because it omits variation across days and rarely contains the extreme windows that dominate it, so its Sharpe ratio is inflated in magnitude, in proportion to the population value: a one-day batch reports roughly 1.4 times the population Sharpe without costs and 1.7 to 1.9 times with costs. Before training the bias is therefore upward without costs, where the policy heads start from a return forecast that is profitable in-sample, downward with costs, and absent for the supervised model without costs, whose random initial trades have zero expected profit. After training the bias largely disappears, while the dispersion of the estimates continues to decrease with batch size. All values are in-sample and annualized from 15-minute windows; the ten folds are pooled after shifting each fold’s population Sharpe to the folds’ average.",
+          "width": 476,
+          "height": 396,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41421v1/fig_ablation_batch_liquid.svg",
+          "caption": "Figure 7: Sensitivity to batch size during policy learning. Each model’s total number of training days is held fixed, so more days per optimization step mean fewer steps. The two policy heads have an interior optimum: below it the gradient SNR of a step is low, and above it there are too few weight updates (Section 3 ). The supervised model has no such optimum within the range tested: it is best at the smallest batch sizes and declines as the batch grows. Liquid stocks; full stock sample in Figure 11 .",
+          "width": 476,
+          "height": 232,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41421v1/fig_staleness_liquid.svg",
+          "caption": "Figure 8: Performance decay without retraining. For each fold, we evaluate the trained model in subsequent years, truncating each trajectory when net Sharpe becomes nonpositive or the evaluation period ends. Liquid stocks.",
+          "width": 476,
+          "height": 307,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41421v1/fig_years_in_sample.svg",
+          "caption": "Figure 9: In-sample net Sharpe and trading participation. All three models achieve higher Sharpe ratios in sample, and performance declines across folds in sample as it does out of sample (Figure 4 ). In sample the world model stays above the supervised baseline but close to the Frozen Return model, suggesting better generalization or less overfitting.",
+          "width": 476,
+          "height": 225,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.41435": {
+      "key": "f12036b5925ed38c",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.15,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "把研究状态外置为 claims 树+无LLM引擎强制规则，使跨会话、跨campaign持续研究，机制清晰可迁移"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "首次让agent系统闭合一个开放近40年的几何问题，并给出'先尝试再评估问题'的新范式"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "两套独立证明+区间算术验证，单agent对照均只得上界7/4或1.8；但仅一个成功案例"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中agent与工具使用、推理与评估能力边界方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对Danus/Arbor/Cogentic，关键增量是无agent整体规划、每步决策交给新agent+引擎强制299条规则"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM agent单次会话内判断力退化、无法跨会话累积，难以支撑一条持续多年的研究线",
+        "summary": "Ramulus把研究线存成由普通程序维护的claims树，每个任务交给新agent，引擎强制规则并只接受通过检查的claim；它闭合了平面Delaunay三角剖分最坏拉伸因子（1.5934986…）这一开放近40年的问题，用两条独立证明路径，并用区间算术验证数值步骤。它还从一段主题描述出发提出研究问题、先小规模尝试再评分，并由此产出一篇dense retrieval的完整研究。",
+        "verdict": "值得读：agent系统设计与'持续研究'问题定义都很有启发，且有一个真实长期开放问题的闭环案例。",
+        "highlights": [
+          "研究状态外置到claims树，agent不写树，无LLM引擎按规则校验并记录",
+          "每步决策由读树的新agent做出，根agent只调度不规划，避免单会话退化",
+          "先给候选问题有界首次尝试、再评分，缓解'想法评审虚高'问题"
+        ],
+        "evidence": "两条证明树26/44节点、73/137任务，区间算术验证；单agent对照仅得上界7/4与1.8；CapCert在32维FP16索引仅23–26%查询可全召回",
+        "limitations": "只闭合一个问题，成功率的统计意义未知；人类仍需写问题陈述、选源、挑问题",
+        "takeaway": "把长期状态和约束从agent移到外部程序，用独立新agent做每步判断，是可迁移的agent系统设计原则",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.85,
+          8.15,
+          8.7
+        ]
+      },
+      "source": "html",
+      "figures": []
+    },
+    "mlsys26-630a5d04-e": {
+      "key": "37f9d123b43be499",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.3,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "以可靠但无序传输为共同语义，用 ImmCounter 替代顺序假设，并透明聚合多 NIC，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 RDMA 网络与 LLM 推理/RL/MoE 通信栈，覆盖 disaggregated KV、权重更新与 MoE dispatch"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H200 EFA 与 H100 CX-7 真实集群，对比 DeepEP/NIXL/pplx，含消融与延迟分解"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "ImmCounter 与跨 NIC 抽象有实质增量，但整体是已有 RDMA 原语的组合与工程化"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM 系统需要灵活点对点通信，但现有 RDMA 库绑定特定 NIC，EFA 等云硬件缺乏可用实现",
+        "summary": "fabric-lib 提出 TransferEngine，在 ConnectX 与 AWS EFA 上暴露统一的 Send/Recv、WriteImm 与 paged/scatter 接口，用不依赖消息顺序的 ImmCounter 完成通知并透明聚合多 NIC。它在三个生产系统上验证：disaggregated KV 传输、1.3 秒万亿参数 RL 权重更新、MoE dispatch/combine 在 ConnectX-7 上超过 DeepEP 并在 EFA 上首次可用。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是跨云 RDMA 可移植性的实用系统工作",
+        "highlights": [
+          "ImmCounter 用 PCIe 顺序保证替代传输层顺序假设，支持无序 SRD",
+          "每 GPU 多 NIC 透明分片与负载均衡，EFA 四卡聚合到 400 Gbps",
+          "RL 权重更新用 one-sided Write 加四阶段流水线，1.2 秒完成 1T 模型"
+        ],
+        "evidence": "H200 2x200Gbps EFA 与 H100 400Gbps CX-7；64KiB paged write 均饱和带宽；Kimi-K2 1T 权重 1.2s；MoE decode EP64 在 CX-7 上 78.4 vs DeepEP 73.8 tokens/s",
+        "limitations": "依赖 host proxy，EP64 时 EFA 提交开销达 28µs；prefill 因无分块传输内存开销大，弱于 DeepEP",
+        "takeaway": "用可靠无序语义加计数器完成通知，可在异构 NIC 上获得可移植且接近专用 kernel 的性能",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2510.27656v2/transfer_engine.svg",
+          "caption": "Figure 1: TransferEngine managing GPUs across NUMA nodes, each with multiple NICs. Commands are forwarded to workers, which respond back to the callback handler or ImmCounter .",
+          "width": 673,
+          "height": 345,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.27656v2/kv_transfer.svg",
+          "caption": "Figure 3: KV transfer between prefillers and decoders",
+          "width": 673,
+          "height": 390,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.27656v2/rl-rank0-vs-p2p.drawio.svg",
+          "caption": "Figure 4: Weight transfer data path for different approaches.",
+          "width": 673,
+          "height": 306,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.27656v2/rl-weight-transfer-pipeline.drawio.svg",
+          "caption": "Figure 5: Pipelined weight transfer execution.",
+          "width": 673,
+          "height": 223,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.27656v2/moe.svg",
+          "caption": "Figure 6: Dispatch and Combine GPU-CPU-NIC coordination",
+          "width": 673,
+          "height": 98,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.27656v2/buffers.svg",
+          "caption": "Figure 7: Dispatch into private and contiguous buffers",
+          "width": 673,
+          "height": 343,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "mlsys26-66324bf5-b": {
+      "key": "1f01a1dbdf0b625c",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "系统化拆解传输机制/调度/开销三原则，8个原语+LCSC模板，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "多GPU kernel重叠与通信-计算融合，正中分布式训练/推理系统核心"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "8×H100与8×B200真实测量，对比Flux/CUTLASS/Comet/Triton，含消融与微基准"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "inter/intra-SM调度对比与设计开销分析有实质增量，但基于ThunderKittens扩展"
+          }
+        },
+        "red_flags": [],
+        "problem": "多GPU AI kernel中通信-计算重叠难以达到峰值性能，现有方案依赖算子特化或编译器且泛化差",
+        "summary": "论文系统分析多GPU kernel的传输机制、调度策略与设计开销三原则，提出ParallelKittens：8个tile级原语、Parallel Global Layout与LCSC四角色模板，支持inter/intra-SM重叠与NVSwitch网络内归约。在H100/B200上以<50行设备代码实现GEMM+AG/RS/AR、Ring Attention、Ulysses、MoE dispatch，最高2.33×/4.08×/1.22×加速，非重叠通信降至1%/9%/15%。",
+        "verdict": "值得读：机制拆解清晰、真实硬件数据充分、代码开源，是构建多GPU kernel的实用参考",
+        "highlights": [
+          "量化三种传输机制带宽/粒度/SM占用权衡（TMA 2KB即达74%，寄存器需76 SM）",
+          "inter-SM vs intra-SM调度取舍：网络内归约3.62×，intra-SM同步64ns vs 832ns",
+          "指出NCCL双向同步与NVSHMEM __ldg开销，纯通信kernel提速1.79×/4.5×"
+        ],
+        "evidence": "8×H100 NVLink/NVSwitch，BF16 GEMM+RS在K≥2048通信隐藏<1%；Ring Attention 1.07–4.08×，Ulysses 1.01–1.39×，MoE 0.92–1.22× vs Comet",
+        "limitations": "仅限节点内NVLink通信，未覆盖跨节点；部分baseline对比范围有限（如CUTLASS缺AR）",
+        "takeaway": "把通信机制选择、SM分区与同步开销显式暴露给用户，而非封装在库中，是达到峰值的关键",
+        "topic": "AI Compiler & Kernels"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2511.13940v1/figures/pull-figure.png",
+          "caption": "Figure 1: We study the principles for high performance multi-GPU kernels and introduce ParallelKittens ( PK ), an opinionated collection of programming primitives to encapsulate these principles. The GPU memory hierarchy and corresponding PK abstractions are shown on the left (Section 3.2.1 ), and the PK program template with its key multi-GPU kernel components is shown on the right (Section 3.2.3 ).",
+          "width": 648,
+          "height": 246,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.13940v1/1gb-transfer-msg-size.svg",
+          "caption": "Figure 2: Observed memory bandwidth utilization for a 1 GB peer-to-peer transfer over NVLink. For device-initiated (TMA) transfers, the maximum supported message size is 227 KB; throughput values beyond this limit are held constant for visual comparison.",
+          "width": 324,
+          "height": 195,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.13940v1/nvl-saturation.svg",
+          "caption": "Figure 3: The number of SMs it takes to saturate NVLink Bandwidth, using different communication mechanisms.",
+          "width": 454,
+          "height": 180,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.13940v1/fused-gemm-diff-schedules.svg",
+          "caption": "Figure 4: GEMM reduce-scatter (RS) and all-reduce (AR) performance across overlapping schedules. Measured on 8 × 8\\times H100 GPUs with local GEMM shape N × N × N / 8 N\\times N\\times N/8 ( N = 32768 N=32768 ) and element type BF16.",
+          "width": 324,
+          "height": 201,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.13940v1/inter-sm-schedules.svg",
+          "caption": "Figure 5: Comparison of different inter-SM scheduling performance on all-gather (AG) GEMM ( N × N / 8 × N N\\times N/8\\times N ).",
+          "width": 324,
+          "height": 196,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.13940v1/all-reduce.svg",
+          "caption": "Figure 6: All-reduce sum kernel comparison (BF16).",
+          "width": 324,
+          "height": 281,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "mlsys26-73f96e9e-4": {
+      "key": "930cb8e13e81f23c",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "提出8-wave ping-pong/4-wave interleave调度、显式寄存器pin（AGPR作MFMA输入）、L2/LLC联合chiplet swizzle算法，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "GPU kernel DSL与编译器/体系结构协同，正中读者编译/kernel与GPU加速器方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "MI325X/MI355X真实硬件，对比AITER汇编/CK/Triton/PyTorch，含消融（Tab.1-4）与Llama 1B预训练验证"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次系统化AMD tile原语与调度原则，相对TK/CuTe仅NVIDIA有实质增量，但沿用tile抽象范式"
+          }
+        },
+        "red_flags": [],
+        "problem": "AMD GPU峰值kernel依赖手写汇编，现有tile DSL（TK/CuTe）仅支持NVIDIA，编译器（Triton/HIPCC）无法达到峰值性能",
+        "summary": "本文系统研究ThunderKittens式tile原语能否迁移到AMD，提出HipKittens：显式寄存器pin绕过HIPCC、针对AMD异构MFMA布局的swizzle、8-wave ping-pong与4-wave interleave调度、以及L2/LLC联合chiplet网格调度算法。在MI325X/MI355X上，HK在BF16/FP8 GEMM、MHA/GQA前反向、LayerNorm/RoPE上匹配或超越AITER手写汇编，GQA反向快1.8-2.5倍，Triton最高3倍。",
+        "verdict": "值得精读：机制具体、真实硬件测量充分，是AMD kernel编程与调度原则的系统性参考",
+        "highlights": [
+          "8-wave ping-pong：每SIMD两wave交替compute/memory，匹配AITER汇编",
+          "显式寄存器pin使AGPR可作MFMA输入，MHA反向从855升至1024 TFLOPS",
+          "L2/LLC联合chiplet swizzle算法，GEMM带宽提升19%"
+        ],
+        "evidence": "MI355X上BF16 GEMM 1610 TFLOPS（无producer）vs TK 1538/CUTLASS 1570；GQA反向快1.8-2.5倍；Triton最高3倍；Llama 1B预训练perplexity匹配",
+        "limitations": "4-wave模式代码量大（989行）；FP6 GEMM仍受对齐/寄存器shuffle限制；部分结论依赖AMD未文档化phase行为",
+        "takeaway": "静态寄存器分配下producer-consumer失效，应改用同SIMD双wave角色互换的ping-pong调度并显式pin寄存器",
+        "topic": "AI Compiler & Kernels"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2511.08083v1/figures/main/title.png",
+          "caption": "Figure 1 : We study whether existing tile based programming primitives suffice for AMD kernels, or whether entirely new primitives are needed. Our study led to HipKittens : a minimal and opinionated set of primitives for fast and furious AMD kernels. HK introduces a general 8-wave ping-pong schedule to overlap compute and memory, programmer controlled register allocation, and efficient shared memory and chiplet-aware swizzling algorithms to enable a suite of high performance AMD AI kernels.",
+          "width": 648,
+          "height": 230,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.08083v1/figures/gpu/schematic.jpg",
+          "caption": "Figure 2 : Hardware overview. (Left) Peak memory and compute speeds for the latest generation GPU platforms [ 7 , 23 ] . (Right) Diagram of the AMD GPU software and hardware hierarchy.",
+          "width": 204,
+          "height": 118,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.08083v1/figures/programmable_memory/NVIDIA_core_matrix.png",
+          "caption": "(a) NVIDIA core matrices",
+          "width": 225,
+          "height": 225,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.08083v1/figures/programmable_memory/AMD_16x32.png",
+          "caption": "(b) AMD 16 × \\times 16 × \\times 32 MFMA A/B matrix",
+          "width": 440,
+          "height": 225,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.08083v1/figures/programmable_memory/AMD_16x16.png",
+          "caption": "(c) AMD 16 × \\times 16 × \\times 32 C/D matrix",
+          "width": 225,
+          "height": 225,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.08083v1/figures/programmable_memory/swizzle_16x16.png",
+          "caption": "Figure 4 : Swizzle pattern for a 16x32 tile of BF16s. Shared memory on AMD CDNA4 GPUs have different banking behavior depending on the instruction. ds_read_b128 accesses shared memory through 64 banks, each 32-bits wide, and correspond the individual cells and numbers in the figure. The shaded cells represent banks that are accessed by the first phase of a ds_read_b128 instruction for a 16x32 row layout register tile. On the left is an unswizzled layout suffering from 2-way bank conflicts. On the right is a swizzled layout with no bank conflicts. The swizzle applied here swaps the first 8 columns with the last 8 starting from the 8th row. This swizzling strategy simultaneously enables bank-conflict free accesses from column-major reads using ds_read_b64_tr_b16 . Details can be found in D.1 .",
+          "width": 648,
+          "height": 160,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "icml26-lou26f": {
+      "key": "21599324e13802f1",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "one-for-many 预暖+嵌套放置算法+KV cache 复用+CUDA VMM 页表切换，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "多 LLM 服务、自动扩缩容、KV cache 与 GPU 显存管理，正中推理系统核心兴趣"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "双 8-GPU 真实测试床对比 SLLM-GPU/MuxServe，含消融与 512-GPU 仿真，但仿真占比高"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "将 serverless 预暖迁移到多 GPU LLM，提出嵌套放置与 KV 空间复用，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "多 LLM 共享 GPU 集群中，自动扩缩容冷启动导致 TTFT 飙升，GPU 共享又压缩 KV cache 容量",
+        "summary": "WarmServe 利用 LLM 负载的长期周期性（5 分钟窗口峰值预测误差 7.3%），在空闲 GPU 上同时预暖多个模型权重，突发时快速实例化并驱逐其他权重；配合嵌套式模型放置算法、利用即将释放 GPU 的空闲 KV cache 空间主动预暖，以及基于 CUDA VMM 的显存切换机制。真实测试床 P99 TTFT 较 SLLM-GPU 降低最高 50.8×，吞吐较 MuxServe 高 2.5×。",
+        "verdict": "值得读：机制清晰、有真实 GPU 测量与消融，是推理系统预暖与显存管理的可复现参考",
+        "highlights": [
+          "one-for-many 预暖：单 GPU 存多模型权重，命中后驱逐其余权重",
+          "嵌套/不相交放置约束避免跨模型预暖干扰，按预暖分数贪心放置",
+          "复用即将释放实例的空闲 KV cache 空间主动预暖，VMM 页表操作与传输流水重叠"
+        ],
+        "evidence": "双 8-GPU 服务器（1K TFLOPS FP16、400GB/s NVLink），Llama2-7B/13B/70B，AzureConv 轨迹；P99 TTFT 降 1.53×–50.79×，RPS=15 时 MuxServe P99 高 134×；消融关闭放置算法命中率降至 0.29×",
+        "limitations": "依赖强周期性负载假设，AzureCode 上性能退化；大规模结果来自 512-GPU 仿真；未与 BlitzScale 对比",
+        "takeaway": "把预暖从函数级推广到多 GPU 模型级，关键是嵌套放置约束与复用空闲 KV cache 空间做预暖",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          7.9,
+          8.68
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "mlsys26-1dd604df-a": {
+      "key": "e4f2993e219becaa",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.3,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "将调度轴从 token 改为层组，每迭代仅一组做 prefill，消除 MoE 专家权重重载，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving 调度与 MoE 推理方向，涉及 TTFT/TBT SLO、KV cache 与显存带宽"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H100/A100 真实测量，Qwen3-30B/235B、gpt-oss-120b，含消融、能耗、公平性与非 MoE 对照"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "层维度调度与 chunked prefill 正交，思路清晰但相对 chunked pipeline parallelism 增量有限"
+          }
+        },
+        "red_flags": [],
+        "problem": "chunked prefill 在 MoE 模型上按 token 切分导致专家权重反复重载，放大显存流量与能耗",
+        "summary": "论文提出 layered prefill：把模型按层切成 N_lg 个连续层组，每迭代仅一组同时做 prefill 与 decode，其余组只做 decode，从而保证 stall-free 解码且每个 prompt 每层只遍历一次。在 Qwen3-30B-A3B 与 gpt-oss-20B 上，专家权重加载减少 12–39%，TTFT 降低最高 70%，端到端延迟降 41%，每 token 能耗降 20–22%，并可与 chunked prefill 组合处理超长上下文。",
+        "verdict": "值得读：机制简单但切中 MoE 服务真实瓶颈，有完整真实硬件测量与能耗数据，可直接借鉴到调度器设计。",
+        "highlights": [
+          "调度轴从 token 改为层组，每迭代一组 prefill，天然对齐 MoE 专家加载单元",
+          "与 chunked prefill 正交，可组合成大 chunk 使 MoE 进入 compute-bound 区间",
+          "给出 N_lg 调参消融、Jain 公平性、bursty 到达与非 MoE 负面结果"
+        ],
+        "evidence": "H100x2 NVLink，Qwen3-30B-A3B/arXiv：TTFT 2.80→1.24s，专家加载 35.6→21.7TB(-39%)，能耗 56.6→44.2mJ/tok(-22%)，吞吐 315→392 tok/s",
+        "limitations": "仅单机 TP 场景，未覆盖多节点/专家并行；非 MoE 模型上反而变慢；N_lg 需按输入长度手工设定",
+        "takeaway": "把调度粒度对齐到模型结构单元（层/专家）而非输入维度，可同时改善带宽、延迟与能耗",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2510.08055v2/layered_prefill.png",
+          "caption": "Figure 1: (Upper right) Per iteration, chunked prefill splits an input prompt into multiple chunks, and at each iteration one chunk is processed in order from the beginning with the decode. (Lower right) For layered prefill, exactly one layer group performs both prefill and decode, while the others perform decode only. Prefill advances by one group per iteration, maintaining stall-free decoding.",
+          "width": 666,
+          "height": 249,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.08055v2/duration_vs_chunk_size.svg",
+          "caption": "Figure 2: (Left) MoE weight loading vs. chunk size. Per-chunk MoE load remains roughly constant regardless of chunk size, and the total MoE load equals the per-chunk MoE load multiplied by the number of chunks. Therefore, as chunk size increases, the total MoE load tends to decrease. (Right) Runtime of each kernel vs. chunk size, with operations broken down by category (MoE, attention, linear projections, communication, and etc.). The input length is fixed at 8,192 tokens.",
+          "width": 646,
+          "height": 322,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.08055v2/slo_distribution.svg",
+          "caption": "Figure 3: SLO attainment under different request rates. The red horizontal line marks the effective SLO attainment threshold (90%).",
+          "width": 666,
+          "height": 494,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.08055v2/slo_attainment.svg",
+          "caption": "Figure 4: Breakdown of SLO attainment by component across request rates.",
+          "width": 666,
+          "height": 545,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.08055v2/token_generation.svg",
+          "caption": "Figure 5: Token generation over time on arXiv with Qwen .",
+          "width": 552,
+          "height": 428,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "mlsys26-62baee65-3": {
+      "key": "02440078d670f99b",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 7.3,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "严格封装+InvocationContext+mesh rules+config modifier，机制具体但属工程组合"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "分布式训练系统，含并行/remat/checkpoint/故障恢复，贴合训练基础设施"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "H100/TPU v5p/Trainium2/B200 真实测量，MFU 与吞吐对比，含 32768 芯片恢复延迟"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "LoC-Complexity 度量与严格封装有增量，但核心是 JAX/XLA 上的工程化组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何在多硬件后端上以最小代码改动模块化地训练大模型，同时保持 SOTA 性能",
+        "summary": "AXLearn 是 Apple 的生产级 JAX/XLA 训练系统，通过严格封装、层级配置组合、InvocationContext 状态抽象和 mesh rules 实现模块化与硬件无关训练。它提出 LoC-Complexity 度量，声称 RoPE/MoE 集成复杂度为 O(1) 而其他系统为 O(NM)。在 H100/TPU v5p/Trainium2/B200 上达到与 MaxText/Megatron 相当的性能，并复用训练代码在 TPU 上推理超过 vLLM。",
+        "verdict": "值得读：模块化配置与硬件无关训练的工程机制清晰，有真实多后端测量，但性能未超越专用系统。",
+        "highlights": [
+          "严格封装+层级配置组合，RoPE/MoE 以 10 行 config modifier 集成",
+          "InvocationContext 在纯函数 JAX 中透明管理状态与 PRNG",
+          "mesh rules 按硬件自动切换并行/remat/量化策略",
+          "AOT 编译本地捕获 OOM，slice 级热替换 4 分钟恢复"
+        ],
+        "evidence": "Llama2-7B TPU v5p-512 MFU 66.2% vs MaxText 61.6%；70B TPU 68.0% vs 64.4%；32768 TPU 故障恢复 21 分钟；7B 推理 TTFT 40.1ms vs vLLM 538.6ms",
+        "limitations": "H100 上弱于 Megatron-LM；LoC 估计基于假设的 20 模型变体；推理对比 vLLM TPU 支持仍实验性",
+        "takeaway": "用配置树遍历+严格封装替代子类型继承，可把跨硬件优化收敛为可复用的 config modifier",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2507.05411v3/system.svg",
+          "caption": "Figure 2: AXLearn’s system diagram. The blue components belong to AXLearn.",
+          "width": 639,
+          "height": 659,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2507.05411v3/figures/context.png",
+          "caption": "Figure 3: Invocation Context. Module invocations push contexts to the stack, which retrieve child states, split PRNG keys, and create child output collections. Upon returning, contexts are popped, collecting outputs into the parent collection. The context stack can be programmatically traversed to retrieve shared state, allowing features like tied weights to preserve encapsulation.",
+          "width": 505,
+          "height": 265,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2507.05411v3/ModelA.svg",
+          "caption": "(a) Model A (70B)",
+          "width": 673,
+          "height": 505,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2507.05411v3/ModelB.svg",
+          "caption": "(b) Model B (150B)",
+          "width": 673,
+          "height": 505,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2507.05411v3/FT.svg",
+          "caption": "Figure 5: AXLearn’s recovery latency under a hardware failure.",
+          "width": 538,
+          "height": 202,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "nsdi26-bhardwaj": {
+      "key": "027050fd88482b3d",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.8,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "心跳式梯度打标+可编程交换机多播+CPU影子集群重放优化器步，机制具体且可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "分布式训练容错/checkpoint与网络、可编程交换机、集合通信深度结合，正中读者核心方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "16节点A100+Tofino-1真实测量，对比PyTorch/CheckFreq/Gemini，含正确性与多播开销消融；大规模为仿真"
+          },
+          "novelty": {
+            "score": 9.0,
+            "reason": "用网络内梯度多播替代GPU拷贝-持久化，打破checkpoint频率与失败代价的权衡，范式新"
+          }
+        },
+        "red_flags": [],
+        "problem": "DNN训练checkpoint频率与失败重算代价的根本权衡，现有copy-persist方案无法做到每迭代无停顿checkpoint",
+        "summary": "Checkmate利用数据并行训练中梯度已在网络中传输这一事实，在NCCL AllGather阶段用心跳式打标保证每个梯度块恰好标记一次，由可编程交换机多播到独立CPU影子集群，影子节点重放优化器步维护模型副本。16节点A100实测每迭代checkpoint且吞吐与无checkpoint基线持平，checkpoint频率比CheckFreq高5-34.5倍，失败重算减少80-97.1%。",
+        "verdict": "值得精读：机制清晰、真实硬件验证、开源，是训练容错与网络协同的强系统工作",
+        "highlights": [
+          "心跳式打标在(n-1)轮AllGather中均匀标记，避免n路incast",
+          "交换机无状态多播+TCP序列号重写，影子节点按NCCL确定性重组bucket",
+          "函数式优化器按参数独立分片，CPU影子集群线性扩展跟上GPU训练"
+        ],
+        "evidence": "16节点(12×A100+4×Xeon 28核)+Tofino-1 100Gbps；GPT3-XL同步checkpoint慢9.5×；LLaMA2-13B比CheckFreq频率高34.5×；16K GPU仿真省7万GPU小时",
+        "limitations": "依赖可编程交换机与专用影子集群，公有云不可用；FSDP/ZeRO适配与大规模真实部署未验证",
+        "takeaway": "把checkpoint从GPU拷贝转为复用网络中已有的梯度流，用廉价CPU重放优化器步，是'用网络换GPU'的可迁移思路",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "nsdi26-guo-zerui": {
+      "key": "eb23b41ca4e796a7",
+      "date": "2026-12-26",
+      "deep": {
+        "score": 8.43,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "将CSFQ流体模型移植到无损CXL fabric：时间片速率控制、跨主机共享内存记账、设备负载/背压新拥塞信号、延迟探测容量"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "CXL内存池化传输层，属存储/网络与内存解耦方向，正中读者对CXL/memory disaggregation的兴趣"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "XConn Apollo真实交换机+EMR主机，MICA/Silo/GAP/SPEC负载，含TPP baseline与消融，开销1.7%"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次为交换式CXL池化设计端到端传输层，CSFQ适配需解决无损网络、不可编程交换机等新问题"
+          }
+        },
+        "red_flags": [],
+        "problem": "交换式CXL内存池中主机核到远端DIMM的共享数据路径缺乏性能控制，导致主机内、fabric内与主机-rDIMM间干扰",
+        "summary": "论文系统刻画了XConn Apollo交换式CXL内存池的三类干扰（主机uncore/适配器争用、fabric信用HoL阻塞、预取导致的隐式流量），并提出MemChannel传输层：以mchannel抽象管理端到端带宽，核心是受CSFQ启发的发送端驱动协议，用时间片运行时长控制速率、跨主机共享内存记账、设备负载/背压作为拥塞信号、延迟探测链路容量。真实硬件上实现性能隔离与max-min公平，重争用下吞吐提升1.5×、延迟降43%。",
+        "verdict": "值得读：真实CXL交换硬件上的系统刻画与可迁移的传输层机制，实验扎实，是CXL内存池化少见的系统级工作",
+        "highlights": [
+          "三类干扰的量化刻画：uncore争用13.4×延迟、HoL阻塞6.9×、预取隐式流量",
+          "CSFQ适配无损CXL fabric：时间片TR/TW速率控制替代丢包",
+          "跨主机共享内存记账+设备负载/背压新拥塞信号，规避交换机不可编程"
+        ],
+        "evidence": "XConn Apollo交换机+EMR主机，MICA/Silo/GAP/SPEC；重争用下Bwaves/Roms减速从7.0×/8.8×降至2.5×，带宽利用率96.1%，开销1.7%",
+        "limitations": "仅机架规模单层交换评估，依赖CXL 3.2设备负载字段，未覆盖多层/捆绑端口与集群规模",
+        "takeaway": "用时间片运行时长而非包丢弃做速率控制，是把网络拥塞控制迁移到无损load-store fabric的关键技巧",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }

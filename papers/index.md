@@ -1,24 +1,30 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **166** 篇 · 最近更新 2026-12-25 · [备选清单](backlog.md)
+> 由 arxiv-digest 自动维护 · 共 **172** 篇 · 最近更新 2026-12-26 · [备选清单](backlog.md)
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 73 | 2026-12-25 | 9.1 · [Rivus: Out of HBM? Serving Infinite Remote CPU …](2612.40458.md) |
-| LLM, Agents & Reasoning | 29 | 2026-12-25 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
+| LLM Serving & Inference | 75 | 2026-12-26 | 9.1 · [Rivus: Out of HBM? Serving Infinite Remote CPU …](2612.40458.md) |
+| LLM, Agents & Reasoning | 32 | 2026-12-26 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
 | AI Compiler & Kernels | 21 | 2026-12-25 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
-| Training & Distributed Systems | 18 | 2026-12-20 | 8.7 · [Different Parallelism, Same Bits: Bitwise-Consi…](2611.37869.md) |
+| Training & Distributed Systems | 19 | 2026-12-26 | 8.8 · [Checkmate: Zero Performance Overhead Model Chec…](nsdi26-bhardwaj.md) |
 | Agent Runtime & Sandbox | 10 | 2026-12-19 | 8.85 · [Shale: Co-Virtualizing Memory and Layered Stora…](2612.20824.md) |
 | GPU & Accelerator Systems | 6 | 2026-12-23 | 8.85 · [Sandglass: One Narrow Waist, Many GPU Sharing P…](2612.31910.md) |
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 | ML Models & Methods | 4 | 2026-12-22 | 8.8 · [d-DNNF is Not Polynomially Closed Under Negation](2612.32138.md) |
 
-## 2026 年 12 月（89 篇）
+## 2026 年 12 月（95 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-26 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [MFlashKV: LLM Model and Storage Infrastructure Co-Design for High-Performance Sparse Attention Serving](https://arxiv.org/abs/2612.09588) · [详情](2612.09588.md) | 值得精读：机制清晰、真实3T模型集群测量、跨节点GPU直驱I/O与模型侧lookahead均可迁移 |
+| 2026-12-26 | 8.8 | 机 9 · 契 9 · 实 8 · 新 9 | Training & Distributed Systems · NSDI 2026 | [Checkmate: Zero Performance Overhead Model Checkpointing via Network Gradient Replication](https://www.usenix.org/conference/nsdi26/presentation/bhardwaj) · [详情](nsdi26-bhardwaj.md) | 值得精读：机制清晰、真实硬件验证、开源，是训练容错与网络协同的强系统工作 |
+| 2026-12-26 | 8.7 | 洞 9 · 重 8 · 证 9 · 契 9 · 新 8 | LLM, Agents & Reasoning | [Learning to Share, Not to Reason: What Recursive Collective Intelligence Teaches LLM Agent Groups](https://arxiv.org/abs/2612.15369) · [详情](2612.15369.md) | 值得读：用严格分解与干预实验证明递归自训练只放大检查信号奖励的共享行为、推理受基座封顶，是递归自改进的重要负面结果。 |
+| 2026-12-26 | 8.65 | 机 8.5 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference · OSDI 2026 | [BatchGen: An Architecture for Scalable and Efficient Batch Inference](https://www.usenix.org/conference/osdi26/presentation/xu-tairan) · [详情](osdi26-xu-tairan.md) | 值得精读：机制清晰、真实集群测量充分，是批量推理调度的重要系统设计参考。 |
+| 2026-12-26 | 8.35 | 洞 8 · 重 8 · 证 9 · 契 9 · 新 8 | LLM, Agents & Reasoning | [The Trace of a Lucky Answer: Measuring Confidence on Chain-Following Tasks](https://arxiv.org/abs/2612.11641) · [详情](2612.11641.md) | 值得读：对置信度门控的信息上限给出严格测量与理论刻画，方法可迁移到工具/检索场景的审计 |
+| 2026-12-26 | 8.15 | 洞 8 · 重 8 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [Successful Trajectories Are Not Enough: Understanding Model-Dependent RL in Compositional Reasoning](https://arxiv.org/abs/2612.11363) · [详情](2612.11363.md) | 值得读：对RLVR“什么基座可被RL强化”给出反直觉证据与可迁移的协调歧义机制解释，尽管证据偏合成基准。 |
 | 2026-12-25 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Rivus: Out of HBM? Serving Infinite Remote CPU KV Cache at Local GPU Speed](https://arxiv.org/abs/2612.40458) · [详情](2612.40458.md) | 值得精读：机制清晰、真实硬件测量充分，是远程KV数据面设计的强参考 |
 | 2026-12-25 | 8.7 | 洞 9 · 重 9 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [The Goodhart mirage: how frontier benchmarks distort rankings and inflate optimization gains](https://arxiv.org/abs/2612.39507) · [详情](2612.39507.md) | 值得读：对评估可靠性与 agent 优化有直接冲击，机制清晰、证据扎实，但 Oracle 依赖人工校准。 |
 | 2026-12-25 | 8.65 | 机 9 · 契 9 · 实 8 · 新 8 | AI Compiler & Kernels · MLSys 2026 | [FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling](https://mlsys.org/2026/papers/0c877a5e-b3eb-51cf-8893-ed41748ecc9d) · [详情](mlsys26-0c877a5e-b.md) | 值得精读：机制具体、真实B200测量充分，是硬件感知kernel协同设计的范本 |

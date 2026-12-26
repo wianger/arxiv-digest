@@ -3590,8 +3590,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sosp26-3843906": {
       "id": "sosp26-3843906",
@@ -3604,8 +3604,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sosp26-3843901": {
       "id": "sosp26-3843901",
@@ -3641,8 +3641,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sosp26-3843857": {
       "id": "sosp26-3843857",
@@ -3693,8 +3693,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-25"
+      "attempts": 3,
+      "next_try": "2027-01-02"
     },
     "sosp26-3843884": {
       "id": "sosp26-3843884",
@@ -3749,8 +3749,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sosp26-3843894": {
       "id": "sosp26-3843894",
@@ -3763,8 +3763,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sosp26-3843888": {
       "id": "sosp26-3843888",
@@ -3777,8 +3777,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 2,
-      "next_try": "2026-12-25"
+      "attempts": 3,
+      "next_try": "2027-01-02"
     },
     "sosp26-3843877": {
       "id": "sosp26-3843877",
@@ -4043,8 +4043,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "eurosys26-3803598": {
       "id": "eurosys26-3803598",
@@ -4487,8 +4487,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "eurosys25-3717467": {
       "id": "eurosys25-3717467",
@@ -4861,8 +4861,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "asplos26-3790236": {
       "id": "asplos26-3790236",
@@ -5000,8 +5000,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "asplos26-3790245": {
       "id": "asplos26-3790245",
@@ -5159,8 +5159,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "asplos26-3790187": {
       "id": "asplos26-3790187",
@@ -5173,8 +5173,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "asplos26-3790209": {
       "id": "asplos26-3790209",
@@ -5252,8 +5252,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "asplos26-3790249": {
       "id": "asplos26-3790249",
@@ -6195,8 +6195,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sigmod26-11453802123": {
       "id": "sigmod26-11453802123",
@@ -6247,8 +6247,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sigmod26-11453802003": {
       "id": "sigmod26-11453802003",
@@ -6261,8 +6261,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sigmod26-11453803530": {
       "id": "sigmod26-11453803530",
@@ -6326,8 +6326,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sigmod26-11453786661": {
       "id": "sigmod26-11453786661",
@@ -6354,8 +6354,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sigmod26-11453786697": {
       "id": "sigmod26-11453786697",
@@ -6368,8 +6368,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "sigmod26-11453802129": {
       "id": "sigmod26-11453802129",
@@ -6857,8 +6857,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00183": {
       "id": "isca26-isca66397-2026-00183",
@@ -6913,8 +6913,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00108": {
       "id": "isca26-isca66397-2026-00108",
@@ -7011,8 +7011,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00061": {
       "id": "isca26-isca66397-2026-00061",
@@ -7025,8 +7025,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00152": {
       "id": "isca26-isca66397-2026-00152",
@@ -7053,8 +7053,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00138": {
       "id": "isca26-isca66397-2026-00138",
@@ -7123,8 +7123,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00079": {
       "id": "isca26-isca66397-2026-00079",
@@ -7151,8 +7151,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-24"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00101": {
       "id": "isca26-isca66397-2026-00101",
@@ -7291,8 +7291,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00186": {
       "id": "isca26-isca66397-2026-00186",
@@ -7347,8 +7347,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "isca26-isca66397-2026-00026": {
       "id": "isca26-isca66397-2026-00026",
@@ -8463,8 +8463,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "hpca26-hpca68181-2026-11408564": {
       "id": "hpca26-hpca68181-2026-11408564",
@@ -8519,8 +8519,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-25"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "hpca26-hpca68181-2026-11408538": {
       "id": "hpca26-hpca68181-2026-11408538",
@@ -8571,8 +8571,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "hpca26-hpca68181-2026-11408539": {
       "id": "hpca26-hpca68181-2026-11408539",
@@ -11295,94 +11295,6 @@
         "llm-codegen"
       ]
     },
-    "iclr26-ce5f18eba5": {
-      "id": "iclr26-ce5f18eba5",
-      "title": "FlexiVoice: Enabling Flexible Style Control in Zero-Shot TTS with Natural Language Instructions",
-      "authors": "DEKUN CHEN; Xueyao Zhang; Yuancheng Wang; Kenan Dai; Li Ma; Zhizheng Wu",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/ce5f18eba5e5e9c7c166062300c677c3-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-d02ff1aeaa": {
-      "id": "iclr26-d02ff1aeaa",
-      "title": "CodeGenGuard: A Watermark for Code Generation Models",
-      "authors": "Borui Yang; Mingxuan Ma; Liyao Xiang; Nan Chen; Xin Zhang; Linghe Kong; Xinghao Jiang",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/d02ff1aeaa5c268dc34790dd1ad21526-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-d147f24cac": {
-      "id": "iclr26-d147f24cac",
-      "title": "Beyond Speedup - Utilizing KV Cache for Sampling and Reasoning",
-      "authors": "Zeyu XING; Xing Li; Huiling Zhen; Mingxuan Yuan; Sinno Jialin Pan",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/d147f24cac1b6cd88753ca830e462bdc-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-d29b8d5367": {
-      "id": "iclr26-d29b8d5367",
-      "title": "Self-Speculative Decoding Accelerates Lossless Inference in Any-Order and Any-Subset Autoregressive Models",
-      "authors": "Gabe Guo; Stefano Ermon",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/d29b8d53678015079e1d245c023e49d2-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-d49b9aaceb": {
-      "id": "iclr26-d49b9aaceb",
-      "title": "R-Zero: Self-Evolving Reasoning LLM from Zero Data",
-      "authors": "Chengsong Huang; Wenhao Yu; Xiaoyang Wang; Hongming Zhang; Zongxia Li; Ruosen Li; Jiaxin Huang; Haitao Mi; Dong Yu",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/d49b9aacebda61051166335af6fd3061-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-d5d6aef46a": {
-      "id": "iclr26-d5d6aef46a",
-      "title": "KernelFusion: Zero-Shot Blind Super-Resolution via Patch Diffusion",
-      "authors": "Oliver Heinimann; Tal Zimbalist; Assaf Shocher; michal Irani",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/d5d6aef46a75a4dfa3a4e671ba2d8c27-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-d634159810": {
-      "id": "iclr26-d634159810",
-      "title": "PreciseCache: Precise Feature Caching for Efficient and High-fidelity Video Generation",
-      "authors": "Jiangshan Wang; Kang Zhao; Jiayi Guo; Jiayu Wang; Hang Guo; Chenyang Zhu; Xiu Li; Xiangyu Yue",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/d634159810456714748d2e38273560cb-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "iclr26-d666682be6": {
-      "id": "iclr26-d666682be6",
-      "title": "Omni-Captioner: Data Pipeline, Models, and Benchmark for Omni Detailed Perception",
-      "authors": "Ziyang Ma; Ruiyang Xu; Zhenghao Xing; Yunfei Chu; Yuxuan Wang; Jinzheng He; Jin Xu; Pheng-Ann Heng; Kai Yu; Junyang Lin; Ensiong Chng; Xie Chen",
-      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/d666682be6b27d1604ba70c3a9d7eaba-Abstract-Conference.html",
-      "venue": "ICLR 2026",
-      "year": 2026,
-      "source_name": "ICLR",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "iclr26-d70ea00372": {
       "id": "iclr26-d70ea00372",
       "title": "RepSpec: Structural Re-parameterized Draft Model Training for Speculative Decoding",
@@ -11392,7 +11304,18 @@
       "year": 2026,
       "source_name": "ICLR",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "As the parameter size of large language models (LLMs) continues to grow, the latency of autoregressive inference increases due to memory-bound computational inefficiency. To address this, speculative decoding has been proposed, where a large target model verifies multiple tokens generated in parallel by a smaller draft model. However, the performance of speculative decoding is fundamentally limited by the draft model’s capacity, which stems from the parameter gap between the two models. To overcome this limitation, we propose RepSpec, which combines structural re-parameterization with draft model training. During training, redundant linear structures are introduced and later merged into the backbone network during inference, thus enhancing the draft model’s training effectiveness without increasing inference cost. By applying our method to improve the current state-of-the-art approach, EAGLE, we achieve a significant improvement in accepted sequence length. Furthermore, considering the specific characteristics of the speculative decoding scenario, we explore a hybrid training strategy that combines linear and nonlinear structures, which yields a further improvement in acceptance length.",
+      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/d70ea003729b440b89a2f958a5554c1f-Paper-Conference.pdf",
+      "score": 7.5,
+      "why": "结构重参数化增强draft模型训练、推理时合并回主干，零额外推理开销提升接受长度",
+      "scored_on": "2026-12-26",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "speculative-decoding",
+        "draft-model",
+        "reparameterization"
+      ]
     },
     "iclr26-da07cfa60c": {
       "id": "iclr26-da07cfa60c",
@@ -12863,18 +12786,6 @@
         "open-source"
       ]
     },
-    "icml26-liu26n": {
-      "id": "icml26-liu26n",
-      "title": "Stabilizing Equation Learning via Zero-Point Constraints",
-      "authors": "Sannyuya Liu; Ao Chen; Lin Liu; Ruxia Liang; Xiaoxuan Shen; Jianwen Sun",
-      "url": "https://proceedings.mlr.press/v306/liu26n.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26n/liu26n.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "icml26-liu26fd": {
       "id": "icml26-liu26fd",
       "title": "Dr. Kernel: Reinforcement Learning Done Right for Triton Kernel Generations",
@@ -12921,42 +12832,6 @@
         "security"
       ]
     },
-    "icml26-lou26f": {
-      "id": "icml26-lou26f",
-      "title": "WarmServe: Enabling One-for-Many GPU Prewarming for Multi-LLM Serving",
-      "authors": "Chiheng Lou; Sheng Qi; Rui Kang; Yong Zhang; Chen Sun; Pengcheng Wang; Xuanzhe Liu; Xin Jin",
-      "url": "https://proceedings.mlr.press/v306/lou26f.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/lou26f/lou26f.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-lu26af": {
-      "id": "icml26-lu26af",
-      "title": "Calibrating Uncertainty for Zero-Shot Adversarial CLIP",
-      "authors": "Wenjing Lu; Zerui Tao; Yuning Qiu; Dongping Zhang; Yang Yang; Qibin Zhao",
-      "url": "https://proceedings.mlr.press/v306/lu26af.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/lu26af/lu26af.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-lv26m": {
-      "id": "icml26-lv26m",
-      "title": "NaviCache: Test-Time Self-Calibration Caching for Video Generation",
-      "authors": "Zheqi Lv; Zhibo Zhu; Jinke Wang; Qi Tian; Shengyu Zhang; Zhengyu Chen; Chengxi Zang; Zhou Zhao; Fei Wu",
-      "url": "https://proceedings.mlr.press/v306/lv26m.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/lv26m/lv26m.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
     "icml26-ma26r": {
       "id": "icml26-ma26r",
       "title": "FuseFSS: Efficient Secure LLM Inference with Function Secret Sharing",
@@ -12967,55 +12842,18 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-marchand26a": {
-      "id": "icml26-marchand26a",
-      "title": "Quantifying Frontier LLM Capabilities for Container Sandbox Escape",
-      "authors": "Rahul Marchand; Art O Cathain; Jerome Wynne; Philippos Maximos Giavridis; Sam Deverett; John Wilkinson; Jason Gwartz; Harry Coppock",
-      "url": "https://proceedings.mlr.press/v306/marchand26a.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/marchand26a/marchand26a.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-mcdanel26a": {
-      "id": "icml26-mcdanel26a",
-      "title": "CLAA: Cross-Layer Attention Aggregation for Accelerating LLM Prefill",
-      "authors": "Bradley Mcdanel; Steven Li; Harshit Khaitan",
-      "url": "https://proceedings.mlr.press/v306/mcdanel26a.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/mcdanel26a/mcdanel26a.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-narula26a": {
-      "id": "icml26-narula26a",
-      "title": "The Invisible Lottery: How Subtle Cues Steer Algorithm Choice in LLM Code Generation",
-      "authors": "Akanksha Narula; Mofasshara Binte Rafique; Laurent Bindschaedler",
-      "url": "https://proceedings.mlr.press/v306/narula26a.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/narula26a/narula26a.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-nassif26a": {
-      "id": "icml26-nassif26a",
-      "title": "Telescope: Improving Zero Shot Detection of LLM Generated Content By Measuring Token Repetition Probability",
-      "authors": "Christopher Nassif; Joshua F. Cooper",
-      "url": "https://proceedings.mlr.press/v306/nassif26a.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/nassif26a/nassif26a.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Two-server secure inference allows a client to query a hosted large language model (LLM) without revealing prompts or embeddings. Recent GPU systems based on function secret sharing (FSS) make linear layers efficient, but fixed-point nonlinearities and helper operations remain a bottleneck because each operator is typically implemented as a bespoke protocol with its own comparisons, wrap-around corrections, and preprocessing material. We present FuseFSS, a compiler that replaces per-operator protocol design with a single compilation pipeline. For each scalar fixed-point operator, a compact specification lists its interval partition, low-degree arithmetic pieces, and required predicate bits. The compiler emits two batched FSS evaluations on the public masked value: one packed comparison that returns all predicate bits, and one vector interval lookup that returns the active coefficients and constants. Compared to the current state-of-the-art FSS-based GPU secure inference, FuseFSS preserves accuracy while achieving a $1.24\\times$–$1.50\\times$ end-to-end speedup and reducing online communication by 9%–16% on BERT and GPT-style models; preprocessing is also lighter, with 14%–23% lower key-generation time and 20%–24% smaller keys.",
+      "score": 8.0,
+      "why": "用统一编译管线替代逐算子FSS协议，打包比较+区间查表，端到端1.24-1.5倍加速",
+      "scored_on": "2026-12-26",
+      "topic": "安全推理 / 编译器",
+      "tags": [
+        "secure-inference",
+        "fss",
+        "compiler",
+        "gpu"
+      ]
     },
     "icml26-nayak26b": {
       "id": "icml26-nayak26b",
@@ -15127,7 +14965,20 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2511.07399",
+      "abstract": "Generative models are reshaping the live-streaming industry by redefining how content is created, styled, and delivered. Previous image-based streaming diffusion models have powered efficient and creative live streaming products but have hit limits on temporal consistency due to the foundation of image-based designs. Recent advances in video diffusion have markedly improved temporal consistency and sampling efficiency for offline generation. However, offline generation systems primarily optimize throughput by batching large workloads. In contrast, live online streaming operates under strict service-level objectives (SLOs): time-to-first-frame must be minimal, and every frame must meet a per-frame deadline with low jitter. Besides, scalable multi-GPU serving for real-time streams remains largely unresolved so far. To address this, we present StreamDiffusionV2, a training-free pipeline for interactive live streaming with video diffusion models. StreamDiffusionV2 integrates an SLO-aware batching scheduler and a block scheduler, together with a sink-token--guided rolling KV cache, a motion-aware noise controller, and other system-level optimizations. Moreover, we introduce a scalable pipeline orchestration that parallelizes the diffusion process across denoising steps and network layers, achieving near-linear FPS scaling without violating latency guarantees. The system scales seamlessly across heterogeneous GPU environments and supports flexible denoising steps (e.g., 1--4), enabling both ultra-low-latency and higher-quality modes. Without TensorRT or quantization, StreamDiffusionV2 renders the first frame within 0.5s and attains 58.28 FPS with a 14B-parameter model and 64.52 FPS with a 1.3B-parameter model on four H100 GPUs, making state-of-the-art generative live streaming practical and accessible--from individual creators to enterprise-scale platforms.",
+      "score": 7.8,
+      "why": "SLO感知批调度+跨去噪步/层流水并行+滚动KV cache，4×H100上14B模型58FPS且首帧<0.5s",
+      "scored_on": "2026-12-26",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "serving",
+        "slo-scheduling",
+        "kv-cache",
+        "video-diffusion",
+        "pipeline-parallel"
+      ]
     },
     "mlsys26-004f721d-7": {
       "id": "mlsys26-004f721d-7",
@@ -15165,7 +15016,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-02"
     },
     "mlsys26-7f5fea40-f": {
       "id": "mlsys26-7f5fea40-f",
@@ -15184,18 +15037,6 @@
       "title": "ContextPilot: Fast Long-Context Inference via Context Reuse",
       "authors": "Yinsicheng Jiang; Yeqi Huang; Liang Cheng; Cheng Deng; Xuan Sun; Luo Mai",
       "url": "https://mlsys.org/2026/papers/7e9c09d9-22d9-51d1-8513-a086c35eb31d",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
-    "mlsys26-697c49cd-4": {
-      "id": "mlsys26-697c49cd-4",
-      "title": "VeriMoA: A Mixture-of-Agents Framework for Spec-to-HDL Generation",
-      "authors": "Heng Ping; Arijit Bhattacharjee; Peiyu Zhang; Shixuan Li; Wei Yang; Anzhe Cheng; Xiaole Zhang; Jesse Thomason; Ali Jannesari; Nesreen Ahmed; Paul Bogdan",
-      "url": "https://mlsys.org/2026/papers/697c49cd-4267-5136-a43d-810a6d6f1178",
       "via_arxiv": true,
       "venue": "MLSys 2026",
       "year": 2026,
@@ -15232,18 +15073,6 @@
       "title": "SwiftGS: Algorithm and System Co-Optimization for Fast 3D Gaussian Splatting on GPUs",
       "authors": "Lingjun Gao; Zhican Wang; Zhiwen Mo; Hongxiang Fan",
       "url": "https://mlsys.org/2026/papers/a51fa8aa-fd91-56cc-8b09-c093745369e9",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
-    "mlsys26-70f7474e-7": {
-      "id": "mlsys26-70f7474e-7",
-      "title": "Optimizing PyTorch Inference with LLM-Based Multi-Agent Systems",
-      "authors": "Kirill Nagaitsev; Luka Grbcic; Samuel Williams; Costin Iancu",
-      "url": "https://mlsys.org/2026/papers/70f7474e-72d3-5275-ad02-764b3e4716c9",
       "via_arxiv": true,
       "venue": "MLSys 2026",
       "year": 2026,
@@ -15386,30 +15215,6 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18"
-    },
-    "mlsys26-1dd604df-a": {
-      "id": "mlsys26-1dd604df-a",
-      "title": "From Tokens to Layers: Redefining Stall-Free Scheduling for MoE Serving with Layered Prefill",
-      "authors": "Gunjun Lee; Jiwon Kim; Jaiyoung Park; Younjoo Lee; Jung Ho Ahn",
-      "url": "https://mlsys.org/2026/papers/1dd604df-ab33-501f-b218-c0955f22bf86",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18",
-      "arxiv_id": "2510.08055",
-      "abstract": "Large Language Model (LLM) inference in production must meet stringent service-level objectives for both time-to-first-token (TTFT) and time-between-token (TBT) while maximizing throughput under fixed compute, memory, and interconnect budgets. Modern serving systems adopt stall-free scheduling techniques such as chunked prefill, which splits the processing of long prompts along the token dimension and interleaves prefill with ongoing decode iterations. While effective at stabilizing TBT, chunked prefill incurs substantial overhead in Mixture-of-Experts (MoE) models: redundant expert weight loads increase memory traffic by up to 39% and inflate energy consumption. We propose layered prefill, a new scheduling paradigm that treats transformer layer groups as the primary scheduling unit, specifically targeting MoE serving. By vertically partitioning the model into contiguous layer groups and interleaving prefill and decode across the groups, layered prefill sustains stall-free decoding while eliminating chunk-induced MoE weight reloads. It reduces off-chip bandwidth demand, lowering TTFT by up to 70%, end-to-end latency by 41% and per-token energy by up to 22%. Evaluations show that layered prefill consistently improves the TTFT--TBT Pareto frontier over chunked prefill, reducing expert-load traffic and energy cost while maintaining stall-free decoding. Overall, shifting the scheduling axis from tokens to layers unlocks a new operating regime for high-efficiency, energy-aware MoE serving in co-located environments.",
-      "score": 8.5,
-      "why": "MoE服务以层组为调度单元的layered prefill，消除chunked prefill的专家权重重复加载（访存+39%）",
-      "scored_on": "2026-12-21",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "moe",
-        "serving",
-        "scheduling",
-        "prefill"
-      ]
     },
     "mlsys26-fc63c685-a": {
       "id": "mlsys26-fc63c685-a",
@@ -15876,18 +15681,6 @@
       "section": "infra",
       "added": "2026-12-18"
     },
-    "mlsys26-630a5d04-e": {
-      "id": "mlsys26-630a5d04-e",
-      "title": "fabric-lib: RDMA Point-to-Point Communication for LLM Systems",
-      "authors": "Nandor Licker; Kevin Hu; Vladimir Zaytsev; Lequn Chen",
-      "url": "https://mlsys.org/2026/papers/630a5d04-ef47-58c6-9584-667d0309a50d",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
     "mlsys26-8bca7cf1-3": {
       "id": "mlsys26-8bca7cf1-3",
       "title": "Demystifying the Mixture of Experts Serving Tax",
@@ -15934,7 +15727,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-02"
     },
     "mlsys26-614df6f7-b": {
       "id": "mlsys26-614df6f7-b",
@@ -16376,18 +16171,6 @@
       "section": "infra",
       "added": "2026-12-18"
     },
-    "mlsys26-62baee65-3": {
-      "id": "mlsys26-62baee65-3",
-      "title": "AXLearn: Modular, Hardware-Agnostic Large Model Training",
-      "authors": "Mark Lee; Chang Lan; Tom Gunter; John Peebles; Hanzhi Zhou; Xuan Zou; Sneha Bangalore; Chung-Cheng Chiu; Nan Du; Xianzhi Du; Philipp Dufter; Liang He; Ruixuan Hou; Haoshuo Huang; Dongseong Hwang; Xiang Kong; Jinhao Lei; Tao Lei; Meng Li; Li Li; Jiarui Lu; Zhiyun Lu; Yiping Ma; David Qiu; Vivek Rathod; Senyu Tong; Zhucheng Tu; Chong Wang; Jianyu Wang; Yongqiang Wang; Zirui Wang; Floris Weers; Sam Wiseman; Guoli Yin; Bowen Zhang; Xiyou Zhou; Danyang Zhuo; Cheng Leong; Ruoming Pang",
-      "url": "https://mlsys.org/2026/papers/62baee65-37a3-5e94-93b0-7945253451f2",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
     "mlsys26-a503aba0-b": {
       "id": "mlsys26-a503aba0-b",
       "title": "Hawkeye: Reproducing GPU-Level Non-Determinism",
@@ -16429,18 +16212,6 @@
       "title": "FreeScale: Distributed Training for Sequence Recommendation Models with Minimal Scaling Cost",
       "authors": "Chenhao Feng; Haoli Zhang; Shakhzod Ali-zade; Yanli Zhao; Liang Luo; Jennifer Cao; Lisen Deng; Siqiao Chen; Chenyu Zhao; Tristan Rice; Daniel Johnson; Min Si; Tiantu Xu; Yi Zhang; Evgenii Kolpakov; Siqi Yan; Chuanhao Zhuge; Min Ni; Bi Xue; Qunshu Zhang; Shen Li",
       "url": "https://mlsys.org/2026/papers/9454b422-1d9b-515a-8130-91bb3ee74feb",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
-    "mlsys26-66324bf5-b": {
-      "id": "mlsys26-66324bf5-b",
-      "title": "ParallelKittens: Systematic and Practical Simplification of Multi-GPU AI Kernels",
-      "authors": "Stuart H. Sul; Simran Arora; Benjamin Spector; Christopher Ré",
-      "url": "https://mlsys.org/2026/papers/66324bf5-be2e-5ede-8d6e-e356e5c8d255",
       "via_arxiv": true,
       "venue": "MLSys 2026",
       "year": 2026,
@@ -16520,18 +16291,6 @@
       "section": "infra",
       "added": "2026-12-18"
     },
-    "mlsys26-73f96e9e-4": {
-      "id": "mlsys26-73f96e9e-4",
-      "title": "HipKittens: Fast and Furious AMD Kernels",
-      "authors": "William Hu; Drew Wadsworth; Sean Siddens; Stanley Winata; Daniel Fu; Ryan Swann; Muhammad Osama; Christopher Ré; Simran Arora",
-      "url": "https://mlsys.org/2026/papers/73f96e9e-4661-5357-ad6b-bc8dbeef4a16",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
     "mlsys26-972c978d-d": {
       "id": "mlsys26-972c978d-d",
       "title": "Machine Learning Fleet Efficiency: Improving TPU Systems at Scale with ML Productivity Goodput",
@@ -16591,8 +16350,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-26"
+      "attempts": 2,
+      "next_try": "2027-01-02"
     },
     "mlsys26-e3b325b4-b": {
       "id": "mlsys26-e3b325b4-b",
@@ -17448,50 +17207,6 @@
         "ebpf",
         "scheduling",
         "preemption"
-      ]
-    },
-    "nsdi26-bhardwaj": {
-      "id": "nsdi26-bhardwaj",
-      "title": "Checkmate: Zero Performance Overhead Model Checkpointing via Network Gradient Replication",
-      "authors": "Ankit Bhardwaj; Weiyang Wang; Jeremy Carin; Adam Belay; Manya Ghobadi",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/bhardwaj",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-bhardwaj.pdf",
-      "abstract": "This paper presents Checkmate, a system that enables per-iteration checkpointing in DNN training without any training slowdown. The traditional approach to checkpointing requires a pause in training to copy model states to a separate location, allowing the state to be restored in the event of failure. This approach fundamentally has a tradeoff between the frequency of checkpoints and the cost of a failure. We avoid this tradeoff; our key insight is that in data-parallel training, all information necessary to create a checkpoint already exists in the network as gradients. Our core contribution is a new multicast abstraction that simultaneously delivers gradients to a separate CPU-based shadow cluster. The shadow maintains a checkpoint by applying those gradients to a copy of the model. Our evaluation shows that Checkmate performs per-iteration checkpointing with training throughput comparable to an ideal no-checkpoint baseline. Checkmate achieves 5 to 34.5× more frequent checkpointing compared to state-of-the-art checkpointing systems, resulting in 80% to 97.1% reduction in repeated work per failure. At the same checkpointing frequency, Checkmate delivers 1.3× to 6.5× throughput compared to other systems.",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-24",
-      "score": 8.5,
-      "why": "用多播把梯度复制到影子集群做每迭代checkpoint，零训练开销，失败重做降80-97%",
-      "scored_on": "2026-12-24",
-      "topic": "训练/分布式系统",
-      "tags": [
-        "checkpoint",
-        "multicast",
-        "training"
-      ]
-    },
-    "nsdi26-guo-zerui": {
-      "id": "nsdi26-guo-zerui",
-      "title": "Building A CSFQ-Inspired Transport for Switched CXL Memory Pooling",
-      "authors": "Zerui Guo; Emily Shriver; Ming Liu",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/guo-zerui",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-guo-zerui.pdf",
-      "abstract": "Emerging switched CXL memory pooling systems, albeit promising, suffer from significant performance interference due to the shared but performance-uncontrolled data path among concurrent memory streams between a host core and a remote DIMM. We systematically characterize a memory pooling appliance based on the XConn’s Apollo CXL switch, and identify three issues: intra-host contention, in-fabric congestion, and unmanaged host-remote DIMM interaction. This paper presents a new transport layer, MemChannel , which provides the mchannel abstraction to manage end-to-end fabric bandwidth among competing memory flows and enable application-specific traffic for switched CXL memory pooling. Under the hood, our key idea is to build a Sender-Driven Fabric-Informed transport protocol—inspired by Core-Stateless Fair Queueing (CSFQ)—that admits just the right amount of CXL requests to each mchannel based on the estimated Core ↔ DIMM CXL bandwidth availability. To grapple with the ramifications of CXL-induced idiosyncrasies, MemChannel introduces a couple of techniques: time-based rate control, host-side admission control, cross-host bookkeeping, new congestion signals, rate estimation based on the fluid model, and delay-based link capacity adjustment. We build MemChannel from scratch and support unmodified applications. Our evaluations over switched memory pooling demonstrate the effectiveness of MemChannel from performance isolation, scalability, and multi-tenancy perspectives.",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-24",
-      "score": 8.5,
-      "why": "在真实CXL交换机上刻画三类干扰，用CSFQ思想做发送端驱动的CXL内存流控，机制清晰可迁移",
-      "scored_on": "2026-12-24",
-      "topic": "Storage & Network",
-      "tags": [
-        "cxl",
-        "memory-pooling",
-        "congestion-control"
       ]
     },
     "nsdi26-chaudhry": {
@@ -19398,8 +19113,8 @@
       "score": 8.55
     },
     "osdi26-xu-tairan": {
-      "date": "2026-12-24",
-      "outcome": "held",
+      "date": "2026-12-26",
+      "outcome": "picked",
       "score": 8.65
     },
     "osdi26-hu-weifang": {
@@ -19561,7 +19276,132 @@
       "date": "2026-12-25",
       "outcome": "held",
       "score": 8.03
+    },
+    "iclr26-ce5f18eba5": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 2.0
+    },
+    "icml26-liu26n": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "iclr26-d02ff1aeaa": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 4.0
+    },
+    "iclr26-d147f24cac": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 7.0
+    },
+    "icml26-lu26af": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "iclr26-d29b8d5367": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 6.5
+    },
+    "icml26-lv26m": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 5.5
+    },
+    "iclr26-d49b9aaceb": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 2.0
+    },
+    "iclr26-d5d6aef46a": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "icml26-marchand26a": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 6.0
+    },
+    "iclr26-d634159810": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 5.5
+    },
+    "icml26-mcdanel26a": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 7.0
+    },
+    "iclr26-d666682be6": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "icml26-narula26a": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "icml26-nassif26a": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "mlsys26-697c49cd-4": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 3.0
+    },
+    "mlsys26-70f7474e-7": {
+      "date": "2026-12-26",
+      "outcome": "below_abstract",
+      "score": 6.2
+    },
+    "mlsys26-62baee65-3": {
+      "date": "2026-12-26",
+      "outcome": "below",
+      "score": 7.3
+    },
+    "nsdi26-bhardwaj": {
+      "date": "2026-12-26",
+      "outcome": "picked",
+      "score": 8.8
+    },
+    "mlsys26-1dd604df-a": {
+      "date": "2026-12-26",
+      "outcome": "held",
+      "score": 8.3
+    },
+    "mlsys26-73f96e9e-4": {
+      "date": "2026-12-26",
+      "outcome": "held",
+      "score": 8.85
+    },
+    "mlsys26-66324bf5-b": {
+      "date": "2026-12-26",
+      "outcome": "held",
+      "score": 8.48
+    },
+    "mlsys26-630a5d04-e": {
+      "date": "2026-12-26",
+      "outcome": "held",
+      "score": 8.3
+    },
+    "icml26-lou26f": {
+      "date": "2026-12-26",
+      "outcome": "held",
+      "score": 8.1
+    },
+    "nsdi26-guo-zerui": {
+      "date": "2026-12-26",
+      "outcome": "held",
+      "score": 8.43
     }
   },
-  "last_run": "2026-12-25"
+  "last_run": "2026-12-26"
 }
