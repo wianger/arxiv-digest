@@ -30168,6 +30168,585 @@
           "kind": "raster"
         }
       ]
+    },
+    "icml26-wang26j": {
+      "key": "3aa649b8f56b5f35",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 7.9,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "SGLang推理服务器+异步训练服务器闭环，RPC传hidden states/logits，Tree Attention批量处理接受/拒绝分支，lazy同步策略"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving核心：speculative decoding在线训练、KV/权重热更新、SGLang集成、MoE大模型部署"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "H100/H200真实测量，MiniMax M2.1 229B与Qwen3-Coder-Next 80B，BS1-32吞吐表，含消融与同步间隔扫描"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "OSD为开环在线蒸馏，Aurora补上权重回推与serving信号反馈闭环，但核心训练目标仍是KL模仿，RL框架偏叙事"
+          }
+        },
+        "red_flags": [],
+        "problem": "离线训练speculator导致day-0部署延迟、端到端加速反馈滞后、域漂移下接受率退化",
+        "summary": "Aurora把speculative decoding的drafter训练与serving合并为闭环：SGLang推理服务器将接受/拒绝轨迹与target hidden states经RPC送入异步训练服务器，用接受token的KL模仿加Discard Sampling拒绝分支损失更新drafter，并lazy热更新回推理端。实验显示随机初始化drafter在约1万请求内收敛到预训练水平，混合流量接受长度3.08超静态基线2.63，MiniMax M2.1达1.45×、Qwen3-Coder-Next达1.23×吞吐提升。",
+        "verdict": "值得读：真实H200大模型测量+可复现开源系统，闭环在线speculator训练机制清晰，但RL叙事大于实际算法增量。",
+        "highlights": [
+          "零拷贝target设计：只传3层hidden states与draft词表logits，训练节点不加载target模型",
+          "Tree Attention单次前反向处理整棵speculative树，含接受与拒绝分支",
+          "同步间隔扫描给出Pareto点（每80请求），量化适应速度与serving稳定性权衡"
+        ],
+        "evidence": "H100/H200，Qwen3-8B/Llama3-8B/MiniMax M2.1 229B/Qwen3-Coder-Next 80B；BS1-32吞吐表，MiniMax 1.57×→1.25×，Qwen3-Coder 1.51×→0.94×（BS32退化）",
+        "limitations": "RL框架实为KL模仿+拒绝采样，非真正策略梯度；BS32时speculation反而慢于基线；训练需额外GPU",
+        "takeaway": "把drafter训练嵌入serving闭环、用lazy热更新与零拷贝hidden state传输，是降低部署延迟与域漂移的可行系统模式",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.9,
+          7.9,
+          7.83
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "iclr26-e372bfe389": {
+      "key": "13e736f5222fa10a",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "将FSDP的all-gather/reduce-scatter拆为gather与scatter-accumulate P2P，把同步从层降到minibatch，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练系统核心：FSDP通信原语、负载均衡、RDMA/NVSHMEM实现"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "1.5B-32B、8-32张A100真实测量，含SFT/RL、bubble rate与收敛验证；跨节点带宽劣势未充分解决"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "PS思想与FSDP分片结合的新视角，但本质是去中心化PS+minibatch级负载均衡，增量明确但非范式级"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM后训练序列长度方差大导致FSDP逐层collective同步出现straggler与设备空闲",
+        "summary": "论文指出LLM后训练中序列长度高度不均使FSDP的逐层all-gather/reduce-scatter成为同步屏障。作者提出ODC，把collective拆成点对点gather与scatter-accumulate，将FSDP重构为去中心化参数服务器，同步粒度从层放宽到minibatch，并配合minibatch级负载均衡LB-Mini。在LongAlign/SWE-Smith/AIME上1.5B-32B模型实测，SFT最高提速36%，RL约10%，bubble rate从数十个百分点降至接近0。",
+        "verdict": "值得读：机制清晰、真实A100测量充分、开源可复现，适合做训练系统的人借鉴通信解耦思路。",
+        "highlights": [
+          "用P2P gather/scatter-accumulate替换逐层collective，同步粒度从层降到minibatch",
+          "基于CUDA IPC与NVSHMEM/Triton-Distributed的RDMA实现，服务端daemon轮询不占SM",
+          "LB-Mini允许各设备微批数不同，minibatch级均衡把bubble rate从35%降到0.01%"
+        ],
+        "evidence": "8-32张A100，1.5B-32B模型；SFT LongAlign 14B minibatch=4时ODC LB-Mini 61.4 vs Collective LB-Micro 45.1 samples/s（+36%）；RL AIME 7B minibatch=4时+11%；bubble rate 35.28%→0.02%",
+        "limitations": "跨节点P2P带宽显著低于分层collective，需靠长序列计算掩盖或ZeRO++式混合分片；RL受verl等样本数限制增益仅~10%",
+        "takeaway": "通信原语的同步粒度决定了能否容忍负载不均；把collective降级为P2P换取minibatch级解耦，是低改造成本的系统级杠杆",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          8.1,
+          8.1,
+          8.1
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "iclr26-e991e5587c": {
+      "key": "7c4fac61e33a8309",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "PRP 用多轮小窗口预取解决 mmap 预取-释放冲突，Halda 将 LDA 建模为 ILFP 并枚举 k 转 ILP 求解，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属端侧/异构分布式推理系统，涉及 mmap 卸载、CPU/GPU 分层与调度，贴合推理系统方向但非数据中心 serving 核心"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "6 台真实异构设备（Mac/Linux/Android）实测 8-70B，对比 llama.cpp/exo/dllama，含 Halda/预取/PRP 消融与 10 节点扩展"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "PRP 与 OS 感知的磁盘延迟建模是实质增量，但整体建立在 llama.cpp+PP 之上，属组合式创新"
+          }
+        },
+        "red_flags": [],
+        "problem": "在内存/显存不足、慢盘、Wi-Fi、异构 OS 的家用消费设备集群上，以实用速度运行 30-70B LLM 且不 OOM",
+        "summary": "prima.cpp 在 llama.cpp 上扩展出流水线环形并行（PRP）：把层切成小窗口多轮预取，缓解 mmap 预取-释放冲突并重叠磁盘 I/O；再用 Halda 将层到设备分配建模为 ILFP，枚举轮数 k 转 ILP 求解，联合优化每设备 CPU/GPU 层数与设备选择。四台消费设备上 70B 达 674 ms/token、内存压力<6%，32B 加投机解码 26 tokens/s，TPOT 比 llama.cpp/exo/dllama 低 5-17×。",
+        "verdict": "值得读：PRP 解决 mmap 预取-释放冲突的机制与 OS 感知的 ILP 调度建模，对端侧/异构推理系统有直接借鉴价值。",
+        "highlights": [
+          "PRP 多轮小窗口预取，实证预取-释放冲突使 16GiB RAM 下重载量达 25GiB",
+          "Halda 将 LDA 建模为 ILFP，枚举 k 因子转 ILP，10-12ms 求解",
+          "按 OS 区分 macOS Metal/Linux/Android 的回收与磁盘延迟模型",
+          "自动设备选择：3 设备 146ms 优于 10 设备，去掉慢盘节点"
+        ],
+        "evidence": "4 设备（M1/i9+3070/i9+2080Ti/手机）37GiB 聚合内存跑 70B Q4K：674ms/token，llama.cpp 10120ms；消融 Halda 降 TPOT 最多 31×，预取降 9-17%；10 节点 70B 146ms vs llama.cpp 24037ms。",
+        "limitations": "仅单请求为主（多请求仅附录），依赖 OS 页缓存行为，跨平台模型需按 OS 手工建模，Wi-Fi RTT 仍是主要瓶颈。",
+        "takeaway": "mmap 卸载下预取会因页缓存驱逐自我抵消，用小窗口多轮预取+把 OS 回收行为显式建模进调度器，是端侧大模型推理的关键设计。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.05,
+          8.1,
+          7.85
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml26-wang26cu": {
+      "key": "63217b59688bc215",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 7.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "用时空成本积分（Eq.5）+价值密度贪心排序，并按Preserve/Swap/Discard策略与调用返回反馈跨轮修正优先级，机制具体但为已有SJF/策略组合的深化"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving调度与SLO/goodput方向，涉及KV cache保留/换出/丢弃策略与动态token budget"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "4种GPU/模型、两数据集、真实测量；对比vLLM/INFERCEPT/SSJF/MARS，有消融和预测误差注入，但缺部分基线细节"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "相对INFERCEPT/MARS的实质增量在于跨轮状态感知成本与可回收内存预算，但核心仍是预测式SJF+贪心打包的组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "外部调用增强LLM推理中，FCFS调度与固定batch token预算导致HoL阻塞、排队延迟超标与goodput低",
+        "summary": "AugServe针对带外部工具调用的LLM推理服务，提出状态感知调度：用轻量BERT预测输出长度与调用时长，以时空成本积分作为资源消耗，按价值密度贪心打包请求，并在调用返回后用真实长度与策略反馈修正优先级；同时按空闲内存与可抢占暂停请求的KV内存动态调整batch token预算。在RTX4090/H800/2×A100/4×A100上评测，goodput达vLLM 6.5×、INFERCEPT 4.7×，TTFT降约95%。",
+        "verdict": "值得读：机制具体、真实硬件测量充分，对带工具调用的LLM serving调度有可迁移设计，但增量属组合式改进",
+        "highlights": [
+          "时空成本积分统一度量prefill/decode/等待/恢复阶段资源占用",
+          "调用返回后用真实return长度与策略反馈跨轮修正优先级",
+          "token预算计入Swap/Discard暂停请求的可回收KV内存并做有界平滑"
+        ],
+        "evidence": "OPT-13B/H800等4配置，goodput 6.5×/4.7×/1.9×(vLLM/INFERCEPT/SSJF)，TTFT降95.6%/96.0%，消融+S使TTFT降95.2%、goodput 4.2×，预测误差50%下goodput稳定",
+        "limitations": "依赖BERT预测外部调用时长与输出长度；上下文处理策略直接沿用INFERCEPT的waste公式；近似保证仅限简化单轮knapsack",
+        "takeaway": "把暂停等待阶段也纳入时空成本并跨轮用真实反馈修正优先级，是把状态感知调度落到serving系统的可复用做法",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.0,
+          7.55,
+          7.55
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml26-wang26y": {
+      "key": "49675068e7f950d1",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 7.83,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "以查询-上下文注意力列和作选token准则并跨层融合，机制具体但属已有思路组合"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving KV cache复用与RAG长上下文prefill方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "三模型A100/H100/L20，RULER/LongBench，20%重算达全prefill 96-101%，含消融与TTFT"
+          },
+          "novelty": {
+            "score": 6.5,
+            "reason": "查询感知选token非首创，增量在跨层融合与crowding-out分析"
+          }
+        },
+        "red_flags": [],
+        "problem": "RAG长上下文prefill中位置无关KV复用需选择性重算，但现有准则选错token导致精度暴跌",
+        "summary": "论文指出CacheBlend/EPIC/KVShare用全局显著性或低层近似选重算token，会被与查询无关的token挤占预算。ProphetKV用用户查询对上下文的注意力列和作token重要性，跨层平均融合后选top-p重算，两阶段流水线。20%重算保留96-101%精度，TTFT较全prefill提速约5×。",
+        "verdict": "值得读：机制清晰、有真实GPU测量与强baseline，KV复用选token准则可直接迁移",
+        "highlights": [
+          "查询-上下文注意力列和作重要性，O(|Q|·s)避免全prefill",
+          "跨层平均融合token集，避开单层近似的层间差异",
+          "两阶段流水线Stage I仅占全prefill 1-3%延迟"
+        ],
+        "evidence": "Llama3.1-8B/16K：TTFT 5.23s→1.13s，峰值显存51.2→27.8GiB；20%重算RULER/LongBench超SOTA 8.8-50.9%",
+        "limitations": "未集成生产推理引擎与优化kernel；依赖context-before-query布局；检索噪声未处理",
+        "takeaway": "用查询token的注意力分布作为重算预算分配信号，而非全局saliency",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.9,
+          7.7,
+          7.83
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "nsdi26-luo": {
+      "key": "1bfb28924c08c16e",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "PLAS/ATLAS 用进程表累积服务时间与关键路径估计做程序级优先级，配合离散多级队列与反饥饿，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "LLM serving 调度与多引擎路由，正中推理系统核心兴趣（KV 局部性、抢占、prefix cache）"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A100 上 LLaMA-8B/70B、Falcon-180B 真实测量，含 vLLM-opt/MLFQ/Preble baseline 与消融，但部分对比为仿真"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "将 LAS/MLFQ 推广到程序级与 DAG 关键路径是明确实质增量，但组件多为已有机制组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM serving 只调度单次调用，忽略程序内调用依赖，导致调用级与程序级队头阻塞和长等待",
+        "summary": "Agentix 把 agentic 程序当作一等公民：前端维护全局进程表记录程序累积服务时间与线程元数据，调度器用 PLAS（单线程）和 ATLAS（多线程 DAG 关键路径）离散多级队列优先级并抢占，带反饥饿阈值；多引擎下按 2048 token 阈值区分短请求负载均衡与长请求数据局部性绑定。在 ShareGPT/BFCL/LATS/Mixed 上较 vLLM 吞吐提升 4-15×，较全优化引擎 2-5×，并合并 KV 块 swap 提升 PCIe 带宽。",
+        "verdict": "值得读：把 OS 调度思想落到程序级 LLM serving，机制清晰、真实 GPU 测量充分，可直接借鉴到自己的 serving 调度研究。",
+        "highlights": [
+          "PLAS/ATLAS 用进程表累积服务时间与关键路径标量近似非先知调度，无需预知 DAG",
+          "离散多级队列+程序级反饥饿（wait/service≥β 提升）避免 MLFQ 的程序级阻塞",
+          "合并 KV block 单次 bulk 传输：swap 次数降 18x、swap 时间降 3-7x",
+          "多引擎按 2048 token 阈值做局部性绑定与负载均衡折中，免 prefix tree"
+        ],
+        "evidence": "A100-80GB×1/4/8，LLaMA3.1-8B/70B、Falcon-180B；ShareGPT/BFCL/LATS/Mixed；吞吐 4-15× vLLM、2-5× vLLM-opt；P95/P99 提升 1.7×；离线 makespan 降 10-40%。",
+        "limitations": "假设程序结构运行时才知，无图优化/推测执行；与 SRPT 最优仍有差距；多引擎实验仅 4 副本 8B 与 2 副本 70B。",
+        "takeaway": "把进程表式的跨调用累积服务统计接入调度器，是消除程序级 HoL 阻塞的低成本高收益手段。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.1
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "nsdi26-ruan-libra": {
+      "key": "cc010f9639f8ae7e",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.68,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "micro-request 任意 token 边界切分 + 全局二分搜索均衡吞吐 + 局部 SLO 感知批组成 + chunk 级 KV 传输，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 LLM serving 核心：prefill/decode 分离与共置、KV cache 传输、SLO 调度与 goodput"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "A100/H100 真实集群，Qwen-14B/32B/72B，四类真实 trace，对比 vLLM colocation/disaggregation 及非对称 TP/DP，含消融与开销分析"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将 PD 共置/分离统一为任意切分点搜索空间，并扩展到 CoT 三段切分，相对 DistServe/Sarathi 有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "动态不均衡负载下，PD 共置有干扰、PD 分离利用率低，难以同时满足严格 TBT SLO 与高吞吐",
+        "summary": "Libra 提出 micro-request 抽象，可在任意 token 边界把请求切成多个协作段；全局调度器用轻量预测器二分搜索切分点并均衡各 GPU 吞吐，局部调度器按 SLO 动态调整 prefill/decode 批组成，并用 chunk 级 RDMA KV 传输重叠通信。在 A100/H100 上相对共置/分离基线 goodput 提升最高 1.91×/1.61×，容量提升 1.15×–3.07×。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是 PD 调度方向可直接借鉴的系统设计。",
+        "highlights": [
+          "micro-request 任意 token 边界切分，统一共置与分离两种范式",
+          "全局调度器 O(1) 二分搜索切分点，开销 <0.51% 端到端延迟",
+          "局部调度器按 (plen, ctx, dnum) 查表动态定 prefill token 预算",
+          "chunk 级 KV 传输重叠计算，非重叠传输减少 94%"
+        ],
+        "evidence": "A100 8×80GB + H100，Qwen-14B/32B/72B，BurstGPT/AzureCode/arXiv/MiniReasoning，100ms TBT SLO；goodput 最高 +91%/+61%，混合负载容量 7.4 vs 4.6/5.9 rps，H100 50ms SLO 下 +134%",
+        "limitations": "依赖离线 profiling 查表与输出长度预测；主要评估为 2-split，多段切分仅 CoT 小规模验证；集群规模限于 2–8 GPU",
+        "takeaway": "把 PD 分离从实例级静态角色改为请求级任意切分点搜索，用吞吐均衡约束替代固定资源配比，是处理动态负载的通用思路。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "nsdi26-skiadopoulos": {
+      "key": "fb8428cd8bdbfe59",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.25,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "解耦专家权重与优化器状态，静态分片优化器、复用既有weight通信实现零额外迁移的每轮重平衡"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "MoE分布式训练系统：专家并行、优化器offload、集合通信重设计，正中训练系统核心兴趣"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "16块A100真实测量含DeepSpeed/FlexMoE对比与消融，但仅125M-760M模型、单机16卡规模小"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对FlexMoE等粗粒度重平衡，提出零开销每迭代复制及intra+inter-rank all-reduce与通信组预注册"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE训练中专家负载动态失衡，现有系统只能在丢token（损收敛）与频繁迁移优化器状态（高开销）间取舍",
+        "summary": "SYMI将专家参数放置与其庞大的优化器状态解耦：优化器静态均匀分片在主机内存，专家实例按上一轮流行度每迭代动态复制，并复用优化器步中原有的权重通信完成重平衡，从而零额外数据移动。配套提出intra+inter-rank all-reduce、通信组预注册与均衡梯度收集，降低通信开销。16块A100上收敛时间比DeepSpeed快30.5%、比FlexMoE快25.9%，token丢弃减少43%-69%，额外开销<1.1%。",
+        "verdict": "机制清晰、零迁移重平衡的insight可迁移，值得读；但实验规模偏小，需关注大集群与长训练下的可扩展性。",
+        "highlights": [
+          "优化器静态分片、专家权重动态复制，重平衡复用既有weight通信，数据量不变",
+          "intra+inter-rank all-reduce支持同rank多副本，减少token丢弃约20%",
+          "预注册连续rank通信组，规避NCCL动态建组>1000s开销",
+          "梯度收集优先本地、远程round-robin，避免热点"
+        ],
+        "evidence": "16xA100 80GB，GPT 125M/350M/760M，16专家类×4槽；DeepSpeed 147.84min vs SYMI 102.68min；丢弃token减少69%/64%/62%/43%；每迭代延迟降2.8%-9.3%；FlexMoE重平衡延迟2.46×-4.10×且GPT-Large OOM",
+        "limitations": "最大模型仅760M、16卡单集群，未验证千卡规模与trillion级专家；依赖上一轮流行度预测，训练早期分布剧变时可能失配",
+        "takeaway": "把大而静态的状态（优化器）与动态可迁移的状态（权重）解耦，并复用既有通信完成重排，是消除重平衡开销的通用思路",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          8.25,
+          8.25,
+          8.35
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "nsdi26-wu-tianyuan": {
+      "key": "1b9106db3fe67dd0",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "提出slackness Δi解析模型与动态调度+CPU委托RDMA解耦数据面，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练系统：流水线并行、通信straggler、RDMA与GPU kernel调度"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "128 H800真实集群、7B-140B、真实trace回放、MILP最优性对比与消融齐全"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将流水线slackness量化容错与CPU侧RDMA委托结合，相对Falcon有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "流水线并行中通信straggler引发级联气泡与GPU kernel队头阻塞，导致训练大幅变慢",
+        "summary": "PIPEMORPH针对PP通信straggler提出两项设计：用slackness Δi解析模型指导动态调整warm-up forward数以吸收延迟气泡，并在检测到慢链路时将PP通信卸载到主机内存、用CPU侧RDMA委托进程传输以消除HOL阻塞。在128 H800上训练7B-140B模型，迭代时间提升1.2-3.5×，真实trace下140B吞吐较ZB提升1.36×。",
+        "verdict": "机制清晰、真实集群测量扎实，是分布式训练容错方向值得精读的系统论文。",
+        "highlights": [
+          "slackness Δi解析定理：ci≤(Δi-1)t时延迟线性吸收，否则放大为Θ(Nci/(Δi+1))",
+          "CPU委托RDMA+多队列+pinned共享内存信号机制，消除NCCL队列饱和导致的HOL阻塞",
+          "调度启发式在δ细粒度下与MILP最优差距<1%，耗时<100ms",
+          "RNIC故障时委托路径自动重路由，免checkpoint重启"
+        ],
+        "evidence": "128 H800/16节点，GPT-2 7B-140B；30ms延迟下7B迭代703→398ms、气泡率57.4%→25.3%；60ms延迟下ZB慢4.24×而PIPEMORPH仅1.13×；140B真实trace吞吐45.9 vs ZB 33.6 iters/min",
+        "limitations": "CPU委托引入PCIe拷贝开销（30B/60B全CPU路径+10.6%/+16.4%）；仅迭代边界重调度，高频抖动下有5%差距",
+        "takeaway": "用slackness量化流水线对通信延迟的容忍阈值，并把慢通信从GPU调度路径解耦，是可迁移的容错设计范式",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "nsdi26-xiang-servegen": {
+      "key": "fa54d6cfa6c1e35e",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 7.45,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "按客户端分解建模（Client Pool + Timestamp/Data Sampler），机制具体但本质是统计建模组合"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "LLM serving 生产负载刻画与生成，直接服务推理系统基准与 PD 分离评估"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A100/H20 上 vLLM、SGLang 实测，25 vs 12 实例、2P6D 结论反转，有 NAIVE 基线"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次覆盖多模态与推理模型的大规模刻画，客户端因果建模相对 BurstGPT 有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "缺乏生产级 LLM serving 负载刻画，NAIVE 生成负载误导系统基准与容量规划",
+        "summary": "基于阿里云 Model Studio 四个月 3.54B 请求、12 个模型（语言/多模态/推理）做负载刻画，发现突发性、长度分布随时间漂移，并归因于少数头部客户端；据此提出按客户端组合的 ServeGen 生成框架。实测显示 NAIVE 负载低估需求（12 vs 25 实例），且 PD 分离最优配置判断相反。",
+        "verdict": "值得读：生产级负载刻画数据扎实，客户端分解机制可迁移到自己的 serving 基准与调度评估。",
+        "highlights": [
+          "客户端分解因果建模：top 29/2412 客户端占 90% 请求，解释漂移",
+          "多模态 TTFT 中 75% 花在下载/编码，暴露 prefill 前瓶颈",
+          "推理模型 reason 长度约为 answer 的 4 倍且呈双峰比例"
+        ],
+        "evidence": "M-large 10 分钟 3 万请求，2×A100 跑 Qwen2.5-14B；P99 TTFT 2.25s/TBT 0.5s 下 ServeGen 25 实例 vs NAIVE 12；SGLang 8×H20 上 2P6D 结论反转",
+        "limitations": "未刻画插件调用与 prefix caching（需请求内容），单负载时间跨度不足以做纵向研究",
+        "takeaway": "基准负载应按客户端组合生成而非整体重采样，否则会系统性低估尾延迟与资源需求",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "nsdi26-zhao-liangyu": {
+      "key": "f33fe1f3a67dc9b1",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.85,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "用throughput bottleneck cut定义最优性，二分+maxflow求x*，edge splitting无损去switch，spanning tree packing构造树，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "集合通信调度生成，直接服务分布式训练/LLM FSDP，属读者训练系统与网络核心方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "MI250/A100/H100真实集群，MSCCL统一执行排除实现差异，含NCCL/RCCL/TACCL/Blink baseline与FSDP端到端"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次给出任意拓扑吞吐最优性刻画与多项式时间最优调度，edge splitting保最优性为实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "异构网络拓扑（NVSwitch/IB、直连GPU）下集合通信调度难以同时做到吞吐最优、通用与可扩展",
+        "summary": "ForestColl将集合通信调度建模为spanning tree packing：先用throughput bottleneck cut刻画任意拓扑的吞吐最优性，通过二分+maxflow求最优树数与每树带宽；再用edge splitting无损移除switch节点，最后用多项式时间树打包构造最优out-tree，并支持in-network multicast后处理。在MI250、DGX A100/H100上比NCCL/RCCL/TACCL/Blink吞吐高14%~61%，FSDP训练70B+模型迭代时间降20%，1024-GPU调度生成约37分钟。",
+        "verdict": "机制清晰、理论最优且有真实集群端到端数据，是集合通信调度方向值得精读的强工作。",
+        "highlights": [
+          "throughput bottleneck cut给出任意拓扑吞吐最优性下界，二分+maxflow精确求解",
+          "edge splitting去switch节点同时保持最优性，优于TACCL/TACOS预设模式",
+          "多项式时间树打包，1024-GPU调度37分钟生成，MILP方法超时失败"
+        ],
+        "evidence": "2-box MI250/A100与128-GPU H100；1GB下比TACCL高61%、比NCCL高32%；FSDP Llama-2-70B迭代时间降20%；1024-GPU生成37min",
+        "limitations": "面向吞吐而非延迟，小数据量下NCCL tree更优；离线生成；allreduce最优性仅LP验证未严格证明",
+        "takeaway": "把集合通信调度归约为带容量约束的树打包，并用maxflow oracle做最优性判定，是可复用的调度生成范式。",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "osdi26-lao": {
+      "key": "b6a9a71aab251d12",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "record-replay 无通信沙箱预热、两阶段 delta CCL 切换、通用 standby 三机制具体且可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练容错/弹性与集合通信方向，属读者核心兴趣"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "1024 GPU 真实测量，20s 停机，含消融与带宽扫描；但 64K 为外推"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 Oobleck/Parcae 把 joiner 初始化移出关键路径，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "大规模 LLM 训练中断后，新机器初始化与 CCL 重建导致分钟级停机，ETTR 崩塌",
+        "summary": "TrainMover 将中断处理拆为准备与切换两阶段：joiner 在无通信沙箱中通过 record-replay 影子迭代提前完成框架初始化，两阶段 delta CCL 仅切换 RDMA QP 级连接，通用 standby 利用 rank 对称性恢复任意角色。1024 GPU 下停机约 20 秒，64K 规模外推减少 55% 浪费 GPU 小时。",
+        "verdict": "值得读：机制清晰、真实千卡测量、开源，是训练容错与 CCL 动态成员管理的强参考",
+        "highlights": [
+          "record-replay 沙箱影子迭代，无需解耦隐式初始化路径",
+          "两阶段 delta CCL：Phase1 重叠训练，Phase2 仅切 RDMA QP，零显存开销",
+          "通用 standby 利用 PP 三类角色对称性，单机可恢复任意 rank"
+        ],
+        "evidence": "1024 GPU 预期中断<20s、意外<30s；CCL 从 51s 降至 7s；GPT-5.12T 停机 221s→16s；10 分钟重平衡 ETTR 0.97",
+        "limitations": "64K/128K 收益为外推；依赖框架确定性；异构/多模态与 MoE 动态路由覆盖有限",
+        "takeaway": "把 joiner 初始化从关键路径剥离：用影子迭代触发隐式初始化，用 delta 连接切换替代全局重建",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "osdi26-li-suyi": {
+      "key": "2dfc69fad4322f54",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 7.7,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "IPC 用分治、ejection chain 和 make-before-break 做碎片整理；SpotGPU 用 Standby 和抢占代价感知调度，机制具体但增量有限"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "覆盖 GPU 集群调度、碎片整理、抢占、异构加速器与 PD 分离，正中读者集群运维与推理系统兴趣"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "基于 155,410 GPU 的六个月生产 trace 回放：IPC 减少 20.2% 松弛节点，SpotGPU 将分配率从 68% 提升到 93%，LP 完成时间降低 24%"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次公开多厂商异构、带优先级与拓扑的生产 trace；机制多为已有思路的工程化，但拓扑碎片与 Standby 回收有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "大规模异构 GPU 集群中，高需求不等于高有效利用率：碎片、CPU 瓶颈、拓扑约束与预留 headroom 导致 GPU 闲置不可分配",
+        "summary": "本文基于阿里 ASI 集群 155,410 块 GPU 的六个月生产 trace，刻画了训练、在线/离线推理与开发作业的异构负载。核心发现是闲置 GPU 因跨节点碎片、CPU 不足、网络拓扑约束和用户预留而无法分配，而分数 GPU 碎片已可忽略。作者部署了 IPC 碎片整理算法（减少 20.2% 松弛节点）和 SpotGPU 抢占式调度（分配率 68%→93%），并公开 trace。",
+        "verdict": "值得读：真实超大规模异构集群 trace 加已部署机制与量化收益，对集群调度研究有直接参考价值",
+        "highlights": [
+          "IPC 用分治、ejection chain 和 make-before-break 在 2 分钟内完成迁移决策",
+          "SpotGPU 的 Standby 机制让 HP 任务释放预留容量，90% 的 Standby GPU 小时被回收",
+          "抢占代价感知调度按 checkpoint 后浪费计算选受害者，LP 完成时间降低 24%",
+          "XPU-A 优化：prefill 按 head 维度并行提速 1.58×，Triton 注入 pass 修复 SplitKV"
+        ],
+        "evidence": "155,410 GPU、14M 作业、81 部门、6 个月 trace；IPC 回放减少 20.2% 非满载节点；SpotGPU 分配率 68%→93%，LP 完成时间降低 24%；在线推理中位 SM 利用率仅 6%；同 ASW 放置 allreduce 带宽提升 27%",
+        "limitations": "不含基础模型预训练；拓扑感知分配仅单作业贪心、无聚合收益数据；CPU-only 作业分析缺失",
+        "takeaway": "把碎片诊断拆成 stranded GPU、CPU 瓶颈、拓扑约束三类分别量化，并公开 trace 支撑后续调度研究",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          7.7,
+          8.08,
+          7.45
+        ]
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }

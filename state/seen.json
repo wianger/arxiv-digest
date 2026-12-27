@@ -18517,11 +18517,17 @@
       "https://www.usenix.org/conference/fast21/presentation/mohan",
       "https://arxiv.org/abs/2312.07104",
       "https://arxiv.org/abs/2310.18426",
-      "https://arxiv.org/abs/2504.17577"
+      "https://arxiv.org/abs/2504.17577",
+      "https://arxiv.org/abs/2501.01005"
     ],
-    "last_run": "2026-12-26T04:10:31.971002+00:00",
-    "last_run_local": "2026-12-26",
-    "empty_day": false,
-    "incomplete": false
+    "last_run": "2026-12-27T04:10:31.827323+00:00",
+    "last_run_local": "2026-12-27",
+    "empty_day": true,
+    "incomplete": true,
+    "resume_topics": {
+      "AI Compiler & Kernels": "2026-12-23T04:10:31.827323+00:00",
+      "LLM, Agents & Reasoning": "2026-12-23T04:10:31.827323+00:00",
+      "ML Models & Methods": "2026-12-23T04:10:31.827323+00:00"
+    }
   }
 }

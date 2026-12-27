@@ -1,49 +1,49 @@
 # 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）
 
 [[items]]
-title = "Pathways: Asynchronous Distributed Dataflow for ML (MLSys'22)"
-url = "https://arxiv.org/abs/2203.12533"
+title = "Efficiently Scaling Transformer Inference (MLSys'23)"
+url = "https://arxiv.org/abs/2211.05102"
 kind = "paper"
-topic = "Training & Distributed Systems"
-reading = "~35 min"
-why = "异步数据流调度与 gang scheduling 机制，讲清大规模 TPU 集群的资源利用与容错取舍。"
+topic = "LLM Serving & Inference"
+reading = "~40 min"
+why = "系统量化推理并行度、KV cache 与 batch 的权衡，给出可迁移的 roofline 分析。"
 
 [[items]]
-title = "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts (MLSys'23)"
-url = "https://arxiv.org/abs/2211.15841"
+title = "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving (OSDI'24)"
+url = "https://arxiv.org/abs/2401.09670"
 kind = "paper"
-topic = "Training & Distributed Systems"
-reading = "~30 min"
-why = "dropless MoE 的块稀疏 kernel 与负载均衡设计，真实 GPU 测量，MoE 训练必读。"
+topic = "LLM Serving & Inference"
+reading = "~40 min"
+why = "prefill/decode 分离的经典系统论文，含真实 GPU 上的 goodput 与 SLO 测量。"
 
 [[items]]
-title = "CheckFreq: Frequent, Fine-Grained DNN Checkpointing (FAST'21)"
-url = "https://www.usenix.org/conference/fast21/presentation/mohan"
-kind = "paper"
-topic = "Storage, Network & Data Infra"
-reading = "~30 min"
-why = "细粒度异步 checkpoint 与存储带宽权衡，含真实训练负载开销测量，容错训练基础。"
-
-[[items]]
-title = "SGLang: Efficient Execution of Structured Language Model Programs"
-url = "https://arxiv.org/abs/2312.07104"
+title = "Sarathi-Serve: Efficiently Serving Long-Context LLM Queries with Chunked Prefills (OSDI'24)"
+url = "https://arxiv.org/abs/2403.02310"
 kind = "paper"
 topic = "LLM Serving & Inference"
 reading = "~35 min"
-why = "RadixAttention 前缀缓存与结构化程序执行，KV 复用机制清晰，可迁移到 serving 调度。"
+why = "chunked prefill 与 stall-free batching 的机制清晰，长上下文服务必读。"
 
 [[items]]
-title = "TetriServe: Efficiently Serving Multi-Model Workloads Using Dynamic Tensor Parallelism"
-url = "https://arxiv.org/abs/2310.18426"
-kind = "paper"
-topic = "LLM Serving & Inference"
-reading = "~30 min"
-why = "多模型共享 GPU 的动态张量并行与弹性伸缩，多租户推理集群调度的重要机制。"
-
-[[items]]
-title = "TileLang: A Composable Tiled Programming Model for AI Systems"
-url = "https://arxiv.org/abs/2504.17577"
+title = "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving"
+url = "https://arxiv.org/abs/2501.01005"
 kind = "paper"
 topic = "AI Compiler & Kernels"
-reading = "~30 min"
-why = "可组合 tile 编程模型与 codegen，含真实 GPU 加速数据，面向新硬件的 kernel 生成。"
+reading = "~35 min"
+why = "KV cache 布局与 attention kernel 的协同设计，含真实 GPU 端到端数据。"
+
+[[items]]
+title = "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning (OSDI'22)"
+url = "https://arxiv.org/abs/2201.12086"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~45 min"
+why = "自动搜索算子间/算子内并行，分布式训练并行策略的系统化经典。"
+
+[[items]]
+title = "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs (NSDI'24)"
+url = "https://arxiv.org/abs/2402.15627"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~45 min"
+why = "万卡训练的真实故障、通信与调度测量，大规模集群运维一手经验。"

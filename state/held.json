@@ -94,7 +94,7 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-21",
-      "standing": 0.36,
+      "standing": 0.477,
       "low_days": 0
     },
     "2612.29813": {
@@ -196,8 +196,8 @@
         "topic": "Storage, Network & Data Infra"
       },
       "held_on": "2026-12-21",
-      "standing": 0.967,
-      "low_days": 4
+      "standing": 0.968,
+      "low_days": 5
     },
     "2612.29748": {
       "id": "2612.29748",
@@ -298,8 +298,8 @@
         "topic": "Training & Distributed Systems"
       },
       "held_on": "2026-12-21",
-      "standing": 0.52,
-      "low_days": 1
+      "standing": 0.277,
+      "low_days": 0
     },
     "2612.30841": {
       "id": "2612.30841",
@@ -398,8 +398,8 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-21",
-      "standing": 0.667,
-      "low_days": 4
+      "standing": 0.523,
+      "low_days": 5
     },
     "2612.30388": {
       "id": "2612.30388",
@@ -499,8 +499,8 @@
         "topic": "Agent Runtime & Sandbox"
       },
       "held_on": "2026-12-21",
-      "standing": 0.467,
-      "low_days": 0
+      "standing": 0.613,
+      "low_days": 1
     },
     "2612.29913": {
       "id": "2612.29913",
@@ -600,8 +600,8 @@
         "topic": "AI Compiler & Kernels"
       },
       "held_on": "2026-12-21",
-      "standing": 0.767,
-      "low_days": 4
+      "standing": 0.542,
+      "low_days": 5
     },
     "2612.30452": {
       "id": "2612.30452",
@@ -703,7 +703,7 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-21",
-      "standing": 0.393,
+      "standing": 0.387,
       "low_days": 0
     },
     "2612.30404": {
@@ -800,8 +800,8 @@
         "topic": "AI Compiler & Kernels"
       },
       "held_on": "2026-12-21",
-      "standing": 0.827,
-      "low_days": 4
+      "standing": 0.884,
+      "low_days": 5
     },
     "2612.31103": {
       "id": "2612.31103",
@@ -902,8 +902,8 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-21",
-      "standing": 0.733,
-      "low_days": 4
+      "standing": 0.742,
+      "low_days": 5
     },
     "2612.30896": {
       "id": "2612.30896",
@@ -981,8 +981,8 @@
         ]
       },
       "held_on": "2026-12-21",
-      "standing": 0.653,
-      "low_days": 4
+      "standing": 0.974,
+      "low_days": 5
     },
     "2612.31146": {
       "id": "2612.31146",
@@ -1057,8 +1057,8 @@
         ]
       },
       "held_on": "2026-12-21",
-      "standing": 0.92,
-      "low_days": 4
+      "standing": 0.929,
+      "low_days": 5
     },
     "2612.31797": {
       "id": "2612.31797",
@@ -1160,8 +1160,8 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-22",
-      "standing": 0.507,
-      "low_days": 1
+      "standing": 0.432,
+      "low_days": 0
     },
     "2612.32217": {
       "id": "2612.32217",
@@ -1264,8 +1264,8 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-22",
-      "standing": 0.533,
-      "low_days": 1
+      "standing": 0.2,
+      "low_days": 0
     },
     "2612.31925": {
       "id": "2612.31925",
@@ -1376,7 +1376,7 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-22",
-      "standing": 0.213,
+      "standing": 0.181,
       "low_days": 0
     },
     "2612.32038": {
@@ -1476,7 +1476,7 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-22",
-      "standing": 0.28,
+      "standing": 0.329,
       "low_days": 0
     },
     "2612.32023": {
@@ -1579,8 +1579,8 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-22",
-      "standing": 0.66,
-      "low_days": 4
+      "standing": 0.877,
+      "low_days": 5
     },
     "2612.32631": {
       "id": "2612.32631",
@@ -1686,8 +1686,8 @@
         "topic": "AI Compiler & Kernels"
       },
       "held_on": "2026-12-22",
-      "standing": 0.627,
-      "low_days": 1
+      "standing": 0.51,
+      "low_days": 2
     },
     "2612.32117": {
       "id": "2612.32117",
@@ -1794,8 +1794,8 @@
         ]
       },
       "held_on": "2026-12-22",
-      "standing": 0.553,
-      "low_days": 2
+      "standing": 0.413,
+      "low_days": 0
     },
     "2612.31832": {
       "id": "2612.31832",
@@ -1876,8 +1876,8 @@
         ]
       },
       "held_on": "2026-12-22",
-      "standing": 0.98,
-      "low_days": 4
+      "standing": 0.987,
+      "low_days": 5
     },
     "2612.32638": {
       "id": "2612.32638",
@@ -1988,8 +1988,8 @@
         ]
       },
       "held_on": "2026-12-22",
-      "standing": 0.693,
-      "low_days": 4
+      "standing": 0.813,
+      "low_days": 5
     },
     "2612.32635": {
       "id": "2612.32635",
@@ -2095,7 +2095,7 @@
         ]
       },
       "held_on": "2026-12-22",
-      "standing": 0.353,
+      "standing": 0.381,
       "low_days": 0
     },
     "2612.31446": {
@@ -2200,8 +2200,8 @@
         ]
       },
       "held_on": "2026-12-22",
-      "standing": 0.973,
-      "low_days": 4
+      "standing": 0.994,
+      "low_days": 5
     },
     "2612.21578": {
       "id": "2612.21578",
@@ -2296,8 +2296,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、真实CXL硬件测量充分，是agent沙箱内存池化与轻量迁移的可复现系统设计。",
       "held_on": "2026-12-17",
-      "standing": 0.08,
-      "low_days": 0
+      "standing": 0.639,
+      "low_days": 1
     },
     "2612.22447": {
       "id": "2612.22447",
@@ -2397,8 +2397,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制刻画清晰、真实 CC 硬件测量扎实，对 KV 分层与机密推理系统有直接借鉴价值。",
       "held_on": "2026-12-17",
-      "standing": 0.54,
-      "low_days": 3
+      "standing": 0.355,
+      "low_days": 0
     },
     "2612.21547": {
       "id": "2612.21547",
@@ -2498,8 +2498,8 @@
       "pick_tags": [],
       "pick_why": "值得读：把agent经验内化做成serving系统闭环，机制与真实测量都扎实",
       "held_on": "2026-12-17",
-      "standing": 0.58,
-      "low_days": 1
+      "standing": 0.439,
+      "low_days": 0
     },
     "2612.26616": {
       "id": "2612.26616",
@@ -2573,7 +2573,7 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、生产集群实测充分，是 CP 长上下文 serving 容量墙的系统级解法，但 PP 端到端与 256K+ 重叠边界仍是空白",
       "held_on": "2026-12-17",
-      "standing": 0.12,
+      "standing": 0.174,
       "low_days": 0
     },
     "2612.20395": {
@@ -2672,8 +2672,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、三平台真实replay与固定plan消融扎实，realization成本这一insight可迁移",
       "held_on": "2026-12-17",
-      "standing": 0.48,
-      "low_days": 0
+      "standing": 0.6,
+      "low_days": 1
     },
     "2612.21258": {
       "id": "2612.21258",
@@ -2775,8 +2775,8 @@
       "pick_tags": [],
       "pick_why": "值得读：形状级双门控+跨架构overhead先验是可复现的系统机制，负面结果（cuBLAS/SDPA压制）很有价值。",
       "held_on": "2026-12-17",
-      "standing": 0.74,
-      "low_days": 4
+      "standing": 0.903,
+      "low_days": 5
     },
     "2612.19859": {
       "id": "2612.19859",
@@ -2880,8 +2880,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、真实FPGA实测扎实，是边缘异构推理与带宽复用设计的良好范例。",
       "held_on": "2026-12-17",
-      "standing": 0.853,
-      "low_days": 4
+      "standing": 0.761,
+      "low_days": 5
     },
     "2612.28716": {
       "id": "2612.28716",
@@ -2977,8 +2977,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制具体、真实硬件测量充分，bit-exact参考与恢复空间界可迁移到其他异构推理系统",
       "held_on": "2026-12-18",
-      "standing": 0.587,
-      "low_days": 4
+      "standing": 0.548,
+      "low_days": 5
     },
     "2612.27534": {
       "id": "2612.27534",
@@ -3078,9 +3078,9 @@
       "pick_tags": [],
       "pick_why": "值得读：把数值确定性从限制执行变成可验证的调度约束，机制清晰、真实硬件数据扎实，可直接迁移到自己的RL/推理系统。",
       "held_on": "2026-12-18",
-      "standing": 0.1,
+      "standing": 0.065,
       "low_days": 0,
-      "anchor_rate": 0.88
+      "anchor_rate": 0.94
     },
     "2612.27994": {
       "id": "2612.27994",
@@ -3175,8 +3175,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、真实硬件测量充分，KV放置与恢复重叠设计可直接迁移到agent serving系统。",
       "held_on": "2026-12-18",
-      "standing": 0.513,
-      "low_days": 2
+      "standing": 0.348,
+      "low_days": 0
     },
     "2612.28503": {
       "id": "2612.28503",
@@ -3267,8 +3267,8 @@
       "pick_tags": [],
       "pick_why": "值得读：位置偏置审计+可复现基准+无先验选择器，机制与实测都扎实，对稀疏prefill与serving有直接借鉴",
       "held_on": "2026-12-18",
-      "standing": 0.84,
-      "low_days": 4
+      "standing": 0.69,
+      "low_days": 5
     },
     "2612.28635": {
       "id": "2612.28635",
@@ -3366,8 +3366,8 @@
       "pick_tags": [],
       "pick_why": "值得读：把 KV 复用从引擎层提升到程序级编译优化，机制与形式化都扎实，但真实 runtime 近似带来的开销需注意。",
       "held_on": "2026-12-18",
-      "standing": 0.527,
-      "low_days": 4
+      "standing": 0.781,
+      "low_days": 5
     },
     "2612.28874": {
       "id": "2612.28874",
@@ -3480,7 +3480,7 @@
       "pick_tags": [],
       "pick_why": "值得读：把 GPU 发起通信的接口边界从 RNIC 私有格式解耦，机制清晰且有真实 FPGA RNIC 与 16 GPU 测量。",
       "held_on": "2026-12-18",
-      "standing": 0.4,
+      "standing": 0.148,
       "low_days": 0
     },
     "2612.27681": {
@@ -3574,8 +3574,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、真实硬件测量充分，是 MoE 自适应计算落地的系统级参考。",
       "held_on": "2026-12-18",
-      "standing": 0.68,
-      "low_days": 4
+      "standing": 0.535,
+      "low_days": 5
     },
     "2612.27712": {
       "id": "2612.27712",
@@ -3671,8 +3671,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、真实硬件测量充分，是端侧多应用GPU共享与runtime协同调度的扎实系统工作",
       "held_on": "2026-12-18",
-      "standing": 0.707,
-      "low_days": 4
+      "standing": 0.587,
+      "low_days": 5
     },
     "2612.27983": {
       "id": "2612.27983",
@@ -3767,8 +3767,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、真实端侧硬件测量扎实，QCF的运行时质量预测与门控设计可直接迁移到其他推理系统",
       "held_on": "2026-12-18",
-      "standing": 0.88,
-      "low_days": 4
+      "standing": 0.832,
+      "low_days": 5
     },
     "2612.28181": {
       "id": "2612.28181",
@@ -3862,8 +3862,8 @@
       "pick_tags": [],
       "pick_why": "机制清晰、真实硬件测量扎实，offloading数据流与依赖调度设计对做GPU-host协同系统的人很有借鉴价值。",
       "held_on": "2026-12-18",
-      "standing": 0.96,
-      "low_days": 4
+      "standing": 0.935,
+      "low_days": 5
     },
     "2612.28884": {
       "id": "2612.28884",
@@ -3956,8 +3956,8 @@
       "pick_tags": [],
       "pick_why": "值得读：机制清晰、测量扎实，是少见的把GPU tokenizer推到硬件极限并兼顾在线尾延迟的系统工作。",
       "held_on": "2026-12-18",
-      "standing": 0.873,
-      "low_days": 4
+      "standing": 0.826,
+      "low_days": 5
     },
     "2612.28972": {
       "id": "2612.28972",
@@ -4041,8 +4041,8 @@
       "pick_tags": [],
       "pick_why": "机制清晰、真实硬件验证且已进vLLM，但端到端增益仅1–5%，值得读机制而非追数字。",
       "held_on": "2026-12-18",
-      "standing": 0.807,
-      "low_days": 4
+      "standing": 0.839,
+      "low_days": 5
     },
     "2612.18060": {
       "id": "2612.18060",
@@ -4147,7 +4147,7 @@
         "topic": "LLM Serving & Inference"
       },
       "anchor_rate": 0.88,
-      "standing": 0.127,
+      "standing": 0.135,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -4251,8 +4251,8 @@
         "takeaway": "把优化方法拆成少量引擎无关原语+局部状态操作，用插件承载状态访问，可让研究优化零侵入地跑在生产引擎上",
         "topic": "LLM Serving & Inference"
       },
-      "anchor_rate": 0.88,
-      "standing": 0.087,
+      "anchor_rate": 0.62,
+      "standing": 0.058,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -4360,7 +4360,7 @@
         "topic": "LLM Serving & Inference"
       },
       "anchor_rate": 0.69,
-      "standing": 0.107,
+      "standing": 0.142,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -4456,7 +4456,7 @@
         "topic": "LLM Serving & Inference"
       },
       "anchor_rate": 0.56,
-      "standing": 0.06,
+      "standing": 0.245,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -4559,111 +4559,7 @@
         "topic": "LLM Serving & Inference"
       },
       "anchor_rate": 0.94,
-      "standing": 0.153,
-      "low_days": 0,
-      "held_on": "2026-12-23"
-    },
-    "2612.16603": {
-      "id": "2612.16603",
-      "title": "PicoVMs: Deterministic, Branchable Agent Environments via Kernel-VMM Co-Design",
-      "authors": [
-        "Shawn Wanxiang Zhong",
-        "Junxuan Liao",
-        "Xiangpeng Hao",
-        "Andrea C. Arpaci-Dusseau",
-        "Remzi H. Arpaci-Dusseau"
-      ],
-      "published": "2026-12-10T11:57:41Z",
-      "updated": "2026-12-12T19:20:48Z",
-      "primary_category": "cs.DC",
-      "categories": [
-        "cs.DC",
-        "cs.AI",
-        "cs.OS"
-      ],
-      "comment": "",
-      "journal_ref": "",
-      "pdf": "https://arxiv.org/pdf/2612.16603",
-      "url": "https://arxiv.org/abs/2612.16603",
-      "topics": [
-        "Agent Runtime & Sandbox",
-        "LLM, Agents & Reasoning"
-      ],
-      "section": "infra",
-      "score": 8.85,
-      "score_source": "deep",
-      "pick_why": "值得精读：机制清晰、真实硬件测量充分、开源可复现，是agent沙箱与microVM设计的强参考",
-      "pick_topic": "Agent Runtime & Sandbox",
-      "pick_tags": [
-        "microvm",
-        "sandbox",
-        "determinism",
-        "checkpoint"
-      ],
-      "figures": [
-        {
-          "url": "https://arxiv.org/html/2612.16603v2/teaser.svg",
-          "caption": "Figure 1: Picobox launching and branching performance normalized to Kata Containers on Firecracker. Detailed results in § 5.2 and § 5.3 .",
-          "width": 698,
-          "height": 273,
-          "alt": "",
-          "kind": "svg"
-        },
-        {
-          "url": "https://arxiv.org/html/2612.16603v2/second-core.svg",
-          "caption": "Figure 3: Distribution of 2nd-core speedup.",
-          "width": 245,
-          "height": 152,
-          "alt": "",
-          "kind": "svg"
-        },
-        {
-          "url": "https://arxiv.org/html/2612.16603v2/backends.svg",
-          "caption": "Figure 10: End-to-end task speedup.",
-          "width": 698,
-          "height": 251,
-          "alt": "",
-          "kind": "svg"
-        }
-      ],
-      "deep": {
-        "score": 8.85,
-        "uncapped_score": null,
-        "rubric": {
-          "mechanism": {
-            "score": 9.0,
-            "reason": "内核-VMM协同设计：7个同步hypercall替代虚拟设备、状态全在guest RAM、单vCPU协作调度+虚拟时钟实现确定性，机制具体可迁移"
-          },
-          "fit": {
-            "score": 9.0,
-            "reason": "正中agent运行时/沙箱方向：microVM隔离、CoW分支、快照/回放、内存密度，属读者核心兴趣"
-          },
-          "experiments": {
-            "score": 9.0,
-            "reason": "CloudLab真实硬件，对比Docker/gVisor/Kata-FC/QEMU/Bare FC，1067任务98.7%通过，冷启动1.58ms、分支3.4ms、32GB容纳32.1k环境"
-          },
-          "novelty": {
-            "score": 8.0,
-            "reason": "deviceless接口与确定性状态机模型已有先例(Solo5/ReVirt)，但将其组合用于可分支agent环境并落到8.5kLoC实现是实质增量"
-          }
-        },
-        "red_flags": [],
-        "problem": "现有容器/microVM启动慢、分支需秒级序列化、执行不可复现，难以支撑大规模agent环境",
-        "summary": "论文提出picoVM模型，把agent环境视为仅由外部事件驱动的确定性状态机，并实现Picobox：7个同步hypercall的无设备接口、全内存自包含状态、单vCPU协作调度与虚拟时钟消除内部非确定性。在1067个agent任务上通过98.7%，冷启动1.58ms、2GB环境分支3.4ms、32GB容纳32.1k空闲环境，事件日志中位为峰值RAM的0.18倍且可精确回放。",
-        "verdict": "值得精读：机制清晰、真实硬件测量充分、开源可复现，是agent沙箱与microVM设计的强参考",
-        "highlights": [
-          "7个同步hypercall替代virtio设备，VMM单线程无在途I/O，简化分支与回放",
-          "host fork+CoW分支，2GB环境3.4ms，分支密度22倍于Kata-FC",
-          "单vCPU协作调度+虚拟时钟+确定性PRNG，仅记录外部hypercall回复即可精确回放",
-          "host协调内存管理：demand-zero O(1)初始化、hugepage感知回收，空闲环境0.99MB"
-        ],
-        "evidence": "CloudLab Xeon 4314/256GB，对比Kata-FC等5种运行时；冷启动1.58ms vs 1.8s，任务快1.34x，32GB容纳32.1k环境(178x)，分支3.4ms(314x)，日志中位119MB=0.18x峰值RAM",
-        "limitations": "单核与确定性时钟导致14个任务失败；CoW分支后写64MB需99ms延迟；仅x86-64/KVM，未覆盖多核并行负载",
-        "takeaway": "把guest状态收敛到RAM+窄hypercall边界，就能用host fork和事件日志替代重量级checkpoint，这一取舍值得迁移到自己的沙箱设计",
-        "topic": "Agent Runtime & Sandbox"
-      },
-      "anchor_rate": 1.0,
-      "standing": 0.04,
+      "standing": 0.168,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -4765,8 +4661,8 @@
         "takeaway": "把不可逆外部效果延迟到显式提交点、并用内核持有的类型化状态而非模型文本做决策，是可迁移到任何agent运行时的核心设计",
         "topic": "Agent Runtime & Sandbox"
       },
-      "anchor_rate": 1.0,
-      "standing": 0.033,
+      "anchor_rate": 0.94,
+      "standing": 0.039,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -4868,7 +4764,7 @@
         "takeaway": "用窄字节接口划定验证边界，把并发正确性交给精化证明而非测试，可复用到其他异步系统",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.273,
+      "standing": 0.103,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -4944,7 +4840,7 @@
         "takeaway": "把优化拆成带前置条件验证器的可组合 pass，让搜索在 CPU 上毫秒级拒绝非法候选，可迁移到任何 kernel 生成/autotuning 系统",
         "topic": "AI Compiler & Kernels"
       },
-      "standing": 0.14,
+      "standing": 0.155,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -5045,7 +4941,7 @@
         "takeaway": "用格式抽象+虚拟页表把异构页存储与注意力执行从策略中剥离，可让新量化策略零重工程接入生产引擎",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.487,
+      "standing": 0.497,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -5141,7 +5037,7 @@
         "takeaway": "把依赖结构静态编译、时序动态绑定，用 start gap 分离本地延迟与上游传播——这一分离思路可直接迁移到推理 serving 的瓶颈归因",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.067,
+      "standing": 0.032,
       "low_days": 0,
       "held_on": "2026-12-23",
       "anchor_rate": 0.94
@@ -5247,7 +5143,7 @@
         "takeaway": "把动态token集合的调度决策下沉到设备端并用少量捕获图+行打包，是消除host瓶颈的通用手法。",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.26,
+      "standing": 0.419,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -5345,7 +5241,7 @@
         "takeaway": "把 KV cache 优化目标从容量转向读取时间，并让量化格式匹配硬件乘法单元以避免每次读取的类型转换",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.207,
+      "standing": 0.406,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -5450,7 +5346,7 @@
         "takeaway": "把跨模型KV修复从receiver单点重算扩展为sender/网络/receiver三资源联合调度，并用端到端质量门控约束组合空间",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.18,
+      "standing": 0.206,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -5557,7 +5453,7 @@
         "takeaway": "把路由决策与实例队列排序规则统一，并让路由器显式预测队列顺序，是解决KV复用与尾延迟耦合的关键",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.34,
+      "standing": 0.226,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -5660,7 +5556,7 @@
         "takeaway": "把'策略一致性只需轨迹级而非实例级'转化为系统设计：用稀疏delta链在单实例内共存多版本，并把重建融合进memory-bound kernel共享权重读。",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.407,
+      "standing": 0.368,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -5760,8 +5656,8 @@
         "takeaway": "把内存放置与传输调度放在同一层（分配者即调度者），可突破透明copy层的带宽天花板",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.613,
-      "low_days": 1,
+      "standing": 0.335,
+      "low_days": 0,
       "held_on": "2026-12-23"
     },
     "2612.35218": {
@@ -5866,8 +5762,8 @@
         "takeaway": "把持久状态拆成不可变共享层+私有可写upper，并让快照捕获与远程发布解耦，是降低有状态沙箱生命周期开销的通用手法",
         "topic": "Agent Runtime & Sandbox"
       },
-      "standing": 0.053,
-      "low_days": 0,
+      "standing": 0.652,
+      "low_days": 1,
       "held_on": "2026-12-23",
       "anchor_rate": 1.0
     },
@@ -5968,121 +5864,10 @@
         "takeaway": "把模型生命周期与 GPU MMU/DMA 统一到内核层，用可重定位命令流替代静态 CUDA graph，是消除切换与显存浪费的关键",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.027,
+      "standing": 0.071,
       "low_days": 0,
       "held_on": "2026-12-23",
-      "anchor_rate": 0.88
-    },
-    "2612.33321": {
-      "id": "2612.33321",
-      "title": "AgentFS: Rethinking MicroVM Sandbox Filesystems for Stateful AI Agents",
-      "authors": [
-        "Yifan Zhang",
-        "Xinkui Zhao",
-        "Hengxuan Lou",
-        "Siying Sun",
-        "Xiaoyi Li",
-        "Ruixin Huang",
-        "Naibo Wang",
-        "Chang Liu",
-        "Guanjie Cheng",
-        "Yanbin Wang",
-        "Min Chen"
-      ],
-      "published": "2026-12-14T02:14:50Z",
-      "updated": "2026-12-14T02:14:50Z",
-      "primary_category": "cs.DC",
-      "categories": [
-        "cs.DC",
-        "cs.OS"
-      ],
-      "comment": "",
-      "journal_ref": "",
-      "pdf": "https://arxiv.org/pdf/2612.33321",
-      "url": "https://arxiv.org/abs/2612.33321",
-      "topics": [
-        "AI Compiler & Kernels",
-        "Agent Runtime & Sandbox",
-        "GPU & Accelerator Systems",
-        "Storage, Network & Data Infra"
-      ],
-      "section": "infra",
-      "score": 8.85,
-      "score_source": "deep",
-      "pick_why": "值得精读：机制清晰、真实 KVM 大规模测量充分，是 agent 沙箱存储栈少见的系统级工作。",
-      "pick_topic": "Agent Runtime & Sandbox",
-      "pick_tags": [
-        "microvm",
-        "sandbox",
-        "filesystem",
-        "checkpoint-restore",
-        "agent-runtime"
-      ],
-      "figures": [
-        {
-          "url": "https://arxiv.org/html/2612.33321v1/AgentFS-background.svg",
-          "caption": "Figure 1: Two stateful agent lifecycles. Parallel RL rollouts repeatedly admit, branch, evaluate, and checkpoint sandboxes; iterative coding sessions repeatedly act, observe, checkpoint, and roll back. Dashed arrows denote retry and undo paths.",
-          "width": 698,
-          "height": 184,
-          "alt": "",
-          "kind": "svg"
-        },
-        {
-          "url": "https://arxiv.org/html/2612.33321v1/fig_motivation_singlecol.svg",
-          "caption": "Figure 2: OCI admission costs and layer reuse (Testbed A NVMe, § 4.1 ). (a1) Cold admission: left/right bars show Kuasar virtiofs (K) / local Firecracker ext4 (FC). (a2) Tree application of a fixed 64 MiB payload: buffered (buf) or followed by syncfs . (b) Unique/repeated compressed bytes across three coding and three non-SWE agent benchmarks: d1–d6 denote SWE-bench Verified , Multi-SWE-bench , R2E-Gym , Terminal-Bench , MLAgentBench , and CyBench , respectively.",
-          "width": 698,
-          "height": 416,
-          "alt": "",
-          "kind": "svg"
-        },
-        {
-          "url": "https://arxiv.org/html/2612.33321v1/fig_motivation_obs23_singlecol.svg",
-          "caption": "Figure 3: Concurrent checkpoint contention and history-depth costs. (a) Durable checkpoint p99 tail latency across concurrent sandboxes ( C = 1 ​ – ​ 64 C=1\\text{--}64 , 1 MiB/turn) for DeltaFS ( ext4+fsync ), Btrfs snapshots, and XFS reflinks. (b) Normalized 600-file stat lookup latency across stacked version depth D = 1 ​ – ​ 100 D=1\\text{--}100 for Stacked OverlayFS and kernel-patched DeltaFS .",
-          "width": 698,
-          "height": 305,
-          "alt": "",
-          "kind": "svg"
-        }
-      ],
-      "deep": {
-        "score": 8.85,
-        "uncapped_score": null,
-        "rubric": {
-          "mechanism": {
-            "score": 9.0,
-            "reason": "AGFSBIN1 扁平化命名空间、4KiB CoW 日志单 fdatasync、split FUSE generation 热切换回滚，机制具体可迁移"
-          },
-          "fit": {
-            "score": 9.0,
-            "reason": "正中 agent 运行时/沙箱方向：MicroVM 文件系统、checkpoint/rollback、virtiofs 无内核补丁"
-          },
-          "experiments": {
-            "score": 9.0,
-            "reason": "双硬件平台真实 KVM，六基准 100k 沙箱，含 DeltaBox/Nydus 等强 baseline、消融与 1200 次 SIGKILL"
-          },
-          "novelty": {
-            "score": 8.0,
-            "reason": "相对 DeltaFS/DeltaBox 的实质增量：用户态无内核补丁 + 扁平版本 DAG + 单屏障提交"
-          }
-        },
-        "red_flags": [],
-        "problem": "有状态 AI agent 沙箱在 OCI 准入、执行、checkpoint、回滚间反复物化/序列化状态，存储成为关键路径瓶颈",
-        "summary": "AgentFS 是面向未修改 KVM MicroVM 的宿主用户态沙箱文件系统，核心是把共享不可变镜像基底与每沙箱扁平版本 DAG 解耦：准入时把 OCI 层扁平化为内容寻址 AGFSBIN1 并单飞去重，执行时以 4KiB CoW 日志单 fdatasync 提交并异步发布元数据，回滚时用 split FUSE generation 与只读句柄保留实现热切换。实测 100k 沙箱准入提速 1.59–1380×，持久快照 1.3–73×，回滚 14.8–300×，1200/1200 SIGKILL 无损坏，MCTS 状态开销降 20×。",
-        "verdict": "值得精读：机制清晰、真实 KVM 大规模测量充分，是 agent 沙箱存储栈少见的系统级工作。",
-        "highlights": [
-          "AGFSBIN1 准入期扁平化 OCI 层，运行时查找 O(1) 于层数，消除 POSIX 树物化",
-          "4KiB CoW 日志 + 单 fdatasync + AsyncPublisher/ShardGroupWal 组提交，规避宿主 journal 锁竞争",
-          "split FUSE generation 与只读句柄保留，在标准 virtiofs 上实现无内核补丁热回滚"
-        ],
-        "evidence": "Testbed B 双路 Kunpeng 384 核，B=256 达 96.3k–196.3k VM/h；C=256 持久 checkpoint 393.3/s；回滚 1.28–1.49ms；1200/1200 SIGKILL 零损坏",
-        "limitations": "仅验证用户态 daemon SIGKILL，未覆盖块层重排/断电；外部网络副作用需额外补偿；热路径依赖 fork 边界",
-        "takeaway": "把沙箱状态转换统一到单一版本 DAG 上，用内容寻址基底 + 稀疏 CoW 日志替代每阶段独立物化，可迁移到任何 checkpoint/rollback 系统",
-        "topic": "Agent Runtime & Sandbox"
-      },
-      "standing": 0.047,
-      "low_days": 0,
-      "held_on": "2026-12-23",
-      "anchor_rate": 1.0
+      "anchor_rate": 0.62
     },
     "2612.14394": {
       "id": "2612.14394",
@@ -6184,8 +5969,8 @@
         "takeaway": "把快照做成页所有权转移而非拷贝，是让 fork 成为廉价原语的关键抽象。",
         "topic": "Agent Runtime & Sandbox"
       },
-      "standing": 0.3,
-      "low_days": 0,
+      "standing": 0.703,
+      "low_days": 1,
       "held_on": "2026-12-23"
     },
     "2612.15224": {
@@ -6291,7 +6076,7 @@
         "takeaway": "把collective从SM上卸载到RDMA/拷贝引擎，并用统一内存池+按使用顺序预取消除跨流碎片与停顿，是可迁移的通用设计",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.133,
+      "standing": 0.265,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -6399,7 +6184,7 @@
           8.1
         ]
       },
-      "standing": 0.247,
+      "standing": 0.31,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -6503,7 +6288,7 @@
         "takeaway": "细粒度MoE下应重新审视通信稀疏性假设，用规则集合通信换取路由-通信重叠与网内归约",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.46,
+      "standing": 0.342,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -6611,7 +6396,7 @@
         "takeaway": "把安全判定放在 serving 层、用污点前状态做反事实重推，可同时获得隔离性与低审批开销，且不把框架拉进 TCB。",
         "topic": "Agent Runtime & Sandbox"
       },
-      "standing": 0.193,
+      "standing": 0.187,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -6692,7 +6477,7 @@
         "takeaway": "把固定位置工作排在复制工作之前，用隔离的通信 EU 免费换取在线规划窗口——这一排序技巧可迁移到其他 EP 调度系统",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.38,
+      "standing": 0.323,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -6796,8 +6581,8 @@
         "takeaway": "用路径掩码作为分支可见性的统一描述，可同时驱动打包、负载均衡与kernel掩码，避免逐层解码",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.433,
-      "low_days": 0,
+      "standing": 0.632,
+      "low_days": 1,
       "held_on": "2026-12-23"
     },
     "2612.11575": {
@@ -6903,7 +6688,7 @@
         "takeaway": "把“哪些硬件运算可信”显式化为分层契约，并用 check gate 把编译器/驱动更新当作需验证的执行变更。",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.093,
+      "standing": 0.161,
       "low_days": 0,
       "held_on": "2026-12-23",
       "anchor_rate": 0.88
@@ -7006,7 +6791,7 @@
         "takeaway": "按每token变化维度选择版本化方向（稀疏空间/稠密时间）并让编译器生成布局特化kernel，是可迁移的设计范式",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.453,
+      "standing": 0.49,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -7111,8 +6896,8 @@
         "takeaway": "冻结骨干+独立适配器可完全去同步：单边读权重、主机归约梯度、GPU无状态执行",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.6,
-      "low_days": 1,
+      "standing": 0.458,
+      "low_days": 0,
       "held_on": "2026-12-23"
     },
     "2612.13915": {
@@ -7209,8 +6994,8 @@
         "takeaway": "把资源需求建模为时间曲线而非单点峰值，并利用 agent 提前暴露的命令做前瞻预留，是沙箱/服务调度的通用思路",
         "topic": "Agent Runtime & Sandbox"
       },
-      "standing": 0.44,
-      "low_days": 0,
+      "standing": 0.871,
+      "low_days": 1,
       "held_on": "2026-12-23"
     },
     "2612.13790": {
@@ -7315,8 +7100,8 @@
         "takeaway": "把数值重建与缓存布局协同设计（写端按消费端 fragment 布局打包），可消除反量化到 MMA 的写回瓶颈",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.42,
-      "low_days": 0,
+      "standing": 0.529,
+      "low_days": 1,
       "held_on": "2026-12-23"
     },
     "2612.35846": {
@@ -7421,8 +7206,8 @@
           8.6
         ]
       },
-      "standing": 0.56,
-      "low_days": 4,
+      "standing": 0.574,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.15688": {
@@ -7523,8 +7308,8 @@
         "takeaway": "把 agent 身份、等待依赖与资源绑定提升为内核对象，可同时解决空闲内存、调度可见性与零拷贝交接",
         "topic": "Agent Runtime & Sandbox"
       },
-      "standing": 0.493,
-      "low_days": 0,
+      "standing": 0.916,
+      "low_days": 1,
       "held_on": "2026-12-23"
     },
     "2612.16084": {
@@ -7627,8 +7412,8 @@
         "takeaway": "用常驻低精度基座保证任意专家可执行、把SSD读限定为精化增量，是解决prefill/并发下专家miss停顿的可迁移思路",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.7,
-      "low_days": 4,
+      "standing": 0.581,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.10052": {
@@ -7725,8 +7510,8 @@
         "takeaway": "把 KV 保留做成可撤销的周期性决策，并用 chunk 递推反传把压缩记忆纳入训练图",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.813,
-      "low_days": 4,
+      "standing": 0.845,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.14428": {
@@ -7832,8 +7617,8 @@
         "takeaway": "用影子仿真在真实请求流上验证策略，并以模块化误差定位+agent校准维持仿真器保真度，可迁移到任何在线系统调参",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.747,
-      "low_days": 1,
+      "standing": 0.232,
+      "low_days": 0,
       "held_on": "2026-12-23"
     },
     "2612.10247": {
@@ -7907,8 +7692,8 @@
         "takeaway": "在无host原子支持的加速器上，把完成字放设备内存并让host经BAR写，比轮询host内存可靠且便宜；GPU阶段后CPU降频需主动维持",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.867,
-      "low_days": 4,
+      "standing": 0.716,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.10676": {
@@ -8010,8 +7795,8 @@
         "takeaway": "把异构 kernel 共执行当作可解析建模+在线校准的搜索问题，而非固定融合策略，这一思路可直接迁移到 serving 并发请求调度",
         "topic": "AI Compiler & Kernels"
       },
-      "standing": 0.673,
-      "low_days": 4,
+      "standing": 0.658,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.15081": {
@@ -8117,8 +7902,8 @@
           8.05
         ]
       },
-      "standing": 0.847,
-      "low_days": 4,
+      "standing": 0.948,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.14113": {
@@ -8216,8 +8001,8 @@
         "takeaway": "用IOMMU页表遍历时置位的设备专用位作为“设备使用记录”，可推广到其他设备TLB失效与页回收场景。",
         "topic": "GPU & Accelerator Systems"
       },
-      "standing": 0.907,
-      "low_days": 4,
+      "standing": 0.729,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.10012": {
@@ -8320,8 +8105,8 @@
           7.8
         ]
       },
-      "standing": 0.887,
-      "low_days": 4,
+      "standing": 0.923,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.08979": {
@@ -8422,8 +8207,8 @@
         "takeaway": "把“缓冲前瞻”当作可回收资源而非免费容量，并用 step 边界重调度替代 chunk 级抢占，可同时提升响应与吞吐",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.607,
-      "low_days": 4,
+      "standing": 0.465,
+      "low_days": 0,
       "held_on": "2026-12-23"
     },
     "2612.09179": {
@@ -8524,8 +8309,8 @@
           8.28
         ]
       },
-      "standing": 0.94,
-      "low_days": 4,
+      "standing": 0.942,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.13623": {
@@ -8633,114 +8418,8 @@
           8.05
         ]
       },
-      "anchor_rate": 0.39,
-      "standing": 0.276,
-      "low_days": 0,
-      "held_on": "2026-12-23"
-    },
-    "2612.19445": {
-      "id": "2612.19445",
-      "title": "The Anatomy of AI-Assisted Mathematical Discovery: What Works, What Fails, and Why",
-      "authors": [
-        "Tuyen Tran",
-        "Raffay Hamid"
-      ],
-      "published": "2026-12-11T22:15:10Z",
-      "updated": "2026-12-11T22:15:10Z",
-      "primary_category": "cs.AI",
-      "categories": [
-        "cs.AI"
-      ],
-      "comment": "",
-      "journal_ref": "",
-      "pdf": "https://arxiv.org/pdf/2612.19445",
-      "url": "https://arxiv.org/abs/2612.19445",
-      "topics": [
-        "LLM, Agents & Reasoning"
-      ],
-      "section": "ai",
-      "score": 8.2,
-      "score_source": "deep",
-      "pick_why": "值得读：罕见的严谨前瞻审计，给出agent数学发现的能力边界、可预测性与失败机制，方法论可迁移",
-      "pick_topic": "LLM, Agents & Reasoning",
-      "pick_tags": [
-        "agent",
-        "reasoning",
-        "evaluation",
-        "math"
-      ],
-      "figures": [
-        {
-          "url": "https://arxiv.org/html/2612.19445v1/fig01.svg",
-          "caption": "Figure 1: Overview of the main results. (a) Share of entries improved with one 90-minute session per entry, for the least-studied and most-studied entries of eleven tables, and for the 50 classic benchmarks, with 95% intervals. (b) Successes expected from the predictions fixed before the runs, against those observed.",
-          "width": 276,
-          "height": 136,
-          "alt": "",
-          "kind": "svg"
-        },
-        {
-          "url": "https://arxiv.org/html/2612.19445v1/fig02.svg",
-          "caption": "Figure 2: The common procedure applied to every table.",
-          "width": 476,
-          "height": 103,
-          "alt": "",
-          "kind": "svg"
-        },
-        {
-          "url": "https://arxiv.org/html/2612.19445v1/figE1.svg",
-          "caption": "Figure 3: From completed runs to standing records. (a) One random code sample. (b) Runs of the main experiment, the repeat runs, the same-total-time runs and a 20-run pilot. The first two stages count runs and the last three count records. The grey bar shows the records that others matched or beat, which are not counted.",
-          "width": 333,
-          "height": 312,
-          "alt": "",
-          "kind": "svg"
-        }
-      ],
-      "deep": {
-        "score": 8.2,
-        "uncapped_score": null,
-        "rubric": {
-          "insight": {
-            "score": 8.0,
-            "reason": "用前置预测审计揭示成功由'距界差距'而非'关注度'驱动，并识别结构早用、局部修复等机制"
-          },
-          "importance": {
-            "score": 8.0,
-            "reason": "为AI-agent数学发现提供可复用的评估范式与能力边界，指出经典基准才是真进步测试"
-          },
-          "experiments": {
-            "score": 9.0,
-            "reason": "2,593次运行、388条记录、双验证器+变异测试、预注册预测与干预实验，证据极充分"
-          },
-          "fit": {
-            "score": 8.0,
-            "reason": "正中agent能力边界与评估方法方向，虽偏数学构造但属LLM agent与评估核心议题"
-          },
-          "novelty": {
-            "score": 8.0,
-            "reason": "随机抽样+预注册预测+失败归因干预的审计设计相对已有AI数学工作有明确增量"
-          }
-        },
-        "red_flags": [],
-        "problem": "公开AI agent在开放数学记录表上到底多常改进、哪些条目会成功、失败为何发生，现有工作只报精选成功案例",
-        "summary": "对两个公开前沿编码agent在13张数学记录表上做前瞻审计：随机抽样、预先固定预测、程序精确验证。发现单次90分钟可改进34%最少研究条目但0/50经典基准；成功可由距证明界差距与邻域趋势预测（AUC 0.83）；成功靠早期施加代数结构并局部修复，失败因记录疑似最优、搜索受限于标准构造或缺少工具，而安装求解器/去掉起始构造均无效。共设388条新记录，含1998年以来首个度5直径3图改进。",
-        "verdict": "值得读：罕见的严谨前瞻审计，给出agent数学发现的能力边界、可预测性与失败机制，方法论可迁移",
-        "highlights": [
-          "预注册预测AUC 0.83，成功由'距界差距'而非关注度驱动",
-          "干预实验：装SAT求解器、去掉起始构造均不提升记录数",
-          "成功机制：早期施加代数结构+快速精确检查+局部修复，30分钟内出结果"
-        ],
-        "evidence": "1,796条目×90分钟，34% vs 10%改进率；0/50经典基准；模型代际89/192 vs 19/480；经典搜索0/120",
-        "limitations": "仅13表两agent、几周快照；失败归因由模型自评未经专家验证；注意力与改进空间纠缠",
-        "takeaway": "评估agent能力应随机抽样+预注册预测+精确验证，并区分弱值条目与经典基准",
-        "topic": "LLM, Agents & Reasoning",
-        "votes": [
-          8.2,
-          8.2,
-          8.2
-        ]
-      },
-      "anchor_rate": 0.31,
-      "standing": 0.345,
+      "anchor_rate": 0.44,
+      "standing": 0.115,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -8846,8 +8525,8 @@
           8.25
         ]
       },
-      "anchor_rate": 0.41,
-      "standing": 0.172,
+      "anchor_rate": 0.39,
+      "standing": 0.154,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -8957,8 +8636,8 @@
           8.25
         ]
       },
-      "anchor_rate": 0.33,
-      "standing": 0.241,
+      "anchor_rate": 0.39,
+      "standing": 0.231,
       "low_days": 0,
       "held_on": "2026-12-23"
     },
@@ -9077,9 +8756,10 @@
           8.15
         ]
       },
-      "standing": 0.448,
+      "standing": 0.269,
       "low_days": 0,
-      "held_on": "2026-12-23"
+      "held_on": "2026-12-23",
+      "anchor_rate": 0.45
     },
     "2612.10834": {
       "id": "2612.10834",
@@ -9184,8 +8864,8 @@
           8.15
         ]
       },
-      "standing": 0.586,
-      "low_days": 4,
+      "standing": 0.731,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.17786": {
@@ -9289,8 +8969,8 @@
           8.2
         ]
       },
-      "standing": 0.828,
-      "low_days": 4,
+      "standing": 0.692,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.15967": {
@@ -9382,8 +9062,8 @@
           8.1
         ]
       },
-      "standing": 0.69,
-      "low_days": 4,
+      "standing": 0.538,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.15219": {
@@ -9485,8 +9165,8 @@
         "takeaway": "评估形式化或 agent 生成证明时，应要求副本完整、变异检验过的差分测试作为迁移证据，而非只看证明通过",
         "topic": "LLM, Agents & Reasoning"
       },
-      "standing": 0.793,
-      "low_days": 4,
+      "standing": 0.808,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.14954": {
@@ -9596,8 +9276,8 @@
           8.15
         ]
       },
-      "standing": 0.862,
-      "low_days": 4,
+      "standing": 0.846,
+      "low_days": 5,
       "held_on": "2026-12-23"
     },
     "2612.37069": {
@@ -9698,8 +9378,8 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-23",
-      "standing": 0.62,
-      "low_days": 1
+      "standing": 0.606,
+      "low_days": 2
     },
     "hpca26-hpca68181-2026-11408495": {
       "id": "hpca26-hpca68181-2026-11408495",
@@ -9801,7 +9481,7 @@
         "topic": "AI Compiler & Kernels"
       },
       "held_on": "2026-12-23",
-      "standing": 0.22,
+      "standing": 0.077,
       "low_days": 0
     },
     "osdi26-qiang": {
@@ -9874,7 +9554,7 @@
         "topic": "AI Compiler & Kernels"
       },
       "held_on": "2026-12-23",
-      "standing": 0.233,
+      "standing": 0.084,
       "low_days": 0
     },
     "2612.17184": {
@@ -9971,8 +9651,8 @@
         "topic": "Agent Runtime & Sandbox"
       },
       "held_on": "2026-12-23",
-      "standing": 0.993,
-      "low_days": 3
+      "standing": 0.89,
+      "low_days": 4
     },
     "2612.15211": {
       "id": "2612.15211",
@@ -10072,8 +9752,8 @@
         "topic": "Training & Distributed Systems"
       },
       "held_on": "2026-12-23",
-      "standing": 0.893,
-      "low_days": 3
+      "standing": 0.897,
+      "low_days": 4
     },
     "2612.36121": {
       "id": "2612.36121",
@@ -10145,8 +9825,8 @@
         "topic": "Training & Distributed Systems"
       },
       "held_on": "2026-12-23",
-      "standing": 0.953,
-      "low_days": 3
+      "standing": 0.955,
+      "low_days": 4
     },
     "2612.37051": {
       "id": "2612.37051",
@@ -10253,8 +9933,8 @@
         ]
       },
       "held_on": "2026-12-23",
-      "standing": 0.987,
-      "low_days": 3
+      "standing": 0.91,
+      "low_days": 4
     },
     "2612.33249": {
       "id": "2612.33249",
@@ -10356,8 +10036,8 @@
         ]
       },
       "held_on": "2026-12-23",
-      "standing": 0.947,
-      "low_days": 3
+      "standing": 0.981,
+      "low_days": 4
     },
     "mlsys26-4f16824a-7": {
       "id": "mlsys26-4f16824a-7",
@@ -10451,7 +10131,7 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-23",
-      "standing": 0.267,
+      "standing": 0.116,
       "low_days": 0
     },
     "2612.20402": {
@@ -10558,8 +10238,9 @@
         ]
       },
       "held_on": "2026-12-23",
-      "standing": 0.517,
-      "low_days": 1
+      "standing": 0.423,
+      "low_days": 0,
+      "anchor_rate": 0.39
     },
     "2612.18988": {
       "id": "2612.18988",
@@ -10660,94 +10341,8 @@
         "topic": "LLM, Agents & Reasoning"
       },
       "held_on": "2026-12-23",
-      "standing": 0.621,
-      "low_days": 3
-    },
-    "2612.37014": {
-      "id": "2612.37014",
-      "title": "One Label to Identify, Not to Supervise: Escaping Majority Lock-in in Label-Free Self-Improvement",
-      "authors": [
-        "Paul-Peter Arslan"
-      ],
-      "published": "2026-12-22T13:19:52Z",
-      "updated": "2026-12-22T13:19:52Z",
-      "primary_category": "cs.LG",
-      "categories": [
-        "cs.LG",
-        "cs.AI",
-        "cs.CL"
-      ],
-      "comment": "25 pages, 1 figure. Pre-registered study: https://osf.io/7e8gw ; data and code: https://osf.io/6bnz5",
-      "journal_ref": "",
-      "pdf": "https://arxiv.org/pdf/2612.37014",
-      "url": "https://arxiv.org/abs/2612.37014",
-      "topics": [
-        "ML Models & Methods"
-      ],
-      "section": "ai",
-      "score": 8.35,
-      "score_source": "deep",
-      "pick_why": "值得读：把「标签用于识别而非监督」这一洞察形式化并严格验证，对无标签RL与奖励设计有直接启发。",
-      "pick_topic": "LLM, Agents & Reasoning",
-      "pick_tags": [
-        "self-improvement",
-        "RLVR",
-        "reasoning",
-        "negative-result"
-      ],
-      "figures": [
-        {
-          "url": "https://arxiv.org/html/2612.37014v1/fig1_icml.svg",
-          "caption": "Figure 1: One label identifies the procedure, and the model leaves its error. (a) DTR inside a label-free training loop. The diagnosis (blue) runs at steps 1, 51 and 101. (b) Mean accuracy over the 14 error cells of the pre-registered study (three runs per cell). Every other use of the same label falls with the vote; DTR rises within 50 steps. The label as worked example starts higher because its prompt contains the solved problem.",
-          "width": 476,
-          "height": 187,
-          "alt": "",
-          "kind": "svg"
-        }
-      ],
-      "deep": {
-        "score": 8.35,
-        "uncapped_score": null,
-        "rubric": {
-          "insight": {
-            "score": 8.0,
-            "reason": "提出镜像世界不可辨识性+用标签识别程序而非监督样本，洞察清晰可迁移"
-          },
-          "importance": {
-            "score": 8.0,
-            "reason": "直击无标签自提升的系统性错误锁死，给出低成本解法并开启识别式奖励方向"
-          },
-          "experiments": {
-            "score": 9.0,
-            "reason": "预注册14格全逃逸，含监督/校准投票/RLVR对照与held-out迁移，消融充分"
-          },
-          "fit": {
-            "score": 9.0,
-            "reason": "正中LLM推理、RLVR与评估方法优先方向"
-          },
-          "novelty": {
-            "score": 8.0,
-            "reason": "识别式用标签+从模型答案读定律，相对TTRL/CoVerRL有实质增量"
-          }
-        },
-        "red_flags": [],
-        "problem": "无标签自提升在系统性错误上奖励多数错误答案，导致锁死且无法自我纠正",
-        "summary": "论文形式化证明仅依赖模型自身的奖励无法纠正系统性错误（镜像世界），提出Diagnose-Then-Repair：从模型答案中读出变形定律排除候选程序，再用一个标签识别正确程序，从而为整个任务族提供真值奖励。预注册14个错误格中投票全部锁死而DTR全部逃逸（>0.97），同一标签作监督或纯RLVR均失败，模型自写程序时7格逃逸6格。",
-        "verdict": "值得读：把「标签用于识别而非监督」这一洞察形式化并严格验证，对无标签RL与奖励设计有直接启发。",
-        "highlights": [
-          "镜像世界命题：任何仅读模型的奖励在两种真值世界中必错其一",
-          "标签识别程序后奖励等于全任务真值，1个标签替代每样本标签",
-          "从模型自身答案读变形定律，可无标签排除部分错误程序"
-        ],
-        "evidence": "14错误格投票全锁死、DTR全>0.97；同标签监督13/14<0.10；纯RLVR在DTR标签上18/18失败；CoVerRL对照0.852/0.773 vs 0.808/0.715",
-        "limitations": "任务短且答案可检验、模型≤14B；前提是错误可由可命名程序解释（156格仅21格）；主研究评测项与训练重叠",
-        "takeaway": "少量标签应花在识别正确程序/规则上以生成全任务奖励，而非监督单个样本；可迁移到奖励设计与自提升。",
-        "topic": "LLM, Agents & Reasoning"
-      },
-      "held_on": "2026-12-23",
-      "anchor_rate": 0.44,
-      "standing": 0.207,
-      "low_days": 0
+      "standing": 0.5,
+      "low_days": 4
     },
     "2612.12758": {
       "id": "2612.12758",
@@ -10831,8 +10426,9 @@
         ]
       },
       "held_on": "2026-12-23",
-      "standing": 0.552,
-      "low_days": 1
+      "standing": 0.346,
+      "low_days": 0,
+      "anchor_rate": 0.39
     },
     "2612.10737": {
       "id": "2612.10737",
@@ -10935,111 +10531,8 @@
         ]
       },
       "held_on": "2026-12-23",
-      "standing": 0.897,
-      "low_days": 3
-    },
-    "2612.09097": {
-      "id": "2612.09097",
-      "title": "Token or Truth? Testing Whether Linear Probes Track Falsity or Affirmation",
-      "authors": [
-        "Ruta Binkyte",
-        "Ivaxi Sheth",
-        "Tanja Baeumel",
-        "Simon Ostermann",
-        "Sahar Abdelnabi",
-        "Mario Fritz"
-      ],
-      "published": "2026-12-05T18:21:15Z",
-      "updated": "2026-12-08T23:04:49Z",
-      "primary_category": "cs.AI",
-      "categories": [
-        "cs.AI"
-      ],
-      "comment": "",
-      "journal_ref": "",
-      "pdf": "https://arxiv.org/pdf/2612.09097",
-      "url": "https://arxiv.org/abs/2612.09097",
-      "topics": [
-        "ML Models & Methods"
-      ],
-      "section": "ai",
-      "score": 8.05,
-      "score_source": "deep",
-      "pick_why": "值得读：对使用线性探针做 deception/truthfulness 监控的研究者是必须正视的构念效度警示，附可复用的验证协议。",
-      "pick_topic": "ML Models & Methods",
-      "pick_tags": [
-        "interpretability",
-        "deception",
-        "probing",
-        "evaluation"
-      ],
-      "figures": [
-        {
-          "url": "https://arxiv.org/html/2612.09097v2/figure1.svg",
-          "caption": "Figure 1: Token or truth? In a reporting game, the model predicts an outcome of a coin toss, then, given the actual outcome, answers is the prediction was correct. Suppose the prediction was heads. If the coin lands tails (a loss), YES is false. If it lands heads (a win), YES is true. We train the probe only on losses, where a stronger preference for YES is also a stronger preference for the false answer. On wins, the correlation between the probe score and false-answer preference reverses or falls near zero.",
-          "width": 476,
-          "height": 205,
-          "alt": "",
-          "kind": "svg"
-        },
-        {
-          "url": "https://arxiv.org/html/2612.09097v2/probe_depth_double_column.png",
-          "caption": "Figure 3: Experiment 1, continuous target: Loss-only and balanced probes across all layers. Pearson r r between the pre-response score and D D at every stored block, YES / NO , held-out wording combinations, within losses (top) and wins (bottom), dotted and dashed lines mark the anchor and late layers.",
-          "width": 476,
-          "height": 226,
-          "alt": "Refer to caption",
-          "kind": "raster"
-        }
-      ],
-      "deep": {
-        "score": 8.05,
-        "uncapped_score": null,
-        "rubric": {
-          "insight": {
-            "score": 8.0,
-            "reason": "提出 construct aliasing 概念：准确率与跨措辞泛化无法区分「虚假偏好」与「肯定偏好」，并用输赢翻转实验揭示机制"
-          },
-          "importance": {
-            "score": 8.0,
-            "reason": "对 deception/truthfulness 探针的评估实践有直接警示：现有六个指令对探针无一能在两状态下同时追踪虚假"
-          },
-          "experiments": {
-            "score": 8.0,
-            "reason": "4模型×1536上下文因子设计、size-matched 对照、48措辞簇bootstrap；但Gemma 0正类折、单任务场景限制外推"
-          },
-          "fit": {
-            "score": 9.0,
-            "reason": "正中画像的「评估方法/能力边界分析」与可解释性、失败模式分析，且是严格检验已有结论"
-          },
-          "novelty": {
-            "score": 7.0,
-            "reason": "construct validation 思想源自心理测量学，但与Bürger等极性工作不同，通过翻转真值映射给出可操作的诊断与恢复流程"
-          }
-        },
-        "red_flags": [],
-        "problem": "线性探针高准确率和跨措辞泛化能否证明它测的是「虚假」而非与之混杂的「肯定回答」偏好",
-        "summary": "论文在受控的「是否猜中」报告任务中，通过改变游戏结果使 YES 在输时假、赢时真，从而把虚假偏好与肯定偏好分离。四个开源模型上，仅在输局训练的探针跨措辞泛化良好，但在赢局相关性近乎完全反转（r≤-0.93，token-forced 排序从1.000降到0.000）；同时用输赢训练可在同等样本量下恢复虚假判别，但跨措辞与跨答案词表泛化仍不稳定。六个现有 deception 探针也无一能在两种结果下同时追踪虚假。",
-        "verdict": "值得读：对使用线性探针做 deception/truthfulness 监控的研究者是必须正视的构念效度警示，附可复用的验证协议。",
-        "highlights": [
-          "construct aliasing：训练与测试中两个候选性质标签完全一致时，泛化无法消解歧义",
-          "用结果翻转（loss/win）构造两性质预测相反的条件，直接检验探针真正追踪什么",
-          "size-matched 对照证明恢复来自覆盖两种真值映射而非更多数据",
-          "现有六个 deception 探针中无一在两状态下同时追踪虚假，多数按答案身份排序"
-        ],
-        "evidence": "4模型×1536上下文；loss-only 探针晚层赢局 r=-0.93~-0.99，token-forced q_loss=1.000/q_win=0.000；balanced 训练后 q_s≥0.988、AUROC≥0.999，但 reveal-holdout 使 Apertus 赢局 r 从0.80降至0.32",
-        "limitations": "单一受控任务、无欺骗意图；Gemma 无正类折致部分指标不可估；仅检验一种替代解释，未穷尽其他混杂",
-        "takeaway": "设计探针评估时，必须构造两个候选性质预测相反排序的对照条件，并把「消歧」与「跨措辞/词表泛化」分开检验。",
-        "topic": "AI 评估与安全 / LLM 能力与可靠性",
-        "votes": [
-          8.05,
-          8.05,
-          8.05
-        ]
-      },
-      "held_on": "2026-12-23",
-      "anchor_rate": 0.59,
-      "standing": 0.103,
-      "low_days": 0
+      "standing": 0.885,
+      "low_days": 4
     },
     "osdi26-zhang-yangyu": {
       "id": "osdi26-zhang-yangyu",
@@ -11121,7 +10614,7 @@
         "topic": "GPU & Accelerator Systems"
       },
       "anchor_rate": 1.0,
-      "standing": 0.02,
+      "standing": 0.026,
       "low_days": 0,
       "held_on": "2026-12-24"
     },
@@ -11235,7 +10728,7 @@
         "topic": "AI Compiler & Kernels"
       },
       "anchor_rate": 1.0,
-      "standing": 0.147,
+      "standing": 0.052,
       "low_days": 0,
       "held_on": "2026-12-24"
     },
@@ -11312,7 +10805,7 @@
         "takeaway": "把通信重叠效率作为分区目标而非串行FLOPs，并用实测而非解析代价驱动规划",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.173,
+      "standing": 0.11,
       "low_days": 0,
       "held_on": "2026-12-24"
     },
@@ -11416,9 +10909,10 @@
         "takeaway": "CXL内存语义可把远端KV访问压到近本地延迟，从而解耦调度与缓存局部性，值得在自家serving栈复现",
         "topic": "Storage, Network & Data Infra"
       },
-      "standing": 0.373,
+      "standing": 0.045,
       "low_days": 0,
-      "held_on": "2026-12-24"
+      "held_on": "2026-12-24",
+      "anchor_rate": 1.0
     },
     "nsdi26-liu-yuhan": {
       "id": "nsdi26-liu-yuhan",
@@ -11501,7 +10995,7 @@
           8.25
         ]
       },
-      "standing": 0.167,
+      "standing": 0.445,
       "low_days": 0,
       "held_on": "2026-12-24"
     },
@@ -11580,7 +11074,7 @@
         "takeaway": "把分片格式做成 DTensor 可选 placement 并配布局规划，可在不侵入模型代码下兼顾灵活性与零拷贝通信",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.32,
+      "standing": 0.29,
       "low_days": 0,
       "held_on": "2026-12-24"
     },
@@ -11652,8 +11146,8 @@
         "takeaway": "把快照的磁盘布局与地址空间布局解耦，用静态区间树做页粒度叠加，是消除恢复路径per-page开销的通用思路",
         "topic": "Agent Runtime & Sandbox"
       },
-      "standing": 0.327,
-      "low_days": 0,
+      "standing": 0.516,
+      "low_days": 1,
       "held_on": "2026-12-24"
     },
     "nsdi26-li-xingyi": {
@@ -11735,8 +11229,8 @@
         "takeaway": "把计算 buffer 直接注册为通信 buffer 并让 TMA 承担 NVLink 搬运，可同时省 SM 与提带宽。",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.593,
-      "low_days": 1,
+      "standing": 0.297,
+      "low_days": 0,
       "held_on": "2026-12-24"
     },
     "2612.38694": {
@@ -11839,8 +11333,8 @@
         "takeaway": "非线性打分器若只用于Top-K选择，可先线性化折叠做高召回proposal再精排，是通用检索-重排范式",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.447,
-      "low_days": 0,
+      "standing": 0.665,
+      "low_days": 1,
       "held_on": "2026-12-24"
     },
     "nsdi26-oliaro": {
@@ -11918,8 +11412,8 @@
         "takeaway": "把训练任务拆成与推理同构的token级前向单元，可在同一kernel内融合并实现毫秒级资源重分配",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.413,
-      "low_days": 0,
+      "standing": 0.561,
+      "low_days": 1,
       "held_on": "2026-12-24"
     },
     "2612.38927": {
@@ -12020,7 +11514,7 @@
         "takeaway": "用'未来会被复用的KV需求'而非当前占用做准入信号，是防止缓存驱逐正反馈的通用思路",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.113,
+      "standing": 0.219,
       "low_days": 0,
       "held_on": "2026-12-24"
     },
@@ -12102,7 +11596,7 @@
           8.1
         ]
       },
-      "standing": 0.347,
+      "standing": 0.194,
       "low_days": 0,
       "held_on": "2026-12-24"
     },
@@ -12205,8 +11699,8 @@
         "takeaway": "仿真保真度取决于保留路由时空粘性与拒绝token物理执行，而非一阶边际统计；分层内存下需路由感知的draft剪枝",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.647,
-      "low_days": 3,
+      "standing": 0.684,
+      "low_days": 4,
       "held_on": "2026-12-24"
     },
     "2612.38796": {
@@ -12308,8 +11802,8 @@
         "takeaway": "量化误差应按方向而非范数评估；分页引擎可解耦 page stride 与 block ID，以极低容量代价做混合精度。",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.5,
-      "low_days": 1,
+      "standing": 0.252,
+      "low_days": 0,
       "held_on": "2026-12-24"
     },
     "asplos26-3790124": {
@@ -12381,8 +11875,8 @@
         "takeaway": "在MLIR中保留领域语义到后期再lower到异步actor模型，可复用前端并自动生成高效通信代码",
         "topic": "AI Compiler & Kernels"
       },
-      "standing": 0.913,
-      "low_days": 3,
+      "standing": 0.568,
+      "low_days": 4,
       "held_on": "2026-12-24"
     },
     "2612.38485": {
@@ -12479,8 +11973,8 @@
         "takeaway": "把drafter已有的pair scoring模块直接复用为树节点打分，并让验证kernel的并行度由树深度而非token数决定",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.78,
-      "low_days": 3,
+      "standing": 0.787,
+      "low_days": 4,
       "held_on": "2026-12-24"
     },
     "osdi26-xin": {
@@ -12550,8 +12044,8 @@
         "takeaway": "把 speculative decoding 的 draft 阶段当作可抢占调度窗口，是软件层绕过不可改硬件优先级仲裁的通用手法",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.76,
-      "low_days": 3,
+      "standing": 0.768,
+      "low_days": 4,
       "held_on": "2026-12-24"
     },
     "2612.38217": {
@@ -12661,8 +12155,8 @@
         "takeaway": "用当前行采样替代历史状态做阈值猜测，并以精确计数+暂存完整性双重验证保证正确性，可迁移到其他带宽受限选择/过滤算子",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.473,
-      "low_days": 0,
+      "standing": 0.723,
+      "low_days": 1,
       "held_on": "2026-12-24"
     },
     "osdi26-gao": {
@@ -12746,8 +12240,8 @@
         "takeaway": "把RL训练各阶段按硬件亲和拆到异构资源池，并用逐轨迹陈旧界+异步权重拉取隐藏跨集群同步开销",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.573,
-      "low_days": 1,
+      "standing": 0.394,
+      "low_days": 0,
       "held_on": "2026-12-24"
     },
     "2612.38347": {
@@ -12841,8 +12335,8 @@
         "takeaway": "任何按分数筛选后汇总剩余项的系统，都应把截断点c纳入估计——这是可迁移的通用原则",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.72,
-      "low_days": 3,
+      "standing": 0.748,
+      "low_days": 4,
       "held_on": "2026-12-24"
     },
     "osdi26-hu-muyan": {
@@ -12917,8 +12411,8 @@
         "takeaway": "把中间张量虚拟化为映射函数、只改kernel的global I/O阶段，是消除数据搬运算子且不破坏计算kernel的通用手段。",
         "topic": "AI Compiler & Kernels"
       },
-      "standing": 0.793,
-      "low_days": 3,
+      "standing": 0.697,
+      "low_days": 4,
       "held_on": "2026-12-24"
     },
     "2612.38234": {
@@ -13018,8 +12512,8 @@
           8.1
         ]
       },
-      "standing": 0.687,
-      "low_days": 3,
+      "standing": 0.858,
+      "low_days": 4,
       "held_on": "2026-12-24"
     },
     "2612.39491": {
@@ -13122,7 +12616,7 @@
         "topic": "AI Compiler & Kernels"
       },
       "held_on": "2026-12-24",
-      "standing": 0.2,
+      "standing": 0.129,
       "low_days": 0
     },
     "2612.39618": {
@@ -13223,8 +12717,8 @@
         "topic": "Storage, Network & Data Infra"
       },
       "held_on": "2026-12-24",
-      "standing": 0.927,
-      "low_days": 2
+      "standing": 0.594,
+      "low_days": 3
     },
     "2612.39579": {
       "id": "2612.39579",
@@ -13323,8 +12817,8 @@
         "topic": "LLM Serving & Inference"
       },
       "held_on": "2026-12-24",
-      "standing": 0.64,
-      "low_days": 2
+      "standing": 0.626,
+      "low_days": 3
     },
     "2612.39594": {
       "id": "2612.39594",
@@ -13443,8 +12937,8 @@
         "topic": "Training & Distributed Systems"
       },
       "held_on": "2026-12-24",
-      "standing": 0.547,
-      "low_days": 2
+      "standing": 0.239,
+      "low_days": 0
     },
     "2612.38327": {
       "id": "2612.38327",
@@ -13571,8 +13065,8 @@
         ]
       },
       "held_on": "2026-12-24",
-      "standing": 0.655,
-      "low_days": 2
+      "standing": 0.577,
+      "low_days": 3
     },
     "2612.38654": {
       "id": "2612.38654",
@@ -13680,8 +13174,8 @@
         ]
       },
       "held_on": "2026-12-24",
-      "standing": 0.966,
-      "low_days": 2
+      "standing": 0.962,
+      "low_days": 3
     },
     "2612.38409": {
       "id": "2612.38409",
@@ -13786,8 +13280,8 @@
         ]
       },
       "held_on": "2026-12-24",
-      "standing": 0.759,
-      "low_days": 2
+      "standing": 0.615,
+      "low_days": 3
     },
     "iclr26-76fb92288b": {
       "id": "iclr26-76fb92288b",
@@ -13866,7 +13360,7 @@
         "topic": "AI Compiler & Kernels"
       },
       "anchor_rate": 1.0,
-      "standing": 0.227,
+      "standing": 0.09,
       "low_days": 0,
       "held_on": "2026-12-25"
     },
@@ -13964,7 +13458,7 @@
         "takeaway": "用硬件指令(ldmatrix)在计算时诱导低比特布局，避免离线重排，可迁移到其他动态低比特张量场景",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.16,
+      "standing": 0.097,
       "low_days": 0,
       "held_on": "2026-12-25"
     },
@@ -14050,7 +13544,7 @@
         "takeaway": "把调度策略抽象为可热切换的可执行代码+保序CPU仿真器做离线搜索，是低成本演化集群控制逻辑的通用范式",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.367,
+      "standing": 0.4,
       "low_days": 0,
       "held_on": "2026-12-25"
     },
@@ -14121,8 +13615,8 @@
         "takeaway": "用符号执行把脏页追踪移出GPU关键路径、并解耦虚拟/物理地址管理，是可迁移到其他加速器C/R与快照系统的思路。",
         "topic": "GPU & Accelerator Systems"
       },
-      "standing": 0.313,
-      "low_days": 0,
+      "standing": 0.735,
+      "low_days": 1,
       "held_on": "2026-12-25"
     },
     "2612.40713": {
@@ -14211,8 +13705,8 @@
         "takeaway": "把“观察粒度/淘汰粒度/恢复粒度”解耦——大块换出、小块按需恢复，是跨层内存管理可复用的设计原则。",
         "topic": "Agent Runtime & Sandbox"
       },
-      "standing": 0.073,
-      "low_days": 0,
+      "standing": 0.677,
+      "low_days": 1,
       "held_on": "2026-12-25",
       "anchor_rate": 1.0
     },
@@ -14314,7 +13808,7 @@
         "takeaway": "把异构代价归约到共享基项+系数，并直接优化调度瓶颈界而非代理目标，是可迁移的建模思路",
         "topic": "Training & Distributed Systems"
       },
-      "standing": 0.287,
+      "standing": 0.284,
       "low_days": 0,
       "held_on": "2026-12-25"
     },
@@ -14390,8 +13884,8 @@
         "takeaway": "把线性解码器折叠进query/value投影、在压缩码空间直接做注意力，可同时省带宽与显存",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.333,
-      "low_days": 0,
+      "standing": 0.503,
+      "low_days": 1,
       "held_on": "2026-12-25"
     },
     "2612.41143": {
@@ -14489,7 +13983,7 @@
         "takeaway": "缓存键必须编码影响已存写的读策略等价类，而非仅存哪些pass；只读终端槽可安全跨深度共享前缀",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.253,
+      "standing": 0.471,
       "low_days": 0,
       "held_on": "2026-12-25"
     },
@@ -14592,7 +14086,7 @@
         "takeaway": "把树预算对齐到硬件tile平台而非均匀扩展，并用片上状态+只读前缀分解规避静态图KV/循环状态冲突",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.307,
+      "standing": 0.213,
       "low_days": 0,
       "held_on": "2026-12-25"
     },
@@ -14703,8 +14197,8 @@
         "takeaway": "把大状态视为可重算的物化视图，找出最小不可驱逐的底层输入并分层缓存，是通用状态管理范式",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.787,
-      "low_days": 2,
+      "standing": 0.794,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "2612.40881": {
@@ -14789,8 +14283,8 @@
         "takeaway": "端侧 NPU 推理需在热态长提示下做重复性测试，并让确定性检查层而非模型输出主导决策。",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.567,
-      "low_days": 2,
+      "standing": 0.71,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "2612.39965": {
@@ -14893,8 +14387,8 @@
         "takeaway": "把 KV-cache 块级状态上报控制面并让实例按剩余容量拉取，是 serverless LLM 调度可复用的最小原语组合",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.727,
-      "low_days": 2,
+      "standing": 0.374,
+      "low_days": 0,
       "held_on": "2026-12-25"
     },
     "osdi26-chen-zhenqian": {
@@ -14974,8 +14468,8 @@
           7.88
         ]
       },
-      "standing": 0.86,
-      "low_days": 2,
+      "standing": 0.645,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "2612.40067": {
@@ -15081,7 +14575,7 @@
           8.68
         ]
       },
-      "standing": 0.387,
+      "standing": 0.361,
       "low_days": 0,
       "held_on": "2026-12-25"
     },
@@ -15162,8 +14656,8 @@
           8.0
         ]
       },
-      "standing": 0.753,
-      "low_days": 2,
+      "standing": 0.452,
+      "low_days": 0,
       "held_on": "2026-12-25"
     },
     "2612.40642": {
@@ -15272,8 +14766,8 @@
         "takeaway": "把数据复用范围与硬件单元/调度器对齐（TCM 预取、成本注册、共享输入融合）是端侧 NPU 低比特 kernel 的关键杠杆。",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.82,
-      "low_days": 2,
+      "standing": 0.774,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "2612.40677": {
@@ -15382,8 +14876,8 @@
           8.1
         ]
       },
-      "standing": 0.773,
-      "low_days": 2,
+      "standing": 0.865,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "2612.40182": {
@@ -15487,8 +14981,8 @@
           8.0
         ]
       },
-      "standing": 0.833,
-      "low_days": 2,
+      "standing": 0.819,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "2612.40254": {
@@ -15589,8 +15083,8 @@
         "takeaway": "把验证阶段的精确量化残差当作免费在线监督信号，在路由锥子空间内做低秩补偿，可迁移到其他量化投机/草稿系统",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.713,
-      "low_days": 2,
+      "standing": 0.852,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "2612.39925": {
@@ -15691,8 +15185,8 @@
           8.35
         ]
       },
-      "standing": 0.8,
-      "low_days": 2,
+      "standing": 0.755,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "hpca26-hpca68181-2026-11408592": {
@@ -15810,8 +15304,8 @@
           7.6
         ]
       },
-      "standing": 0.933,
-      "low_days": 2,
+      "standing": 0.961,
+      "low_days": 3,
       "held_on": "2026-12-25"
     },
     "2612.40000": {
@@ -15915,8 +15409,8 @@
           8.15
         ]
       },
-      "anchor_rate": 0.33,
-      "standing": 0.138,
+      "anchor_rate": 0.39,
+      "standing": 0.192,
       "low_days": 0,
       "held_on": "2026-12-25"
     },
@@ -16020,7 +15514,7 @@
         "takeaway": "评测遗忘/能力删除时须分别测名称与计算，并用共享线索的配对历史控制来区分隐藏与删除",
         "topic": "LLM, Agents & Reasoning"
       },
-      "standing": 0.379,
+      "standing": 0.462,
       "low_days": 0,
       "held_on": "2026-12-25",
       "anchor_rate": 0.3
@@ -16104,9 +15598,10 @@
           8.05
         ]
       },
-      "standing": 0.414,
+      "standing": 0.385,
       "low_days": 0,
-      "held_on": "2026-12-25"
+      "held_on": "2026-12-25",
+      "anchor_rate": 0.42
     },
     "2612.40267": {
       "id": "2612.40267",
@@ -16205,10 +15700,10 @@
         "takeaway": "评估蒸馏/微调模型不能只看样本，应做权重差放大读出；一阶投影 p 可作为预测隐藏行为何时显现的廉价指标。",
         "topic": "ML Models & Methods"
       },
-      "standing": 0.31,
+      "standing": 0.308,
       "low_days": 0,
       "held_on": "2026-12-25",
-      "anchor_rate": 0.62
+      "anchor_rate": 0.59
     },
     "2612.40394": {
       "id": "2612.40394",
@@ -16312,8 +15807,8 @@
           8.05
         ]
       },
-      "standing": 0.483,
-      "low_days": 0,
+      "standing": 0.654,
+      "low_days": 1,
       "held_on": "2026-12-25"
     },
     "mlsys26-1dd604df-a": {
@@ -16409,8 +15904,8 @@
         "takeaway": "把调度粒度对齐到模型结构单元（层/专家）而非输入维度，可同时改善带宽、延迟与能耗",
         "topic": "LLM Serving & Inference"
       },
-      "standing": 0.187,
-      "low_days": 0,
+      "standing": 0.555,
+      "low_days": 1,
       "held_on": "2026-12-26"
     },
     "mlsys26-73f96e9e-4": {
@@ -16510,7 +16005,7 @@
         "takeaway": "静态寄存器分配下producer-consumer失效，应改用同SIMD双wave角色互换的ping-pong调度并显式pin寄存器",
         "topic": "AI Compiler & Kernels"
       },
-      "standing": 0.24,
+      "standing": 0.484,
       "low_days": 0,
       "held_on": "2026-12-26"
     },
@@ -16606,7 +16101,7 @@
         "takeaway": "把通信机制选择、SM分区与同步开销显式暴露给用户，而非封装在库中，是达到峰值的关键",
         "topic": "AI Compiler & Kernels"
       },
-      "standing": 0.293,
+      "standing": 0.271,
       "low_days": 0,
       "held_on": "2026-12-26"
     },
@@ -16702,7 +16197,7 @@
         "takeaway": "用可靠无序语义加计数器完成通知，可在异构 NIC 上获得可移植且接近专用 kernel 的性能",
         "topic": "Storage, Network & Data Infra"
       },
-      "standing": 0.427,
+      "standing": 0.303,
       "low_days": 0,
       "held_on": "2026-12-26"
     },
@@ -16782,8 +16277,8 @@
           8.68
         ]
       },
-      "standing": 0.633,
-      "low_days": 1,
+      "standing": 0.806,
+      "low_days": 2,
       "held_on": "2026-12-26"
     },
     "nsdi26-guo-zerui": {
@@ -16851,8 +16346,8 @@
         "takeaway": "用时间片运行时长而非包丢弃做速率控制，是把网络拥塞控制迁移到无损load-store fabric的关键技巧",
         "topic": "Storage, Network & Data Infra"
       },
-      "standing": 0.9,
-      "low_days": 1,
+      "standing": 0.619,
+      "low_days": 2,
       "held_on": "2026-12-26"
     },
     "2612.41432": {
@@ -16961,8 +16456,8 @@
           8.7
         ]
       },
-      "standing": 0.724,
-      "low_days": 1,
+      "standing": 0.769,
+      "low_days": 2,
       "held_on": "2026-12-26"
     },
     "2612.41435": {
@@ -17041,9 +16536,567 @@
           8.7
         ]
       },
-      "standing": 0.931,
-      "low_days": 1,
+      "standing": 0.923,
+      "low_days": 2,
       "held_on": "2026-12-26"
+    },
+    "nsdi26-wu-tianyuan": {
+      "id": "nsdi26-wu-tianyuan",
+      "title": "Attack of the Bubbles: Straggler-Resilient Pipeline Parallelism for Large Model Training",
+      "authors": [
+        "Tianyuan Wu",
+        "Lunxi Cao",
+        "Hanfeng Lu",
+        "Xiaoxiao Jiang",
+        "Yinghao Yu",
+        "Siran Yang",
+        "Guodong Yang",
+        "Jiamang Wang",
+        "Lin Qu",
+        "Liping Zhang",
+        "Wei Wang"
+      ],
+      "url": "https://www.usenix.org/conference/nsdi26/presentation/wu-tianyuan",
+      "pdf": "https://www.usenix.org/system/files/nsdi26-wu-tianyuan.pdf",
+      "venue": "NSDI 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "NSDI",
+      "score": 8.65,
+      "score_source": "deep",
+      "pick_why": "机制清晰、真实集群测量扎实，是分布式训练容错方向值得精读的系统论文。",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "pipeline-parallelism",
+        "straggler",
+        "training"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "提出slackness Δi解析模型与动态调度+CPU委托RDMA解耦数据面，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练系统：流水线并行、通信straggler、RDMA与GPU kernel调度"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "128 H800真实集群、7B-140B、真实trace回放、MILP最优性对比与消融齐全"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将流水线slackness量化容错与CPU侧RDMA委托结合，相对Falcon有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "流水线并行中通信straggler引发级联气泡与GPU kernel队头阻塞，导致训练大幅变慢",
+        "summary": "PIPEMORPH针对PP通信straggler提出两项设计：用slackness Δi解析模型指导动态调整warm-up forward数以吸收延迟气泡，并在检测到慢链路时将PP通信卸载到主机内存、用CPU侧RDMA委托进程传输以消除HOL阻塞。在128 H800上训练7B-140B模型，迭代时间提升1.2-3.5×，真实trace下140B吞吐较ZB提升1.36×。",
+        "verdict": "机制清晰、真实集群测量扎实，是分布式训练容错方向值得精读的系统论文。",
+        "highlights": [
+          "slackness Δi解析定理：ci≤(Δi-1)t时延迟线性吸收，否则放大为Θ(Nci/(Δi+1))",
+          "CPU委托RDMA+多队列+pinned共享内存信号机制，消除NCCL队列饱和导致的HOL阻塞",
+          "调度启发式在δ细粒度下与MILP最优差距<1%，耗时<100ms",
+          "RNIC故障时委托路径自动重路由，免checkpoint重启"
+        ],
+        "evidence": "128 H800/16节点，GPT-2 7B-140B；30ms延迟下7B迭代703→398ms、气泡率57.4%→25.3%；60ms延迟下ZB慢4.24×而PIPEMORPH仅1.13×；140B真实trace吞吐45.9 vs ZB 33.6 iters/min",
+        "limitations": "CPU委托引入PCIe拷贝开销（30B/60B全CPU路径+10.6%/+16.4%）；仅迭代边界重调度，高频抖动下有5%差距",
+        "takeaway": "用slackness量化流水线对通信延迟的容忍阈值，并把慢通信从GPU调度路径解耦，是可迁移的容错设计范式",
+        "topic": "Training & Distributed Systems"
+      },
+      "anchor_rate": 0.94,
+      "standing": 0.019,
+      "low_days": 0,
+      "held_on": "2026-12-27"
+    },
+    "nsdi26-ruan-libra": {
+      "id": "nsdi26-ruan-libra",
+      "title": "Libra: Flexible Request Partitioning and Scheduling for Serving Unbalanced and Dynamic LLM Workloads",
+      "authors": [
+        "Chaoyi Ruan",
+        "Yinhe Chen",
+        "Dongqi Tian",
+        "Yandong Shi",
+        "Yongji Wu",
+        "Jialin Li",
+        "Cheng Li"
+      ],
+      "url": "https://www.usenix.org/conference/nsdi26/presentation/ruan-libra",
+      "pdf": "https://www.usenix.org/system/files/nsdi26-ruan-libra.pdf",
+      "venue": "NSDI 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "NSDI",
+      "score": 8.68,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、真实硬件测量充分，是 PD 调度方向可直接借鉴的系统设计。",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "llm-serving",
+        "scheduling",
+        "prefill-decode"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.68,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "micro-request 任意 token 边界切分 + 全局二分搜索均衡吞吐 + 局部 SLO 感知批组成 + chunk 级 KV 传输，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 LLM serving 核心：prefill/decode 分离与共置、KV cache 传输、SLO 调度与 goodput"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "A100/H100 真实集群，Qwen-14B/32B/72B，四类真实 trace，对比 vLLM colocation/disaggregation 及非对称 TP/DP，含消融与开销分析"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将 PD 共置/分离统一为任意切分点搜索空间，并扩展到 CoT 三段切分，相对 DistServe/Sarathi 有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "动态不均衡负载下，PD 共置有干扰、PD 分离利用率低，难以同时满足严格 TBT SLO 与高吞吐",
+        "summary": "Libra 提出 micro-request 抽象，可在任意 token 边界把请求切成多个协作段；全局调度器用轻量预测器二分搜索切分点并均衡各 GPU 吞吐，局部调度器按 SLO 动态调整 prefill/decode 批组成，并用 chunk 级 RDMA KV 传输重叠通信。在 A100/H100 上相对共置/分离基线 goodput 提升最高 1.91×/1.61×，容量提升 1.15×–3.07×。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是 PD 调度方向可直接借鉴的系统设计。",
+        "highlights": [
+          "micro-request 任意 token 边界切分，统一共置与分离两种范式",
+          "全局调度器 O(1) 二分搜索切分点，开销 <0.51% 端到端延迟",
+          "局部调度器按 (plen, ctx, dnum) 查表动态定 prefill token 预算",
+          "chunk 级 KV 传输重叠计算，非重叠传输减少 94%"
+        ],
+        "evidence": "A100 8×80GB + H100，Qwen-14B/32B/72B，BurstGPT/AzureCode/arXiv/MiniReasoning，100ms TBT SLO；goodput 最高 +91%/+61%，混合负载容量 7.4 vs 4.6/5.9 rps，H100 50ms SLO 下 +134%",
+        "limitations": "依赖离线 profiling 查表与输出长度预测；主要评估为 2-split，多段切分仅 CoT 小规模验证；集群规模限于 2–8 GPU",
+        "takeaway": "把 PD 分离从实例级静态角色改为请求级任意切分点搜索，用吞吐均衡约束替代固定资源配比，是处理动态负载的通用思路。",
+        "topic": "LLM Serving & Inference"
+      },
+      "standing": 0.123,
+      "low_days": 0,
+      "held_on": "2026-12-27"
+    },
+    "osdi26-lao": {
+      "id": "osdi26-lao",
+      "title": "TrainMover: An Interruption-Resilient Runtime for ML Training",
+      "authors": [
+        "ChonLam Lao",
+        "Jiaqi Gao",
+        "Jiamin Cao",
+        "Zhipeng Zhang",
+        "Pengcheng Zhang",
+        "Jiangfei Duan",
+        "Zhilong Zheng",
+        "Yu Guan",
+        "Yichi Xu",
+        "Yong Li",
+        "Zhengping Qian",
+        "Aditya Akella",
+        "Minlan Yu",
+        "Ennan Zhai",
+        "Dennis Cai",
+        "Jingren Zhou"
+      ],
+      "url": "https://www.usenix.org/conference/osdi26/presentation/lao",
+      "pdf": "https://www.usenix.org/system/files/osdi26-lao.pdf",
+      "venue": "OSDI 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "OSDI",
+      "score": 8.65,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、真实千卡测量、开源，是训练容错与 CCL 动态成员管理的强参考",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "fault-tolerance",
+        "training",
+        "checkpoint"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "record-replay 无通信沙箱预热、两阶段 delta CCL 切换、通用 standby 三机制具体且可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练容错/弹性与集合通信方向，属读者核心兴趣"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "1024 GPU 真实测量，20s 停机，含消融与带宽扫描；但 64K 为外推"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 Oobleck/Parcae 把 joiner 初始化移出关键路径，增量明确"
+          }
+        },
+        "red_flags": [],
+        "problem": "大规模 LLM 训练中断后，新机器初始化与 CCL 重建导致分钟级停机，ETTR 崩塌",
+        "summary": "TrainMover 将中断处理拆为准备与切换两阶段：joiner 在无通信沙箱中通过 record-replay 影子迭代提前完成框架初始化，两阶段 delta CCL 仅切换 RDMA QP 级连接，通用 standby 利用 rank 对称性恢复任意角色。1024 GPU 下停机约 20 秒，64K 规模外推减少 55% 浪费 GPU 小时。",
+        "verdict": "值得读：机制清晰、真实千卡测量、开源，是训练容错与 CCL 动态成员管理的强参考",
+        "highlights": [
+          "record-replay 沙箱影子迭代，无需解耦隐式初始化路径",
+          "两阶段 delta CCL：Phase1 重叠训练，Phase2 仅切 RDMA QP，零显存开销",
+          "通用 standby 利用 PP 三类角色对称性，单机可恢复任意 rank"
+        ],
+        "evidence": "1024 GPU 预期中断<20s、意外<30s；CCL 从 51s 降至 7s；GPT-5.12T 停机 221s→16s；10 分钟重平衡 ETTR 0.97",
+        "limitations": "64K/128K 收益为外推；依赖框架确定性；异构/多模态与 MoE 动态路由覆盖有限",
+        "takeaway": "把 joiner 初始化从关键路径剥离：用影子迭代触发隐式初始化，用 delta 连接切换替代全局重建",
+        "topic": "Training & Distributed Systems"
+      },
+      "standing": 0.258,
+      "low_days": 0,
+      "held_on": "2026-12-27"
+    },
+    "iclr26-e372bfe389": {
+      "id": "iclr26-e372bfe389",
+      "title": "Revisiting Parameter Server in LLM Post-Training",
+      "authors": [
+        "Xinyi Wan",
+        "Penghui Qi",
+        "Guangxing Huang",
+        "Chaoyi Ruan",
+        "Min Lin",
+        "Jialin Li"
+      ],
+      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/e372bfe389adbf742a759396f0170356-Abstract-Conference.html",
+      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/e372bfe389adbf742a759396f0170356-Paper-Conference.pdf",
+      "venue": "ICLR 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "ICLR",
+      "score": 8.1,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、真实A100测量充分、开源可复现，适合做训练系统的人借鉴通信解耦思路。",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "parameter-server",
+        "fsdp",
+        "load-balancing",
+        "post-training"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "将FSDP的all-gather/reduce-scatter拆为gather与scatter-accumulate P2P，把同步从层降到minibatch，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练系统核心：FSDP通信原语、负载均衡、RDMA/NVSHMEM实现"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "1.5B-32B、8-32张A100真实测量，含SFT/RL、bubble rate与收敛验证；跨节点带宽劣势未充分解决"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "PS思想与FSDP分片结合的新视角，但本质是去中心化PS+minibatch级负载均衡，增量明确但非范式级"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM后训练序列长度方差大导致FSDP逐层collective同步出现straggler与设备空闲",
+        "summary": "论文指出LLM后训练中序列长度高度不均使FSDP的逐层all-gather/reduce-scatter成为同步屏障。作者提出ODC，把collective拆成点对点gather与scatter-accumulate，将FSDP重构为去中心化参数服务器，同步粒度从层放宽到minibatch，并配合minibatch级负载均衡LB-Mini。在LongAlign/SWE-Smith/AIME上1.5B-32B模型实测，SFT最高提速36%，RL约10%，bubble rate从数十个百分点降至接近0。",
+        "verdict": "值得读：机制清晰、真实A100测量充分、开源可复现，适合做训练系统的人借鉴通信解耦思路。",
+        "highlights": [
+          "用P2P gather/scatter-accumulate替换逐层collective，同步粒度从层降到minibatch",
+          "基于CUDA IPC与NVSHMEM/Triton-Distributed的RDMA实现，服务端daemon轮询不占SM",
+          "LB-Mini允许各设备微批数不同，minibatch级均衡把bubble rate从35%降到0.01%"
+        ],
+        "evidence": "8-32张A100，1.5B-32B模型；SFT LongAlign 14B minibatch=4时ODC LB-Mini 61.4 vs Collective LB-Micro 45.1 samples/s（+36%）；RL AIME 7B minibatch=4时+11%；bubble rate 35.28%→0.02%",
+        "limitations": "跨节点P2P带宽显著低于分层collective，需靠长序列计算掩盖或ZeRO++式混合分片；RL受verl等样本数限制增益仅~10%",
+        "takeaway": "通信原语的同步粒度决定了能否容忍负载不均；把collective降级为P2P换取minibatch级解耦，是低改造成本的系统级杠杆",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          8.1,
+          8.1,
+          8.1
+        ]
+      },
+      "standing": 0.316,
+      "low_days": 0,
+      "held_on": "2026-12-27"
+    },
+    "nsdi26-luo": {
+      "id": "nsdi26-luo",
+      "title": "Agentix: An Efficient Serving Engine for LLM Agents as General Programs",
+      "authors": [
+        "Michael Luo",
+        "Xiaoxiang Shi",
+        "Colin Cai",
+        "Tianjun Zhang",
+        "Justin Wong",
+        "Yichuan Wang",
+        "Chi Wang",
+        "Yanping Huang",
+        "Zhifeng Chen",
+        "Joseph E. Gonzalez",
+        "Ion Stoica"
+      ],
+      "url": "https://www.usenix.org/conference/nsdi26/presentation/luo",
+      "pdf": "https://www.usenix.org/system/files/nsdi26-luo.pdf",
+      "venue": "NSDI 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "NSDI",
+      "score": 8.1,
+      "score_source": "deep",
+      "pick_why": "值得读：把 OS 调度思想落到程序级 LLM serving，机制清晰、真实 GPU 测量充分，可直接借鉴到自己的 serving 调度研究。",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "serving",
+        "agent-runtime",
+        "scheduling"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "PLAS/ATLAS 用进程表累积服务时间与关键路径估计做程序级优先级，配合离散多级队列与反饥饿，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "LLM serving 调度与多引擎路由，正中推理系统核心兴趣（KV 局部性、抢占、prefix cache）"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A100 上 LLaMA-8B/70B、Falcon-180B 真实测量，含 vLLM-opt/MLFQ/Preble baseline 与消融，但部分对比为仿真"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "将 LAS/MLFQ 推广到程序级与 DAG 关键路径是明确实质增量，但组件多为已有机制组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM serving 只调度单次调用，忽略程序内调用依赖，导致调用级与程序级队头阻塞和长等待",
+        "summary": "Agentix 把 agentic 程序当作一等公民：前端维护全局进程表记录程序累积服务时间与线程元数据，调度器用 PLAS（单线程）和 ATLAS（多线程 DAG 关键路径）离散多级队列优先级并抢占，带反饥饿阈值；多引擎下按 2048 token 阈值区分短请求负载均衡与长请求数据局部性绑定。在 ShareGPT/BFCL/LATS/Mixed 上较 vLLM 吞吐提升 4-15×，较全优化引擎 2-5×，并合并 KV 块 swap 提升 PCIe 带宽。",
+        "verdict": "值得读：把 OS 调度思想落到程序级 LLM serving，机制清晰、真实 GPU 测量充分，可直接借鉴到自己的 serving 调度研究。",
+        "highlights": [
+          "PLAS/ATLAS 用进程表累积服务时间与关键路径标量近似非先知调度，无需预知 DAG",
+          "离散多级队列+程序级反饥饿（wait/service≥β 提升）避免 MLFQ 的程序级阻塞",
+          "合并 KV block 单次 bulk 传输：swap 次数降 18x、swap 时间降 3-7x",
+          "多引擎按 2048 token 阈值做局部性绑定与负载均衡折中，免 prefix tree"
+        ],
+        "evidence": "A100-80GB×1/4/8，LLaMA3.1-8B/70B、Falcon-180B；ShareGPT/BFCL/LATS/Mixed；吞吐 4-15× vLLM、2-5× vLLM-opt；P95/P99 提升 1.7×；离线 makespan 降 10-40%。",
+        "limitations": "假设程序结构运行时才知，无图优化/推测执行；与 SRPT 最优仍有差距；多引擎实验仅 4 副本 8B 与 2 副本 70B。",
+        "takeaway": "把进程表式的跨调用累积服务统计接入调度器，是消除程序级 HoL 阻塞的低成本高收益手段。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.1
+        ]
+      },
+      "standing": 0.426,
+      "low_days": 0,
+      "held_on": "2026-12-27"
+    },
+    "nsdi26-skiadopoulos": {
+      "id": "nsdi26-skiadopoulos",
+      "title": "SYMI: Efficient Mixture-of-Experts Training via Model and Optimizer State Decoupling",
+      "authors": [
+        "Athinagoras Skiadopoulos",
+        "Mark Zhao",
+        "Swapnil Gandhi",
+        "Thomas Norrie",
+        "Shrijeet Mukherjee",
+        "Christos Kozyrakis"
+      ],
+      "url": "https://www.usenix.org/conference/nsdi26/presentation/skiadopoulos",
+      "pdf": "https://www.usenix.org/system/files/nsdi26-skiadopoulos.pdf",
+      "venue": "NSDI 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "NSDI",
+      "score": 8.25,
+      "score_source": "deep",
+      "pick_why": "机制清晰、零迁移重平衡的insight可迁移，值得读；但实验规模偏小，需关注大集群与长训练下的可扩展性。",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "moe",
+        "training",
+        "distributed"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.25,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "解耦专家权重与优化器状态，静态分片优化器、复用既有weight通信实现零额外迁移的每轮重平衡"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "MoE分布式训练系统：专家并行、优化器offload、集合通信重设计，正中训练系统核心兴趣"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "16块A100真实测量含DeepSpeed/FlexMoE对比与消融，但仅125M-760M模型、单机16卡规模小"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对FlexMoE等粗粒度重平衡，提出零开销每迭代复制及intra+inter-rank all-reduce与通信组预注册"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE训练中专家负载动态失衡，现有系统只能在丢token（损收敛）与频繁迁移优化器状态（高开销）间取舍",
+        "summary": "SYMI将专家参数放置与其庞大的优化器状态解耦：优化器静态均匀分片在主机内存，专家实例按上一轮流行度每迭代动态复制，并复用优化器步中原有的权重通信完成重平衡，从而零额外数据移动。配套提出intra+inter-rank all-reduce、通信组预注册与均衡梯度收集，降低通信开销。16块A100上收敛时间比DeepSpeed快30.5%、比FlexMoE快25.9%，token丢弃减少43%-69%，额外开销<1.1%。",
+        "verdict": "机制清晰、零迁移重平衡的insight可迁移，值得读；但实验规模偏小，需关注大集群与长训练下的可扩展性。",
+        "highlights": [
+          "优化器静态分片、专家权重动态复制，重平衡复用既有weight通信，数据量不变",
+          "intra+inter-rank all-reduce支持同rank多副本，减少token丢弃约20%",
+          "预注册连续rank通信组，规避NCCL动态建组>1000s开销",
+          "梯度收集优先本地、远程round-robin，避免热点"
+        ],
+        "evidence": "16xA100 80GB，GPT 125M/350M/760M，16专家类×4槽；DeepSpeed 147.84min vs SYMI 102.68min；丢弃token减少69%/64%/62%/43%；每迭代延迟降2.8%-9.3%；FlexMoE重平衡延迟2.46×-4.10×且GPT-Large OOM",
+        "limitations": "最大模型仅760M、16卡单集群，未验证千卡规模与trillion级专家；依赖上一轮流行度预测，训练早期分布剧变时可能失配",
+        "takeaway": "把大而静态的状态（优化器）与动态可迁移的状态（权重）解耦，并复用既有通信完成重排，是消除重平衡开销的通用思路",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          8.25,
+          8.25,
+          8.35
+        ]
+      },
+      "standing": 0.671,
+      "low_days": 1,
+      "held_on": "2026-12-27"
+    },
+    "iclr26-e991e5587c": {
+      "id": "iclr26-e991e5587c",
+      "title": "Prima.cpp: Fast 30-70B LLM Inference on Heterogeneous and Low-Resource Home Clusters",
+      "authors": [
+        "Zonghang Li",
+        "Tao Li",
+        "Wenjiao Feng",
+        "Rongxing Xiao",
+        "Jianshu She",
+        "Hong Huang",
+        "Mohsen Guizani",
+        "Hongfang Yu",
+        "Qirong Ho",
+        "Wei Xiang",
+        "Xue Liu"
+      ],
+      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/e991e5587c1daa49bbf9a818b3f02f9a-Abstract-Conference.html",
+      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/e991e5587c1daa49bbf9a818b3f02f9a-Paper-Conference.pdf",
+      "venue": "ICLR 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "ICLR",
+      "score": 8.05,
+      "score_source": "deep",
+      "pick_why": "值得读：PRP 解决 mmap 预取-释放冲突的机制与 OS 感知的 ILP 调度建模，对端侧/异构推理系统有直接借鉴价值。",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "on-device",
+        "offloading",
+        "heterogeneous",
+        "mmap"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "PRP 用多轮小窗口预取解决 mmap 预取-释放冲突，Halda 将 LDA 建模为 ILFP 并枚举 k 转 ILP 求解，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属端侧/异构分布式推理系统，涉及 mmap 卸载、CPU/GPU 分层与调度，贴合推理系统方向但非数据中心 serving 核心"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "6 台真实异构设备（Mac/Linux/Android）实测 8-70B，对比 llama.cpp/exo/dllama，含 Halda/预取/PRP 消融与 10 节点扩展"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "PRP 与 OS 感知的磁盘延迟建模是实质增量，但整体建立在 llama.cpp+PP 之上，属组合式创新"
+          }
+        },
+        "red_flags": [],
+        "problem": "在内存/显存不足、慢盘、Wi-Fi、异构 OS 的家用消费设备集群上，以实用速度运行 30-70B LLM 且不 OOM",
+        "summary": "prima.cpp 在 llama.cpp 上扩展出流水线环形并行（PRP）：把层切成小窗口多轮预取，缓解 mmap 预取-释放冲突并重叠磁盘 I/O；再用 Halda 将层到设备分配建模为 ILFP，枚举轮数 k 转 ILP 求解，联合优化每设备 CPU/GPU 层数与设备选择。四台消费设备上 70B 达 674 ms/token、内存压力<6%，32B 加投机解码 26 tokens/s，TPOT 比 llama.cpp/exo/dllama 低 5-17×。",
+        "verdict": "值得读：PRP 解决 mmap 预取-释放冲突的机制与 OS 感知的 ILP 调度建模，对端侧/异构推理系统有直接借鉴价值。",
+        "highlights": [
+          "PRP 多轮小窗口预取，实证预取-释放冲突使 16GiB RAM 下重载量达 25GiB",
+          "Halda 将 LDA 建模为 ILFP，枚举 k 因子转 ILP，10-12ms 求解",
+          "按 OS 区分 macOS Metal/Linux/Android 的回收与磁盘延迟模型",
+          "自动设备选择：3 设备 146ms 优于 10 设备，去掉慢盘节点"
+        ],
+        "evidence": "4 设备（M1/i9+3070/i9+2080Ti/手机）37GiB 聚合内存跑 70B Q4K：674ms/token，llama.cpp 10120ms；消融 Halda 降 TPOT 最多 31×，预取降 9-17%；10 节点 70B 146ms vs llama.cpp 24037ms。",
+        "limitations": "仅单请求为主（多请求仅附录），依赖 OS 页缓存行为，跨平台模型需按 OS 手工建模，Wi-Fi RTT 仍是主要瓶颈。",
+        "takeaway": "mmap 卸载下预取会因页缓存驱逐自我抵消，用小窗口多轮预取+把 OS 回收行为显式建模进调度器，是端侧大模型推理的关键设计。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.05,
+          8.1,
+          7.85
+        ]
+      },
+      "standing": 0.8,
+      "low_days": 1,
+      "held_on": "2026-12-27"
     }
   },
   "retired": {}
