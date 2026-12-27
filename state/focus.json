@@ -8665,7 +8665,7 @@
         "2612.35248": "2026-12-25",
         "2612.35155": "2026-12-25",
         "2612.35119": "2026-12-25",
-        "2612.34655": "2026-12-25",
+        "2612.34655": "2026-12-27",
         "2612.34628": "2026-12-25",
         "2612.34470": "2026-12-25",
         "2612.34439": "2026-12-25",
@@ -8792,12 +8792,12 @@
         "2611.31839": "2026-12-23",
         "2611.30621": "2026-12-23",
         "2611.30574": "2026-12-23",
-        "2612.39131": "2026-12-26",
-        "2612.38770": "2026-12-26",
-        "2612.38596": "2026-12-26",
-        "2612.38524": "2026-12-26",
-        "2612.38375": "2026-12-26",
-        "2612.38351": "2026-12-26",
+        "2612.39131": "2026-12-27",
+        "2612.38770": "2026-12-27",
+        "2612.38596": "2026-12-27",
+        "2612.38524": "2026-12-27",
+        "2612.38375": "2026-12-27",
+        "2612.38351": "2026-12-27",
         "2612.38234": "2026-12-26",
         "2612.38031": "2026-12-26",
         "2612.37939": "2026-12-26",
@@ -8822,13 +8822,13 @@
         "2611.41278": "2026-12-24",
         "2611.38759": "2026-12-24",
         "2612.15580": "2026-12-24",
-        "2611.33639": "2026-12-24",
-        "2612.41320": "2026-12-26",
-        "2612.41014": "2026-12-26",
-        "2612.40978": "2026-12-26",
-        "2612.40453": "2026-12-26",
-        "2612.40371": "2026-12-26",
-        "2612.39507": "2026-12-26",
+        "2611.33639": "2026-12-27",
+        "2612.41320": "2026-12-27",
+        "2612.41014": "2026-12-27",
+        "2612.40978": "2026-12-27",
+        "2612.40453": "2026-12-27",
+        "2612.40371": "2026-12-27",
+        "2612.39507": "2026-12-27",
         "neurips25-9712b78386": "2026-12-26",
         "iclr25-07d6332ae3": "2026-12-26"
       },
@@ -8904,6 +8904,18 @@
         "2612.22722": {
           "date": "2026-12-26",
           "title": "LLM Code Judging Declines Less Than Code Writing in Low-Resource Programming Languages"
+        },
+        "2612.40453": {
+          "date": "2026-12-27",
+          "title": "Titrate: Evaluating LLM agents with fewer executions"
+        },
+        "2611.33639": {
+          "date": "2026-12-27",
+          "title": "More Effort or a Different Model? How AI Code Reviewers Handle Plausible-but-Wrong Patches"
+        },
+        "2612.34655": {
+          "date": "2026-12-27",
+          "title": "Beyond Code Generation: Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization"
         }
       },
       "venues": {
@@ -9131,94 +9143,6 @@
         }
       },
       "held": {
-        "2612.34655": {
-          "id": "2612.34655",
-          "title": "Beyond Code Generation: Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization",
-          "authors": [
-            "Peisong Wang",
-            "Aochuan Chen",
-            "Fangwen Mu",
-            "Zhitao Wang",
-            "Zinan Zheng",
-            "Heng Chang",
-            "Jun Zhou",
-            "Long Wang",
-            "Jia Li"
-          ],
-          "published": "2026-12-21T12:25:13Z",
-          "updated": "2026-12-21T12:25:13Z",
-          "primary_category": "cs.SE",
-          "categories": [
-            "cs.SE",
-            "cs.CL"
-          ],
-          "comment": "Code and Data: https://github.com/NineAbyss/BG-100",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.34655",
-          "url": "https://arxiv.org/abs/2612.34655",
-          "section": "ai",
-          "topics": [
-            "Coding Benchmark"
-          ],
-          "score": 7.5,
-          "score_source": "deep",
-          "pick_why": "值得读：为coding agent长程规则实现评测提供了可复现的差分重放框架与失败诊断，但任务域较窄、分数偏低需注意",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "coding-benchmark",
-            "agent-eval",
-            "differential-testing"
-          ],
-          "figures": [],
-          "deep": {
-            "score": 7.5,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 7.0,
-                "reason": "用棋盘游戏数字化隔离规则逻辑，并以规则导向探索+差分重放验证长程规则交互，洞察清晰但适用面限于规则密集系统"
-              },
-              "importance": {
-                "score": 7.0,
-                "reason": "为coding agent评测提供长程状态机与规则保真度新维度，揭示接口违规为首要失败，对评测子方向有明确价值"
-              },
-              "experiments": {
-                "score": 8.0,
-                "reason": "5模型×5轮×100游戏，9624测试向量，含变异检测89%、假通过率1.14%、人工盲审与bootstrap，证据扎实"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中coding benchmark细分方向：新基准+评测方法+agent系统性失败分析"
-              },
-              "novelty": {
-                "score": 7.0,
-                "reason": "BG-DIVER规则导向测试生成与差分重放相对Boardwalk等有实质增量，但基准形式非全新范式"
-              }
-            },
-            "red_flags": [],
-            "problem": "如何评测coding agent从密集文字规格构建完整有状态多角色软件系统的能力，而非短程序或仓库修复",
-            "summary": "论文提出BG-100：100个棋盘游戏规则包，要求agent实现非可视化多角色Python引擎；配套BG-DIVER用LLM引导探索到达规则前置条件并生成可重放测试向量，通过差分重放计算Rule Fidelity。五模型评测中GPT-6.1 Sol最高RF 31.45、全通过率16.0%，接口违规是首要失败；最小上游修复使可评估率从22.1%升至55.8%，终止规则仍最易错。",
-            "verdict": "值得读：为coding agent长程规则实现评测提供了可复现的差分重放框架与失败诊断，但任务域较窄、分数偏低需注意",
-            "highlights": [
-              "规则导向探索使义务覆盖从49.6%升至88.2%，解决深状态难达问题",
-              "差分重放+冻结测试向量实现确定性、可复现的细粒度规则验证",
-              "最小上游修复诊断区分目标可评估性与规则正确性，揭示接口违规主导失败"
-            ],
-            "evidence": "5模型×5轮×100游戏，9624向量；BG-DIVER覆盖88.2% vs 49.6%；变异检测89%、真实缺陷90.8%、假通过1.14%；修复后ETR 22.1%→55.8%",
-            "limitations": "任务域限于棋盘游戏规则，绝对分数低且模型间差异部分不显著，参考引擎由LLM辅助构建",
-            "takeaway": "规则导向的测试生成+差分重放思路可迁移到任何规格驱动的系统实现评测，用于构造深状态测试",
-            "topic": "LLM, Agents & Reasoning",
-            "votes": [
-              7.5,
-              7.5
-            ]
-          },
-          "in_focus": true,
-          "anchor_rate": 0.61,
-          "standing": 0.545,
-          "low_days": 0,
-          "held_on": "2026-12-23"
-        },
         "2612.09581": {
           "id": "2612.09581",
           "title": "Lab-Games: Evaluating Experimental Discovery in Coding Agents with Exact Mechanism Ground Truth",
@@ -9320,10 +9244,10 @@
             "topic": "LLM, Agents & Reasoning"
           },
           "in_focus": true,
-          "standing": 0.455,
+          "standing": 0.5,
           "low_days": 0,
           "held_on": "2026-12-23",
-          "anchor_rate": 0.61
+          "anchor_rate": 0.62
         },
         "2612.29253": {
           "id": "2612.29253",
@@ -9428,10 +9352,10 @@
             "topic": "LLM, Agents & Reasoning"
           },
           "in_focus": true,
-          "standing": 0.727,
+          "standing": 0.625,
           "low_days": 0,
           "held_on": "2026-12-23",
-          "anchor_rate": 0.44
+          "anchor_rate": 0.45
         },
         "2612.11061": {
           "id": "2612.11061",
@@ -9511,121 +9435,10 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.909,
+          "standing": 0.875,
           "low_days": 0,
           "held_on": "2026-12-23",
-          "anchor_rate": 0.42
-        },
-        "2611.33639": {
-          "id": "2611.33639",
-          "title": "More Effort or a Different Model? How AI Code Reviewers Handle Plausible-but-Wrong Patches",
-          "authors": [
-            "Zax Shen",
-            "Hanling Zhang",
-            "Wenhui Zhang",
-            "Zixu Wang"
-          ],
-          "published": "2026-11-25T02:07:31Z",
-          "updated": "2026-12-06T06:13:47Z",
-          "primary_category": "cs.AI",
-          "categories": [
-            "cs.AI",
-            "cs.LG",
-            "cs.SE"
-          ],
-          "comment": "12 pages, 6 figures. Preregistered at https://osf.io/r8q2m. Data and code: https://github.com/trustmybot/research-artifacts/releases/tag/cr-effort-v2.4",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2611.33639",
-          "url": "https://arxiv.org/abs/2611.33639",
-          "section": "ai",
-          "topics": [
-            "Coding Benchmark"
-          ],
-          "score": 7.5,
-          "score_source": "deep",
-          "pick_why": "值得读：对 coding agent 评审选型与 benchmark 标签可靠性给出扎实的负面结果与失败分析，但结论受单仓库、单 prompt 限制。",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "code-review",
-            "evaluation",
-            "reliability"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2611.33639v2/fig0-reviewer-flowchart.svg",
-              "caption": "Figure 1. How a Reviewer Works and Where Reviews Checked Little or Failed. Reviews with little checking cluster at low effort for Opus and at low and medium for Sonnet, and in Claude Code only the smaller models returned invalid decisions. Flowchart of the four review steps, input, thinking, tools and tests, and a decision read by strict rules, above a grid of counts: for each Claude model at low, medium and high effort and for each of the 11 Cursor settings, the reviews with no thinking, at most one tool call, no test run and an invalid decision.",
-              "width": 476,
-              "height": 210,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.33639v2/fig1-error-rates.svg",
-              "caption": "Figure 2. Miss Rate, False Alarm and Youden’s J by Reviewer Setting. Effort lowered the miss rate in every Claude model, while the Gemini and GPT settings accepted fewer wrong patches than any Claude setting but rejected more correct ones. Dot plot with 95\\% intervals of miss rate, false alarm and the difference in Youden's J from Opus 5.5 at medium, one row for each of the 9 Claude Code settings and the 11 Cursor settings.",
-              "width": 476,
-              "height": 317,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.33639v2/fig6-thinking-tokens.svg",
-              "caption": "Figure 3. Thinking, Turns and Tool Calls per Review by Setting. More effort raised the median thinking of every Claude model; in Cursor, the median review of every setting but Claude Sonnet 5.5 took more turns and tool calls than that of any Claude Code setting. Strip plots with one row per reviewer setting, 9 in Claude Code and 11 in Cursor, of thinking tokens, turns and tool calls per review on log scales, with a bar at each setting's median; the thinking panel has no Cursor rows.",
-              "width": 476,
-              "height": 179,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 7.5,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 7.0,
-                "reason": "揭示 effort 收益在 medium 饱和、家族差异在错误倾向而非排名，且多数增益落在测试超出 issue 要求的补丁上"
-              },
-              "importance": {
-                "score": 7.0,
-                "reason": "对 coding agent 评审选型与 benchmark 标签可靠性有直接价值，但结论限于 Django 单仓库"
-              },
-              "experiments": {
-                "score": 8.0,
-                "reason": "1,800 次配对评审、20 设置、预注册 Opus 部分、标签人工复核与翻转率检验，但跨家族仅单 effort 且无成本"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中 coding agent 系统性评估、失败分析与 benchmark 标签可靠性方向"
-              },
-              "novelty": {
-                "score": 7.0,
-                "reason": "首次在同一批 plausible-but-wrong 补丁上系统比较 effort 与 6 家族评审器，并量化测试严格性威胁"
-              }
-            },
-            "red_flags": [],
-            "problem": "AI 代码评审器该选更强模型还是更高 effort，以及它们为何漏掉看似合理但错误的补丁",
-            "summary": "论文用 20 个评审设置（12 模型 6 家族、最多 4 档 effort，Claude Code 与 Cursor）对同一批 90 个 Django 补丁做 1,800 次评审，标签由 SWE-ABS 强化测试加人工复核得到 51 错 39 对。结果显示 effort 只在 low→medium 有明显收益，Opus 高 effort 仍接受 41% 错误补丁，max 无额外收益；家族差异体现在错误倾向（Claude 宽松精确、Gemini/GPT 严格但误报高）而非排名。约一半增益来自 issue 未必要求的失败测试，且许多接受评审已描述缺陷却仍放行。",
-            "verdict": "值得读：对 coding agent 评审选型与 benchmark 标签可靠性给出扎实的负面结果与失败分析，但结论受单仓库、单 prompt 限制。",
-            "highlights": [
-              "effort 收益在 medium 饱和：Opus 高 effort 仍接受 41% 错误补丁，max 与 high 决策 82/90 一致",
-              "家族差异在错误倾向而非排名：Gemini 4 Neon 漏检 10% 但误报 33%，Claude 相反",
-              "约一半增益落在 issue 未必要求的失败测试上（26/51），提示 SWE-ABS 标签严格性威胁",
-              "许多接受评审已点名缺陷却仍放行，失败在判断重要性而非发现缺陷"
-            ],
-            "evidence": "1,800 次评审、90 补丁（51 错 39 对）、20 设置；Opus H1 p<.001，H2 p=.0134 未过 Holm .0125，H3 成本比 .798；Opus 重复 20 次翻转率 0",
-            "limitations": "仅 Django 单仓库单 prompt；跨家族每设置仅一档 effort 且无成本数据；家族与工具混杂；编码由被测家族模型完成",
-            "takeaway": "评估 LLM 评审器时须先核查标签测试是否超出 issue 要求，并按错误代价选家族再调 effort",
-            "topic": "LLM, Agents & Reasoning",
-            "votes": [
-              7.5,
-              7.85,
-              7.25
-            ]
-          },
-          "in_focus": true,
-          "anchor_rate": 0.61,
-          "standing": 0.273,
-          "low_days": 0,
-          "held_on": "2026-12-24"
+          "anchor_rate": 0.47
         },
         "2612.37761": {
           "id": "2612.37761",
@@ -9728,10 +9541,10 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.636,
+          "standing": 0.375,
           "low_days": 0,
           "held_on": "2026-12-24",
-          "anchor_rate": 0.58
+          "anchor_rate": 0.53
         },
         "2612.04946": {
           "id": "2612.04946",
@@ -9835,116 +9648,13 @@
             "topic": "LLM, Agents & Reasoning"
           },
           "in_focus": true,
-          "standing": 0.818,
+          "standing": 0.75,
           "low_days": 0,
           "held_on": "2026-12-24",
-          "anchor_rate": 0.41
-        },
-        "2612.40453": {
-          "id": "2612.40453",
-          "title": "Titrate: Evaluating LLM agents with fewer executions",
-          "authors": [
-            "Junda He",
-            "Zhensu Sun",
-            "Yuling Shi",
-            "Zhou Yang",
-            "David Lo"
-          ],
-          "published": "2026-12-24T07:06:23Z",
-          "updated": "2026-12-24T07:06:23Z",
-          "primary_category": "cs.AI",
-          "categories": [
-            "cs.AI"
-          ],
-          "comment": "ICLR 2027",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.40453",
-          "url": "https://arxiv.org/abs/2612.40453",
-          "section": "ai",
-          "topics": [
-            "Coding Benchmark"
-          ],
-          "venue": "ICLR 2027",
-          "score": 7.5,
-          "score_source": "deep",
-          "pick_why": "值得读：把「跑多少任务」从拍比例变成可校准的误差控制，对coding agent评测成本与评分可靠性有直接价值。",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "evaluation",
-            "benchmark",
-            "coding",
-            "statistics"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.40453v1/F0_overview.svg",
-              "caption": "Figure 1: Titrate overview. (A) Training fits the task parameters and calibrates the stopping rule on historical agents. (B, C) Evaluation selects and runs tasks until the calibrated error is within ε \\varepsilon , and reruns tasks when a benchmark requires repeated attempts.",
-              "width": 548,
-              "height": 173,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.40453v1/F2_runs.svg",
-              "caption": "Figure C.1: Ranking quality against runs per test agent, Terminal-Bench 2.0. For random subsets, Fluid and Atlas , the number in parentheses is the attempts run per selected task. Dotted lines run each task once, and solid lines run all five recorded attempts. Ours runs each task once up to 89 runs and then allocates reruns. Uniform reruns runs whole passes over the tasks. The official protocol spends 445 runs.",
-              "width": 340,
-              "height": 290,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 7.5,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 7.0,
-                "reason": "把IRT自适应测试的停止准则改为直接校准分数误差（回放历史agent得到c_{1-α}(u)），并首次处理重复尝试的分配"
-              },
-              "importance": {
-                "score": 7.0,
-                "reason": "对coding agent评测成本（SWE-bench单次$760-935）有实际价值，给出可迁移的误差控制框架"
-              },
-              "experiments": {
-                "score": 8.0,
-                "reason": "6基准×6基线×30随机划分，含conformal风险界、分布漂移与匹配参考检验，但重复尝试结论仅2个基准"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中coding benchmark评测方法方向：SWE-bench/Terminal-Bench上的评测成本与评分可靠性"
-              },
-              "novelty": {
-                "score": 7.0,
-                "reason": "相对Fluid/Atlas的实质增量是误差校准停止规则与rerun分配，但核心仍是IRT+CAT组合"
-              }
-            },
-            "red_flags": [],
-            "problem": "如何在给定分数容差下用尽量少的执行次数估计LLM agent在coding等基准上的完整分数",
-            "summary": "Titrate用正则化2PL IRT自适应选题，并在历史agent上回放得到误差校准因子c_{1-α}(u)，使停止准则直接对应分数误差（如4个百分点）而非能力标准误；另给出随机化与conformal风险界版本，以及按期望方差缩减分配重复尝试。六基准上4点容差覆盖91-97%（Atlas低至73%），等预算MAE最多降30%，重复尝试省约20%运行。",
-            "verdict": "值得读：把「跑多少任务」从拍比例变成可校准的误差控制，对coding agent评测成本与评分可靠性有直接价值。",
-            "highlights": [
-              "用历史agent回放校准停止因子，直接控制分数误差而非能力SE",
-              "首次处理重复尝试的分配：按期望方差缩减选rerun，省约20%运行",
-              "正则化discrimination（clip[0.4,2.5]+λ惩罚）抑制小样本下的校准过拟合",
-              "诚实报告分布漂移下默认规则覆盖降至85%，随机化可恢复但无保证"
-            ],
-            "evidence": "SWE-bench Verified 4点容差用112/500任务覆盖94%；Lite等预算MAE 1.56 vs Atlas 2.23/Fluid 2.05；TB2.0 214 vs 267 runs误差0.81 vs 0.87；conformal版Verified 179任务达95%保证",
-            "limitations": "重复尝试节省仅来自TB2.0与Toolathlon两基准；小基准（<100任务）几乎无节省空间；依赖历史agent代表性",
-            "takeaway": "评测agent时把「容差」而非「任务比例」作为输入，并用历史agent回放校准停止规则，可直接迁移到自己的benchmark评测流程",
-            "topic": "LLM, Agents & Reasoning",
-            "votes": [
-              7.5,
-              7.85
-            ]
-          },
-          "in_focus": true,
-          "anchor_rate": 0.61,
-          "standing": 0.364,
-          "low_days": 0,
-          "held_on": "2026-12-25"
+          "anchor_rate": 0.45
         }
       },
-      "last_run": "2026-12-26T11:15:30.988237+00:00",
+      "last_run": "2026-12-27T04:45:33.550919+00:00",
       "retired": {}
     }
   }
