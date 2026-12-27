@@ -169,29 +169,6 @@
     }
   },
   "pending": {
-    "osdi26-xie-zhiqiang": {
-      "id": "osdi26-xie-zhiqiang",
-      "title": "Strata: Hierarchical Context Caching for Long Context Language Model Serving",
-      "authors": "Zhiqiang Xie; Ziyi Xu; Mark Zhao; Yuwei An; Vikram Sharma Mailthody; Scott Mahlke; Michael Garland; Christos Kozyrakis",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/xie-zhiqiang",
-      "pdf": "https://www.usenix.org/system/files/osdi26-xie-zhiqiang.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Long-context large language models (LLMs) enable applications that reason over hundreds of thousands to millions of tokens, but serving these workloads efficiently is challenging. Modern systems cache key-value (KV) states and rely on hierarchical context caching across GPU HBM, CPU memory, and SSDs. We show that naïve designs often become I/O-bound: fragmented KV layouts lead to small transfers that underutilize bandwidth, cache loading stalls prefill, and schedulers that ignore cache-loading latency and delay hits (concurrent requests for the same context during a cache miss) suffer severe throughput degradation. We present Strata, a hierarchical context caching framework for long-context LLM serving. Strata introduces a GPU-assisted I/O mechanism that decouples GPU and host layouts to enable efficient large transfers, and a cache-aware scheduler that mitigates delay hits, balances batches to hide cache-loading latency, and opportunistically overlaps complementary work. Implemented as part of SGLang and deployed in production, Strata improves throughput by up to 5× over vLLM-LMCache and 3.75× over NVIDIA TensorRT-LLM, without hurting short-context performance.",
-      "score": 8.5,
-      "why": "分层KV缓存：GPU辅助I/O解耦布局+缓存感知调度缓解delay hit，直击长上下文I/O瓶颈",
-      "scored_on": "2026-12-22",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "long-context",
-        "serving",
-        "hierarchical-cache"
-      ]
-    },
     "osdi26-liu-guangda": {
       "id": "osdi26-liu-guangda",
       "title": "ECHO: Efficient KV Cache Offloading with Lossless Prefetching for Serving Native Sparse Attention LLMs",
@@ -213,29 +190,6 @@
         "offloading",
         "sparse-attention",
         "serving"
-      ]
-    },
-    "osdi26-luo": {
-      "id": "osdi26-luo",
-      "title": "No Buffer, No Bottleneck: Efficient Zero-Copy KV Cache Offloading for Long-Context LLMs",
-      "authors": "Shutian Luo; Haiying Shen",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/luo",
-      "pdf": "https://www.usenix.org/system/files/osdi26-luo.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Long-context large language models (LLMs) store computed attention key and value (KV) matrices from previous decoding steps to avoid full-sequence recomputation. While this reuse reduces computation, the KV cache grows linearly with sequence length, exerting significant pressure on GPU memory capacity. Existing offloading stores KV blocks in CPU memory but requires extra GPU buffers, wasting GPU memory and doubling CPU–GPU transfers, which creates capacity and bandwidth bottlenecks. We present DirectKV, to our knowledge, the first zero-copy KV cache offloading system for modern heterogeneous CPU–GPU platforms such as NVIDIA GH200/GB200 with high-bandwidth NVLink-C2C interconnects. By leveraging NVLink-C2C instead of PCIe, DirectKV makes CPU memory a practical extension of GPU KV-cache capacity during long-context inference. DirectKV eliminates the GPU staging buffer (no buffer) by enabling GPU kernels to directly access CPU-resident KV cache, and substantially reduces the CPU– GPU data-movement bottleneck (no bottleneck) through CPU-memory-aware CUDA kernels tailored for heterogeneous CPU–GPU platforms. It further fuses KV generation with attention computation into a single CUDA kernel and employs warp-level pipelining to overlap KV fetching, computation, and write-back, thereby hiding stalls caused by CPU memory access. On GH200, DirectKV reduces CPU–GPU transfer volume by up to 50%, cuts GPU memory usage by 43%, and improves end-to-end performance by up to 1.2× compared to existing solutions.",
-      "score": 8.5,
-      "why": "GH200 NVLink-C2C 上零拷贝 KV 卸载，去掉 GPU 暂存缓冲，省显存且减半传输",
-      "scored_on": "2026-12-20",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "offloading",
-        "nvlink-c2c",
-        "long-context"
       ]
     },
     "osdi26-zhang-dingyan": {
@@ -440,28 +394,6 @@
         "heterogeneity"
       ]
     },
-    "osdi26-qin": {
-      "id": "osdi26-qin",
-      "title": "Seer: Online Context Learning for Fast Synchronous LLM Reinforcement Learning",
-      "authors": "Ruoyu Qin; Weiran He; Weixiao Huang; Yangkun Zhang; Yikai Zhao; Bo Pang; Xinran Xu; Yingdi Shan; Yongwei Wu; Mingxing Zhang",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/qin",
-      "pdf": "https://www.usenix.org/system/files/osdi26-qin.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Reinforcement Learning (RL) has emerged as a critical technique for advancing modern Large Language Models (LLMs), yet existing synchronous RL systems face severe performance bottlenecks. The rollout phase, which dominates end-to-end iteration time, suffers from substantial long-tail latency and poor resource utilization due to inherent workload imbalance. We present Seer, a novel context learning RL system that addresses these challenges through a key observation: requests sharing the same prompt exhibit strong similarities in output lengths and response patterns. Leveraging this insight, Seer introduces three coordinated techniques: (1) divided rollout for dynamic load balancing, (2) context-aware scheduling to mitigate long-tail request delays, and (3) adaptive grouped speculative decoding to accelerate generation. These mechanisms work in concert to markedly reduce long-tail latency and improve resource efficiency during rollout. Evaluations on production-grade RL workloads demonstrate that Seer achieves up to 2.04× end-to-end rollout throughput improvement compared to the state-of-the-art synchronous RL systems, while notably reducing long-tail latency by 72–94%.",
-      "score": 8.5,
-      "why": "利用同prompt输出长度相似性做分片rollout与上下文感知调度，缓解同步RL长尾",
-      "scored_on": "2026-12-20",
-      "topic": "RL Training Systems",
-      "tags": [
-        "rl-training",
-        "scheduling",
-        "speculative-decoding"
-      ]
-    },
     "osdi26-li-nanqinqin": {
       "id": "osdi26-li-nanqinqin",
       "title": "Harvesting Sub-Microsecond CXL Memory Stalls with LiteSwitch",
@@ -549,28 +481,6 @@
         "nested-virtualization",
         "secure-container",
         "memory-virtualization"
-      ]
-    },
-    "osdi26-wang-wenxin": {
-      "id": "osdi26-wang-wenxin",
-      "title": "Achieving Cloud-Grade SLOs for Local Mixture-of-Experts Inference through CPU–GPU Hybrid Design",
-      "authors": "Wenxin Wang; Yule Hou; Yu Ji; Peng Qu; Youhui Zhang",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/wang-wenxin",
-      "pdf": "https://www.usenix.org/system/files/osdi26-wang-wenxin.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Local deployment of large Mixture-of-Experts (MoE) models falls short of the service quality achieved in cloud-scale environments, even under low-concurrency workloads. We identify four key gaps in local MoE inference: reliance on capacity-reduced models (quantized, distilled, rerouted), inability to meet 30-second TTFT for long prefills (>12K), sub-baseline decode throughput (<20 tokens/s), and poor concurrency under mixed prefill–decode and batched decode workloads. We present a CPU–GPU hybrid system that achieves cloud-level SLOs on dual-socket commodity CPUs and consumer GPUs by (1) stream-loading prefill (SLP), boosting prefill throughput to 1,200 tokens/s and enabling 32K prompts within 30 seconds; (2) distributed SLP (DSLP) with SmallEP expert parallelism, reaching 1,800 tokens/s and 45K prompts in 30 seconds on two RTX 5090s; (3) intra-node prefill–decode disaggregation with zero-copy shared weights and a dual-batch attention–MoE overlap scheme, sustaining concurrency with <15% latency increase and 50% throughput gains; (4) an AVX-512–optimized FP8 GEMV kernel, enabling native CPU FP8 inference while delivering 4–5× lower CPU latency; and (5) fine-grained CPU parallelism that attains 28 tokens/s on INT4 DeepSeek-V3 and 21.5 tokens/s on intact FP8 V3. Evaluations show our system delivers cloud-level QoS for flagship MoE models on consumer CPU–GPU platforms, reshaping local deployment with intact, original-precision inference and enabling high-quality, cost-effective access without datacenter infrastructure.",
-      "score": 8.5,
-      "why": "CPU-GPU 混合 MoE 本地推理，流式加载 prefill 与 PD 分离，给出 32K 提示 30s 内真实数字。",
-      "scored_on": "2026-12-22",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "moe",
-        "prefill",
-        "hybrid"
       ]
     },
     "osdi26-mao-ziming-uep": {
@@ -883,29 +793,6 @@
         "mlir",
         "compiler",
         "dataflow-accelerator"
-      ]
-    },
-    "osdi26-srivatsan": {
-      "id": "osdi26-srivatsan",
-      "title": "Continuation-Centric Computing with Arca",
-      "authors": "Akshay Srivatsan; Yuhan Deng; Katherine Mohr; Emma Sudo; Sebastian Ingino; Francis Chua; Keith Winstein",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/srivatsan",
-      "pdf": "https://www.usenix.org/system/files/osdi26-srivatsan.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "This paper presents continuation-centric computing, an operating system design paradigm for “serverless”-style workloads: short-lived tasks that spend a substantial fraction of time waiting on dependencies and other services. Under this paradigm, a running function can capture its current continuation—a lightweight snapshot of its state—as a distinct function that can be paused, migrated, or copied as needed. This paper evaluates the continuation-centric computing model using Arca, an operating system providing continuation capture as a core service. Arca supports a process abstraction that is broadly similar to Unix processes in guarantees and isolation, but additionally provides efficient capture and resumption of serializable, portable continuations.",
-      "score": 8.5,
-      "why": "以continuation捕获为核心OS抽象，支持函数暂停/迁移/复制，直击长时serverless与agent运行时。",
-      "scored_on": "2026-12-21",
-      "topic": "Agent Runtime / Serverless",
-      "tags": [
-        "serverless",
-        "continuation",
-        "os-abstraction",
-        "snapshot"
       ]
     },
     "osdi26-xu-yechen": {
@@ -3559,8 +3446,8 @@
       "source_name": "SOSP",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "sosp26-3843895": {
       "id": "sosp26-3843895",
@@ -3937,8 +3824,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "eurosys26-3803577": {
       "id": "eurosys26-3803577",
@@ -4002,8 +3889,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "eurosys26-3803569": {
       "id": "eurosys26-3803569",
@@ -4058,8 +3945,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "eurosys26-3769357": {
       "id": "eurosys26-3769357",
@@ -4110,8 +3997,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "eurosys26-3769345": {
       "id": "eurosys26-3769345",
@@ -4138,8 +4025,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "eurosys26-3769317": {
       "id": "eurosys26-3769317",
@@ -4180,8 +4067,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "eurosys26-3803602": {
       "id": "eurosys26-3803602",
@@ -4745,8 +4632,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "asplos26-3790150": {
       "id": "asplos26-3790150",
@@ -4796,8 +4683,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "asplos26-3790203": {
       "id": "asplos26-3790203",
@@ -4810,8 +4697,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "asplos26-3790175": {
       "id": "asplos26-3790175",
@@ -4946,8 +4833,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "asplos26-3790164": {
       "id": "asplos26-3790164",
@@ -5048,8 +4935,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "asplos26-3790241": {
       "id": "asplos26-3790241",
@@ -5118,8 +5005,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "asplos25-3707279": {
       "id": "asplos25-3707279",
@@ -6005,8 +5892,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "sigmod26-11453802027": {
       "id": "sigmod26-11453802027",
@@ -6033,8 +5920,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "sigmod26-11453802077": {
       "id": "sigmod26-11453802077",
@@ -6099,8 +5986,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "sigmod26-11453802046": {
       "id": "sigmod26-11453802046",
@@ -6206,8 +6093,8 @@
       "source_name": "SIGMOD",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "sigmod25-11453698813": {
       "id": "sigmod25-11453698813",
@@ -6709,8 +6596,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "isca26-isca66397-2026-00076": {
       "id": "isca26-isca66397-2026-00076",
@@ -6723,8 +6610,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "isca26-isca66397-2026-00067": {
       "id": "isca26-isca66397-2026-00067",
@@ -6793,8 +6680,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "isca26-isca66397-2026-00109": {
       "id": "isca26-isca66397-2026-00109",
@@ -6919,8 +6806,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "isca26-isca66397-2026-00077": {
       "id": "isca26-isca66397-2026-00077",
@@ -6933,8 +6820,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "isca26-isca66397-2026-00065": {
       "id": "isca26-isca66397-2026-00065",
@@ -6961,8 +6848,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "isca26-isca66397-2026-00046": {
       "id": "isca26-isca66397-2026-00046",
@@ -8095,8 +7982,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "hpca26-hpca68181-2026-11408603": {
       "id": "hpca26-hpca68181-2026-11408603",
@@ -8259,8 +8146,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "hpca26-hpca68181-2026-11408586": {
       "id": "hpca26-hpca68181-2026-11408586",
@@ -8329,8 +8216,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "hpca26-hpca68181-2026-11408473": {
       "id": "hpca26-hpca68181-2026-11408473",
@@ -8489,8 +8376,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "hpca26-hpca68181-2026-11408548": {
       "id": "hpca26-hpca68181-2026-11408548",
@@ -12894,43 +12781,18 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26du": {
-      "id": "icml26-zhang26du",
-      "title": "Stage-wise Distortion–Perception Traversal in Zero-shot Inverse Problems with Diffusion Models",
-      "authors": "Jiawei Zhang; Ziyuan Liu; Leon Yan; Zhenyu Xiao; Yuantao Gu",
-      "url": "https://proceedings.mlr.press/v306/zhang26du.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26du/zhang26du.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26dx": {
-      "id": "icml26-zhang26dx",
-      "title": "MindZero: Learning Online Mental Reasoning With Zero Annotations",
-      "authors": "Shunchi Zhang; Jin Lu; Chuanyang Jin; Yichao Zhou; Zhining Zhang; Tianmin Shu",
-      "url": "https://proceedings.mlr.press/v306/zhang26dx.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26dx/zhang26dx.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26eh": {
-      "id": "icml26-zhang26eh",
-      "title": "Decision Transformers As Zero-Shot Learners via Text-Behavior Alignment",
-      "authors": "Xin Zhang; Jonathan Martinez; Yanhua Li; Yingxue Zhang",
-      "url": "https://proceedings.mlr.press/v306/zhang26eh.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26eh/zhang26eh.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "The surge of large language model (LLM) applications on personal devices imposes massive, bursty workloads on cloud serving infrastructure. While prefill-decode disaggregation improves throughput and scalability, memory-bound decode instances often suffer from persistent load imbalance, as output lengths are unknown when requests arrive at the cloud. To address this, we propose MAPS , a M emory- A ware P redictive S cheduling framework tailored for disaggregated LLM serving. MAPS performs device-assisted speculative output length prediction overlapped with cloud-side prefilling, incurring negligible latency overhead. To handle generation uncertainty, MAPS applies uncertainty-aware calibration to derive output-length upper bounds with target coverage, enabling safe scheduling decisions. Building on these bounds, MAPS employs a hierarchical global-local scheduling strategy to mitigate inter-decoder queue buildup and intra-decoder head-of-line blocking. Extensive experiments on two real-world workloads and two LLMs show that MAPS significantly outperforms three state-of-the-art systems, reducing average end-to-end latency by 42.6% and tail latency by up to 84.8%.",
+      "score": 7.8,
+      "why": "设备端预测输出长度并与prefill重叠，分层调度降尾延迟84.8%",
+      "scored_on": "2026-12-27",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "serving",
+        "disaggregation",
+        "scheduling",
+        "latency"
+      ]
     },
     "icml26-zhang26eo": {
       "id": "icml26-zhang26eo",
@@ -12942,103 +12804,18 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26fa": {
-      "id": "icml26-zhang26fa",
-      "title": "MemEvolve: Meta-Evolution of Agent Memory Systems",
-      "authors": "Guibin Zhang; Haotian Ren; Chong Zhan; Junhao Wang; He Zhu; Wangchunshu Zhou; Shuicheng Yan",
-      "url": "https://proceedings.mlr.press/v306/zhang26fa.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26fa/zhang26fa.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26fy": {
-      "id": "icml26-zhang26fy",
-      "title": "Bridging Functional Correctness and Runtime Efficiency Gaps in LLM-Based Code Translation",
-      "authors": "Longhui Zhang; Jiahao Wang; Chenhao Hu; Bingyu Liang; Jing Li; Min Zhang",
-      "url": "https://proceedings.mlr.press/v306/zhang26fy.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26fy/zhang26fy.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26ho": {
-      "id": "icml26-zhang26ho",
-      "title": "Global Policy-Space Response Oracles for Two-Player Zero-Sum Games",
-      "authors": "Junyu Zhang; Feihong Yang; Jian Wang; Chao Wang; Xudong Zhang",
-      "url": "https://proceedings.mlr.press/v306/zhang26ho.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26ho/zhang26ho.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26hu": {
-      "id": "icml26-zhang26hu",
-      "title": "$V_0$: A Generalist Value Model for Any Policy at State Zero",
-      "authors": "Yi-Kai Zhang; Zhiyuan Yao; Hongyan Hao; Yueqing Sun; Qi Gu; Hui Su; Xunliang Cai; De-Chuan Zhan; Han-Jia Ye",
-      "url": "https://proceedings.mlr.press/v306/zhang26hu.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26hu/zhang26hu.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26ic": {
-      "id": "icml26-zhang26ic",
-      "title": "Learning Query-Aware Budget-Tier Routing for Runtime Agent Memory",
-      "authors": "Haozhen Zhang; Haodong Yue; Tao Feng; Quanyu Long; Jianzhu Bao; Bowen Jin; Weizhi Zhang; Xiao Li; Jiaxuan You; Chengwei Qin; Wenya Wang",
-      "url": "https://proceedings.mlr.press/v306/zhang26ic.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26ic/zhang26ic.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhang26iu": {
-      "id": "icml26-zhang26iu",
-      "title": "CONTINUUM: Restoring the Contiguous Tensor Abstraction Efficiently for Dynamic AI Workloads via Hardware Virtualization",
-      "authors": "Yangyu Zhang; Shuoming Zhang; Chunwei Xia; Shuaijiang Li; Zhicheng Li; Ruiyuan Xu; Zheming Yang; Lei Chen; Yuan Wen; Guangli Li; Xiaobing Feng; Huimin Cui; Jiacheng Zhao",
-      "url": "https://proceedings.mlr.press/v306/zhang26iu.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26iu/zhang26iu.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhao26n": {
-      "id": "icml26-zhao26n",
-      "title": "MedCoG: Maximizing LLM Inference Density in Medical Reasoning via Meta-Cognitive Regulation",
-      "authors": "Yu Zhao; Hao Guan; Yongcheng Jing; Ying Zhang; Dacheng Tao",
-      "url": "https://proceedings.mlr.press/v306/zhao26n.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhao26n/zhao26n.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zhao26bm": {
-      "id": "icml26-zhao26bm",
-      "title": "AlgoVeri: An Aligned Benchmark for Verified Code Generation on Classical Algorithms",
-      "authors": "Haoyu Zhao; Ziran Yang; Jiawei Li; Mike He; Zenan Li; Chi Jin; Venugopal Veeravalli; Aarti Gupta; Sanjeev Arora",
-      "url": "https://proceedings.mlr.press/v306/zhao26bm.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhao26bm/zhao26bm.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "Mixed batching (MB)—interleaving prefill and decode in a single batch—has become the standard scheduling strategy for large language model (LLM) inference due to its efficiency in maximizing compute and memory utilization. However, through controlled experiments, we find that prefill–decode interference inflates MB’s per-step marginal cost above that of pure decode. On the high-bandwidth H200 (4.8 TB/s), this occurs only when decode tokens exceed 80% of the batch; however, on the bandwidth-constrained RTX PRO 6000 (1.792 TB/s), this threshold plummets to just 20%. Consequently, the optimal choice between MB and exclusive batching (EB) fundamentally depends on GPU memory bandwidth, model size, and workload composition. We derive a closed-form condition for this EB–MB performance crossover, along with asymptotically optimal phase-switching thresholds and memory-safe batch sizing for EB. Optimized EB achieves up to 41.9% higher throughput on bandwidth-constrained GPUs, while MB retains its advantage on high-bandwidth hardware with larger models. Our hybrid scheduler EB+ applies this condition online to dynamically switch between EB and MB without manual intervention. Under non-stationary traffic with distribution or concurrency shifts, EB+ attains the highest or near-highest throughput in every setting, outperforming MB by up to 36.4%.",
+      "score": 8.2,
+      "why": "给出EB与MB切换的闭式条件，按GPU带宽动态调度，实测吞吐提升最高41.9%",
+      "scored_on": "2026-12-27",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "serving",
+        "batching",
+        "scheduling",
+        "gpu-bandwidth"
+      ]
     },
     "icml26-zheng26d": {
       "id": "icml26-zheng26d",
@@ -13086,19 +12863,18 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
-    },
-    "icml26-zheng26ag": {
-      "id": "icml26-zheng26ag",
-      "title": "Theoretical Investigation on Inductive Bias of Isolation Forest",
-      "authors": "Qin-Cheng Zheng; Shao-Qun Zhang; Shen-Huan Lyu; Yuan Jiang; Zhi-Hua Zhou",
-      "url": "https://proceedings.mlr.press/v306/zheng26ag.html",
-      "pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/zheng26ag/zheng26ag.pdf",
-      "venue": "ICML 2026",
-      "year": 2026,
-      "source_name": "ICML",
-      "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "To schedule LLM inference, the shortest job first (SJF) principle is favorable by prioritizing requests with short output lengths to avoid head-of-line (HOL) blocking. Existing methods usually predict a single output length for each request to facilitate scheduling. We argue that such a point estimate does not match the stochastic decoding process of LLM inference, where output length is uncertain by nature and determined by when the end-of-sequence (EOS) token is sampled. Hence, the output length of each request should be fitted with a distribution rather than a single value. With an in-depth analysis of empirical data and the stochastic decoding process, we observe that output length follows a heavy-tailed distribution and can be fitted with the log-t distribution. On this basis, we propose a simple metric called Tail Inflated Expectation (TIE) to replace the output length in SJF scheduling, which adjusts the expectation of a log-t distribution with its tail probabilities to account for the risk that a request generates long outputs. To evaluate our TIE scheduler, we compare it with three strong baselines, and the results show that TIE reduces the per-token latency by $2.31\\times$ for online inference and improves throughput by $1.42\\times$ for offline data generation.",
+      "score": 7.6,
+      "why": "用log-t重尾分布与TIE指标替代点估计做SJF，per-token延迟降2.31x",
+      "scored_on": "2026-12-27",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "serving",
+        "scheduling",
+        "output-length",
+        "sjf"
+      ]
     },
     "icml26-zheng26ai": {
       "id": "icml26-zheng26ai",
@@ -13110,7 +12886,18 @@
       "year": 2026,
       "source_name": "ICML",
       "section": "infra",
-      "added": "2026-12-04"
+      "added": "2026-12-04",
+      "abstract": "The scaling of large language models (LLMs) is currently bottlenecked by the rigidity of distributed programming. While high-performance libraries like CuBLAS and NCCL provide optimized primitives, they lack the flexibility required for rapidly evolving model architectures. Conversely, existing tensor compilers fail to address the complex memory hierarchy of distributed clusters effectively. To bridge this gap, we propose DITRON, a scalable tile-level compiler that democratizes high-performance distributed kernel development. DITRON introduces a novel hierarchical programming abstraction spanning Core, Device, and Task levels to map tensor programs efficiently onto heterogeneous distributed hardware. This abstraction allows DITRON to support diverse parallelism strategies while abstracting away the complexity of inter-node and intra-node communication. Evaluated across large-scale clusters, DITRON achieves performance parity with or exceeding expert-tuned CUDA libraries, delivering speedups of 6%–30% on isolated kernels and 5%–30% on end-to-end inference in vLLM. Furthermore, DITRON demonstrates strong portability, achieving significant speedups on both NVIDIA and AMD platforms.",
+      "score": 8.3,
+      "why": "Core/Device/Task三级tile抽象统一分布式并行与通信，vLLM端到端提速5-30%",
+      "scored_on": "2026-12-27",
+      "topic": "Compiler & Kernel",
+      "tags": [
+        "compiler",
+        "distributed",
+        "tiling",
+        "tensor-program"
+      ]
     },
     "icml26-zhou26bg": {
       "id": "icml26-zhou26bg",
@@ -14166,7 +13953,19 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2511.15915",
+      "abstract": "We present AccelOpt, a self-improving large language model (LLM) agentic system that autonomously optimizes kernels for emerging AI acclerators, eliminating the need for expert-provided hardware-specific optimization knowledge. AccelOpt explores the kernel optimization space through iterative generation, informed by an optimization memory that curates experiences and insights from previously encountered slow-fast kernel pairs. We build NKIBench, a new benchmark suite of AWS Trainium accelerator kernels with varying complexity extracted from real-world LLM workloads to evaluate the effectiveness of AccelOpt. Our evaluation confirms that AccelOpt's capability improves over time, boosting the average percentage of peak throughput from $49\\%$ to $61\\%$ on Trainium 1 and from $45\\%$ to $59\\%$ on Trainium 2 for NKIBench kernels. Moreover, AccelOpt is highly cost-effective: using open-source models, it matches the kernel improvements of Claude Sonnet 4 while being $26\\times$ cheaper. The code is open-sourced at https://github.com/zhang677/AccelOpt.",
+      "score": 7.9,
+      "why": "LLM agent自改进优化Trainium kernel，峰值吞吐49%→61%，成本低26x",
+      "scored_on": "2026-12-27",
+      "topic": "Compiler & Kernel",
+      "tags": [
+        "kernel",
+        "llm-agent",
+        "accelerator",
+        "trainium"
+      ]
     },
     "mlsys26-6b03f475-1": {
       "id": "mlsys26-6b03f475-1",
@@ -14233,18 +14032,6 @@
       "attempts": 1,
       "next_try": "2027-01-02"
     },
-    "mlsys26-7f5fea40-f": {
-      "id": "mlsys26-7f5fea40-f",
-      "title": "OSWorld-Human: Benchmarking the Efficiency of Computer-Use Agents",
-      "authors": "Reyna Abhyankar; Qi Qi; Yiying Zhang",
-      "url": "https://mlsys.org/2026/papers/7f5fea40-f686-565a-b578-4c8a9a9dd970",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
     "mlsys26-7e9c09d9-2": {
       "id": "mlsys26-7e9c09d9-2",
       "title": "ContextPilot: Fast Long-Context Inference via Context Reuse",
@@ -14255,7 +14042,18 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2511.03475",
+      "abstract": "AI applications increasingly depend on long-context inference, where LLMs consume substantial context to support stronger reasoning. Common examples include retrieval-augmented generation, agent memory layers, and multi-agent orchestration. As input contexts get longer, prefill latency becomes the main bottleneck. Yet today's prefill acceleration techniques face a trade-off: they either preserve reasoning quality but deliver little KV-cache reuse, or improve reuse at the cost of degraded reasoning quality. We present ContextPilot, a system that accelerates prefill by introducing context reuse as a new mechanism for faster long-context inference. ContextPilot introduces a context index to identify overlapping context blocks across LLM interactions (e.g., across users and turns). It further proposes context ordering and de-duplication techniques to maximize KV-cache reuse. To preserve reasoning quality under reuse, it introduces succinct context annotations that prevent quality degradation. Finally, ContextPilot is built around a modular architecture with a clean interface that integrates with existing inference engines. Extensive evaluation shows that ContextPilot reduces LLM prefill latency by up to $3\\times{}$ compared to state-of-the-art methods while preserving reasoning quality. At longer context lengths, it can even improve reasoning quality. ContextPilot is open-sourced at: https://github.com/EfficientContext/ContextPilot.",
+      "score": 8.0,
+      "why": "上下文索引+去重+排序最大化KV复用，prefill延迟降3x且保质量，开源",
+      "scored_on": "2026-12-27",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "kv-cache",
+        "prefill",
+        "long-context"
+      ]
     },
     "mlsys26-f1b667c5-c": {
       "id": "mlsys26-f1b667c5-c",
@@ -14327,7 +14125,18 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2602.13594",
+      "abstract": "Agentic AI require persistent memory to store user-specific histories beyond the limited context window of LLMs. Existing memory systems use dense vector databases or knowledge-graph traversal (or hybrid), incurring high retrieval latency and poor storage scalability. We introduce Hippocampus, an agentic memory management system that uses compact binary signatures for semantic search and lossless token-ID streams for exact content reconstruction. Its core is a Dynamic Wavelet Matrix (DWM) that compresses and co-indexes both streams to support ultra-fast search in the compressed domain, thus avoiding costly dense-vector or graph computations. This design scales linearly with memory size, making it suitable for long-horizon agentic deployments. Empirically, our evaluation shows that Hippocampus reduces end-to-end retrieval latency by up to 31$\\times$ and cuts per-query token footprint by up to 14$\\times$, while maintaining accuracy on both LoCoMo and LongMemEval benchmarks.",
+      "score": 7.5,
+      "why": "动态小波矩阵压缩共索引语义签名与token流，检索延迟降31x，存储可扩展",
+      "scored_on": "2026-12-27",
+      "topic": "Agent Runtime & Storage",
+      "tags": [
+        "agent-memory",
+        "storage",
+        "compression"
+      ]
     },
     "mlsys26-241f1a7f-2": {
       "id": "mlsys26-241f1a7f-2",
@@ -14353,19 +14162,20 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
-    },
-    "mlsys26-7d3843f5-1": {
-      "id": "mlsys26-7d3843f5-1",
-      "title": "AgenticCache: Cache-Driven Asynchronous Planning for Embodied AI Agents",
-      "authors": "Hojoon Kim; Yuheng Wu; Thierry Tambe",
-      "url": "https://mlsys.org/2026/papers/7d3843f5-185d-5b40-a819-3800b88b4259",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2601.20309",
+      "abstract": "Large Language Model (LLM) serving faces a fundamental tension between stringent latency Service Level Objectives (SLOs) and limited GPU memory capacity. When high request rates exhaust the KV cache budget, existing LLM inference systems often suffer severe head-of-line (HOL) blocking. While prior work explored PCIe-based offloading, these approaches cannot sustain responsiveness under high request rates, often failing to meet tight Time-To-First-Token (TTFT) and Time-Between-Tokens (TBT) SLOs. We present SuperInfer, a high-performance LLM inference system designed for emerging Superchips (e.g., NVIDIA GH200) with tightly coupled GPU-CPU architecture via NVLink-C2C. SuperInfer introduces RotaSched, the first proactive, SLO-aware rotary scheduler that rotates requests to maintain responsiveness on Superchips, and DuplexKV, an optimized rotation engine that enables full-duplex transfer over NVLink-C2C. Evaluations on GH200 using various models and datasets show that SuperInfer improves TTFT SLO attainment rates by up to 74.7% while maintaining comparable TBT and throughput compared to state-of-the-art systems, demonstrating that SLO-aware scheduling and memory co-design unlocks the full potential of Superchips for responsive LLM serving. Code is available in https://github.com/Supercomputing-System-AI-Lab/SuperInfer.",
+      "score": 8.0,
+      "why": "面向GH200 NVLink-C2C的SLO感知轮转调度与全双工KV迁移，TTFT达标率+74.7%",
+      "scored_on": "2026-12-27",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "serving",
+        "kv-cache",
+        "offloading",
+        "slo",
+        "superchip"
+      ]
     },
     "mlsys26-16e2a5ed-6": {
       "id": "mlsys26-16e2a5ed-6",
@@ -14452,8 +14262,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "mlsys26-877bc109-d": {
       "id": "mlsys26-877bc109-d",
@@ -14644,8 +14454,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "mlsys26-85dfeb8e-c": {
       "id": "mlsys26-85dfeb8e-c",
@@ -14697,18 +14507,6 @@
       "attempts": 1,
       "next_try": "2026-12-28"
     },
-    "mlsys26-74c05bf1-4": {
-      "id": "mlsys26-74c05bf1-4",
-      "title": "Efficient Long-Context Language Model Training by Core Attention Disaggregation",
-      "authors": "Yonghao Zhuang; Junda Chen; Bo Pang; Yi Gu; Yibo Zhu; Yimin Jiang; Ion Stoica; Hao Zhang; Eric Xing",
-      "url": "https://mlsys.org/2026/papers/74c05bf1-4d6f-55d1-8550-ea0030a2edfa",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
     "mlsys26-9db8c96c-d": {
       "id": "mlsys26-9db8c96c-d",
       "title": "SkipKV: Selective Skipping of KV Generation and Storage for Efficient Inference with Large Reasoning Models",
@@ -14756,8 +14554,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "mlsys26-3177e054-9": {
       "id": "mlsys26-3177e054-9",
@@ -14816,7 +14614,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-03"
     },
     "mlsys26-0fd222b5-f": {
       "id": "mlsys26-0fd222b5-f",
@@ -14829,8 +14629,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "mlsys26-7b088146-b": {
       "id": "mlsys26-7b088146-b",
@@ -14842,7 +14642,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-03"
     },
     "mlsys26-b157afb3-3": {
       "id": "mlsys26-b157afb3-3",
@@ -14892,7 +14694,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-03"
     },
     "mlsys26-8bca7cf1-3": {
       "id": "mlsys26-8bca7cf1-3",
@@ -15292,18 +15096,6 @@
       "section": "infra",
       "added": "2026-12-18"
     },
-    "mlsys26-7ed65244-e": {
-      "id": "mlsys26-7ed65244-e",
-      "title": "Beyond the Buzz: A Pragmatic Take on Inference Disaggregation",
-      "authors": "Tiyasa Mitra; Ritika Borkar; Nidhi Bhatia; Shivam Raj; hongkuan zhou; Yan Ru Pei; Vishwanath Venkatesan; Kyle Kranen; Ramon Matas; Dheevatsa Mudigere; Ritchie Zhao; Maximilian Golub; Arpan Dutta; Suresh Nambi; Sailaja Madduri; Dharmesh Jani; Brian Pharris; Itay Neeman; Bita Darvish Rouhani",
-      "url": "https://mlsys.org/2026/papers/7ed65244-e025-5eb4-9371-c70de15a2664",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
     "mlsys26-1394da65-f": {
       "id": "mlsys26-1394da65-f",
       "title": "Rethinking DVFS for Mobile LLMs: Unified Energy-Aware Scheduling with CORE",
@@ -15315,8 +15107,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-27"
+      "attempts": 2,
+      "next_try": "2027-01-03"
     },
     "mlsys26-2e8ec38b-c": {
       "id": "mlsys26-2e8ec38b-c",
@@ -15588,7 +15380,20 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2511.02043",
+      "abstract": "Attention is a fundamental building block of large language models (LLMs), so there have been many efforts to implement it efficiently. For example, FlashAttention leverages tiling and kernel fusion to optimize attention. Recently, a number of variants of attention have been introduced to enhance model quality or efficiency. Supporting them efficiently remains difficult since they usually require specialized kernels or hand-tuned implementations. FlexAttention recently addressed part of this gap by using static programming templates to support FlashAttention-like kernels for a subset of attention variants. In this paper, we introduce Flashlight, a compiler-native framework within the PyTorch ecosystem that automatically generates fused, FlashAttention-style kernels for arbitrary attention-based programs, without relying on static templates or predefined kernel specializations. Flashlight leverages PyTorch's compilation workflow to fuse and tile attention computations transparently, enabling efficient execution for diverse attention patterns. Not only does it support all variants expressible in the FlexAttention model but it also handles more general, data-dependent attention formulations that are beyond the capabilities of FlexAttention. Our results show that Flashlight produces kernels with competitive or superior performance to FlexAttention, while offering the flexibility of native PyTorch code, enabling developers to rapidly explore new attention models without sacrificing performance.",
+      "score": 8.4,
+      "why": "PyTorch编译器原生自动生成FlashAttention式融合kernel，支持数据依赖注意力",
+      "scored_on": "2026-12-27",
+      "topic": "Compiler & Kernel",
+      "tags": [
+        "compiler",
+        "kernel",
+        "attention",
+        "pytorch",
+        "fusion"
+      ]
     },
     "mlsys26-a32fcf59-5": {
       "id": "mlsys26-a32fcf59-5",
@@ -18989,7 +18794,112 @@
       "date": "2026-12-27",
       "outcome": "held",
       "score": 8.05
+    },
+    "icml26-zhang26du": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 2.5
+    },
+    "icml26-zhang26dx": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 2.0
+    },
+    "icml26-zhang26eh": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 2.0
+    },
+    "icml26-zhang26fa": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 4.5
+    },
+    "icml26-zhang26fy": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 4.0
+    },
+    "icml26-zhang26ho": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 2.0
+    },
+    "icml26-zhang26hu": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 4.8
+    },
+    "icml26-zhang26ic": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 5.5
+    },
+    "icml26-zhao26bm": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 2.5
+    },
+    "icml26-zhao26n": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 2.5
+    },
+    "icml26-zheng26ag": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 1.5
+    },
+    "mlsys26-7d3843f5-1": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 4.5
+    },
+    "mlsys26-7f5fea40-f": {
+      "date": "2026-12-27",
+      "outcome": "below_abstract",
+      "score": 5.0
+    },
+    "mlsys26-7ed65244-e": {
+      "date": "2026-12-27",
+      "outcome": "below",
+      "score": 5.8
+    },
+    "osdi26-xie-zhiqiang": {
+      "date": "2026-12-27",
+      "outcome": "held",
+      "score": 8.7
+    },
+    "icml26-zhang26iu": {
+      "date": "2026-12-27",
+      "outcome": "held",
+      "score": 8.65
+    },
+    "osdi26-qin": {
+      "date": "2026-12-27",
+      "outcome": "held",
+      "score": 8.65
+    },
+    "osdi26-srivatsan": {
+      "date": "2026-12-27",
+      "outcome": "held",
+      "score": 8.6
+    },
+    "mlsys26-74c05bf1-4": {
+      "date": "2026-12-27",
+      "outcome": "held",
+      "score": 8.55
+    },
+    "osdi26-wang-wenxin": {
+      "date": "2026-12-27",
+      "outcome": "held",
+      "score": 8.48
+    },
+    "osdi26-luo": {
+      "date": "2026-12-27",
+      "outcome": "held",
+      "score": 8.1
     }
   },
-  "last_run": "2026-12-26"
+  "last_run": "2026-12-27"
 }

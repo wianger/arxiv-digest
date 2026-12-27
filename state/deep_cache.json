@@ -30747,6 +30747,438 @@
       },
       "source": "pdf",
       "figures": []
+    },
+    "mlsys26-74c05bf1-4": {
+      "key": "9e6987008d6a4e41",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "将无参数、token 级可分的 core attention 拆成 CA-task 调度到 attention server，配 ping-pong 重叠与通信感知贪心调度"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练系统方向：长上下文训练负载均衡、DP/PP straggler、集合通信重叠"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "512 张 H200、512K 上下文，对比 WLB-LLM 达 1.35x，含 Signal/Single-Stream 消融与 tolerance 扫描"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "把推理侧 prefill/decode 分离思想迁移到训练，token 粒度可分与无状态性是关键新观察"
+          }
+        },
+        "red_flags": [],
+        "problem": "文档打包导致 core attention 二次方计算量在 DP/PP 间严重不均，产生 straggler 与流水线气泡",
+        "summary": "论文提出 core attention disaggregation：把无参数、token 级可分的 softmax(QK^T)V 从模型中拆出，切成 CA-task 调度到共享 attention server 池，用 ping-pong 执行隐藏通信、用通信感知贪心调度器平衡 FLOPs 与通信量，并让 GPU 在 attention server 与线性层间原地切换角色。在 512 张 H200、512K 上下文上相对 WLB-LLM 提升最高 1.35x 吞吐，通信几乎完全被隐藏。",
+        "verdict": "值得读：机制清晰、真实大规模测量充分，是长上下文训练负载均衡的可迁移设计",
+        "highlights": [
+          "core attention 无状态且 token 级可分，可任意切分后重批为单个 FlashAttention kernel",
+          "ping-pong 双 nano-batch 交错，将 all-to-all 通信与计算重叠，并叠加 TP 通信",
+          "通信感知贪心调度器以 FLOPs/通信字节比选择迁移分片，tolerance 可调"
+        ],
+        "evidence": "512 H200、Llama-8B/34B、128K-512K 上下文；3D 并行 1.05-1.20x，4D 并行 1.10-1.35x；Single-Stream 慢 10-17%，tolerance 0.15 省 20-25% 内存",
+        "limitations": "原地共享 GPU 限制了独立扩缩 attention 池；调度器假设 Q 分片需完整 KV 上下文，通信估计偏保守；34B 存在内存碎片开销",
+        "takeaway": "把二次方、无状态的算子从线性层中拆出独立调度，是消除异构负载 straggler 的通用思路",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2510.18121v1/figures/ca_server_workflow_4.png",
+          "caption": "",
+          "width": 248,
+          "height": 170,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.18121v1/figures/ag-overhead.png",
+          "caption": "(a) all-gather latency(%)",
+          "width": 673,
+          "height": 561,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.18121v1/figures/memory_breakdown.png",
+          "caption": "(b) Memory breakdown (%)",
+          "width": 673,
+          "height": 538,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.18121v1/figures/varlen-chunk-memory.png",
+          "caption": "(a) Memory divergence.",
+          "width": 673,
+          "height": 505,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.18121v1/figures/idle_percentage_512k_only.png",
+          "caption": "(b) Divergence of Attention Computation.",
+          "width": 673,
+          "height": 505,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2510.18121v1/figures/fa_throughput.png",
+          "caption": "Figure 5: Throughput of core attention.",
+          "width": 323,
+          "height": 243,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "icml26-zhang26iu": {
+      "key": "1c2efff9cc60fd29",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "改GPU驱动把VMM控制面做成批量事务：预建页表、离线预计算PTE、DMA批量写PTE，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving内存管理核心：KV cache弹性增长、前缀缓存、零拷贝分支、Multi-LoRA"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A100/H20真实测量，对比vLLM/S-LoRA/vAttention，含消融；但部分负载为合成模拟"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对vAttention/GMLake的实质增量是加速控制面本身而非隐藏开销，并统一为通用张量抽象"
+          }
+        },
+        "red_flags": [],
+        "problem": "软件分页牺牲连续张量抽象，而标准CUDA VMM映射延迟达毫秒级，无法用于推理关键路径",
+        "summary": "CONTINUUM通过修改NVIDIA开源GPU驱动，将VMM控制面改造为批量事务式重映射（预建页表、离线PTE预计算、DMA批量提交），把映射延迟从毫秒降到微秒（最高671.3×）。其上构建Elastic Tensor抽象（elastic/materialize/share/release），恢复连续张量视图，使未修改的cuBLAS/FlashAttention内核可直接运行。在Multi-LoRA、Engram、树状推理、上下文缓存等场景取得显著吞吐与延迟提升。",
+        "verdict": "值得读：把GPU MMU虚拟化做成微秒级运行时原语，机制清晰、有真实硬件数据，对serving内存管理有直接借鉴价值。",
+        "highlights": [
+          "驱动层批量事务式PTE提交，映射延迟从40.4ms(2GB)降至微秒级",
+          "Elastic Tensor四原语统一模型级弹性与序列级零拷贝别名",
+          "前缀缓存/树状分支由share+materialize自然组合，无需专用内核"
+        ],
+        "evidence": "A100上2GB映射671.3×加速；Multi-LoRA较vLLM最高3.29×、较S-LoRA 1.16–1.32×；ToT K=8,Lstep=4达7.65×；H20上1GB映射31.14ms→0.127ms",
+        "limitations": "仅单GPU、无host内存换出；依赖修改NVIDIA驱动，跨厂商移植未验证；部分负载为合成模拟",
+        "takeaway": "把页表元数据准备与映射提交解耦、离线预计算PTE再批量DMA写入，是让硬件虚拟化进入关键路径的通用手法",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "mlsys26-7ed65244-e": {
+      "key": "5ab010fd6d6996dc",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 5.8,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 5.0,
+            "reason": "核心是CPP分块流水、整数求解器rate matching与KV带宽公式，多为已有机制的组合与量化"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving的prefill/decode分离、KV传输带宽与并行策略选择"
+          },
+          "experiments": {
+            "score": 4.0,
+            "reason": "全部基于专有GPU模拟器，无真实硬件测量，仅附录C用真实ISL/OSL分布做P50近似验证"
+          },
+          "novelty": {
+            "score": 5.0,
+            "reason": "首个数据中心规模disaggregation设计空间系统研究，但方法本身增量有限"
+          }
+        },
+        "red_flags": [],
+        "problem": "何时以及如何部署prefill/decode分离推理，才能改善吞吐-交互性Pareto前沿",
+        "summary": "本文系统扫描数十万设计点，比较co-located（含piggybacking）与disaggregated serving在TP/EP/PP/CPP等并行策略下的Pareto前沿。结论是分离在prefill-heavy流量和大模型（>10B）上收益最大，动态rate matching与弹性扩缩是达到Pareto最优的关键，并给出KV传输带宽解析式，认为现有数据中心带宽足够。",
+        "verdict": "作为设计空间指南有参考价值，但全篇依赖专有模拟器、无真实硬件测量，机制增量有限，不值得精读。",
+        "highlights": [
+          "Chunked Pipeline Parallelism在prefill池降低FTL同时保持吞吐",
+          "整数求解器动态rate matching，固定Ctx:Gen比例如3.5/0.5在极端延迟下显著退化",
+          "KV egress/ingress带宽解析式，指出MLA大模型egress需求反而更低"
+        ],
+        "evidence": "DeepSeek-R1 ISL 256K/64 GPU下CPP降低FTL；Llama-3.1-70B TP从2x扩到64x随TTL收紧；NVLink域大小对比；全部为模拟器输出，无实测延迟/吞吐。",
+        "limitations": "无真实硬件测量；假设KV传输完全与计算重叠、GPU与请求充足；未覆盖KV复用、speculative decoding等。",
+        "takeaway": "分离收益高度依赖流量形态与延迟目标，部署前应按Pareto前沿做rate matching而非固定Ctx:Gen比例。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2506.05508v1/figure1_no_static.svg",
+          "caption": "Figure 1 : Throughput–interactivity Pareto frontier for DeepSeek-R1. The benefits of disaggregated serving vary with the target tokens/s/user (i.e., interactivity) and traffic patterns: (left) prefill-heavy vs. (right) generation-heavy traffic. Most results in this paper are presented in normalized form, as our primary objective is to convey trends rather than make specific performance claims.",
+          "width": 452,
+          "height": 143,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.05508v1/figure2.png",
+          "caption": "Figure 2 : Visualization of (left) co-located and (right) disaggregated inference serving, illustrating the temporal distribution of prefill (dark boxes) and decode iterations (light boxes) across different requests (color-coded).",
+          "width": 476,
+          "height": 201,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.05508v1/rate_matching.png",
+          "caption": "Figure 3 : High-level overview of rate matching for disaggregated serving. KV cache and weights are hosted in HBM memory and capacity constraints are accounted for.",
+          "width": 452,
+          "height": 138,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.05508v1/chunked_pipelining.png",
+          "caption": "Figure 4 : High-level overview of chunked pipeline parallelism. It works by: (i) splitting the input sequence into smaller chunks, (ii) processing each chunk independently, using the KV cache from previous chunks but not their outputs, and (iii) overlapping the processing of earlier layers of new chunks with the later layers of previous ones using pipeline parallelism.",
+          "width": 381,
+          "height": 175,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.05508v1/ctx_pp.svg",
+          "caption": "Figure 5 : Chunked pipeline parallelism during Prefill is an optimal strategy to maximize throughput while complying with strict FTL SLA. Prefill performance is shown for DeepSeek-R1 with ISL of 256K on 64 GPUs using EP and PP (EP × \\times PP = 64).",
+          "width": 333,
+          "height": 163,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.05508v1/model_arch_pb.svg",
+          "caption": "Figure 6 : Disaggregated vs. co-located serving. Co-located serving overall (red-solid) is the superposition of piggybacked (red-dotted) and non-piggybacked configurations.",
+          "width": 429,
+          "height": 139,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "osdi26-luo": {
+      "key": "94e0968bc1de9b96",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "CPU-aware tiling 将 B 驻留 SMEM、把带宽压力转移到 HBM，配合 warp 级流水与 KV 投影-注意力融合，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving 的 KV cache 卸载与长上下文推理，涉及 CUDA kernel 设计与 GPU/加速器内存层次"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "GH200 实测，对比 SGLang/Pie/FlexGen/Neo，含消融（tiling、融合、NVLink-C2C vs PCIe），但端到端加速仅 1.2×"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首个面向 GH200 的零拷贝 KV 卸载，核心 tiling 思路借鉴 GEMM 重排，增量明确但非范式级"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文 LLM 推理中 KV cache 超出 GPU 显存，现有卸载方案需 HBM staging buffer 并重复搬运，带宽与容量双瓶颈",
+        "summary": "DirectKV 在 GH200 上利用 NVLink-C2C 让 GPU kernel 直接访问 CPU pinned 内存中的 KV cache，省去 staging buffer；通过 CPU-memory-aware tiling 把 B 驻留 SMEM 将带宽压力转到 HBM，并用 warp 级流水和投影-注意力融合 kernel 消除冗余搬运。GH200 上 CPU-GPU 传输量降 50%、GPU 显存降 43%、端到端加速最高 1.2×。",
+        "verdict": "值得读：机制清晰、有真实 GH200 测量与消融，是零拷贝 KV 卸载少见的系统化实现，但收益受限于 NVLink-C2C 带宽。",
+        "highlights": [
+          "CPU-aware tiling：B 驻留 SMEM、迭代 Q 与 C，CPU-GPU 流量从 33.5GB 降至 0.4GB",
+          "投影与注意力融合为单 kernel，K/V 留 SMEM，避免写回 CPU 再重读",
+          "producer/consumer/storer 三类 warp 组流水重叠搬运与计算"
+        ],
+        "evidence": "GH200（96GB HBM3）上 Llama-3.1-8B/OPT-13B/30B，ShareGPT/Alpaca，最高 30 req/s、1k-32k 上下文；32k 时 SGLang/Neo/Pie OOM，DirectKV 延迟 0.75s vs 其他 1.55-3.95s，显存 47GB vs 74-92GB。",
+        "limitations": "端到端加速仅 1.2×；PCIe 平台退化为容量扩展；未集成调度/前缀缓存，需与 vLLM/SGLang 配合。",
+        "takeaway": "把远端慢速内存的访问模式改为“慢速操作数驻留片上、快速操作数在 HBM 重读”，可将带宽瓶颈从互连转移到 HBM。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.6
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "osdi26-qin": {
+      "key": "21699397fa05a576",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "Divided Rollout 把请求切成 chunk，并配合全局 KVCache 池迁移；用 speculative request 探测组内长度，再据此做近似 LFS 调度；DGDS 用组级 CST 做多路径 SD，机制具体且可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "属于 LLM RL 训练系统与推理 rollout 调度，涉及 KV cache 管理、长尾调度和 speculative decoding，正中读者核心方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "在 256 张 H800 上运行 Moonlight、Qwen2-VL-72B、Kimi-K2 三个真实负载，对比 veRL、StreamRL-Oracle 和多种 SD，并给出逐项消融与迁移开销测量"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次把 GRPO 组内长度与模式相似性作为在线上下文，用于调度和组级 SD；相对 Roll Flash、SuffixDecoding 有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "同步 LLM RL rollout 阶段存在长尾延迟和负载不均，且不能牺牲 on-policy 语义",
+        "summary": "Seer 利用 GRPO 组内响应长度与 token 模式高度相似这一在线上下文，提出三项协同机制：Divided Rollout 将请求切成 chunk，并借助 Mooncake 全局 KVCache 池做跨实例动态负载均衡；Context-Aware Scheduling 用组内 speculative request 探测长度，近似 LFS 调度；Adaptive Grouped Speculative Decoding 用分布式组级 CST 和边际收益感知的 draft 长度分配。在 256 张 H800 上，端到端 rollout 吞吐提升 44–104%，长尾延迟降低 72–94%，且训练 reward 曲线与 veRL 一致。",
+        "verdict": "值得精读：机制清晰、真实大规模测量充分，是同步 RL rollout 长尾优化的强参考",
+        "highlights": [
+          "Divided Rollout 以 chunk 为调度单元，配合全局 KVCache 池迁移，消除重算",
+          "用组内 speculative request 在线估计长度，近似 LFS，达到 oracle 吞吐的 96%",
+          "DGDS 组级 CST 多路径 SD，接受长度比单请求 CST 高 0.22，吞吐最高 1.3×"
+        ],
+        "evidence": "256×H800；Moonlight、Qwen2-VL-72B、Kimi-K2；吞吐 1.44–2.04× veRL；长尾时间降 72–94%；消融 1.41→1.47→1.90×；KVCache 迁移量约 3TB，每节点传输时间 <0.1%",
+        "limitations": "依赖 GRPO 组采样假设；全局 KVCache 池需 RDMA 与充足 DRAM；未开源代码；异步场景仅提及可适配",
+        "takeaway": "把组内共享上下文当作在线信号，用于调度与解码，是长尾生成负载可复用的设计范式",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "osdi26-srivatsan": {
+      "key": "911becd6bdeb65b5",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 9.0,
+            "reason": "以 call_cc 系统调用把 continuation 捕获做成 OS 原语，functional-but-in-place 实现零拷贝，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属 agent runtime/沙箱与 serverless 隔离方向，硬件隔离+微秒级快照正中读者沙箱兴趣"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "真实 128 核 EPYC 与 AWS c6a.metal 测量，对比 CRIU/Firecracker/Wasmtime，含消融与吞吐数据"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "把 CIEL 语言级 continuation 下沉为 OS 原语，相对 Fix/Dandelion 免去手工 CPS 改写"
+          }
+        },
+        "red_flags": [],
+        "problem": "serverless 短任务需在 I/O 边界切分并迁移，现有快照需数百毫秒且需手工 CPS 改写",
+        "summary": "Arca 提出 continuation-centric computing：内核提供 call_cc 系统调用，在每次 I/O 时自动捕获进程 continuation 为可序列化 funclet，通过 effect handler 与 API adapter 兼容 WASI/POSIX。实测快照恢复 2.55µs（比 CRIU/Firecracker 快数个量级），缩略图负载吞吐 557 vs 9.42 req/s。",
+        "verdict": "值得读：OS 级 continuation 原语机制清晰、真实硬件测量扎实，是沙箱与 serverless 运行时的重要参考。",
+        "highlights": [
+          "call_cc 系统调用 + functional-but-in-place 实现零拷贝 continuation 捕获",
+          "effect handler / API adapter 分层，机械转换 WASI 二进制兼容现有软件",
+          "缩略图负载 557.3 vs 9.42 req/s，continuation 32KiB 替代 12MiB 图像传输"
+        ],
+        "evidence": "128 核 EPYC：create/destroy 32.2µs、snapshot/resume 2.55µs；矩阵乘 17,000 req/s（SharedObject 18,000）；web server individual 模式 p50 3.665ms vs Apache CGI 16.53ms",
+        "limitations": "不支持共享内存线程与 mmap，仅移植 FFmpeg；长时 daemon 与 io_uring 类负载不适用",
+        "takeaway": "把 continuation 捕获做成内核原语并配合零拷贝优化，可让沙箱快照开销降到微秒级，值得借鉴到 agent 沙箱快照设计。",
+        "topic": "Agent Runtime & Sandbox"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "osdi26-wang-wenxin": {
+      "key": "7ba0577db51d7e17",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "SLP三线程流水线+专家环形缓冲、SmallEP重排EP通信、双批Attention-MoE交错、AVX-512后缩放FP8 GEMV，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中读者核心：本地MoE推理、prefill/decode分离、CPU-GPU异构、FP8 kernel与并发调度"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "双EPYC 9355+2×RTX 5090真实测量，对比KT/llama.cpp/OpenBLAS，含消融与端到端质量；部分KT长上下文为估算"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "SLP/SmallEP/双批交错为相对KTransformers的实质增量，但组件多为已有思路的针对性组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "本地低并发MoE推理在模型精度、长prefill TTFT、decode吞吐与并发上落后云端SLO",
+        "summary": "针对本地CPU-GPU混合部署旗舰MoE模型，提出流式加载prefill(SLP)及分布式DSLP+SmallEP、节点内prefill-decode分离与双批Attention-MoE交错、AVX-512后缩放FP8 GEMV及细粒度CPU并行。在双路EPYC+2×RTX 5090上实现32K-45K提示30秒TTFT、FP8 DeepSeek-R1 21.5 tok/s解码，并发下延迟增幅<15%。",
+        "verdict": "值得读：机制具体、真实硬件测量充分，是本地MoE异构推理系统设计的扎实参考",
+        "highlights": [
+          "SLP三线程(loader/model/unloader)+专家环形缓冲，重叠权重传输与GPU计算",
+          "SmallEP在EP≤激活专家数时用All-Gather+局部归约将通信量降约50%",
+          "AVX-512后缩放FP8 GEMV避开FP32寄存器压力，947 GB/s、15.5µs",
+          "双批Attention-MoE交错使批解码吞吐提升50%，单请求降幅仅21.7%"
+        ],
+        "evidence": "双EPYC 9355(1.15TB DDR5)+2×RTX 5090；SLP 1200 tok/s、DSLP 1800 tok/s；FP8 V3解码21.5 tok/s，INT4 28 tok/s；GEMV 15.5µs/947GB/s vs AOCL 59.2µs",
+        "limitations": "KT长上下文prefill为线性估算而非实测；并发实验仅1P+2D小规模；依赖双路高带宽CPU与PCIe 5.0",
+        "takeaway": "用显式三线程流水线+环形缓冲替代UVM隐式预取，可精确控制VRAM与传输-计算重叠",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "osdi26-xie-zhiqiang": {
+      "key": "a244046e02994b2b",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.7,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "GPU辅助I/O内核解耦GPU层优先与主机页优先布局，配合HiRadixTree瞬态节点延迟命中与均衡批调度，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中LLM serving核心：分层KV缓存、prefill/decode调度、PCIe/HBM带宽与延迟命中，属读者第一优先级"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H200/H20/GH200真实硬件，对比vLLM-LMCache/TRT-LLM-HiCache/SGLang-HiCache，含消融与缓存距离分析"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "GPU辅助I/O与延迟命中调度各有先例，但布局解耦+带宽感知批形成的组合与量化分析是实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文LLM服务中分层KV缓存跨CPU/SSD加载成为I/O瓶颈，小页碎片化传输与调度忽视加载延迟导致吞吐骤降",
+        "summary": "Strata针对长上下文服务中KV缓存跨层加载的I/O瓶颈，提出GPU辅助I/O内核（少量大block、绕过缓存、在线布局转换）解耦GPU层优先与主机页优先布局，并用HiRadixTree瞬态节点缓解延迟命中、按load/compute比构造均衡批、以decode批填充加载气泡。在SGLang中实现，H200上相对vLLM-LMCache最高5×、TRT-LLM最高3.75×吞吐提升，GH200上带宽从40GB/s提至150GB/s。",
+        "verdict": "值得精读：机制清晰、真实硬件测量充分，是长上下文KV分层缓存与调度设计的强参考",
+        "highlights": [
+          "GPU辅助I/O内核用2个1024线程block达48GB/s，prefill干扰<5%",
+          "GPU层优先/主机页优先布局在线转换，几乎零开销",
+          "HiRadixTree瞬态节点+load/compute比阈值批形成+decode气泡填充"
+        ],
+        "evidence": "H200上Llama-70B LooGLE吞吐较SGLang-HiCache/vLLM-LMCache/TRT-LLM-HiCache提升5×/5×/3.75×；消融I/O贡献2.3×、调度1.8×；GH200带宽40→150GB/s",
+        "limitations": "调度未考虑SLO公平性；仅覆盖dense attention KV；磁盘层仅best-effort预取",
+        "takeaway": "把CPU-GPU带宽当一等资源纳入批形成，并用GPU内核做小粒度传输与布局转换，可同时保住小页命中率与带宽利用率",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }
