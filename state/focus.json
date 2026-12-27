@@ -214,7 +214,7 @@
         "2612.26616": "2026-12-20",
         "2612.26615": "2026-12-20",
         "2612.26528": "2026-12-20",
-        "2612.26085": "2026-12-19",
+        "2612.26085": "2026-12-27",
         "2612.25827": "2026-12-19",
         "2612.24831": "2026-12-19",
         "2612.23651": "2026-12-19",
@@ -333,10 +333,10 @@
         "2612.33453": "2026-12-24",
         "2612.33266": "2026-12-24",
         "2612.33167": "2026-12-24",
-        "2612.39449": "2026-12-26",
-        "2612.39343": "2026-12-26",
-        "2612.39128": "2026-12-26",
-        "2612.38927": "2026-12-26",
+        "2612.39449": "2026-12-27",
+        "2612.39343": "2026-12-27",
+        "2612.39128": "2026-12-27",
+        "2612.38927": "2026-12-27",
         "2612.38796": "2026-12-26",
         "2612.38664": "2026-12-26",
         "2612.38637": "2026-12-26",
@@ -348,20 +348,22 @@
         "2612.37426": "2026-12-26",
         "2612.37759": "2026-12-26",
         "mlsys25-b6c33e10-1": "2026-12-24",
-        "2612.41283": "2026-12-26",
-        "2612.40988": "2026-12-26",
-        "2612.40980": "2026-12-26",
-        "2612.40534": "2026-12-26",
-        "2612.40502": "2026-12-26",
-        "2612.40477": "2026-12-26",
-        "2612.40458": "2026-12-26",
-        "2612.40324": "2026-12-26",
-        "2612.40290": "2026-12-26",
-        "2612.40254": "2026-12-26",
-        "2612.40198": "2026-12-26",
-        "2612.40182": "2026-12-26",
-        "2612.40067": "2026-12-26",
-        "2612.39579": "2026-12-26"
+        "2612.41283": "2026-12-27",
+        "2612.40988": "2026-12-27",
+        "2612.40980": "2026-12-27",
+        "2612.40534": "2026-12-27",
+        "2612.40502": "2026-12-27",
+        "2612.40477": "2026-12-27",
+        "2612.40458": "2026-12-27",
+        "2612.40324": "2026-12-27",
+        "2612.40290": "2026-12-27",
+        "2612.40254": "2026-12-27",
+        "2612.40198": "2026-12-27",
+        "2612.40182": "2026-12-27",
+        "2612.40067": "2026-12-27",
+        "2612.39579": "2026-12-27",
+        "osdi26-liu-guangda": "2026-12-27",
+        "sigcomm25-3750481": "2026-12-27"
       },
       "pushed": {
         "2612.17776": {
@@ -483,6 +485,18 @@
         "2612.29390": {
           "date": "2026-12-26",
           "title": "Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving"
+        },
+        "osdi26-liu-guangda": {
+          "date": "2026-12-27",
+          "title": "ECHO: Efficient KV Cache Offloading with Lossless Prefetching for Serving Native Sparse Attention LLMs"
+        },
+        "sigcomm25-3750481": {
+          "date": "2026-12-27",
+          "title": "HACK: Homomorphic Acceleration via Compression of the Key-Value Cache for Disaggregated LLM Inference"
+        },
+        "2612.26085": {
+          "date": "2026-12-27",
+          "title": "EvoDP: Capacity- and Prefix-Aware Decode Rank Scheduling for Disaggregated LLM Serving"
         }
       },
       "venues": {
@@ -692,29 +706,6 @@
             "attempts": 2,
             "next_try": "2027-01-01"
           },
-          "sigcomm25-3750481": {
-            "id": "sigcomm25-3750481",
-            "title": "HACK: Homomorphic Acceleration via Compression of the Key-Value Cache for Disaggregated LLM Inference",
-            "authors": "Zeyu Zhang; Haiying Shen; Shay Vargaftik; Ran Ben Basat; Michael Mitzenmacher; Minlan Yu",
-            "url": "https://doi.org/10.1145/3718958.3750481",
-            "arxiv_id": "2502.03589",
-            "via_arxiv": true,
-            "venue": "SIGCOMM 2025",
-            "year": 2025,
-            "source_name": "SIGCOMM",
-            "section": "infra",
-            "added": "2026-12-18",
-            "abstract": "Disaggregated Large Language Model (LLM) inference has gained popularity by decoupling the compute-intensive prefill stage from the memory-intensive decode stage, enabling the use of low-end, compute-focused GPUs for prefill and high-end, memory-rich GPUs for decode. This separation reduces cost while maintaining high throughput. However, transmitting Key-Value (KV) data between the two stages can induce high overhead, especially for long prompts. Additionally, the computation time overhead for prefill and decode is key for optimizing Job Completion Time (JCT), and KV data size can become prohibitive for long prompts and sequences. Existing KV quantization methods alleviate transmission and memory overhead by storing KV in low-bit formats, but attention still runs on dequantized BF16 KV in every iteration, incurring substantial recurring dequantization overhead and offering no reduction in attention compute. We propose Homomorphic Acceleration via Compression of the Key-Value cache (HACK) for disaggregated LLM inference. HACK keeps KV in a highly compressed INT2 form for transmission and caching, and it computes attention directly on the quantized KV. A lightweight approximation in the epilogue replaces per-iteration dequantization. HACK thereby reduces KV transmission, decode-time memory access, and attention computation together. Extensive trace-driven experiments show that HACK reduces average JCT by up to 70.9% compared to the disaggregated LLM inference baseline and by up to 53.5% compared to state-of-the-art KV quantization methods.",
-            "score": 8.0,
-            "why": "分离式推理下同态压缩KV，避免反复反量化，直击KV传输与JCT瓶颈",
-            "scored_on": "2026-12-18",
-            "topic": "KV Cache",
-            "tags": [
-              "kv-cache",
-              "disaggregated",
-              "compression"
-            ]
-          },
           "sigmod26-11453749168": {
             "id": "sigmod26-11453749168",
             "title": "HotPrefix: Hotness-Aware KV Cache Scheduling for Efficient Prefix Sharing in LLM Inference Systems",
@@ -742,52 +733,6 @@
             "added": "2026-12-18",
             "attempts": 2,
             "next_try": "2027-01-01"
-          },
-          "sigmod26-11453802077": {
-            "id": "sigmod26-11453802077",
-            "title": "KVDrive: A Holistic Multi-Tier KV Cache Management System for Long-Context LLM Inference",
-            "authors": "Jian Lin; Jiazhi Mi; Zicong Hong; Haodong Wang; Qianli Liu; Haoyue Zhang; Peng Li; Song Guo",
-            "url": "https://doi.org/10.1145/3802077",
-            "abstract": "Supporting long-context LLMs is challenging due to the substantial memory demands of the key-value (KV) cache. Existing offloading systems store the full cache in host memory and selectively fetch critical entries during decoding, but this strategy quickly hits a ceiling: sparsity cannot be pushed further without degrading accuracy. As a result, when context length and batch size grow, the volume of KV transfers rises sharply and becomes the dominant source of decoding latency. We present KVDrive, a holistic multi-tier KV cache management system spanning GPU memory, host DRAM, and SSD. Unlike prior work that pursues greater sparsity through algorithmic refinements, KVDrive tackles the problem from a systems perspective - jointly orchestrating cache placement, pipeline scheduling, and cross-tier coordination to sustain high-throughput inference under tight GPU budgets. KVDrive advances three fundamental capabilities: it adapts cache management to attention behavior to maximize reuse and minimize redundant data movement; it restructures the decoding pipeline to overlap I/O- and CPU/GPU compute-bound stages, eliminating stalls across heterogeneous resources; and it harmonizes data movement across memory tiers to unlock scalable long-context inference far beyond GPU and DRAM limits. We have implemented a fully functional prototype of KVDrive and evaluated it on long-context benchmarks with popular LLMs. The system achieves up to 1.74x higher throughput compared to state-of-the-art works while preserving accuracy.",
-            "arxiv_id": "2605.18071",
-            "via_arxiv": true,
-            "venue": "SIGMOD 2026",
-            "year": 2026,
-            "source_name": "SIGMOD",
-            "section": "infra",
-            "added": "2026-12-18",
-            "score": 8.0,
-            "why": "GPU/DRAM/SSD三级协同，联合放置、流水调度与跨层协调而非继续压稀疏度",
-            "scored_on": "2026-12-18",
-            "topic": "KV Cache 多级管理",
-            "tags": [
-              "kv-cache",
-              "offloading",
-              "multi-tier"
-            ]
-          },
-          "vldb26-f11216ac3f": {
-            "id": "vldb26-f11216ac3f",
-            "title": "ORBITFLOW: SLO-Aware Long-Context LLM Serving with Fine-Grained KV Cache Reconfiguration",
-            "authors": "Xinyue Ma; Heelim Hong; Taegeon Um; Jongseop Lee; Seoyeong Choy; Woo-Yeon Lee; Myeongjae Jeon",
-            "url": "https://www.vldb.org/pvldb/vol19/p1046-ma.pdf",
-            "pdf": "https://www.vldb.org/pvldb/vol19/p1046-ma.pdf",
-            "abstract": "Serving long-context LLMs is challenging because request lengths and batch composition vary during token generation, causing the memory footprint to fluctuate significantly at runtime. Offloading KV caches to host memory limits effective GPU memory usage, but existing static and predetermined offloading strategies cannot adapt to the rapidly shifting memory demands of long-context serving. This often leads to excessive CPU-to-GPU KV transfers that translate into latency spikes and frequent SLO violations. To address these challenges, we introduce OrbitFlow, a fine-grained and adaptive KV cache management system that meets latency SLOs in long-context LLM serving. OrbitFlow employs a lightweight ILP solver to decide which layers’ KV caches to retain on the GPU for each request, within memory capacity constraints. It continuously refines KV placements based on runtime feedback when the active plan becomes suboptimal during token generation. Under heavy load, OrbitFlow invokes a fallback mechanism to temporarily defer in-flight requests with large memory footprints, preserving overall SLO attainment. Our experiments demonstrate that OrbitFlow improves SLO attainment for TPOT and TBT by 62% and 66%, respectively, while reducing the 95th percentile (i.e., P95) latency by 38% and achieving up to 3.3× higher throughput compared to existing offloading methods. PVLDB Reference Format: Xinyue Ma, Heelim Hong, Taegeon Um, Jongseop Lee, Seoyeong Choy, Woo-Yeon Lee, and Myeongjae Jeon. Or",
-            "via_arxiv": false,
-            "venue": "VLDB 2026",
-            "year": 2026,
-            "source_name": "VLDB",
-            "section": "infra",
-            "added": "2026-12-18",
-            "score": 8.0,
-            "why": "ILP求解器按请求决定各层KV驻留GPU，运行时反馈持续调整以满足SLO",
-            "scored_on": "2026-12-18",
-            "topic": "KV Cache 重配置",
-            "tags": [
-              "kv-cache",
-              "offloading",
-              "slo"
-            ]
           },
           "isca26-isca66397-2026-00079": {
             "id": "isca26-isca66397-2026-00079",
@@ -830,29 +775,6 @@
             "added": "2026-12-18",
             "attempts": 2,
             "next_try": "2027-01-01"
-          },
-          "hpca26-hpca68181-2026-11408603": {
-            "id": "hpca26-hpca68181-2026-11408603",
-            "title": "V-Rex: Real-Time Streaming Video LLM Acceleration via Dynamic KV Cache Retrieval",
-            "authors": "Donghyuk Kim; Sejeong Yang; Wonjin Shin; Joo-Young Kim",
-            "url": "https://doi.org/10.1109/hpca68181.2026.11408603",
-            "abstract": "Streaming video large language models (LLMs) are increasingly used for real-time multimodal tasks such as video captioning, question answering, conversational agents, and augmented reality. However, these models face fundamental memory and computational challenges because their key-value (KV) caches grow substantially with continuous streaming video input. This process requires an iterative prefill stage, which is a unique feature of streaming video LLMs. Due to its iterative prefill stage, it suffers from significant limitations, including extensive computation, substantial data transfer, and degradation in accuracy. Crucially, this issue is exacerbated for edge deployment, which is the primary target for these models. In this work, we propose V-Rex, the first software-hardware co-designed accelerator that comprehensively addresses both algorithmic and hardware bottlenecks in streaming video LLM inference. At its core, V-Rex introduces ReSV, a training-free dynamic KV cache retrieval algorithm. ReSV exploits temporal and spatial similarity-based token clustering to reduce excessive KV cache memory across video frames. To fully realize these algorithmic benefits, V-Rex offers a compact, low-latency hardware accelerator with a dynamic KV cache retrieval engine (DRE), featuring bit-level and early-exit based computing units. V-Rex achieves unprecedented real-time of 3.9-8.3 FPS and energy-efficient streaming video LLM inference on edge deployment with negligible accuracy loss. While DRE only accounts for 2.2% power and 2.0% area, the system delivers 1.9-19.7x speedup and 3.1-18.5x energy efficiency improvements over AGX Orin GPU. This work is the first to comprehensively tackle KV cache retrieval across algorithms and hardware, enabling real-time streaming video LLM inference on resource-constrained edge devices.",
-            "arxiv_id": "2512.12284",
-            "via_arxiv": true,
-            "venue": "HPCA 2026",
-            "year": 2026,
-            "source_name": "HPCA",
-            "section": "infra",
-            "added": "2026-12-18",
-            "score": 7.8,
-            "why": "流式视频LLM的迭代prefill KV动态检索，软硬件协同加速器设计，边缘部署有真实测量",
-            "scored_on": "2026-12-18",
-            "topic": "KV Cache",
-            "tags": [
-              "kv-cache",
-              "video-llm",
-              "accelerator"
-            ]
           },
           "hpca26-hpca68181-2026-11408492": {
             "id": "hpca26-hpca68181-2026-11408492",
@@ -951,29 +873,6 @@
               "serving"
             ]
           },
-          "neurips25-6ea69f8116": {
-            "id": "neurips25-6ea69f8116",
-            "title": "MUSTAFAR: Promoting Unstructured Sparsity for KV Cache Pruning in LLM Inference",
-            "authors": "Donghyeon Joo; Helya Hosseini; Ramyad Hadidi; Bahar Asgari",
-            "url": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/6ea69f8116b7c01e3c3e43b62e6868fc-Abstract-Conference.html",
-            "venue": "NeurIPS 2025",
-            "year": 2025,
-            "source_name": "NeurIPS",
-            "section": "infra",
-            "added": "2026-12-18",
-            "abstract": "We demonstrate that unstructured sparsity significantly improves KV cache compression for LLMs, enabling sparsity levels up to 70\\% without compromising accuracy or requiring fine-tuning. We conduct a systematic exploration of pruning strategies and find per-token magnitude-based pruning as highly effective for both Key and Value caches under unstructured sparsity, surpassing prior structured pruning schemes. The Key cache benefits from prominent outlier elements, while the Value cache surprisingly benefits from a simple magnitude-based pruning despite its uniform distribution. KV cache size is the major bottleneck in decode performance due to high memory overhead for large context lengths. To address this, we use a bitmap-based sparse format and a custom attention kernel capable of compressing and directly computing over compressed caches pruned to arbitrary sparsity patterns, significantly accelerating memory-bound operations in decode computations and thereby compensating for the overhead of runtime pruning and compression. Our custom attention kernel coupled with the bitmap-based format delivers substantial compression of KV cache up to 45\\% of dense inference and thereby enables longer context lengths and increased tokens/sec throughput of up to 2.23$\\times$ compared to dense inference. Our pruning mechanism and sparse attention kernel is available at https://github.com/dhjoo98/mustafar.",
-            "pdf": "https://proceedings.neurips.cc/paper_files/paper/2025/file/6ea69f8116b7c01e3c3e43b62e6868fc-Paper-Conference.pdf",
-            "score": 8.0,
-            "why": "非结构化稀疏KV剪枝到70%配bitmap格式与自定义attention kernel，机制与kernel都落地",
-            "scored_on": "2026-12-18",
-            "topic": "KV Cache",
-            "tags": [
-              "kv-cache",
-              "sparsity",
-              "kernel",
-              "pruning"
-            ]
-          },
           "neurips25-8c2df4c35c": {
             "id": "neurips25-8c2df4c35c",
             "title": "MPCache: MPC-Friendly KV Cache Eviction for Efficient Private LLM Inference",
@@ -1040,28 +939,6 @@
               "compression"
             ]
           },
-          "iclr26-6b241c5154": {
-            "id": "iclr26-6b241c5154",
-            "title": "LouisKV: Efficient KV Cache Retrieval for Long Input-Output Sequences",
-            "authors": "WENBO WU; Qingyi Si; Xiurui Pan; Ye Wang; Jie Zhang",
-            "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b241c515433caae3051266668d808b7-Abstract-Conference.html",
-            "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/6b241c515433caae3051266668d808b7-Paper-Conference.pdf",
-            "abstract": "While Key-Value (KV) cache succeeds in reducing redundant computations in auto-regressive models, it introduces significant memory overhead, limiting its practical deployment in long-sequence scenarios. Existing KV retrieval methods attempt to mitigate this by dynamically retaining only a subset of KV entries on the GPU. However, they still suffer from notable efficiency and accuracy bottlenecks due to per-token retrieval and coarse-grained page-level KV management strategy, especially in long-output reasoning scenarios. With the emergence of large reasoning models, efficiently handling such scenarios has become increasingly important. To address this issue, we present two key observations: (1) critical KVs exhibit strong temporal locality during decoding, and (2) these KVs exhibit distinct distribution patterns across the input prompt and the generated output. Building on these observations, we propose \\emph{LouisKV}, an efficient KV cache retrieval framework designed for various long-sequence scenarios. Specifically, LouisKV introduces a semantic-aware retrieval strategy that leverages temporal locality to trigger retrieval only at semantic boundaries, drastically reducing computation and data transfer overhead. LouisKV also designs a decoupled, fine-grained management scheme that tailors differentiated strategies for input and output sequences to create retrieval units that better match the model's attention patterns, thereby enabling the precise identification of critical KVs. Furthermore, to boost system efficiency, LouisKV incorporates several kernel-level optimizations, including custom Triton and CUDA kernels to accelerate the KV clustering and retrieval. Evaluation results show that LouisKV achieves up to 4.7$\\times$ speedup over state-of-the-art KV retrieval methods while maintaining near-lossless accuracy across diverse long-sequence tasks, including long-input short-output, short-input long-output, and long-input long-output scenarios.",
-            "venue": "ICLR 2026",
-            "year": 2026,
-            "source_name": "ICLR",
-            "section": "infra",
-            "added": "2026-12-18",
-            "score": 7.8,
-            "why": "利用KV时间局部性与输入输出分布差异，改进长输出推理的检索粒度与页管理",
-            "scored_on": "2026-12-18",
-            "topic": "KV Cache",
-            "tags": [
-              "kv-cache",
-              "retrieval",
-              "long-context"
-            ]
-          },
           "iclr26-746222c187": {
             "id": "iclr26-746222c187",
             "title": "LookaheadKV: Fast and Accurate KV Cache Eviction by Glimpsing into the Future without Generation",
@@ -1081,28 +958,6 @@
             "tags": [
               "kv-cache",
               "eviction"
-            ]
-          },
-          "iclr26-b2b502c362": {
-            "id": "iclr26-b2b502c362",
-            "title": "ThinKV: Thought-Adaptive KV Cache Compression for Efficient Reasoning Models",
-            "authors": "Akshat Ramachandran; Marina Neseem; Charbel Sakr; Rangharajan Venkatesan; Brucek Khailany; Tushar Krishna",
-            "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/b2b502c3629beadda06311386d2c6f73-Abstract-Conference.html",
-            "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/b2b502c3629beadda06311386d2c6f73-Paper-Conference.pdf",
-            "abstract": "The long-output context generation of large reasoning models enables extended chain of thought (CoT) but also drives rapid growth of the key–value (KV) cache, quickly overwhelming GPU memory. To address this challenge, we propose ThinKV, a thought-adaptive KV cache compression framework. ThinKV is based on the observation that attention sparsity reveals distinct thought types with varying importance within the CoT. It applies a hybrid quantization–eviction strategy, assigning token precision by thought importance and progressively evicting tokens from less critical thoughts as reasoning trajectories evolve. Furthermore, to implement ThinKV, we design a kernel that extends PagedAttention to enable efficient reuse of evicted tokens' memory slots, eliminating compaction overheads. Extensive experiments on DeepSeek-R1-Distill, GPT-OSS, and NVIDIA AceReason across mathematics and coding benchmarks show that ThinKV achieves near-lossless accuracy with less than 5% of the original KV cache, while improving performance with up to 5.8x higher inference throughput over SoTA baselines.",
-            "venue": "ICLR 2026",
-            "year": 2026,
-            "source_name": "ICLR",
-            "section": "infra",
-            "added": "2026-12-18",
-            "score": 7.8,
-            "why": "按思维类型分配精度与淘汰，扩展PagedAttention复用槽位消除压缩开销，有kernel实现",
-            "scored_on": "2026-12-18",
-            "topic": "KV Cache",
-            "tags": [
-              "kv-cache",
-              "compression",
-              "paged-attention"
             ]
           },
           "iclr25-2a98af4fea": {
@@ -1214,28 +1069,6 @@
               "kv-cache",
               "compression",
               "sparse-coding"
-            ]
-          },
-          "icml25-li25dd": {
-            "id": "icml25-li25dd",
-            "title": "KVTuner: Sensitivity-Aware Layer-Wise Mixed-Precision KV Cache Quantization for Efficient and Nearly Lossless LLM Inference",
-            "authors": "Xing Li; Zeyu Xing; Yiming Li; Linping Qu; Hui-Ling Zhen; Yiwu Yao; Wulong Liu; Sinno Jialin Pan; Mingxuan Yuan",
-            "url": "https://proceedings.mlr.press/v267/li25dd.html",
-            "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/li25dd/li25dd.pdf",
-            "venue": "ICML 2025",
-            "year": 2025,
-            "source_name": "ICML",
-            "section": "infra",
-            "added": "2026-12-18",
-            "abstract": "KV cache quantization can improve Large Language Models (LLMs) inference throughput and latency in long contexts and large batch-size scenarios while preserving LLMs effectiveness. However, current methods have three unsolved issues: overlooking layer-wise sensitivity to KV cache quantization, high overhead of online fine-grained decision-making, and low flexibility to different LLMs and constraints. Therefore, we theoretically analyze the inherent correlation of layer-wise transformer attention patterns to KV cache quantization errors and study why key cache is generally more important than value cache for quantization error reduction. We further propose a simple yet effective framework KVTuner to adaptively search for the optimal hardware-friendly layer-wise KV quantization precision pairs for coarse-grained KV cache with multi-objective optimization and directly utilize the offline searched configurations during online inference. To reduce the computational cost of offline calibration, we utilize the intra-layer KV precision pair pruning and inter-layer clustering to reduce the search space. Experimental results show that we can achieve nearly lossless 3.25-bit mixed precision KV cache quantization for LLMs like Llama-3.1-8B-Instruct and 4.0-bit for sensitive models like Qwen2.5-7B-Instruct on mathematical reasoning tasks. The maximum inference throughput can be improved by 21.25% compared with KIVI-KV8 quantization over various context lengths. Our code and searched configurations are available at https://github.com/cmd2001/KVTuner.",
-            "score": 7.8,
-            "why": "分析层间量化敏感性与key/value差异，离线搜索硬件友好混合精度，避免在线决策开销",
-            "scored_on": "2026-12-18",
-            "topic": "LLM Serving & Inference",
-            "tags": [
-              "kv-cache",
-              "quantization",
-              "mixed-precision"
             ]
           }
         },
@@ -1601,8 +1434,8 @@
             "score": 8.3
           },
           "osdi26-liu-guangda": {
-            "date": "2026-12-24",
-            "outcome": "held",
+            "date": "2026-12-27",
+            "outcome": "picked",
             "score": 8.68
           },
           "osdi26-luo": {
@@ -1654,6 +1487,46 @@
             "date": "2026-12-26",
             "outcome": "held",
             "score": 8.1
+          },
+          "hpca26-hpca68181-2026-11408603": {
+            "date": "2026-12-27",
+            "outcome": "below",
+            "score": 7.48
+          },
+          "icml25-li25dd": {
+            "date": "2026-12-27",
+            "outcome": "below",
+            "score": 7.55
+          },
+          "sigcomm25-3750481": {
+            "date": "2026-12-27",
+            "outcome": "picked",
+            "score": 8.78
+          },
+          "iclr26-b2b502c362": {
+            "date": "2026-12-27",
+            "outcome": "held",
+            "score": 8.6
+          },
+          "sigmod26-11453802077": {
+            "date": "2026-12-27",
+            "outcome": "held",
+            "score": 8.35
+          },
+          "vldb26-f11216ac3f": {
+            "date": "2026-12-27",
+            "outcome": "held",
+            "score": 8.1
+          },
+          "iclr26-6b241c5154": {
+            "date": "2026-12-27",
+            "outcome": "held",
+            "score": 8.1
+          },
+          "neurips25-6ea69f8116": {
+            "date": "2026-12-27",
+            "outcome": "held",
+            "score": 8.13
           }
         }
       },
@@ -1754,8 +1627,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.514,
-          "low_days": 1
+          "standing": 0.26,
+          "low_days": 0
         },
         "2612.14543": {
           "id": "2612.14543",
@@ -1859,8 +1732,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.568,
-          "low_days": 1
+          "standing": 0.481,
+          "low_days": 0
         },
         "2612.12029": {
           "id": "2612.12029",
@@ -1957,8 +1830,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.162,
-          "low_days": 0
+          "standing": 0.091,
+          "low_days": 0,
+          "anchor_rate": 0.09
         },
         "2612.11674": {
           "id": "2612.11674",
@@ -2071,8 +1945,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.703,
-          "low_days": 4
+          "standing": 0.545,
+          "low_days": 5
         },
         "2612.07603": {
           "id": "2612.07603",
@@ -2171,8 +2045,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.608,
-          "low_days": 1,
+          "standing": 0.766,
+          "low_days": 2,
           "anchor_rate": 0.62
         },
         "2611.40264": {
@@ -2276,8 +2150,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.649,
-          "low_days": 4
+          "standing": 0.831,
+          "low_days": 5
         },
         "2611.36893": {
           "id": "2611.36893",
@@ -2379,8 +2253,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.662,
-          "low_days": 1
+          "standing": 0.818,
+          "low_days": 2
         },
         "2611.27596": {
           "id": "2611.27596",
@@ -2477,8 +2351,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.216,
-          "low_days": 0
+          "standing": 0.143,
+          "low_days": 0,
+          "anchor_rate": 0.09
         },
         "2611.26020": {
           "id": "2611.26020",
@@ -2574,8 +2449,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.635,
-          "low_days": 1,
+          "standing": 0.792,
+          "low_days": 2,
           "anchor_rate": 0.62
         },
         "2612.31652": {
@@ -2675,114 +2550,8 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "standing": 0.865,
-          "low_days": 1
-        },
-        "2612.26085": {
-          "id": "2612.26085",
-          "title": "EvoDP: Capacity- and Prefix-Aware Decode Rank Scheduling for Disaggregated LLM Serving",
-          "authors": [
-            "Zuxi Chen",
-            "Yuhuan Zhao",
-            "Mo Zhou",
-            "Jiawei Liang",
-            "Yiting Chen",
-            "Zibo Wang",
-            "Zhibin Wang",
-            "Sheng Zhong",
-            "Chen Tian"
-          ],
-          "published": "2026-12-16T07:52:29Z",
-          "updated": "2026-12-16T07:52:29Z",
-          "primary_category": "cs.DC",
-          "categories": [
-            "cs.DC",
-            "cs.LG"
-          ],
-          "comment": "",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.26085",
-          "url": "https://arxiv.org/abs/2612.26085",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.7,
-          "score_source": "deep",
-          "pick_why": "值得读：机制清晰、真实 H200 大规模测量、消融完整，是 KV 容量感知 rank 调度的扎实系统工作",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "disaggregation",
-            "scheduling"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.26085v1/intro_overview.svg",
-              "caption": "Figure 1 : Decode rank scheduling problem in disaggregated DPA serving. (a) Binding requests to workers without KV capacity admission either stalls behind saturated hot ranks or re-transfers cached prefixes on cold ranks. (b) At an intra-instance controller, stale periodic snapshots cause concurrent overcommitment while incremental KV releases let small arrivals bypass and starve large prompts. (c) The resulting three scheduling questions and EvoDP’s corresponding controller modules.",
-              "width": 476,
-              "height": 342,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.26085v1/figure1_3p2d.svg",
-              "caption": "Figure 3 : Production multi-turn trace replay across a 16-rank DPA decode instance (two-run means, Section 6.1 ). (a) SMG cuts logical KV transfer by 53% and median TTFT by 9% over Token, yet raises TTFT p99 by 66%. (b) Requests per run waiting ≥ 4 \\geq 4 s in local decode preallocation queues across the 16 sorted ranks.",
-              "width": 476,
-              "height": 377,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.26085v1/strategy_comparison.svg",
-              "caption": "Figure 7 : Seven policies on the production trace replay across two runs (top/dark for Run 1, bottom/pale for Run 2). Logical KV totals all completed requests per run (Table 4 ), and dashed lines separate SGLang policies from separate-stack NVIDIA Dynamo 1.6.1 ( ∗ ).",
-              "width": 476,
-              "height": 257,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.7,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 8.5,
-                "reason": "ACK 对账的全 prompt 容量准入、≤2 副本亲和评分、老化 spill 与单目标排空，机制具体可迁移"
-              },
-              "fit": {
-                "score": 9.5,
-                "reason": "正中 KV cache 方向：P/D 分离下 DPA decode rank 的 KV 容量准入、前缀复用与跨 rank spill"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "40 张 H200、GLM-5.3、生产 trace 回放，7 个 baseline 含 Dynamo/SMG，含逐模块消融与 EP barrier profiling"
-              },
-              "novelty": {
-                "score": 7.5,
-                "reason": "把准入控制、前缀亲和与反饥饿排空组合进 intra-instance 控制器，相对 SMG/Dynamo 有实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "P/D 分离 DPA 解码实例中，前缀亲和路由会打满热门 rank 的 KV 池并造成本地队列阻塞，纯负载均衡又浪费前缀缓存",
-            "summary": "EvoDP 在解码实例内部控制器上做 rank 调度：用累计 ACK 对账的完整 prompt 容量门控避免异步快照下的超额提交，用控制器本地派发历史在至多两个偏好 rank 上估计前缀复用并统一打分，再用老化阈值触发跨 rank spill 与单目标排空防止大 prompt 饥饿。在 40 张 H200 上回放生产 trace，逻辑 KV 流量降 45.6%、4s TTFT goodput 升 3.9%，内存压力下 4s 达标率 92.0%（SMG 61.5%），TTFT p99 降 44.6%–89.8%。",
-            "verdict": "值得读：机制清晰、真实 H200 大规模测量、消融完整，是 KV 容量感知 rank 调度的扎实系统工作",
-            "highlights": [
-              "累计 ACK 账本消除异步快照窗口的超额提交，且不引入同步 RPC",
-              "仅用控制器本地派发历史估计前缀命中，免去跨主机 eviction 事件流",
-              "老化 spill + 单目标排空解决大 prompt 被小请求反复插队饥饿",
-              "副本提升降低 MoE EP barrier 的 rank 间注意力偏斜（DeepEP 等待降 29%）"
-            ],
-            "evidence": "40×H200、GLM-5.3 FP8 KV、16 rank DPA；生产 trace 15,042 请求：逻辑 KV 34.2 vs 62.8 TiB，TTFT p99 22.8s vs SMG 41.1s；压力下 4s 达标 92.0% vs 84.3%/61.5%",
-            "limitations": "单 16-rank 解码实例、单一模型与私有 trace；head protection 原型在 alternate-release 场景会误延迟，需解耦",
-            "takeaway": "准入用完整冷启动预算而非扣减预测前缀命中，可把内存安全与前缀缓存状态漂移解耦",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18",
-          "in_focus": true,
-          "anchor_rate": 0.69,
-          "standing": 0.041,
-          "low_days": 0
+          "standing": 0.558,
+          "low_days": 2
         },
         "2612.25912": {
           "id": "2612.25912",
@@ -2879,7 +2648,7 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.297,
+          "standing": 0.429,
           "low_days": 0
         },
         "2612.13790": {
@@ -2985,7 +2754,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.338,
+          "standing": 0.234,
           "low_days": 0
         },
         "2611.41720": {
@@ -3085,8 +2854,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.811,
-          "low_days": 4
+          "standing": 0.377,
+          "low_days": 0
         },
         "2611.25112": {
           "id": "2611.25112",
@@ -3191,7 +2960,7 @@
           "held_on": "2026-12-18",
           "in_focus": true,
           "anchor_rate": 0.69,
-          "standing": 0.365,
+          "standing": 0.286,
           "low_days": 0
         },
         "2611.25078": {
@@ -3267,8 +3036,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.419,
-          "low_days": 0
+          "standing": 0.61,
+          "low_days": 1
         },
         "2612.31839": {
           "id": "2612.31839",
@@ -3371,7 +3140,7 @@
           "held_on": "2026-12-22",
           "in_focus": true,
           "anchor_rate": 0.69,
-          "standing": 0.081,
+          "standing": 0.221,
           "low_days": 0
         },
         "2611.38220": {
@@ -3477,7 +3246,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.378,
+          "standing": 0.156,
           "low_days": 0
         },
         "2611.28702": {
@@ -3558,8 +3327,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.595,
-          "low_days": 3
+          "standing": 0.532,
+          "low_days": 4
         },
         "2611.26980": {
           "id": "2611.26980",
@@ -3665,8 +3434,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.446,
-          "low_days": 0
+          "standing": 0.597,
+          "low_days": 1
         },
         "2612.26616": {
           "id": "2612.26616",
@@ -3764,8 +3533,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.135,
-          "low_days": 0,
+          "standing": 0.584,
+          "low_days": 1,
           "anchor_rate": 0.69
         },
         "2612.13607": {
@@ -3867,9 +3636,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.054,
+          "standing": 0.13,
           "low_days": 0,
-          "anchor_rate": 0.69
+          "anchor_rate": 0.09
         },
         "2611.28522": {
           "id": "2611.28522",
@@ -3969,8 +3738,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.554,
-          "low_days": 2
+          "standing": 0.636,
+          "low_days": 3
         },
         "2611.26106": {
           "id": "2611.26106",
@@ -4072,7 +3841,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.243,
+          "standing": 0.208,
           "low_days": 0
         },
         "2612.14344": {
@@ -4178,8 +3947,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.757,
-          "low_days": 4
+          "standing": 0.688,
+          "low_days": 5
         },
         "2612.31797": {
           "id": "2612.31797",
@@ -4281,7 +4050,7 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "standing": 0.108,
+          "standing": 0.182,
           "low_days": 0,
           "anchor_rate": 0.69
         },
@@ -4383,8 +4152,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.473,
-          "low_days": 0
+          "standing": 0.649,
+          "low_days": 1
         },
         "2612.14381": {
           "id": "2612.14381",
@@ -4484,8 +4253,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.784,
-          "low_days": 4
+          "standing": 0.714,
+          "low_days": 5
         },
         "2612.32023": {
           "id": "2612.32023",
@@ -4588,8 +4357,8 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "standing": 0.527,
-          "low_days": 1
+          "standing": 0.442,
+          "low_days": 0
         },
         "2611.30417": {
           "id": "2611.30417",
@@ -4695,8 +4464,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.973,
-          "low_days": 4
+          "standing": 0.974,
+          "low_days": 5
         },
         "2611.29092": {
           "id": "2611.29092",
@@ -4782,8 +4551,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.851,
-          "low_days": 4
+          "standing": 0.909,
+          "low_days": 5
         },
         "2612.19709": {
           "id": "2612.19709",
@@ -4865,7 +4634,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.311,
+          "standing": 0.195,
           "low_days": 0
         },
         "2612.13771": {
@@ -4967,9 +4736,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.068,
+          "standing": 0.052,
           "low_days": 0,
-          "anchor_rate": 0.69
+          "anchor_rate": 0.16
         },
         "2611.26857": {
           "id": "2611.26857",
@@ -5069,8 +4838,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.878,
-          "low_days": 4
+          "standing": 0.935,
+          "low_days": 5
         },
         "2612.11419": {
           "id": "2612.11419",
@@ -5158,8 +4927,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.459,
-          "low_days": 0
+          "standing": 0.74,
+          "low_days": 1
         },
         "2612.11196": {
           "id": "2612.11196",
@@ -5262,9 +5031,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.122,
+          "standing": 0.039,
           "low_days": 0,
-          "anchor_rate": 0.88
+          "anchor_rate": 0.16
         },
         "2611.39543": {
           "id": "2611.39543",
@@ -5359,7 +5128,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.203,
+          "standing": 0.299,
           "low_days": 0
         },
         "2612.14422": {
@@ -5470,8 +5239,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.581,
-          "low_days": 1
+          "standing": 0.87,
+          "low_days": 2
         },
         "2612.28635": {
           "id": "2612.28635",
@@ -5575,8 +5344,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.797,
-          "low_days": 4
+          "standing": 0.922,
+          "low_days": 5
         },
         "2612.32638": {
           "id": "2612.32638",
@@ -5683,8 +5452,8 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "standing": 0.716,
-          "low_days": 4
+          "standing": 0.753,
+          "low_days": 5
         },
         "2612.22447": {
           "id": "2612.22447",
@@ -5789,8 +5558,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.622,
-          "low_days": 3
+          "standing": 0.494,
+          "low_days": 0
         },
         "2612.07902": {
           "id": "2612.07902",
@@ -5897,9 +5666,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.189,
+          "standing": 0.104,
           "low_days": 0,
-          "anchor_rate": 0.62
+          "anchor_rate": 0.09
         },
         "2612.05370": {
           "id": "2612.05370",
@@ -6001,8 +5770,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.676,
-          "low_days": 4
+          "standing": 0.896,
+          "low_days": 5
         },
         "2611.40469": {
           "id": "2611.40469",
@@ -6104,8 +5873,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.824,
-          "low_days": 3
+          "standing": 0.519,
+          "low_days": 4
         },
         "2611.39994": {
           "id": "2611.39994",
@@ -6214,8 +5983,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.892,
-          "low_days": 4
+          "standing": 0.948,
+          "low_days": 5
         },
         "2611.35764": {
           "id": "2611.35764",
@@ -6320,8 +6089,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.905,
-          "low_days": 4
+          "standing": 0.857,
+          "low_days": 5
         },
         "2611.32295": {
           "id": "2611.32295",
@@ -6422,8 +6191,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.946,
-          "low_days": 4
+          "standing": 0.468,
+          "low_days": 0
         },
         "2611.31105": {
           "id": "2611.31105",
@@ -6527,8 +6296,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.77,
-          "low_days": 4
+          "standing": 0.805,
+          "low_days": 5
         },
         "2611.26435": {
           "id": "2611.26435",
@@ -6636,8 +6405,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.932,
-          "low_days": 4
+          "standing": 0.623,
+          "low_days": 5
         },
         "2612.34404": {
           "id": "2612.34404",
@@ -6742,8 +6511,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.73,
-          "low_days": 3,
+          "standing": 0.571,
+          "low_days": 4,
           "held_on": "2026-12-23"
         },
         "2612.34363": {
@@ -6844,7 +6613,7 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.23,
+          "standing": 0.247,
           "low_days": 0,
           "held_on": "2026-12-23",
           "anchor_rate": 0.34
@@ -6943,7 +6712,7 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.149,
+          "standing": 0.273,
           "low_days": 0,
           "held_on": "2026-12-23",
           "anchor_rate": 0.75
@@ -7049,8 +6818,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.838,
-          "low_days": 4,
+          "standing": 0.662,
+          "low_days": 5,
           "held_on": "2026-12-23"
         },
         "vldb26-5819c25b4b": {
@@ -7124,86 +6893,10 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.257,
+          "standing": 0.078,
           "low_days": 0,
-          "held_on": "2026-12-24"
-        },
-        "osdi26-liu-guangda": {
-          "id": "osdi26-liu-guangda",
-          "title": "ECHO: Efficient KV Cache Offloading with Lossless Prefetching for Serving Native Sparse Attention LLMs",
-          "authors": [
-            "Guangda Liu",
-            "Wenhao Chen",
-            "Chengwei Li",
-            "Zhenyu Ning",
-            "Jing Lin",
-            "Yiwu Yao",
-            "Quan Chen",
-            "Shixuan Sun",
-            "Jieru Zhao",
-            "Minyi Guo"
-          ],
-          "url": "https://www.usenix.org/conference/osdi26/presentation/liu-guangda",
-          "pdf": "https://www.usenix.org/system/files/osdi26-liu-guangda.pdf",
-          "venue": "OSDI 2026",
-          "categories": [],
-          "arxiv_id": "",
-          "comment": "",
-          "published": "",
-          "updated": "2026-12-18",
-          "section": "infra",
-          "topics": [],
-          "source": "venue",
-          "source_name": "OSDI",
-          "score": 8.68,
-          "score_source": "deep",
-          "pick_why": "值得读：机制清晰、真实硬件测量充分、开源可复现，是 KV cache 卸载与图执行兼容性的扎实系统工作",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "offloading",
-            "sparse-attention"
-          ],
-          "figures": [],
-          "deep": {
-            "score": 8.68,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 8.5,
-                "reason": "图友好缓存管理器（GPU 元数据张量+并行 allocate/free/recall）与基于 EMA 预测第 k 大分数的无损预取，机制具体可迁移"
-              },
-              "fit": {
-                "score": 9.5,
-                "reason": "正中 KV cache 卸载/预取/稀疏注意力 serving 核心方向，基于 SGLang+DeepGEMM 实现"
-              },
-              "experiments": {
-                "score": 8.5,
-                "reason": "8×H20 真实测量，对比 SGLang/vLLM，含吞吐、延迟分解、命中率与预取消融，但预取端到端增益仅 4%"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "首次针对原生稀疏注意力（DSA）做图内动态卸载，EMA 阈值预测实现无损预取，区别于 InfiniGen/FreeKV 的有损预取"
-              }
-            },
-            "red_flags": [],
-            "problem": "原生稀疏注意力 LLM 的 KV cache 仍随上下文线性增长，HBM 容量限制并发与吞吐，且现有卸载系统不支持 CUDA Graph、预取有损",
-            "summary": "ECHO 面向 DeepSeek-V3.2 等原生稀疏注意力模型，将 MLA KV cache 卸载到主机内存，用全 GPU 元数据张量与并行 allocate/free/recall 实现可被 CUDA Graph 捕获的缓存管理；并利用 indexer 分数的数值可预测性（EMA 预测第 k 大分数）做无损的 query 内/query 间预取，融合进 indexer kernel 流水线。在 8×H20 上吞吐最高提升 2.15×（SGLang）与 4.1×（vLLM），轻载延迟基本持平。",
-            "verdict": "值得读：机制清晰、真实硬件测量充分、开源可复现，是 KV cache 卸载与图执行兼容性的扎实系统工作",
-            "highlights": [
-              "全 GPU 元数据+并行 allocate/free/recall，使解码路径完整落入单个 CUDA Graph",
-              "EMA 预测第 k 大 index score，将 top-k 转为阈值预取，保证无损召回",
-              "warp specialization 三阶段流水线将预取与 indexer GEMM 重叠"
-            ],
-            "evidence": "8×H20(96GB)+PCIe Gen5，DeepSeek-V3.2 AWQ，InfiniteBench 318 请求 80K-100K；Inf 速率下 2.15×/4.1× 吞吐，GPU 池限 110K 时 4.12×；卸载开销 1.15ms 占解码 0.28%",
-            "limitations": "预取端到端增益仅 4%，ITL 轻载开销达 27.8%，依赖 DSA indexer 特性，prefill 预取收益有限",
-            "takeaway": "把动态缓存管理全部做成定长 GPU 张量上的并行操作，是让卸载系统兼容 CUDA Graph 的关键设计",
-            "topic": "LLM Serving & Inference"
-          },
-          "in_focus": true,
-          "standing": 0.176,
-          "low_days": 0,
-          "held_on": "2026-12-24"
+          "held_on": "2026-12-24",
+          "anchor_rate": 0.09
         },
         "osdi26-luo": {
           "id": "osdi26-luo",
@@ -7270,7 +6963,7 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.284,
+          "standing": 0.312,
           "low_days": 0,
           "held_on": "2026-12-24"
         },
@@ -7369,9 +7062,10 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.5,
-          "low_days": 1,
-          "held_on": "2026-12-24"
+          "standing": 0.117,
+          "low_days": 0,
+          "held_on": "2026-12-24",
+          "anchor_rate": 0.03
         },
         "nsdi26-liu-yuhan": {
           "id": "nsdi26-liu-yuhan",
@@ -7453,8 +7147,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.919,
-          "low_days": 1,
+          "standing": 0.701,
+          "low_days": 2,
           "held_on": "2026-12-24"
         },
         "2612.38796": {
@@ -7557,7 +7251,7 @@
             "in_focus": true
           },
           "in_focus": true,
-          "standing": 0.27,
+          "standing": 0.325,
           "low_days": 0,
           "held_on": "2026-12-24"
         },
@@ -7635,8 +7329,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.541,
-          "low_days": 3,
+          "standing": 0.844,
+          "low_days": 4,
           "held_on": "2026-12-24"
         },
         "2612.37607": {
@@ -7743,8 +7437,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.743,
-          "low_days": 3,
+          "standing": 0.779,
+          "low_days": 4,
           "held_on": "2026-12-24"
         },
         "2612.38268": {
@@ -7843,8 +7537,8 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.959,
-          "low_days": 3,
+          "standing": 0.727,
+          "low_days": 4,
           "held_on": "2026-12-24"
         },
         "nsdi26-agarwal": {
@@ -7920,8 +7614,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.986,
-          "low_days": 3,
+          "standing": 0.675,
+          "low_days": 4,
           "held_on": "2026-12-24"
         },
         "2612.40502": {
@@ -7995,8 +7689,8 @@
             "in_focus": true
           },
           "in_focus": true,
-          "anchor_rate": 0.69,
-          "standing": 0.095,
+          "anchor_rate": 0.09,
+          "standing": 0.065,
           "low_days": 0,
           "held_on": "2026-12-25"
         },
@@ -8175,7 +7869,7 @@
             "in_focus": true
           },
           "in_focus": true,
-          "standing": 0.432,
+          "standing": 0.403,
           "low_days": 0,
           "held_on": "2026-12-25"
         },
@@ -8284,8 +7978,8 @@
             "in_focus": true
           },
           "in_focus": true,
-          "standing": 0.689,
-          "low_days": 1,
+          "standing": 0.961,
+          "low_days": 2,
           "held_on": "2026-12-25"
         },
         "2612.39579": {
@@ -8385,7 +8079,7 @@
             "in_focus": true
           },
           "in_focus": true,
-          "standing": 0.324,
+          "standing": 0.416,
           "low_days": 0,
           "held_on": "2026-12-25"
         },
@@ -8487,8 +8181,8 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.486,
-          "low_days": 0,
+          "standing": 0.506,
+          "low_days": 1,
           "held_on": "2026-12-25"
         },
         "icml25-li25du": {
@@ -8565,7 +8259,7 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.392,
+          "standing": 0.364,
           "low_days": 0,
           "held_on": "2026-12-26"
         },
@@ -8640,12 +8334,420 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.405,
+          "standing": 0.39,
           "low_days": 0,
           "held_on": "2026-12-26"
+        },
+        "iclr26-b2b502c362": {
+          "id": "iclr26-b2b502c362",
+          "title": "ThinKV: Thought-Adaptive KV Cache Compression for Efficient Reasoning Models",
+          "authors": [
+            "Akshat Ramachandran",
+            "Marina Neseem",
+            "Charbel Sakr",
+            "Rangharajan Venkatesan",
+            "Brucek Khailany",
+            "Tushar Krishna"
+          ],
+          "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/b2b502c3629beadda06311386d2c6f73-Abstract-Conference.html",
+          "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/b2b502c3629beadda06311386d2c6f73-Paper-Conference.pdf",
+          "venue": "ICLR 2026",
+          "categories": [],
+          "arxiv_id": "",
+          "comment": "",
+          "published": "",
+          "updated": "2026-12-18",
+          "section": "infra",
+          "topics": [],
+          "source": "venue",
+          "source_name": "ICLR",
+          "score": 8.6,
+          "score_source": "deep",
+          "pick_why": "值得读：算法-系统协同设计具体，有真实 GPU 测量与内核改造，KV 压缩方向可直接借鉴。",
+          "pick_topic": "LLM Serving & Inference",
+          "pick_tags": [
+            "kv-cache",
+            "compression",
+            "paged-attention"
+          ],
+          "figures": [],
+          "deep": {
+            "score": 8.6,
+            "uncapped_score": null,
+            "rubric": {
+              "mechanism": {
+                "score": 8.5,
+                "reason": "用注意力稀疏度把 CoT 分为 R/E/T 三类，按类分配 8/4/2-bit 精度并做渐进淘汰；CT 扩展 PagedAttention 块表，用 eviction mask 原地复用槽位，避免 gather 压缩。"
+              },
+              "fit": {
+                "score": 9.5,
+                "reason": "正中 KV cache 管理核心：分页显存分配、量化与淘汰混合、decode 期压缩，并给出 PagedAttention 内核改造。"
+              },
+              "experiments": {
+                "score": 8.5,
+                "reason": "A100/GH200 上 8 个 LRM、AIME/LiveCodeBench/MATH-500，对比 R-KV/H2O/KIVI/PM-KVQ，含 iso-batch 消融与 vLLM 集成；但部分基线为自实现。"
+              },
+              "novelty": {
+                "score": 7.5,
+                "reason": "thought 级量化+淘汰与无压缩槽位复用是相对 R-KV/LazyEviction 的实质增量，但稀疏度分类与 K-means 淘汰均为已有组件组合。"
+              }
+            },
+            "red_flags": [],
+            "problem": "长 CoT 推理使 KV cache 迅速膨胀，现有 token 级淘汰/量化在极高压缩下精度崩塌且 gather 压缩开销大。",
+            "summary": "ThinKV 观察到注意力稀疏度可区分推理/执行/转移三类 thought，据此按重要性分配 8/4/2-bit 量化精度，并在转移 thought 出现时按 {64,32,16,8,4} 调度渐进淘汰旧段。系统侧扩展 PagedAttention 块表，用 eviction mask 原地复用被淘汰槽位，消除 gather 压缩。在 8 个 LRM 上以 <5% KV 内存达到近无损精度，吞吐最高提升 5.8×。",
+            "verdict": "值得读：算法-系统协同设计具体，有真实 GPU 测量与内核改造，KV 压缩方向可直接借鉴。",
+            "highlights": [
+              "注意力稀疏度三模态分解 thought 类型，KDE 离线标定阈值，τ=128 刷新",
+              "TBQ 按 thought 重要性分配 NVFP4/ternary 精度，平均 3.4-3.8 bit",
+              "CT 块表加 eviction mask 原地复用槽位，利用注意力置换不变性免重排",
+              "量化会膨胀生成长度 5.1×，混合淘汰可抑制该效应"
+            ],
+            "evidence": "R1-Llama-8B 32K 生成：ThinKV 1024 预算 2.51% 内存，A100 吞吐 8412 tok/s vs R-KV(ovl) 2320；iso-batch 256 下 1.6×；vLLM 集成 batch 256 达 6622 vs 4883 tok/s。",
+            "limitations": "不适用于长输入场景；依赖离线标定层与阈值；部分基线为自实现，且需按模型调 |L*|、|T|。",
+            "takeaway": "把压缩粒度从 token 提升到语义段，并让淘汰与分页块表协同做原地槽位复用，是避免 gather 开销的可迁移思路。",
+            "topic": "LLM Serving & Inference"
+          },
+          "in_focus": true,
+          "standing": 0.169,
+          "low_days": 0,
+          "held_on": "2026-12-27"
+        },
+        "sigmod26-11453802077": {
+          "id": "sigmod26-11453802077",
+          "title": "KVDrive: A Holistic Multi-Tier KV Cache Management System for Long-Context LLM Inference",
+          "authors": [
+            "Jian Lin",
+            "Jiazhi Mi",
+            "Zicong Hong",
+            "Haodong Wang",
+            "Qianli Liu",
+            "Haoyue Zhang",
+            "Peng Li",
+            "Song Guo"
+          ],
+          "url": "https://doi.org/10.1145/3802077",
+          "pdf": "https://arxiv.org/pdf/2605.18071",
+          "venue": "SIGMOD 2026",
+          "categories": [],
+          "arxiv_id": "2605.18071",
+          "comment": "",
+          "published": "",
+          "updated": "2026-12-18",
+          "section": "infra",
+          "topics": [],
+          "source": "venue",
+          "source_name": "SIGMOD",
+          "score": 8.35,
+          "score_source": "deep",
+          "pick_why": "值得读：多级KV卸载的系统级协同设计具体、实验扎实，可直接借鉴到自己的serving系统",
+          "pick_topic": "LLM Serving & Inference",
+          "pick_tags": [
+            "kv-cache",
+            "offloading",
+            "multi-tier"
+          ],
+          "figures": [
+            {
+              "url": "https://arxiv.org/html/2605.18071v1/dsa.png",
+              "caption": "Figure 1. An example of sparse attention in a 32-layer, 8-head model.",
+              "width": 184,
+              "height": 124,
+              "alt": "Refer to caption",
+              "kind": "raster"
+            },
+            {
+              "url": "https://arxiv.org/html/2605.18071v1/existing_work1.png",
+              "caption": "(a)",
+              "width": 101,
+              "height": 44,
+              "alt": "Refer to caption",
+              "kind": "raster"
+            },
+            {
+              "url": "https://arxiv.org/html/2605.18071v1/existing_work2.png",
+              "caption": "(b)",
+              "width": 101,
+              "height": 39,
+              "alt": "Refer to caption",
+              "kind": "raster"
+            }
+          ],
+          "deep": {
+            "score": 8.35,
+            "uncapped_score": null,
+            "rubric": {
+              "mechanism": {
+                "score": 8.0,
+                "reason": "滑动窗口+lookahead淘汰、2D层-头窗口分配、SFC三阶段解耦流水、SSD extent布局与并行稀疏同步，机制具体可迁移"
+              },
+              "fit": {
+                "score": 10.0,
+                "reason": "正中KV cache卸载/多级存储/流水调度核心方向，覆盖HBM-DRAM-SSD三层"
+              },
+              "experiments": {
+                "score": 8.0,
+                "reason": "L20/H20/4090三平台真实测量，对比Quest/ShadowKV/RetroInfer等8基线，含消融与精度表，但部分消融仅单层"
+              },
+              "novelty": {
+                "score": 7.0,
+                "reason": "各组件多为已有思路组合（SnapKV warm-up、ShadowKV gather），但系统级协同与SSD分层设计有实质增量"
+              }
+            },
+            "red_flags": [],
+            "problem": "长上下文/大batch下KV cache超出GPU与DRAM容量，稀疏卸载的传输与流水停顿成为解码瓶颈",
+            "summary": "KVDrive面向长上下文LLM推理，构建HBM-DRAM-SSD三级KV cache管理系统：用注意力感知的滑动窗口缓存与lookahead淘汰减少重复传输，用SFC解耦流水重叠选择/取数/计算，并用重要性引导预热、SSD extent布局与并行稀疏同步扩展容量。在L20/H20/4090上相比ShadowKV等最高提升1.74倍吞吐且精度持平。",
+            "verdict": "值得读：多级KV卸载的系统级协同设计具体、实验扎实，可直接借鉴到自己的serving系统",
+            "highlights": [
+              "滑动窗口+lookahead淘汰，窗口×3使每步传输从500MB降至12.5MB",
+              "2D层-头窗口分配建模为MCKP离线求解，按注意力局部性分配GPU缓存",
+              "SFC三阶段解耦+微批流水，消除选择与取数的GPU停顿",
+              "SSD extent语义连续打包+层头分区+并行稀疏同步，SSD吞吐仅降40%"
+            ],
+            "evidence": "L20/H20/4090三平台，Llama-3-8B-1048K等4模型，RULER/LongBench；吞吐最高1.74×，LA淘汰命中率提升0.9-3.9%，4090比H20基线吞吐高3×",
+            "limitations": "部分消融仅单层测量；依赖离线profiling与预跑校准；未与量化/压缩结合",
+            "takeaway": "把KV卸载从算法稀疏转向系统协同：缓存复用、流水重叠、分层存储三者联动才能突破带宽墙",
+            "topic": "LLM Serving & Inference"
+          },
+          "in_focus": true,
+          "standing": 0.338,
+          "low_days": 0,
+          "held_on": "2026-12-27"
+        },
+        "vldb26-f11216ac3f": {
+          "id": "vldb26-f11216ac3f",
+          "title": "ORBITFLOW: SLO-Aware Long-Context LLM Serving with Fine-Grained KV Cache Reconfiguration",
+          "authors": [
+            "Xinyue Ma",
+            "Heelim Hong",
+            "Taegeon Um",
+            "Jongseop Lee",
+            "Seoyeong Choy",
+            "Woo-Yeon Lee",
+            "Myeongjae Jeon"
+          ],
+          "url": "https://www.vldb.org/pvldb/vol19/p1046-ma.pdf",
+          "pdf": "https://www.vldb.org/pvldb/vol19/p1046-ma.pdf",
+          "venue": "VLDB 2026",
+          "categories": [],
+          "arxiv_id": "",
+          "comment": "",
+          "published": "",
+          "updated": "2026-12-18",
+          "section": "infra",
+          "topics": [],
+          "source": "venue",
+          "source_name": "VLDB",
+          "score": 8.1,
+          "score_source": "deep",
+          "pick_why": "值得读：KV offload的动态重配与SLO余量管理机制清晰、有真实测量与消融，可直接借鉴。",
+          "pick_topic": "LLM Serving & Inference",
+          "pick_tags": [
+            "kv-cache",
+            "offloading",
+            "slo"
+          ],
+          "figures": [],
+          "deep": {
+            "score": 8.1,
+            "uncapped_score": null,
+            "rubric": {
+              "mechanism": {
+                "score": 8.0,
+                "reason": "按请求-层粒度用ILP求解KV放置，含Token-Deposit与Pause-Resume闭环控制，机制具体可迁移"
+              },
+              "fit": {
+                "score": 9.0,
+                "reason": "KV offloading、SLO感知调度、TP扩展，正中LLM serving与KV cache方向"
+              },
+              "experiments": {
+                "score": 8.0,
+                "reason": "vLLM上A5000/A6000实测，5个baseline，含消融与开销表；但trace为合成"
+              },
+              "novelty": {
+                "score": 7.0,
+                "reason": "请求级动态offload规划+延迟余量缓冲，相对FlexGen+/SLO-aware有实质增量"
+              }
+            },
+            "red_flags": [],
+            "problem": "长上下文LLM serving中KV cache随token与batch维度漂移，静态offload导致CPU-GPU传输停顿与SLO违约",
+            "summary": "OrbitFlow在vLLM上实现请求-层粒度的KV放置：轻量ILP求解器在显存约束下最小化解码延迟，按运行时反馈动态重配；Token-Deposit缓冲早期token余量掩盖后期停顿，过载时Pause-Resume暂停大KV请求。实测TPOT/TBT SLO达成率提升62%/66%，P95降38%，吞吐最高3.3×，开销<1%。",
+            "verdict": "值得读：KV offload的动态重配与SLO余量管理机制清晰、有真实测量与消融，可直接借鉴。",
+            "highlights": [
+              "请求-层粒度ILP放置，剪枝到距离驱动空间（32层仅9种/请求）",
+              "Token-Deposit把早期低延迟余量存起来掩盖后续停顿",
+              "Pause-Resume按需逐层驱逐，暂停最长请求保整体SLO"
+            ],
+            "evidence": "LLaMA3-8B/A5000 24GB与70B/2-way TP；TPOT/TBT SLO达成+62%/+66%，P95-38%，吞吐3.3×，solver E2E开销0.64%",
+            "limitations": "trace为ShareGPT合成；E2E延迟比自适应baseline高12-21%；仅支持TP，PP/DP为未来工作",
+            "takeaway": "把SLO余量当作可存储资源（Token-Deposit），配合按请求粒度的KV放置求解器，是长上下文serving的通用设计模式。",
+            "topic": "LLM Serving & Inference",
+            "votes": [
+              8.1,
+              8.1,
+              8.35
+            ]
+          },
+          "in_focus": true,
+          "standing": 0.455,
+          "low_days": 0,
+          "held_on": "2026-12-27"
+        },
+        "iclr26-6b241c5154": {
+          "id": "iclr26-6b241c5154",
+          "title": "LouisKV: Efficient KV Cache Retrieval for Long Input-Output Sequences",
+          "authors": [
+            "WENBO WU",
+            "Qingyi Si",
+            "Xiurui Pan",
+            "Ye Wang",
+            "Jie Zhang"
+          ],
+          "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b241c515433caae3051266668d808b7-Abstract-Conference.html",
+          "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/6b241c515433caae3051266668d808b7-Paper-Conference.pdf",
+          "venue": "ICLR 2026",
+          "categories": [],
+          "arxiv_id": "",
+          "comment": "",
+          "published": "",
+          "updated": "2026-12-18",
+          "section": "infra",
+          "topics": [],
+          "source": "venue",
+          "source_name": "ICLR",
+          "score": 8.1,
+          "score_source": "deep",
+          "pick_why": "值得读：机制清晰、真实硬件测量充分，是KV检索方向的实用增量工作",
+          "pick_topic": "LLM Serving & Inference",
+          "pick_tags": [
+            "kv-cache",
+            "retrieval",
+            "long-context"
+          ],
+          "figures": [],
+          "deep": {
+            "score": 8.1,
+            "uncapped_score": null,
+            "rubric": {
+              "mechanism": {
+                "score": 8.0,
+                "reason": "查询相似度触发语义边界检索+输入聚类/输出时间分段的解耦管理，机制具体可迁移"
+              },
+              "fit": {
+                "score": 9.0,
+                "reason": "正中KV cache检索与CPU卸载细分方向，含Triton/CUDA kernel与GQA组一致选择"
+              },
+              "experiments": {
+                "score": 8.0,
+                "reason": "A6000真实测量，对比Quest/Arkvale/ClusterKV，含消融与τ敏感性；仅单卡小模型"
+              },
+              "novelty": {
+                "score": 7.0,
+                "reason": "聚类检索已有ClusterKV，增量在于时间局部性触发与输入输出解耦分段"
+              }
+            },
+            "red_flags": [],
+            "problem": "现有KV检索逐token触发且页级粒度粗，长输出推理下传输与选择开销大、精度受限",
+            "summary": "LouisKV观察到关键KV在解码中具强时间局部性、且输入稀疏输出密集。据此在查询相似度低于阈值时于语义边界触发检索，输入用k-means语义簇、输出用时间分段作为检索单元，配合Triton/CUDA kernel与GQA组一致选择。A6000上较Arkvale最高4.7倍加速，精度接近FullCache。",
+            "verdict": "值得读：机制清晰、真实硬件测量充分，是KV检索方向的实用增量工作",
+            "highlights": [
+              "查询余弦相似度τ触发语义边界检索，检索频率降10倍以上",
+              "输入聚类/输出时间分段解耦管理，匹配不同注意力分布",
+              "GQA组一致选择+CUDA批量选择kernel，降低传输开销"
+            ],
+            "evidence": "A6000 48GB，Llama3.1-8B/Qwen3-8B，LongBench+RULER 32K-128K；长输出场景4.7倍加速，检索开销占比65%降至11%，TTFT增约3.5%",
+            "limitations": "仅8B单卡小batch，未测多卡/分离式部署下的KV传输，τ需一次性校准",
+            "takeaway": "用查询相似度做低成本语义边界检测来摊销检索开销，可迁移到卸载式KV管理",
+            "topic": "LLM Serving & Inference",
+            "votes": [
+              8.1,
+              8.35,
+              8.1
+            ]
+          },
+          "in_focus": true,
+          "standing": 0.883,
+          "low_days": 1,
+          "held_on": "2026-12-27"
+        },
+        "neurips25-6ea69f8116": {
+          "id": "neurips25-6ea69f8116",
+          "title": "MUSTAFAR: Promoting Unstructured Sparsity for KV Cache Pruning in LLM Inference",
+          "authors": [
+            "Donghyeon Joo",
+            "Helya Hosseini",
+            "Ramyad Hadidi",
+            "Bahar Asgari"
+          ],
+          "url": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/6ea69f8116b7c01e3c3e43b62e6868fc-Abstract-Conference.html",
+          "pdf": "https://proceedings.neurips.cc/paper_files/paper/2025/file/6ea69f8116b7c01e3c3e43b62e6868fc-Paper-Conference.pdf",
+          "venue": "NeurIPS 2025",
+          "categories": [],
+          "arxiv_id": "",
+          "comment": "",
+          "published": "",
+          "updated": "2026-12-18",
+          "section": "infra",
+          "topics": [],
+          "source": "venue",
+          "source_name": "NeurIPS",
+          "score": 8.13,
+          "score_source": "deep",
+          "pick_why": "值得读：机制清晰、有真实 GPU 测量与开源代码，是 KV cache 稀疏化方向少见的端到端系统工作。",
+          "pick_topic": "LLM Serving & Inference",
+          "pick_tags": [
+            "kv-cache",
+            "sparsity",
+            "kernel",
+            "pruning"
+          ],
+          "figures": [],
+          "deep": {
+            "score": 8.13,
+            "uncapped_score": null,
+            "rubric": {
+              "mechanism": {
+                "score": 7.5,
+                "reason": "per-token 幅值剪枝 + Coruscant 位图稀疏格式 + 自定义 SpMV 注意力 kernel，机制具体但格式与流水线沿用已有工作"
+              },
+              "fit": {
+                "score": 9.5,
+                "reason": "正中 KV cache 压缩/稀疏化与 decode 注意力 kernel 方向，属读者核心兴趣"
+              },
+              "experiments": {
+                "score": 8.5,
+                "reason": "RTX 6000ADA 实测，LongBench/RULER 多模型，与 ThinK/H2O/KIVI 对比及 kernel 延迟分解，但缺误差棒"
+              },
+              "novelty": {
+                "score": 7.0,
+                "reason": "首次系统论证 KV cache 非结构化稀疏优于结构化，但位图格式与 load-as-compressed 流水线来自 Coruscant/FlashLLM"
+              }
+            },
+            "red_flags": [],
+            "problem": "KV cache 显存瓶颈限制长上下文 decode 吞吐，结构化剪枝在高稀疏度下精度崩塌",
+            "summary": "论文论证 KV cache 采用非结构化稀疏可在 70% 稀疏度下保持精度，发现 per-token 幅值剪枝对 Key/Value 均有效（Value 因矩阵乘形式天然 output-aware）。为兑现稀疏收益，采用 1×64 位图稀疏格式与自定义 CUDA SpMV 注意力 kernel，在 decode 阶段直接对压缩缓存计算，KV 压缩至 45%，Llama-3 批量 8 时吞吐提升 2.23×。",
+            "verdict": "值得读：机制清晰、有真实 GPU 测量与开源代码，是 KV cache 稀疏化方向少见的端到端系统工作。",
+            "highlights": [
+              "per-token 幅值剪枝对 K/V 均有效，70% 稀疏度精度接近 dense",
+              "1×64 位图稀疏格式 + 自定义 SpMV kernel 直接算压缩缓存",
+              "与 H2O 驱逐、KIVI 量化正交组合验证"
+            ],
+            "evidence": "RTX 6000ADA，Llama-2/3-8B、Mistral-7B，LongBench 70% 稀疏 K0.7V0.7 得 40.96 vs dense 43.19；SpMV 占 cuBLAS 61.87%，压缩比 45%，吞吐 2.23×",
+            "limitations": "batch=1 时吞吐低于 dense；kernel 不支持低比特；TTFT 因 prefill 剪枝压缩而变长；稀疏度全局统一未做 per-head/layer 自适应",
+            "takeaway": "把稀疏格式与 decode 阶段 memory-bound 的 batch SpMV 特性对齐，是让细粒度稀疏真正兑现加速的关键设计思路。",
+            "topic": "LLM Serving & Inference",
+            "votes": [
+              8.13,
+              8.4,
+              8.03
+            ]
+          },
+          "in_focus": true,
+          "standing": 0.987,
+          "low_days": 1,
+          "held_on": "2026-12-27"
         }
       },
-      "last_run": "2026-12-26T04:45:38.323131+00:00",
+      "last_run": "2026-12-27T11:26:03.277538+00:00",
       "retired": {}
     },
     "Coding Benchmark": {

@@ -14562,6 +14562,499 @@
       },
       "source": "pdf",
       "figures": []
+    },
+    "neurips25-6ea69f8116@88b45a5e": {
+      "key": "4bfa13cffa0de671",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.13,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "per-token 幅值剪枝 + Coruscant 位图稀疏格式 + 自定义 SpMV 注意力 kernel，机制具体但格式与流水线沿用已有工作"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 KV cache 压缩/稀疏化与 decode 注意力 kernel 方向，属读者核心兴趣"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "RTX 6000ADA 实测，LongBench/RULER 多模型，与 ThinK/H2O/KIVI 对比及 kernel 延迟分解，但缺误差棒"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次系统论证 KV cache 非结构化稀疏优于结构化，但位图格式与 load-as-compressed 流水线来自 Coruscant/FlashLLM"
+          }
+        },
+        "red_flags": [],
+        "problem": "KV cache 显存瓶颈限制长上下文 decode 吞吐，结构化剪枝在高稀疏度下精度崩塌",
+        "summary": "论文论证 KV cache 采用非结构化稀疏可在 70% 稀疏度下保持精度，发现 per-token 幅值剪枝对 Key/Value 均有效（Value 因矩阵乘形式天然 output-aware）。为兑现稀疏收益，采用 1×64 位图稀疏格式与自定义 CUDA SpMV 注意力 kernel，在 decode 阶段直接对压缩缓存计算，KV 压缩至 45%，Llama-3 批量 8 时吞吐提升 2.23×。",
+        "verdict": "值得读：机制清晰、有真实 GPU 测量与开源代码，是 KV cache 稀疏化方向少见的端到端系统工作。",
+        "highlights": [
+          "per-token 幅值剪枝对 K/V 均有效，70% 稀疏度精度接近 dense",
+          "1×64 位图稀疏格式 + 自定义 SpMV kernel 直接算压缩缓存",
+          "与 H2O 驱逐、KIVI 量化正交组合验证"
+        ],
+        "evidence": "RTX 6000ADA，Llama-2/3-8B、Mistral-7B，LongBench 70% 稀疏 K0.7V0.7 得 40.96 vs dense 43.19；SpMV 占 cuBLAS 61.87%，压缩比 45%，吞吐 2.23×",
+        "limitations": "batch=1 时吞吐低于 dense；kernel 不支持低比特；TTFT 因 prefill 剪枝压缩而变长；稀疏度全局统一未做 per-head/layer 自适应",
+        "takeaway": "把稀疏格式与 decode 阶段 memory-bound 的 batch SpMV 特性对齐，是让细粒度稀疏真正兑现加速的关键设计思路。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.13,
+          8.4,
+          8.03
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "sigcomm25-3750481@88b45a5e": {
+      "key": "b64b5791973b401b",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.78,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "同态量化：INT2 KV 直接参与 INT8 矩阵乘，epilogue 按分区做 scale/offset 校正，并配 SE/RQE 消除冗余"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 KV cache 细分方向：分离式推理下的 KV 压缩、传输、缓存与注意力计算"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "AWS 真实多 GPU 实例、6 模型 6 数据集、CacheGen/KVQuant 基线、SE/RQE 消融与 H200 kernel 微基准"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "把同态压缩从加法扩展到注意力矩阵乘，KV 全生命周期单一 INT2 格式，区别于存储式量化"
+          }
+        },
+        "red_flags": [],
+        "problem": "分离式 LLM 推理中 KV 传输占 JCT 达 42.2%，现有 KV 量化每步反量化开销达 37.9% 且不减少注意力计算",
+        "summary": "HACK 针对 prefill/decode 分离部署中 KV 传输与反量化开销，提出同态量化：KV 以 INT2 存储与传输，注意力直接在量化 KV 上做 INT8 矩阵乘，再用按分区的 scale/offset 校正近似还原结果，并用求和消除与末块 V 延迟量化避免每步重算。集成进 FlashAttention-2 与 vLLM 后，平均 JCT 较分离式基线降 70.9%、较 CacheGen/KVQuant 降 53.5%，精度损失 1.24% 优于两者。",
+        "verdict": "值得读：机制清晰、真实多 GPU 测量充分，是 KV 量化从存储式转向计算式的代表性工作。",
+        "highlights": [
+          "INT2 KV 全生命周期单一格式，直接作为 INT8 矩阵乘操作数，epilogue 按分区校正",
+          "求和消除（SE）缓存分区和，省 2d_hL_KV 重算，仅占 2.7% 显存",
+          "末块 V 延迟量化（RQE）避免每步重算，仅占 0.51% 显存",
+          "H200 微基准：decode kernel 较 FA-3 快约 2 倍（76 vs 149 μs @128K）"
+        ],
+        "evidence": "Llama-3.1 70B/Cocktail，A10G/V100/T4/L4/A100 prefill + A100 decode；JCT 降 59.3–70.9%（vs 基线）、37.4–48.5%（vs CacheGen）；P99 降 65–76%；SLO 达成 98% vs 基线 57–71%；RULER-128K 降约 50%",
+        "limitations": "Triton 仅支持 INT8 计算，需 CUDA 实现 INT4；V100 无 INT8 Tensor Core 时 prefill 无加速；min-max 量化对 outlier 敏感",
+        "takeaway": "KV 格式应按张量全生命周期选择：能被 GPU 直接相乘的格式同时省传输、显存与计算，而非每步反量化。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2502.03589v2/comm_bottleneck_gpus.svg",
+          "caption": "(a) Varying GPUs for prefill.",
+          "width": 117,
+          "height": 99,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2502.03589v2/comm_bottleneck_models.svg",
+          "caption": "(b) Varying models.",
+          "width": 117,
+          "height": 99,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2502.03589v2/comm_bottleneck_datasets_gsm8k.svg",
+          "caption": "(c) Varying datasets.",
+          "width": 117,
+          "height": 99,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2502.03589v2/comm_bottleneck_overlapping.svg",
+          "caption": "(d) With pipelining.",
+          "width": 117,
+          "height": 99,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2502.03589v2/comm_bottleneck_gpus_cachegen.svg",
+          "caption": "(a) CacheGen.",
+          "width": 236,
+          "height": 99,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2502.03589v2/comm_bottleneck_gpus_kvquant.svg",
+          "caption": "(b) KVQuant.",
+          "width": 236,
+          "height": 99,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "sigmod26-11453802077@88b45a5e": {
+      "key": "d4d8b97eba07fdff",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.35,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "滑动窗口+lookahead淘汰、2D层-头窗口分配、SFC三阶段解耦流水、SSD extent布局与并行稀疏同步，机制具体可迁移"
+          },
+          "fit": {
+            "score": 10.0,
+            "reason": "正中KV cache卸载/多级存储/流水调度核心方向，覆盖HBM-DRAM-SSD三层"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "L20/H20/4090三平台真实测量，对比Quest/ShadowKV/RetroInfer等8基线，含消融与精度表，但部分消融仅单层"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "各组件多为已有思路组合（SnapKV warm-up、ShadowKV gather），但系统级协同与SSD分层设计有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文/大batch下KV cache超出GPU与DRAM容量，稀疏卸载的传输与流水停顿成为解码瓶颈",
+        "summary": "KVDrive面向长上下文LLM推理，构建HBM-DRAM-SSD三级KV cache管理系统：用注意力感知的滑动窗口缓存与lookahead淘汰减少重复传输，用SFC解耦流水重叠选择/取数/计算，并用重要性引导预热、SSD extent布局与并行稀疏同步扩展容量。在L20/H20/4090上相比ShadowKV等最高提升1.74倍吞吐且精度持平。",
+        "verdict": "值得读：多级KV卸载的系统级协同设计具体、实验扎实，可直接借鉴到自己的serving系统",
+        "highlights": [
+          "滑动窗口+lookahead淘汰，窗口×3使每步传输从500MB降至12.5MB",
+          "2D层-头窗口分配建模为MCKP离线求解，按注意力局部性分配GPU缓存",
+          "SFC三阶段解耦+微批流水，消除选择与取数的GPU停顿",
+          "SSD extent语义连续打包+层头分区+并行稀疏同步，SSD吞吐仅降40%"
+        ],
+        "evidence": "L20/H20/4090三平台，Llama-3-8B-1048K等4模型，RULER/LongBench；吞吐最高1.74×，LA淘汰命中率提升0.9-3.9%，4090比H20基线吞吐高3×",
+        "limitations": "部分消融仅单层测量；依赖离线profiling与预跑校准；未与量化/压缩结合",
+        "takeaway": "把KV卸载从算法稀疏转向系统协同：缓存复用、流水重叠、分层存储三者联动才能突破带宽墙",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2605.18071v1/dsa.png",
+          "caption": "Figure 1. An example of sparse attention in a 32-layer, 8-head model.",
+          "width": 184,
+          "height": 124,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2605.18071v1/existing_work1.png",
+          "caption": "(a)",
+          "width": 101,
+          "height": 44,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2605.18071v1/existing_work2.png",
+          "caption": "(b)",
+          "width": 101,
+          "height": 39,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2605.18071v1/Pre_sliding_window_merged.svg",
+          "caption": "Figure 3. Effect of critical KV windows with different window sizes for Llama-3-8B under 1.56 % 1.56\\% and 6.25 % 6.25\\% budgets. Expanding the critical KV window significantly reduces data transfer with minimal memory overhead.",
+          "width": 333,
+          "height": 139,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2605.18071v1/latency_bottleneck.svg",
+          "caption": "Figure 4. Time breakdown of the three representative offloading systems under different context lengths and batch sizes under a sparsity budget of 1.56%. KV selection and fetching dominate decoding latency, creating significant GPU stalls that worsen with larger batches and contexts.",
+          "width": 333,
+          "height": 146,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2605.18071v1/storage_bottleneck.svg",
+          "caption": "(a)",
+          "width": 164,
+          "height": 132,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "vldb26-f11216ac3f@88b45a5e": {
+      "key": "35522dbb8dc52302",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "按请求-层粒度用ILP求解KV放置，含Token-Deposit与Pause-Resume闭环控制，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "KV offloading、SLO感知调度、TP扩展，正中LLM serving与KV cache方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "vLLM上A5000/A6000实测，5个baseline，含消融与开销表；但trace为合成"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "请求级动态offload规划+延迟余量缓冲，相对FlexGen+/SLO-aware有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文LLM serving中KV cache随token与batch维度漂移，静态offload导致CPU-GPU传输停顿与SLO违约",
+        "summary": "OrbitFlow在vLLM上实现请求-层粒度的KV放置：轻量ILP求解器在显存约束下最小化解码延迟，按运行时反馈动态重配；Token-Deposit缓冲早期token余量掩盖后期停顿，过载时Pause-Resume暂停大KV请求。实测TPOT/TBT SLO达成率提升62%/66%，P95降38%，吞吐最高3.3×，开销<1%。",
+        "verdict": "值得读：KV offload的动态重配与SLO余量管理机制清晰、有真实测量与消融，可直接借鉴。",
+        "highlights": [
+          "请求-层粒度ILP放置，剪枝到距离驱动空间（32层仅9种/请求）",
+          "Token-Deposit把早期低延迟余量存起来掩盖后续停顿",
+          "Pause-Resume按需逐层驱逐，暂停最长请求保整体SLO"
+        ],
+        "evidence": "LLaMA3-8B/A5000 24GB与70B/2-way TP；TPOT/TBT SLO达成+62%/+66%，P95-38%，吞吐3.3×，solver E2E开销0.64%",
+        "limitations": "trace为ShareGPT合成；E2E延迟比自适应baseline高12-21%；仅支持TP，PP/DP为未来工作",
+        "takeaway": "把SLO余量当作可存储资源（Token-Deposit），配合按请求粒度的KV放置求解器，是长上下文serving的通用设计模式。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.35
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "hpca26-hpca68181-2026-11408603@88b45a5e": {
+      "key": "96eb5f314c18f66c",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 7.48,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "ReSV用hash-bit聚类+WiCSum阈值动态选token，DRE用HCU/WTU/KVMU硬件加速，机制具体但属已有检索思路的软硬协同扩展"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "正中KV cache管理细分方向：流式视频LLM的KV卸载、检索、分层存储与PCIe带宽优化"
+          },
+          "experiments": {
+            "score": 6.5,
+            "reason": "性能数据来自自建cycle-level模拟器(DRAMSim3/MQSim)，非真实芯片；有消融与roofline，但baseline为模拟对比"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次针对流式视频iterative prefill阶段的KV检索做软硬协同，动态per-layer/head选择相对固定top-k有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "流式视频LLM的iterative prefill使KV cache线性膨胀，现有检索算法在prefill阶段开销大、固定top-k低效",
+        "summary": "V-Rex针对流式视频LLM的KV cache爆炸问题，提出训练无关的ReSV检索算法：用hash-bit汉明距离做时空相似token聚类，再用WiCSum阈值按层/头动态选token；配套DRE硬件单元（HCU聚类、WTU早退排序、KVMU分层存储与簇内连续映射）。在COIN上精度仅降0.8%，检索比25-36%，模拟器下边缘端3.9-8.3 FPS、相对AGX Orin 1.9-19.7倍加速。",
+        "verdict": "机制与问题定位清晰，但性能全靠自建模拟器，硬件加速器论文对做系统的读者可借鉴算法部分而非硬件数字",
+        "highlights": [
+          "hash-bit聚类用≤0.5%维度、0.8相关度近似余弦相似度，降低检索计算",
+          "WiCSum阈值按层/头动态选token，检索比4.2%-44.0%差异显著",
+          "KVMU按簇连续存储提升PCIe利用率，HC表仅占KV cache 1.67%"
+        ],
+        "evidence": "COIN五任务，Llama-3 8B+SigLIP，KV 1K-40K；ReSV精度降0.8%、检索比25.1-36.1%；V-Rex8 121-254ms/帧，3.9-8.3 FPS；DRE占2.0%面积、2.4%功耗",
+        "limitations": "性能与能耗均为cycle-level模拟器估算，无真实芯片流片或FPGA测量；仅Llama-3 8B与COIN单一数据集",
+        "takeaway": "流式/多轮场景下KV检索应针对prefill阶段设计，且动态per-layer/head token预算比固定top-k更省带宽",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2512.12284v3/f1.png",
+          "caption": "Fig. 1: Overview of V-Rex Accelerator",
+          "width": 234,
+          "height": 109,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2512.12284v3/f2.png",
+          "caption": "Fig. 2: Overview of Streaming Video LLM",
+          "width": 234,
+          "height": 122,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2512.12284v3/f2b.png",
+          "caption": "Fig. 3: Model Architecture of Streaming Video LLM",
+          "width": 234,
+          "height": 121,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2512.12284v3/f3.png",
+          "caption": "Fig. 4: (a) Memory Footprint of Streaming Video LLM under a 10FPS setting at batch 4. (b) End-to-end Latency Breakdown of Streaming Video LLM. (c) KV Retrieval Latency Overhead of SOTA Retrieval Method [ lee2024infinigen ] in Prefill Stage at 40K KV Cache Sequence Length .",
+          "width": 234,
+          "height": 192,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2512.12284v3/f4.svg",
+          "caption": "Fig. 5: V-Rex’s Software-Hardware Co-design Optimization",
+          "width": 234,
+          "height": 116,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2512.12284v3/f5.png",
+          "caption": "Fig. 6: Overview of ReSV Algorithm",
+          "width": 234,
+          "height": 96,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "iclr26-6b241c5154@88b45a5e": {
+      "key": "5f15dd5f90d3ea14",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "查询相似度触发语义边界检索+输入聚类/输出时间分段的解耦管理，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache检索与CPU卸载细分方向，含Triton/CUDA kernel与GQA组一致选择"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A6000真实测量，对比Quest/Arkvale/ClusterKV，含消融与τ敏感性；仅单卡小模型"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "聚类检索已有ClusterKV，增量在于时间局部性触发与输入输出解耦分段"
+          }
+        },
+        "red_flags": [],
+        "problem": "现有KV检索逐token触发且页级粒度粗，长输出推理下传输与选择开销大、精度受限",
+        "summary": "LouisKV观察到关键KV在解码中具强时间局部性、且输入稀疏输出密集。据此在查询相似度低于阈值时于语义边界触发检索，输入用k-means语义簇、输出用时间分段作为检索单元，配合Triton/CUDA kernel与GQA组一致选择。A6000上较Arkvale最高4.7倍加速，精度接近FullCache。",
+        "verdict": "值得读：机制清晰、真实硬件测量充分，是KV检索方向的实用增量工作",
+        "highlights": [
+          "查询余弦相似度τ触发语义边界检索，检索频率降10倍以上",
+          "输入聚类/输出时间分段解耦管理，匹配不同注意力分布",
+          "GQA组一致选择+CUDA批量选择kernel，降低传输开销"
+        ],
+        "evidence": "A6000 48GB，Llama3.1-8B/Qwen3-8B，LongBench+RULER 32K-128K；长输出场景4.7倍加速，检索开销占比65%降至11%，TTFT增约3.5%",
+        "limitations": "仅8B单卡小batch，未测多卡/分离式部署下的KV传输，τ需一次性校准",
+        "takeaway": "用查询相似度做低成本语义边界检测来摊销检索开销，可迁移到卸载式KV管理",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.35,
+          8.1
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "iclr26-b2b502c362@88b45a5e": {
+      "key": "8cd73e29ce78c2fd",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "用注意力稀疏度把 CoT 分为 R/E/T 三类，按类分配 8/4/2-bit 精度并做渐进淘汰；CT 扩展 PagedAttention 块表，用 eviction mask 原地复用槽位，避免 gather 压缩。"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中 KV cache 管理核心：分页显存分配、量化与淘汰混合、decode 期压缩，并给出 PagedAttention 内核改造。"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "A100/GH200 上 8 个 LRM、AIME/LiveCodeBench/MATH-500，对比 R-KV/H2O/KIVI/PM-KVQ，含 iso-batch 消融与 vLLM 集成；但部分基线为自实现。"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "thought 级量化+淘汰与无压缩槽位复用是相对 R-KV/LazyEviction 的实质增量，但稀疏度分类与 K-means 淘汰均为已有组件组合。"
+          }
+        },
+        "red_flags": [],
+        "problem": "长 CoT 推理使 KV cache 迅速膨胀，现有 token 级淘汰/量化在极高压缩下精度崩塌且 gather 压缩开销大。",
+        "summary": "ThinKV 观察到注意力稀疏度可区分推理/执行/转移三类 thought，据此按重要性分配 8/4/2-bit 量化精度，并在转移 thought 出现时按 {64,32,16,8,4} 调度渐进淘汰旧段。系统侧扩展 PagedAttention 块表，用 eviction mask 原地复用被淘汰槽位，消除 gather 压缩。在 8 个 LRM 上以 <5% KV 内存达到近无损精度，吞吐最高提升 5.8×。",
+        "verdict": "值得读：算法-系统协同设计具体，有真实 GPU 测量与内核改造，KV 压缩方向可直接借鉴。",
+        "highlights": [
+          "注意力稀疏度三模态分解 thought 类型，KDE 离线标定阈值，τ=128 刷新",
+          "TBQ 按 thought 重要性分配 NVFP4/ternary 精度，平均 3.4-3.8 bit",
+          "CT 块表加 eviction mask 原地复用槽位，利用注意力置换不变性免重排",
+          "量化会膨胀生成长度 5.1×，混合淘汰可抑制该效应"
+        ],
+        "evidence": "R1-Llama-8B 32K 生成：ThinKV 1024 预算 2.51% 内存，A100 吞吐 8412 tok/s vs R-KV(ovl) 2320；iso-batch 256 下 1.6×；vLLM 集成 batch 256 达 6622 vs 4883 tok/s。",
+        "limitations": "不适用于长输入场景；依赖离线标定层与阈值；部分基线为自实现，且需按模型调 |L*|、|T|。",
+        "takeaway": "把压缩粒度从 token 提升到语义段，并让淘汰与分页块表协同做原地槽位复用，是避免 gather 开销的可迁移思路。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml25-li25dd@88b45a5e": {
+      "key": "ac2654d9e9819532",
+      "date": "2026-12-27",
+      "deep": {
+        "score": 7.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "离线MOO搜索层间K/V精度对，Pareto剪枝+DBSCAN聚类把9^32降到5^6，机制具体但属已有量化+搜索组合"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache量化细分方向，层间混合精度、K/V非对称精度、吞吐测量均属读者核心兴趣"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "8个LLM、GSM8K/GPQA/LongBench真实测量，KIVI GPU kernel吞吐+21.25%，有剪枝消融；缺vLLM端到端"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "K比V更重要的结论与KIVI等已有工作重叠，主要增量是离线层间精度搜索与剪枝流程"
+          }
+        },
+        "red_flags": [],
+        "problem": "低比特KV cache量化导致精度崩塌，现有方法忽略层间敏感度差异且在线细粒度决策开销高",
+        "summary": "论文分析KV量化误差沿层与token累积，发现key cache比value更敏感且层间敏感度是模型固有属性、与输入无关。提出KVTuner：用Pareto剪枝+DBSCAN聚类压缩搜索空间，离线用Optuna/MOEA-D搜索每层K/V精度对，在线零开销加载。Llama-3.1-8B达3.25-bit近无损，Qwen2.5-7B达4-bit，吞吐较KIVI-KV8提升21.25%。",
+        "verdict": "值得读：离线层间K/V混合精度搜索机制清晰、有真实吞吐数据，但增量偏工程化",
+        "highlights": [
+          "层间敏感度是模型固有属性，可离线标定、在线零开销",
+          "Pareto剪枝+DBSCAN聚类将搜索空间从9^32降至5^6",
+          "K/V非对称精度：K8V4≈KV8、K4V2≈KV4，key优先"
+        ],
+        "evidence": "Llama-3.1-8B KVTuner-C3.25 GSM8K均分0.7925 vs BF16 0.8038；BS64/len128吞吐4652 vs KV8 3836(+21.25%)；Qwen2.5-7B KV4精度崩至0.0078而KVTuner-C4.0达0.7559",
+        "limitations": "离线标定依赖GSM8K校准集与200次搜索迭代，未在vLLM/SGLang端到端验证，吞吐仅用KIVI kernel",
+        "takeaway": "把层间敏感度当作可离线标定的模型属性，用剪枝+聚类把组合搜索降到可解规模，在线零开销",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }
