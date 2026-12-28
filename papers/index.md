@@ -1,24 +1,30 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **178** 篇 · 最近更新 2026-12-27 · [备选清单](backlog.md)
+> 由 arxiv-digest 自动维护 · 共 **184** 篇 · 最近更新 2026-12-28 · [备选清单](backlog.md)
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 75 | 2026-12-26 | 9.1 · [Rivus: Out of HBM? Serving Infinite Remote CPU …](2612.40458.md) |
-| LLM, Agents & Reasoning | 34 | 2026-12-27 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
+| LLM Serving & Inference | 77 | 2026-12-28 | 9.1 · [Downshift: Dynamic KV Cache Quantization to Avo…](2612.18060.md) |
+| LLM, Agents & Reasoning | 36 | 2026-12-28 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
 | AI Compiler & Kernels | 21 | 2026-12-25 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
 | Training & Distributed Systems | 20 | 2026-12-27 | 8.85 · [ForestColl: Throughput-Optimal Collective Commu…](nsdi26-zhao-liangyu.md) |
 | Agent Runtime & Sandbox | 12 | 2026-12-27 | 8.85 · [AgentFS: Rethinking MicroVM Sandbox Filesystems…](2612.33321.md) |
-| GPU & Accelerator Systems | 6 | 2026-12-23 | 8.85 · [Sandglass: One Narrow Waist, Many GPU Sharing P…](2612.31910.md) |
-| ML Models & Methods | 5 | 2026-12-27 | 8.8 · [d-DNNF is Not Polynomially Closed Under Negation](2612.32138.md) |
+| GPU & Accelerator Systems | 7 | 2026-12-28 | 8.85 · [MoonBright: A GPU Memory Allocator with Device-…](osdi26-zhang-yangyu.md) |
+| ML Models & Methods | 6 | 2026-12-28 | 8.85 · [Dormant Traits: Distilled Image Generators Sile…](2612.40267.md) |
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 
-## 2026 年 12 月（101 篇）
+## 2026 年 12 月（107 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-28 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Downshift: Dynamic KV Cache Quantization to Avoid Preemption in LLM Serving](https://arxiv.org/abs/2612.18060) · [详情](2612.18060.md) | 值得精读：机制具体可迁移（原地降精度+免重捕获kernel），真实硬件多模型测量扎实，是KV cache弹性管理的强参考 |
+| 2026-12-28 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | GPU & Accelerator Systems · OSDI 2026 | [MoonBright: A GPU Memory Allocator with Device-Side Page Table Materialization and Deferred TLB Coherence](https://www.usenix.org/conference/osdi26/presentation/zhang-yangyu) · [详情](osdi26-zhang-yangyu.md) | 值得精读：机制清晰、真实多GPU测量充分，是GPU虚拟内存控制面重构的扎实系统工作 |
+| 2026-12-28 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference · HPCA 2026 | [BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache](https://doi.org/10.1109/hpca68181.2026.11408481) · [详情](hpca26-hpca68181-2026-11408481.md) | 值得精读：机制讲得清楚、跨三代GPU真实测量充分，是低比特KV解码系统设计的强参考。 |
+| 2026-12-28 | 8.85 | 洞 9 · 重 9 · 证 9 · 契 8 · 新 9 | ML Models & Methods | [Dormant Traits: Distilled Image Generators Silently Inherit Their Teachers' Hidden Behaviour](https://arxiv.org/abs/2612.40267) · [详情](2612.40267.md) | 值得精读：把「样本干净≠模型干净」变成可量化机制与可操作审计/清除流程，对蒸馏与安全评估有直接启示。 |
+| 2026-12-28 | 8.35 | 洞 8 · 重 8 · 证 9 · 契 9 · 新 8 | LLM, Agents & Reasoning | [Do Empathy Rewards Reflect Real Users?](https://arxiv.org/abs/2612.12758) · [详情](2612.12758.md) | 值得读：对奖励验证与 RL 训练行为脱节的严格负面结果，方法可迁移到其他 RLHF 奖励审计。 |
+| 2026-12-28 | 8.05 | 洞 8 · 重 8 · 证 8 · 契 9 · 新 7 | LLM, Agents & Reasoning | [When Models Prefer What Humans Strongly Reject: Revision in Open-Ended Domains](https://arxiv.org/abs/2612.40127) · [详情](2612.40127.md) | 值得读：给出模型判官在递归修订闭环中系统性偏离人类价值的强证据，对评估与合成数据管线有直接警示 |
 | 2026-12-27 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | Training & Distributed Systems · NSDI 2026 | [ForestColl: Throughput-Optimal Collective Communications on Heterogeneous Network Fabrics](https://www.usenix.org/conference/nsdi26/presentation/zhao-liangyu) · [详情](nsdi26-zhao-liangyu.md) | 机制清晰、理论最优且有真实集群端到端数据，是集合通信调度方向值得精读的强工作。 |
 | 2026-12-27 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | Agent Runtime & Sandbox | [AgentFS: Rethinking MicroVM Sandbox Filesystems for Stateful AI Agents](https://arxiv.org/abs/2612.33321) · [详情](2612.33321.md) | 值得精读：机制清晰、真实 KVM 大规模测量充分，是 agent 沙箱存储栈少见的系统级工作。 |
 | 2026-12-27 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | Agent Runtime & Sandbox | [PicoVMs: Deterministic, Branchable Agent Environments via Kernel-VMM Co-Design](https://arxiv.org/abs/2612.16603) · [详情](2612.16603.md) | 值得精读：机制清晰、真实硬件测量充分、开源可复现，是agent沙箱与microVM设计的强参考 |

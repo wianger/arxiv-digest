@@ -1,49 +1,49 @@
 # 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）
 
 [[items]]
-title = "Efficiently Scaling Transformer Inference (MLSys'23)"
-url = "https://arxiv.org/abs/2211.05102"
+title = "SGLang: Efficient Execution of Structured Language Model Programs (NeurIPS'24)"
+url = "https://arxiv.org/abs/2312.07104"
 kind = "paper"
 topic = "LLM Serving & Inference"
 reading = "~40 min"
-why = "系统量化推理并行度、KV cache 与 batch 的权衡，给出可迁移的 roofline 分析。"
+why = "RadixAttention 前缀复用与结构化生成运行时，机制清晰且有端到端加速数据。"
 
 [[items]]
-title = "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving (OSDI'24)"
-url = "https://arxiv.org/abs/2401.09670"
+title = "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"
+url = "https://arxiv.org/abs/2407.00079"
 kind = "paper"
 topic = "LLM Serving & Inference"
-reading = "~40 min"
-why = "prefill/decode 分离的经典系统论文，含真实 GPU 上的 goodput 与 SLO 测量。"
+reading = "~45 min"
+why = "KV cache 为中心的分离式架构，覆盖存储/传输/调度，真实集群测量丰富。"
 
 [[items]]
-title = "Sarathi-Serve: Efficiently Serving Long-Context LLM Queries with Chunked Prefills (OSDI'24)"
-url = "https://arxiv.org/abs/2403.02310"
+title = "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts (MLSys'23)"
+url = "https://arxiv.org/abs/2211.15841"
 kind = "paper"
-topic = "LLM Serving & Inference"
+topic = "Training & Distributed Systems"
 reading = "~35 min"
-why = "chunked prefill 与 stall-free batching 的机制清晰，长上下文服务必读。"
+why = "dropless MoE 训练与块稀疏 kernel 协同设计，MoE 训练系统必读。"
 
 [[items]]
-title = "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving"
-url = "https://arxiv.org/abs/2501.01005"
+title = "Pathways: Asynchronous Distributed Dataflow for ML (MLSys'22)"
+url = "https://arxiv.org/abs/2203.12533"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~40 min"
+why = "异步数据流调度与 gang scheduling 的机制设计，影响后续大规模训练运行时。"
+
+[[items]]
+title = "TileLang: A Composable Tiled Programming Model for AI Systems"
+url = "https://arxiv.org/abs/2504.17577"
 kind = "paper"
 topic = "AI Compiler & Kernels"
 reading = "~35 min"
-why = "KV cache 布局与 attention kernel 的协同设计，含真实 GPU 端到端数据。"
+why = "面向 AI 系统的可组合 tile 编程模型，含真实硬件 kernel 性能对比。"
 
 [[items]]
-title = "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning (OSDI'22)"
-url = "https://arxiv.org/abs/2201.12086"
-kind = "paper"
-topic = "Training & Distributed Systems"
-reading = "~45 min"
-why = "自动搜索算子间/算子内并行，分布式训练并行策略的系统化经典。"
-
-[[items]]
-title = "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs (NSDI'24)"
-url = "https://arxiv.org/abs/2402.15627"
-kind = "paper"
-topic = "Training & Distributed Systems"
-reading = "~45 min"
-why = "万卡训练的真实故障、通信与调度测量，大规模集群运维一手经验。"
+title = "GPU MODE — GPU 内核与体系结构社区（讲座/代码/竞赛）"
+url = "https://github.com/gpu-mode/lectures"
+kind = "tool"
+topic = "GPU & Accelerator Systems"
+reading = "持续追"
+why = "系统讲解 GPU 体系结构与 kernel 优化的高质量课程与代码，工程价值高。"

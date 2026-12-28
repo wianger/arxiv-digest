@@ -1,63 +1,5 @@
 {
   "days": {
-    "2026-10-28": {
-      "picked": 3,
-      "titles": [
-        {
-          "id": "2610.34560",
-          "title": "CVM-Store: A Secure Storage System for Confidential Virtual Machines",
-          "score": 8.2,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "Agent Runtime & Sandbox",
-          "tags": [
-            "CVM",
-            "storage",
-            "isolation",
-            "NDSS"
-          ],
-          "why": "机制具体、有真实 SEV-SNP 硬件测量与开源代码，做 CVM 存储/沙箱持久化的值得精读。"
-        },
-        {
-          "id": "2610.35835",
-          "title": "I-HITL: Inalienable Human-in-the-Loop",
-          "score": 7.8,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "Agent Runtime & Sandbox",
-          "tags": [
-            "hitl",
-            "trust-boundary",
-            "agent-security"
-          ],
-          "why": "机制与形式化都扎实、有真实攻击实验，是 Agent 沙箱权限门控方向值得读的一篇。"
-        },
-        {
-          "id": "2610.35309",
-          "title": "Shared Context, Separate Engines: Streaming Vision--Language Inference on Edge SoCs",
-          "score": 7.6,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "Agent Runtime & Sandbox",
-          "tags": [
-            "heterogeneous-soc",
-            "kv-state",
-            "streaming",
-            "dispatch"
-          ],
-          "why": "机制具体、三平台真实测量且开源，做异构执行环境与状态迁移的值得精读。"
-        }
-      ],
-      "must_read": [
-        "Kata Containers — VM-level isolation for containers"
-      ],
-      "stats": {
-        "fresh": 117,
-        "deep_read_ok": 16,
-        "min_pick": 7.5,
-        "low_score": false
-      }
-    },
     "2026-10-29": {
       "picked": 2,
       "titles": [
@@ -3175,6 +3117,99 @@
       ],
       "must_read": [
         "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving"
+      ]
+    },
+    "2026-12-28": {
+      "picked": 6,
+      "titles": [
+        {
+          "id": "hpca26-hpca68181-2026-11408481",
+          "title": "BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache",
+          "score": 8.85,
+          "url": "https://doi.org/10.1109/hpca68181.2026.11408481",
+          "source": "venue",
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.18060",
+          "title": "Downshift: Dynamic KV Cache Quantization to Avoid Preemption in LLM Serving",
+          "score": 9.1,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 10.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "osdi26-zhang-yangyu",
+          "title": "MoonBright: A GPU Memory Allocator with Device-Side Page Table Materialization and Deferred TLB Coherence",
+          "score": 8.85,
+          "url": "https://www.usenix.org/conference/osdi26/presentation/zhang-yangyu",
+          "source": "venue",
+          "section": "infra",
+          "topic": "GPU & Accelerator Systems",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.40267",
+          "title": "Dormant Traits: Distilled Image Generators Silently Inherit Their Teachers' Hidden Behaviour",
+          "score": 8.85,
+          "section": "ai",
+          "topic": "ML Models & Methods",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 9.0,
+            "experiments": 9.0,
+            "fit": 8.0,
+            "novelty": 9.0
+          }
+        },
+        {
+          "id": "2612.40127",
+          "title": "When Models Prefer What Humans Strongly Reject: Revision in Open-Ended Domains",
+          "score": 8.05,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 7.0
+          }
+        },
+        {
+          "id": "2612.12758",
+          "title": "Do Empathy Rewards Reflect Real Users?",
+          "score": 8.35,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        }
+      ],
+      "must_read": [
+        "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"
       ]
     }
   }
