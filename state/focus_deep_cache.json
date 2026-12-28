@@ -15055,6 +15055,93 @@
       },
       "source": "pdf",
       "figures": []
+    },
+    "neurips25-414f642a1e@88b45a5e": {
+      "key": "9b7077b2393e811c",
+      "date": "2026-12-28",
+      "deep": {
+        "score": 7.5,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "用e5-small嵌入+3层MLP预测会话续写概率，配合指数衰减与共享块max-pooling驱动min-heap淘汰，机制具体但属已有learned caching思路的迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理方向：vLLM前缀缓存淘汰策略，涉及命中率、TTFT、prefill吞吐与分离式部署"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "H100+Qwen3-32B真实vLLM测量，三数据集、消融与Oracle对比齐全，但吞吐/TTFT为仿真微基准且仅对比LRU"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首个面向LLM前缀缓存的learned淘汰策略，针对会话续写语义建模，相对LRB/HALP有实质适配增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM前缀缓存采用LRU淘汰，与Oracle命中率差距大，导致重复prefill与显存浪费",
+        "summary": "LPC用轻量预测器（e5-small嵌入+MLP）从最近5轮用户prompt预测会话续写概率，结合时间衰减与共享块max-pooling在min-heap中排序淘汰KV块。在LMSys/ShareGPT/Chatbot-Arena上，同等命中率下缓存需求降低18-47%，仿真分离式prefill吞吐提升11%，TTFT降低42-75%。",
+        "verdict": "值得读：机制清晰、有真实vLLM/H100测量与开源代码，是KV前缀缓存淘汰策略的可复现参考",
+        "highlights": [
+          "用会话语义预测续写概率替代纯recency排序",
+          "指数衰减函数防止高估概率块永久驻留",
+          "共享前缀块用max-pooling避免被低分会话误淘汰"
+        ],
+        "evidence": "H100 80GB、Qwen3-32B-FP8、40GB缓存；命中率提升13-98%，同命中率省18-47%缓存；吞吐10.01→11.11 req/s；预测器占1GB显存、SM Active仅增0.72%",
+        "limitations": "时间戳为合成建模，仅对比LRU未比FIFO/GDSF等启发式，单模型单GPU，吞吐为仿真微基准",
+        "takeaway": "把缓存淘汰优先级从时间戳换成可学习的语义续写概率，并配衰减与共享块聚合，是可迁移的通用设计",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml25-kim25ae@88b45a5e": {
+      "key": "f1675c3b85e6950b",
+      "date": "2026-12-28",
+      "deep": {
+        "score": 8.25,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "用通用过完备字典+OMP稀疏分解KV，qDkKcsr重排注意力，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache压缩：稀疏编码+量化CSR存储，覆盖prefill/decode与长上下文"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "Llama/Mistral/Qwen多模型LongBench/GSM8K真实测量，含buffer/阈值消融，但缺吞吐与端到端延迟"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次将输入无关字典稀疏编码用于KV cache，突破2-bit压缩下限"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM推理中KV cache随序列增长占满显存，2-bit量化与token淘汰在极低内存下失效",
+        "summary": "Lexico用每层输入无关的4k原子字典对KV向量做OMP稀疏分解，系数存FP8、索引int16组成CSR，并保留最近token全精度buffer；注意力先算qDk再乘Kcsr降低开销。在LongBench/GSM8K上以15-25%缓存保持90-95%性能，低内存下比2-bit量化高8.2%p，但latency无改善。",
+        "verdict": "值得读：机制清晰、开源可复现，极低内存KV压缩的新范式，但需注意延迟与OMP显存开销",
+        "highlights": [
+          "输入无关通用字典(4k原子)跨任务/模型复用，不随batch增长",
+          "OMP稀疏分解+CSR(FP8值/int16索引)，稀疏度直接控制压缩比",
+          "qDk预乘重排注意力，长上下文下计算量O(Nm+lseq·s)反超原始"
+        ],
+        "evidence": "LongBench 12.4% KV仅损5.6%p；GSM8K 25%KV下比KIVI-2高8.2%p；s=4用15.8%缓存仍>40%；1000 token解码forward 48ms→56ms",
+        "limitations": "延迟不降反升，OMP引入GPU显存开销，高吞吐场景不适用",
+        "takeaway": "把KV压缩看作稀疏编码问题，用固定字典+结构化稀疏存储替代逐token量化，可突破比特下限",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.25,
+          8.48,
+          8.25
+        ]
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }

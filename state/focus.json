@@ -348,14 +348,14 @@
         "2612.37426": "2026-12-26",
         "2612.37759": "2026-12-26",
         "mlsys25-b6c33e10-1": "2026-12-24",
-        "2612.41283": "2026-12-27",
-        "2612.40988": "2026-12-27",
-        "2612.40980": "2026-12-27",
-        "2612.40534": "2026-12-27",
-        "2612.40502": "2026-12-27",
-        "2612.40477": "2026-12-27",
-        "2612.40458": "2026-12-27",
-        "2612.40324": "2026-12-27",
+        "2612.41283": "2026-12-28",
+        "2612.40988": "2026-12-28",
+        "2612.40980": "2026-12-28",
+        "2612.40534": "2026-12-28",
+        "2612.40502": "2026-12-28",
+        "2612.40477": "2026-12-28",
+        "2612.40458": "2026-12-28",
+        "2612.40324": "2026-12-28",
         "2612.40290": "2026-12-27",
         "2612.40254": "2026-12-27",
         "2612.40198": "2026-12-27",
@@ -850,29 +850,6 @@
               "memory"
             ]
           },
-          "neurips25-414f642a1e": {
-            "id": "neurips25-414f642a1e",
-            "title": "Learned Prefix Caching for Efficient LLM Inference",
-            "authors": "Dongsheng Yang; Austin Li; Kai Li; Wyatt Lloyd",
-            "url": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/414f642a1ea9350006669774cba9bcd4-Abstract-Conference.html",
-            "venue": "NeurIPS 2025",
-            "year": 2025,
-            "source_name": "NeurIPS",
-            "section": "infra",
-            "added": "2026-12-18",
-            "abstract": "Prefix caching is a key technique for reducing Large Language Model (LLM) inference costs. However, the prevalent least-recently-used (LRU) eviction algorithm has a large gap to the optimal algorithm. This paper introduces LPC, the first learned method to perform LLM prefix cache eviction. LPC leverages conversational content analysis to provide predictive guidance for eviction, determining which conversations are likely to continue. These insights, combined with last access timestamps, inform more effective cache management. Extensive evaluations across three real-world datasets demonstrate that LPC achieves 18-47% reductions in required cache sizes for equivalent hit ratios and has an 11% improvement in LLM prefilling throughput in an emulated environment.",
-            "pdf": "https://proceedings.neurips.cc/paper_files/paper/2025/file/414f642a1ea9350006669774cba9bcd4-Paper-Conference.pdf",
-            "score": 7.8,
-            "why": "首个学习式prefix cache淘汰，用对话续写预测替代LRU，命中率与prefill吞吐有实测",
-            "scored_on": "2026-12-18",
-            "topic": "KV Cache",
-            "tags": [
-              "kv-cache",
-              "prefix-caching",
-              "eviction",
-              "serving"
-            ]
-          },
           "neurips25-8c2df4c35c": {
             "id": "neurips25-8c2df4c35c",
             "title": "MPCache: MPC-Friendly KV Cache Eviction for Efficient Private LLM Inference",
@@ -1047,28 +1024,6 @@
               "compression",
               "paged-attention",
               "serving"
-            ]
-          },
-          "icml25-kim25ae": {
-            "id": "icml25-kim25ae",
-            "title": "Lexico: Extreme KV Cache Compression via Sparse Coding over Universal Dictionaries",
-            "authors": "Junhyuck Kim; Jongho Park; Jaewoong Cho; Dimitris Papailiopoulos",
-            "url": "https://proceedings.mlr.press/v267/kim25ae.html",
-            "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/kim25ae/kim25ae.pdf",
-            "venue": "ICML 2025",
-            "year": 2025,
-            "source_name": "ICML",
-            "section": "infra",
-            "added": "2026-12-18",
-            "abstract": "We introduce Lexico, a novel KV cache compression method that leverages sparse coding with a universal dictionary. Our key finding is that key-value cache in modern LLMs can be accurately approximated using sparse linear combination from a small, input-agnostic dictionary of 4k atoms, enabling efficient compression across different input prompts, tasks and models. Using orthogonal matching pursuit for sparse approximation, Lexico achieves flexible compression ratios through direct sparsity control. On GSM8K, across multiple model families (Mistral, Llama 3, Qwen2.5), Lexico maintains 90-95% of the original performance while using only 15-25% of the full KV-cache memory, outperforming both quantization and token eviction methods. Notably, Lexico remains effective in low memory regimes where 2-bit quantization fails, achieving up to 1.7x better compression on LongBench and GSM8K while maintaining high accuracy.",
-            "score": 7.6,
-            "why": "用输入无关通用字典做稀疏编码压缩KV，低比特量化失效区间仍有效，压缩比灵活",
-            "scored_on": "2026-12-18",
-            "topic": "LLM Serving & Inference",
-            "tags": [
-              "kv-cache",
-              "compression",
-              "sparse-coding"
             ]
           }
         },
@@ -1527,6 +1482,16 @@
             "date": "2026-12-27",
             "outcome": "held",
             "score": 8.13
+          },
+          "neurips25-414f642a1e": {
+            "date": "2026-12-28",
+            "outcome": "below",
+            "score": 7.5
+          },
+          "icml25-kim25ae": {
+            "date": "2026-12-28",
+            "outcome": "held",
+            "score": 8.25
           }
         }
       },
@@ -1627,8 +1592,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.26,
-          "low_days": 0
+          "standing": 0.133,
+          "low_days": 0,
+          "anchor_rate": 0.06
         },
         "2612.14543": {
           "id": "2612.14543",
@@ -1732,8 +1698,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.481,
-          "low_days": 0
+          "standing": 0.853,
+          "low_days": 1
         },
         "2612.12029": {
           "id": "2612.12029",
@@ -1830,9 +1796,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.091,
+          "standing": 0.12,
           "low_days": 0,
-          "anchor_rate": 0.09
+          "anchor_rate": 0.06
         },
         "2612.11674": {
           "id": "2612.11674",
@@ -1945,8 +1911,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.545,
-          "low_days": 5
+          "standing": 0.493,
+          "low_days": 0
         },
         "2612.07603": {
           "id": "2612.07603",
@@ -2045,8 +2011,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.766,
-          "low_days": 2,
+          "standing": 0.36,
+          "low_days": 0,
           "anchor_rate": 0.62
         },
         "2611.40264": {
@@ -2150,8 +2116,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.831,
-          "low_days": 5
+          "standing": 0.773,
+          "low_days": 6
         },
         "2611.36893": {
           "id": "2611.36893",
@@ -2253,8 +2219,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.818,
-          "low_days": 2
+          "standing": 0.227,
+          "low_days": 0
         },
         "2611.27596": {
           "id": "2611.27596",
@@ -2351,7 +2317,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.143,
+          "standing": 0.413,
           "low_days": 0,
           "anchor_rate": 0.09
         },
@@ -2449,8 +2415,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.792,
-          "low_days": 2,
+          "standing": 0.4,
+          "low_days": 0,
           "anchor_rate": 0.62
         },
         "2612.31652": {
@@ -2550,8 +2516,8 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "standing": 0.558,
-          "low_days": 2
+          "standing": 0.28,
+          "low_days": 0
         },
         "2612.25912": {
           "id": "2612.25912",
@@ -2648,8 +2614,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.429,
-          "low_days": 0
+          "standing": 0.547,
+          "low_days": 1
         },
         "2612.13790": {
           "id": "2612.13790",
@@ -2754,7 +2720,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.234,
+          "standing": 0.16,
           "low_days": 0
         },
         "2611.41720": {
@@ -2854,7 +2820,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.377,
+          "standing": 0.467,
           "low_days": 0
         },
         "2611.25112": {
@@ -2960,7 +2926,7 @@
           "held_on": "2026-12-18",
           "in_focus": true,
           "anchor_rate": 0.69,
-          "standing": 0.286,
+          "standing": 0.293,
           "low_days": 0
         },
         "2611.25078": {
@@ -3036,8 +3002,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.61,
-          "low_days": 1
+          "standing": 0.32,
+          "low_days": 0
         },
         "2612.31839": {
           "id": "2612.31839",
@@ -3139,8 +3105,8 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "anchor_rate": 0.69,
-          "standing": 0.221,
+          "anchor_rate": 0.06,
+          "standing": 0.093,
           "low_days": 0
         },
         "2611.38220": {
@@ -3246,7 +3212,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.156,
+          "standing": 0.347,
           "low_days": 0
         },
         "2611.28702": {
@@ -3327,8 +3293,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.532,
-          "low_days": 4
+          "standing": 0.52,
+          "low_days": 5
         },
         "2611.26980": {
           "id": "2611.26980",
@@ -3434,8 +3400,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.597,
-          "low_days": 1
+          "standing": 0.44,
+          "low_days": 0
         },
         "2612.26616": {
           "id": "2612.26616",
@@ -3533,8 +3499,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.584,
-          "low_days": 1,
+          "standing": 0.333,
+          "low_days": 0,
           "anchor_rate": 0.69
         },
         "2612.13607": {
@@ -3636,9 +3602,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.13,
+          "standing": 0.04,
           "low_days": 0,
-          "anchor_rate": 0.09
+          "anchor_rate": 0.03
         },
         "2611.28522": {
           "id": "2611.28522",
@@ -3738,8 +3704,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.636,
-          "low_days": 3
+          "standing": 0.667,
+          "low_days": 4
         },
         "2611.26106": {
           "id": "2611.26106",
@@ -3841,8 +3807,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.208,
-          "low_days": 0
+          "standing": 0.893,
+          "low_days": 1
         },
         "2612.14344": {
           "id": "2612.14344",
@@ -3947,8 +3913,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.688,
-          "low_days": 5
+          "standing": 0.48,
+          "low_days": 0
         },
         "2612.31797": {
           "id": "2612.31797",
@@ -4050,9 +4016,9 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "standing": 0.182,
+          "standing": 0.147,
           "low_days": 0,
-          "anchor_rate": 0.69
+          "anchor_rate": 0.06
         },
         "2612.27994": {
           "id": "2612.27994",
@@ -4152,8 +4118,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.649,
-          "low_days": 1
+          "standing": 0.733,
+          "low_days": 2
         },
         "2612.14381": {
           "id": "2612.14381",
@@ -4253,8 +4219,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.714,
-          "low_days": 5
+          "standing": 0.387,
+          "low_days": 0
         },
         "2612.32023": {
           "id": "2612.32023",
@@ -4357,8 +4323,8 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "standing": 0.442,
-          "low_days": 0
+          "standing": 0.707,
+          "low_days": 1
         },
         "2611.30417": {
           "id": "2611.30417",
@@ -4464,8 +4430,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.974,
-          "low_days": 5
+          "standing": 0.88,
+          "low_days": 6
         },
         "2611.29092": {
           "id": "2611.29092",
@@ -4551,8 +4517,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.909,
-          "low_days": 5
+          "standing": 0.947,
+          "low_days": 6
         },
         "2612.19709": {
           "id": "2612.19709",
@@ -4634,8 +4600,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.195,
-          "low_days": 0
+          "standing": 0.08,
+          "low_days": 0,
+          "anchor_rate": 0.06
         },
         "2612.13771": {
           "id": "2612.13771",
@@ -4736,9 +4703,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.052,
+          "standing": 0.013,
           "low_days": 0,
-          "anchor_rate": 0.16
+          "anchor_rate": 0.06
         },
         "2611.26857": {
           "id": "2611.26857",
@@ -4838,8 +4805,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.935,
-          "low_days": 5
+          "standing": 0.92,
+          "low_days": 6
         },
         "2612.11419": {
           "id": "2612.11419",
@@ -4927,8 +4894,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.74,
-          "low_days": 1
+          "standing": 0.373,
+          "low_days": 0
         },
         "2612.11196": {
           "id": "2612.11196",
@@ -5031,7 +4998,7 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.039,
+          "standing": 0.2,
           "low_days": 0,
           "anchor_rate": 0.16
         },
@@ -5128,8 +5095,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.299,
-          "low_days": 0
+          "standing": 0.053,
+          "low_days": 0,
+          "anchor_rate": 0.06
         },
         "2612.14422": {
           "id": "2612.14422",
@@ -5239,8 +5207,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.87,
-          "low_days": 2
+          "standing": 0.827,
+          "low_days": 3
         },
         "2612.28635": {
           "id": "2612.28635",
@@ -5344,8 +5312,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.922,
-          "low_days": 5
+          "standing": 0.84,
+          "low_days": 6
         },
         "2612.32638": {
           "id": "2612.32638",
@@ -5452,8 +5420,8 @@
           },
           "held_on": "2026-12-22",
           "in_focus": true,
-          "standing": 0.753,
-          "low_days": 5
+          "standing": 0.693,
+          "low_days": 6
         },
         "2612.22447": {
           "id": "2612.22447",
@@ -5558,8 +5526,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.494,
-          "low_days": 0
+          "standing": 0.76,
+          "low_days": 1
         },
         "2612.07902": {
           "id": "2612.07902",
@@ -5666,9 +5634,9 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.104,
+          "standing": 0.0,
           "low_days": 0,
-          "anchor_rate": 0.09
+          "anchor_rate": 0.06
         },
         "2612.05370": {
           "id": "2612.05370",
@@ -5770,8 +5738,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.896,
-          "low_days": 5
+          "standing": 0.973,
+          "low_days": 6
         },
         "2611.40469": {
           "id": "2611.40469",
@@ -5873,8 +5841,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.519,
-          "low_days": 4
+          "standing": 0.56,
+          "low_days": 5
         },
         "2611.39994": {
           "id": "2611.39994",
@@ -5983,8 +5951,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.948,
-          "low_days": 5
+          "standing": 0.867,
+          "low_days": 6
         },
         "2611.35764": {
           "id": "2611.35764",
@@ -6089,8 +6057,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.857,
-          "low_days": 5
+          "standing": 0.96,
+          "low_days": 6
         },
         "2611.32295": {
           "id": "2611.32295",
@@ -6191,8 +6159,8 @@
           },
           "held_on": "2026-12-18",
           "in_focus": true,
-          "standing": 0.468,
-          "low_days": 0
+          "standing": 0.68,
+          "low_days": 1
         },
         "2611.31105": {
           "id": "2611.31105",
@@ -6296,8 +6264,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.805,
-          "low_days": 5
+          "standing": 0.747,
+          "low_days": 6
         },
         "2611.26435": {
           "id": "2611.26435",
@@ -6405,8 +6373,8 @@
           },
           "held_on": "2026-12-19",
           "in_focus": true,
-          "standing": 0.623,
-          "low_days": 5
+          "standing": 0.987,
+          "low_days": 6
         },
         "2612.34404": {
           "id": "2612.34404",
@@ -6511,8 +6479,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.571,
-          "low_days": 4,
+          "standing": 0.507,
+          "low_days": 5,
           "held_on": "2026-12-23"
         },
         "2612.34363": {
@@ -6613,7 +6581,7 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.247,
+          "standing": 0.24,
           "low_days": 0,
           "held_on": "2026-12-23",
           "anchor_rate": 0.34
@@ -6712,8 +6680,8 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.273,
-          "low_days": 0,
+          "standing": 0.907,
+          "low_days": 1,
           "held_on": "2026-12-23",
           "anchor_rate": 0.75
         },
@@ -6818,8 +6786,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.662,
-          "low_days": 5,
+          "standing": 0.787,
+          "low_days": 6,
           "held_on": "2026-12-23"
         },
         "vldb26-5819c25b4b": {
@@ -6893,10 +6861,10 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.078,
+          "standing": 0.067,
           "low_days": 0,
           "held_on": "2026-12-24",
-          "anchor_rate": 0.09
+          "anchor_rate": 0.06
         },
         "osdi26-luo": {
           "id": "osdi26-luo",
@@ -6963,9 +6931,10 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.312,
+          "standing": 0.107,
           "low_days": 0,
-          "held_on": "2026-12-24"
+          "held_on": "2026-12-24",
+          "anchor_rate": 0.06
         },
         "2612.39343": {
           "id": "2612.39343",
@@ -7062,8 +7031,8 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.117,
-          "low_days": 0,
+          "standing": 0.933,
+          "low_days": 1,
           "held_on": "2026-12-24",
           "anchor_rate": 0.03
         },
@@ -7147,8 +7116,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.701,
-          "low_days": 2,
+          "standing": 0.627,
+          "low_days": 3,
           "held_on": "2026-12-24"
         },
         "2612.38796": {
@@ -7251,8 +7220,8 @@
             "in_focus": true
           },
           "in_focus": true,
-          "standing": 0.325,
-          "low_days": 0,
+          "standing": 0.533,
+          "low_days": 1,
           "held_on": "2026-12-24"
         },
         "fast26-zheng": {
@@ -7329,8 +7298,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.844,
-          "low_days": 4,
+          "standing": 0.813,
+          "low_days": 5,
           "held_on": "2026-12-24"
         },
         "2612.37607": {
@@ -7437,8 +7406,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.779,
-          "low_days": 4,
+          "standing": 0.72,
+          "low_days": 5,
           "held_on": "2026-12-24"
         },
         "2612.38268": {
@@ -7537,8 +7506,8 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.727,
-          "low_days": 4,
+          "standing": 0.653,
+          "low_days": 5,
           "held_on": "2026-12-24"
         },
         "nsdi26-agarwal": {
@@ -7614,8 +7583,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.675,
-          "low_days": 4,
+          "standing": 0.8,
+          "low_days": 5,
           "held_on": "2026-12-24"
         },
         "2612.40502": {
@@ -7689,8 +7658,8 @@
             "in_focus": true
           },
           "in_focus": true,
-          "anchor_rate": 0.09,
-          "standing": 0.065,
+          "anchor_rate": 0.06,
+          "standing": 0.027,
           "low_days": 0,
           "held_on": "2026-12-25"
         },
@@ -7766,7 +7735,7 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.351,
+          "standing": 0.307,
           "low_days": 0,
           "held_on": "2026-12-25"
         },
@@ -7869,8 +7838,8 @@
             "in_focus": true
           },
           "in_focus": true,
-          "standing": 0.403,
-          "low_days": 0,
+          "standing": 0.573,
+          "low_days": 1,
           "held_on": "2026-12-25"
         },
         "2612.40198": {
@@ -7978,8 +7947,8 @@
             "in_focus": true
           },
           "in_focus": true,
-          "standing": 0.961,
-          "low_days": 2,
+          "standing": 0.427,
+          "low_days": 0,
           "held_on": "2026-12-25"
         },
         "2612.39579": {
@@ -8079,7 +8048,7 @@
             "in_focus": true
           },
           "in_focus": true,
-          "standing": 0.416,
+          "standing": 0.187,
           "low_days": 0,
           "held_on": "2026-12-25"
         },
@@ -8181,8 +8150,8 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.506,
-          "low_days": 1,
+          "standing": 0.453,
+          "low_days": 0,
           "held_on": "2026-12-25"
         },
         "icml25-li25du": {
@@ -8259,8 +8228,8 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.364,
-          "low_days": 0,
+          "standing": 0.587,
+          "low_days": 1,
           "held_on": "2026-12-26"
         },
         "iclr26-3fb6f10bd2": {
@@ -8334,7 +8303,7 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.39,
+          "standing": 0.173,
           "low_days": 0,
           "held_on": "2026-12-26"
         },
@@ -8408,7 +8377,7 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.169,
+          "standing": 0.213,
           "low_days": 0,
           "held_on": "2026-12-27"
         },
@@ -8509,7 +8478,7 @@
             "topic": "LLM Serving & Inference"
           },
           "in_focus": true,
-          "standing": 0.338,
+          "standing": 0.253,
           "low_days": 0,
           "held_on": "2026-12-27"
         },
@@ -8588,7 +8557,7 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.455,
+          "standing": 0.267,
           "low_days": 0,
           "held_on": "2026-12-27"
         },
@@ -8665,8 +8634,8 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.883,
-          "low_days": 1,
+          "standing": 0.6,
+          "low_days": 2,
           "held_on": "2026-12-27"
         },
         "neurips25-6ea69f8116": {
@@ -8742,12 +8711,88 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.987,
-          "low_days": 1,
+          "standing": 0.64,
+          "low_days": 2,
           "held_on": "2026-12-27"
+        },
+        "icml25-kim25ae": {
+          "id": "icml25-kim25ae",
+          "title": "Lexico: Extreme KV Cache Compression via Sparse Coding over Universal Dictionaries",
+          "authors": [
+            "Junhyuck Kim",
+            "Jongho Park",
+            "Jaewoong Cho",
+            "Dimitris Papailiopoulos"
+          ],
+          "url": "https://proceedings.mlr.press/v267/kim25ae.html",
+          "pdf": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/kim25ae/kim25ae.pdf",
+          "venue": "ICML 2025",
+          "categories": [],
+          "arxiv_id": "",
+          "comment": "",
+          "published": "",
+          "updated": "2026-12-18",
+          "section": "infra",
+          "topics": [],
+          "source": "venue",
+          "source_name": "ICML",
+          "score": 8.25,
+          "score_source": "deep",
+          "pick_why": "值得读：机制清晰、开源可复现，极低内存KV压缩的新范式，但需注意延迟与OMP显存开销",
+          "pick_topic": "LLM Serving & Inference",
+          "pick_tags": [
+            "kv-cache",
+            "compression",
+            "sparse-coding"
+          ],
+          "figures": [],
+          "deep": {
+            "score": 8.25,
+            "uncapped_score": null,
+            "rubric": {
+              "mechanism": {
+                "score": 8.0,
+                "reason": "用通用过完备字典+OMP稀疏分解KV，qDkKcsr重排注意力，机制具体可迁移"
+              },
+              "fit": {
+                "score": 9.0,
+                "reason": "正中KV cache压缩：稀疏编码+量化CSR存储，覆盖prefill/decode与长上下文"
+              },
+              "experiments": {
+                "score": 8.0,
+                "reason": "Llama/Mistral/Qwen多模型LongBench/GSM8K真实测量，含buffer/阈值消融，但缺吞吐与端到端延迟"
+              },
+              "novelty": {
+                "score": 8.0,
+                "reason": "首次将输入无关字典稀疏编码用于KV cache，突破2-bit压缩下限"
+              }
+            },
+            "red_flags": [],
+            "problem": "LLM推理中KV cache随序列增长占满显存，2-bit量化与token淘汰在极低内存下失效",
+            "summary": "Lexico用每层输入无关的4k原子字典对KV向量做OMP稀疏分解，系数存FP8、索引int16组成CSR，并保留最近token全精度buffer；注意力先算qDk再乘Kcsr降低开销。在LongBench/GSM8K上以15-25%缓存保持90-95%性能，低内存下比2-bit量化高8.2%p，但latency无改善。",
+            "verdict": "值得读：机制清晰、开源可复现，极低内存KV压缩的新范式，但需注意延迟与OMP显存开销",
+            "highlights": [
+              "输入无关通用字典(4k原子)跨任务/模型复用，不随batch增长",
+              "OMP稀疏分解+CSR(FP8值/int16索引)，稀疏度直接控制压缩比",
+              "qDk预乘重排注意力，长上下文下计算量O(Nm+lseq·s)反超原始"
+            ],
+            "evidence": "LongBench 12.4% KV仅损5.6%p；GSM8K 25%KV下比KIVI-2高8.2%p；s=4用15.8%缓存仍>40%；1000 token解码forward 48ms→56ms",
+            "limitations": "延迟不降反升，OMP引入GPU显存开销，高吞吐场景不适用",
+            "takeaway": "把KV压缩看作稀疏编码问题，用固定字典+结构化稀疏存储替代逐token量化，可突破比特下限",
+            "topic": "LLM Serving & Inference",
+            "votes": [
+              8.25,
+              8.48,
+              8.25
+            ]
+          },
+          "in_focus": true,
+          "standing": 0.613,
+          "low_days": 1,
+          "held_on": "2026-12-28"
         }
       },
-      "last_run": "2026-12-27T11:26:03.277538+00:00",
+      "last_run": "2026-12-28T04:45:39.760645+00:00",
       "retired": {}
     },
     "Coding Benchmark": {
@@ -8834,7 +8879,7 @@
         "2612.10314": "2026-12-24",
         "2612.09699": "2026-12-24",
         "2612.09625": "2026-12-24",
-        "2612.09581": "2026-12-24",
+        "2612.09581": "2026-12-28",
         "2612.09384": "2026-12-24",
         "2612.09187": "2026-12-24",
         "2612.08852": "2026-12-24",
@@ -8925,11 +8970,11 @@
         "2611.38759": "2026-12-24",
         "2612.15580": "2026-12-24",
         "2611.33639": "2026-12-27",
-        "2612.41320": "2026-12-27",
-        "2612.41014": "2026-12-27",
-        "2612.40978": "2026-12-27",
-        "2612.40453": "2026-12-27",
-        "2612.40371": "2026-12-27",
+        "2612.41320": "2026-12-28",
+        "2612.41014": "2026-12-28",
+        "2612.40978": "2026-12-28",
+        "2612.40453": "2026-12-28",
+        "2612.40371": "2026-12-28",
         "2612.39507": "2026-12-27",
         "neurips25-9712b78386": "2026-12-26",
         "iclr25-07d6332ae3": "2026-12-26"
@@ -9018,6 +9063,10 @@
         "2612.34655": {
           "date": "2026-12-27",
           "title": "Beyond Code Generation: Evaluating LLM Agents' Software Engineering Capabilities via Board Game Digitization"
+        },
+        "2612.09581": {
+          "date": "2026-12-28",
+          "title": "Lab-Games: Evaluating Experimental Discovery in Coding Agents with Exact Mechanism Ground Truth"
         }
       },
       "venues": {
@@ -9245,112 +9294,6 @@
         }
       },
       "held": {
-        "2612.09581": {
-          "id": "2612.09581",
-          "title": "Lab-Games: Evaluating Experimental Discovery in Coding Agents with Exact Mechanism Ground Truth",
-          "authors": [
-            "Shuyang Xie",
-            "Shuxiao Xie",
-            "Feng Zhu",
-            "Wan Xu",
-            "Wangmeng Zuo"
-          ],
-          "published": "2026-12-06T10:02:15Z",
-          "updated": "2026-12-06T10:02:15Z",
-          "primary_category": "cs.AI",
-          "categories": [
-            "cs.AI",
-            "cs.CL",
-            "cs.LG"
-          ],
-          "comment": "41 pages, 5 figures, 27 tables",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.09581",
-          "url": "https://arxiv.org/abs/2612.09581",
-          "section": "ai",
-          "topics": [
-            "Coding Benchmark"
-          ],
-          "score": 8.35,
-          "score_source": "deep",
-          "pick_why": "值得读：把「实验发现」从先验与实现中剥离的评测设计，加上干预与过程诊断，对 coding agent 评估研究有直接借鉴价值。",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "coding-agent",
-            "benchmark",
-            "evaluation"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.09581v1/fig1.svg",
-              "caption": "Figure 1: Overview of Lab-Games . Each seeded, CPU-only environment pairs a public rulebook with interacting hidden mechanisms whose exact ground truth is known to the evaluator. Under a one-hour, 200-episode budget in an isolated workspace, a coding agent iteratively hypothesizes, writes code, runs probes, and inspects logs before submitting two programs: a policy (bot.py) graded on 100 held-out episodes (100 points equals each environment’s reference program), and a predictor (model.py) graded per mechanism category against exact engine outcomes and baseline predictors without LLM judges. The harness also supports targeted interventions (§5) and process-level analysis (§6).",
-              "width": 476,
-              "height": 244,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.09581v1/fig2.svg",
-              "caption": "Figure 2: Execution isolation and counterfactual understanding grading in Lab-Games. (a) Sandboxed execution isolates the coding agent from external internet access, environment source code, and held-out seeds, exposing only the API proxy for model calls and the restricted episode-execution interface for dev-seed runs in fresh processes. (b) Offline grading evaluates model.py per mechanism category c c via paired counterfactual queries (three Ringfield categories grade absolute forecasts directly) against exact engine differences and baseline predictors ℬ c \\mathcal{B}_{c} without LLM judges (dot shows an illustrative score).",
-              "width": 476,
-              "height": 282,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.09581v1/fig3.svg",
-              "caption": "Figure 3: Cross-environment score spread across the 11 coding agents (Table 3 ). Left: three-run mean test scores on each environment’s native reference scale (100 points equals its reference program; never averaged across environments, so horizontal positions are not comparable across rows). Right: top-four versus remaining-seven share of each environment’s full cell-mean range (from unrounded means), ordered by top-four share. On HookMine and Brew, gemini-4-hydrogen outscores claude-fable-5-2, so group spans overlap and shares sum above 1.0 1.0 .",
-              "width": 476,
-              "height": 314,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.35,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 8.0,
-                "reason": "用精确机制真值+反事实预测器把「发现」与「实现」解耦，并做干预定位，是清晰可迁移的评测范式"
-              },
-              "importance": {
-                "score": 8.0,
-                "reason": "为 coding agent 的实验发现能力提供可复现、无 LLM 判官的评测与诊断，开启新评测方向"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "11 agent×6 环境×3 重复共198次，含 no-play/score-only/单规则揭示干预、bootstrap SE 与逐条命令审计"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中「coding agent 系统性评估与失败分析」细分方向，含过程级诊断与失败模式"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "相对 DiG-bench/Compiled Agency/CausaLab，首次同时具备隐藏机制、可执行策略与逐类无判官真值"
-              }
-            },
-            "red_flags": [],
-            "problem": "如何在预算下评测 coding agent 通过主动实验发现未知机制并编译成策略的能力，且与先验知识、实现能力分离",
-            "summary": "提出 Lab-Games：6 个纯 CPU 环境，公开规则书只给部分机制，隐藏机制有精确真值。agent 在一小时/200 episode 内写代码探测，提交策略 bot.py（测试分）与预测器 model.py（按机制类别对反事实查询打分得理解分）。11 个 agent 显示巨大差距；无 play 时理解分近 0，仅在有 play+完整日志时分数差距放大 5–15 倍；并支持快照回放做过程级失败诊断。",
-            "verdict": "值得读：把「实验发现」从先验与实现中剥离的评测设计，加上干预与过程诊断，对 coding agent 评估研究有直接借鉴价值。",
-            "highlights": [
-              "双提交设计：bot.py 测策略、model.py 按机制类别对反事实查询打分，无 LLM 判官",
-              "no-play/score-only/单规则揭示干预证明分数差距来自真实实验发现",
-              "精确真值+可回放快照支持过程级诊断：148/198 会话提前停止，L1 提示使质疑率从3/10升至9/10"
-            ],
-            "evidence": "198 次主实验；gpt-6.2-astra 在4环境 U=0.93–1.00，Boss Rush 仅0.30；no-play 418 类别读数中位 U=0.00；play+日志使三 agent 差距在 HookMine/Boss Rush 放大 5×/15×",
-            "limitations": "环境为自造游戏、机制固定，发布后无法防污染；最强 agent 一小时已近饱和四环境；lg-r1 主机对 GPT 有 +6.0 偏移未解释",
-            "takeaway": "用「精确机制真值+反事实预测器」把理解与策略分离，并配 no-play 与单规则揭示干预来验证评测确实测到了发现能力。",
-            "topic": "LLM, Agents & Reasoning"
-          },
-          "in_focus": true,
-          "standing": 0.5,
-          "low_days": 0,
-          "held_on": "2026-12-23",
-          "anchor_rate": 0.62
-        },
         "2612.29253": {
           "id": "2612.29253",
           "title": "Generative Verification of Evolving Code States for Early Feedback and RL Rewards",
@@ -9454,10 +9397,10 @@
             "topic": "LLM, Agents & Reasoning"
           },
           "in_focus": true,
-          "standing": 0.625,
+          "standing": 0.4,
           "low_days": 0,
           "held_on": "2026-12-23",
-          "anchor_rate": 0.45
+          "anchor_rate": 0.44
         },
         "2612.11061": {
           "id": "2612.11061",
@@ -9537,10 +9480,10 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.875,
+          "standing": 0.6,
           "low_days": 0,
           "held_on": "2026-12-23",
-          "anchor_rate": 0.47
+          "anchor_rate": 0.41
         },
         "2612.37761": {
           "id": "2612.37761",
@@ -9643,10 +9586,10 @@
             ]
           },
           "in_focus": true,
-          "standing": 0.375,
+          "standing": 0.2,
           "low_days": 0,
           "held_on": "2026-12-24",
-          "anchor_rate": 0.53
+          "anchor_rate": 0.44
         },
         "2612.04946": {
           "id": "2612.04946",
@@ -9750,13 +9693,13 @@
             "topic": "LLM, Agents & Reasoning"
           },
           "in_focus": true,
-          "standing": 0.75,
+          "standing": 0.8,
           "low_days": 0,
           "held_on": "2026-12-24",
-          "anchor_rate": 0.45
+          "anchor_rate": 0.48
         }
       },
-      "last_run": "2026-12-27T04:45:33.550919+00:00",
+      "last_run": "2026-12-28T04:45:39.760645+00:00",
       "retired": {}
     }
   }
