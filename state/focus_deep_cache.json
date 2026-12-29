@@ -15142,6 +15142,866 @@
       },
       "source": "pdf",
       "figures": []
+    },
+    "2612.41967@88b45a5e": {
+      "key": "ebffd5ed36e31e63",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 7.9,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "typed frame rebinding 用共享物理帧+原生逻辑视图+owner/generation 协议实现专家与KV双向复用，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "MoE serving中专家权重与KV cache的GPU显存动态共享，直接针对KV cache显存分配与复用"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "4×A100真实测量Qwen3-235B，多baseline与消融，但每配置单次运行、消融收益仅1-12%且TPOT有回退"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对eLLM/Oneiros的跨类型共享，增量在于MoE专家-KV双向借用与请求隔离租约策略"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE serving中专家权重与KV cache静态划分GPU显存，专家驻留内存闲置却无法供KV使用，导致请求等待",
+        "summary": "ReFrame在MoE serving运行时中引入typed frame rebinding：共享物理帧arena保留专家张量与KV block的原生视图，通过owner/generation所有权协议安全地在专家与KV间双向转换帧；配合有界、请求隔离的借用策略与private-first分配。在4×A100上服务Qwen3-235B，相对vLLM 0.29/SGLang 0.5.17取得2.75×/2.94×完成时间加速。",
+        "verdict": "值得读：显存跨类型复用的机制与所有权协议讲得清楚，但消融收益有限，需注意单次运行与TPOT回退",
+        "highlights": [
+          "共享物理帧arena+原生逻辑视图，不改活跃请求block table",
+          "owner/generation所有权转换协议，live KV引用pin住帧，形式化不变量",
+          "请求隔离租约+最小可行前缀借用+private-first分配"
+        ],
+        "evidence": "4×A100 80GB，Qwen3-235B-A22B，36请求/4608输出token；完成时间1281s vs vLLM 3533s、SGLang 3769s；消融长请求TTFT降12.78%",
+        "limitations": "每配置单次运行、仅128 token固定输出、禁用prefix caching、单decoder KV组；消融收益小且TPOT p95有回退",
+        "takeaway": "把可重建的专家权重帧与不可重建的KV状态统一到带版本号的所有权协议下，是显存弹性复用的可迁移抽象",
+        "topic": "LLM Serving & Inference",
+        "from_daily": true,
+        "in_focus": true
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41967v1/fig1_ppt_memory_layout.svg",
+          "caption": "Figure 1: From fixed pools to typed frames. The vLLM-style layout assigns separate GPU regions to resident experts and KV cache. ReFrame retains separate logical views while assigning the physical frames to either type.",
+          "width": 521,
+          "height": 178,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41967v1/fig2_ppt_reframe_architecture.png",
+          "caption": "Figure 2: Typed frame rebinding connects native logical views to a shared frame arena. Ownership transactions publish ready backing for request-eligible native execution. Active KV pins whole frames. Tiles are schematic.",
+          "width": 274,
+          "height": 192,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41967v1/RF07_compact.svg",
+          "caption": "Figure 3: Schematic borrowing and return in a 16-frame arena. F8/F9 become KV-usable only after source retirement, materialization, and publication. Return follows release of all attached KV blocks and reconstruction of the expert owner.",
+          "width": 417,
+          "height": 139,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41967v1/cross_framework_speedups.svg",
+          "caption": "Figure 4: Source-matched ReFrame speedups. Geometric means cover workloads 1–2; additional-source results compare with vLLM 0.29 and SGLang.",
+          "width": 548,
+          "height": 186,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41967v1/request_distributions.svg",
+          "caption": "Figure 5: Latency distributions for ReFrame and all three baselines. Each curve contains 36 requests; farther left is better on logarithmic axes.",
+          "width": 548,
+          "height": 118,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.41967v1/completion_progress.svg",
+          "caption": "Figure 6: Completion trajectories under matched planned arrivals. Shading marks the long burst at 300–303.75 s. Every run completes all 36 requests; axes retain the full trace duration.",
+          "width": 472,
+          "height": 94,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.41824@88b45a5e": {
+      "key": "08ca548126fe664c",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "沿 head 维共享 top-b 索引，离线 DP 选源头与路由，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正是 KV retrieval/压缩与 decode 延迟优化，属读者核心方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "A800 真实测量，128K 下 decode 37.26 vs 45.26 ms/token，含消融；缺多卡/批内测量"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "跨层 head 级索引共享+输出MSE路由较 layer/chunk 级复用有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文 decode 时全历史 KV 打分成本随上下文与 head 数增长，页级代理偏离精确 top-b",
+        "summary": "SourceKV 发现一个 KV head 可复用另一 head 的 token 级 top-b 索引而近似保持自身稀疏注意力输出，于是离线用输出近似 MSE 经层段动态规划选出少量源头并建立路由；解码时仅源头做全历史打分，目标头复用索引并从 CPU 取自己的 KV。在四个长上下文基准、六个模型上匹配或超过所有压缩基线并接近 FullKV，128K 下 decode 延迟比 FreeKV 低 17.7%。",
+        "verdict": "值得读：机制清晰、真实 GPU 测量充分，head 维索引共享是可迁移的 KV 检索新轴。",
+        "highlights": [
+          "跨层 head 级索引共享，输出 NMSE 平均 0.39%",
+          "离线层段 DP 最小化最大 MSE 选源头与路由，比贪心/同ID路由优",
+          "解码时源头打分+目标头复用索引并直接 scatter 到紧凑 GPU cache"
+        ],
+        "evidence": "A800 80GB，128K 输入 decode 37.26 vs FreeKV 45.26 ms/token；32K/128K 批 10/21 吞吐 1.78x/1.90x FullKV；消融 Random 59.45 vs 87.70 RULER",
+        "limitations": "依赖一次性离线校准，仅单卡单模型测量，未评估多卡/连续批处理与校准数据分布敏感性",
+        "takeaway": "把全历史打分开销沿 head 维而非 token 维削减，并用输出级 MSE 而非注意力质量校准路由",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.25
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.41824v1/main_method.png",
+          "caption": "Figure 1: Overview of SourceKV. The left part illustrates offline calibration: candidate source heads perform token-level scoring, and the output-approximation MSE matrix is used to select source heads and construct the route map. The right part illustrates decode-time retrieval: selected source heads compute top- b b indices on the GPU, target heads reuse the routed indices, and retrieve their own KV pairs from the CPU cache.",
+          "width": 476,
+          "height": 220,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.42594@88b45a5e": {
+      "key": "fac7e04d993b5aad",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "Draft-as-Prior：用GPU上量化KV的区间作为先验，只传区间内偏移码，GPU由标签并行推断码宽做逐位恢复"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "KV cache 卸载传输压缩+投机解码，正中专题核心"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "RTX 3090真实测量，18个LongBench v2 prompt，固定draft消融，30/30请求逐位一致，含95%置信区间"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次把draft KV当无损压缩side information，并给出固定长度补充码的充要条件(Theorem 1)"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文自投机解码中，每轮验证仍需从主机传输完整BF16 KV历史，通信成为瓶颈",
+        "summary": "PanoSpec把GPU上用于drafting的量化KV当作先验：主机只发送每个BF16值在其量化区间内的短偏移码，GPU由量化标签和组参数并行推断码宽并逐位恢复原始KV。理论上给出固定长度补充码的最小比特数充要条件，实现上用rank映射、局部窗口和异常区处理边界。在RTX 3090上，相对最快基线QuantSpec†解码吞吐提升37.5%–55.9%，固定draft下流量再降38%–40%，每字节draft节省约1字节/轮。",
+        "verdict": "值得读：机制清晰可迁移，真实硬件测量充分，且逐位无损保证使结论可信。",
+        "highlights": [
+          "Draft-as-Prior：量化区间即先验，GPU由标签推断码宽，无需长度字段即可并行定位变长码",
+          "Theorem 1给出固定长度补充码的充要条件，Corollary 1证明最多多花1 bit/块",
+          "rank映射I(x)处理BF16非均匀间距，11-bit局部窗口+异常区保证逐位恢复"
+        ],
+        "evidence": "RTX 3090 24GiB，Qwen3-8B/Qwen2.5-7B-1M，LongBench v2 96K–512K输入；吞吐15.73 vs 11.44 tok/s；流量0.427 vs 0.949 GiB/token；η=0.967/1.023；974轮14,577 token逐位一致",
+        "limitations": "单GPU单请求为主，prefill未优化，编码准备开销对短输出明显（96 token时setup占36%–50%）",
+        "takeaway": "把已驻留GPU的近似表示当作压缩先验，可让同一份内存同时服务预测与无损恢复，这一思路可迁移到其他卸载/传输场景",
+        "topic": "LLM Serving & Inference",
+        "from_daily": true,
+        "in_focus": true
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.42768@88b45a5e": {
+      "key": "5f6bbcdcbdccffae",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 7.33,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "揭示block-finalisation drift被dwell time混杂，并提出coverage（轮转）而非ranking的调度机制，但机制本身是既有调度直觉的实证确认"
+          },
+          "fit": {
+            "score": 7.5,
+            "reason": "直接研究KV cache刷新/淘汰策略与staleness信号，属KV管理方向，但限于block-diffusion模型且为模拟实验"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "LLaDA-8B 200 prompts/25,600 tokens，精确cache模拟+静态/动态oracle+五档budget消融，但仅单GPU量化模型，accuracy null"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "dwell-time混杂与coverage-over-ranking是有价值的负面结果与再检验，但d_i特征与轮转调度并非新发明"
+          }
+        },
+        "red_flags": [],
+        "problem": "block-diffusion模型中KV staleness信号能否真正指导缓存刷新策略，以及标准drift标签是否被dwell time混杂",
+        "summary": "论文重新检验block-diffusion LM的KV缓存staleness信号：证明block-finalisation drift被dwell time机械混杂（dwell alone ρ=+0.610，投影后entropy相关性掉81%），并在精确cache模拟中发现所有静态打分策略（含完美oracle）都输给均匀随机刷新，而时间变化策略（含盲轮转）打平。机制是静态打分导致尾部条目长期饥饿（最差gap 2.2→67步），结论是刷新策略的约束是coverage而非ranking。",
+        "verdict": "值得读：提供了staleness信号评估的混杂校正与coverage-over-ranking的强负面结果，机制清楚且有可复现harness。",
+        "highlights": [
+          "dwell time混杂诊断：投影后entropy ρ从+0.515跌至+0.098，d_i仅损失4%",
+          "静态打分oracle也输给随机刷新（-0.176），时间变化策略全部打平",
+          "饥饿gap重放机制：静态策略最差gap同为67步，跨策略预测agreement ρ=-0.88",
+          "drift在E≈14步饱和，block长度增大相关性单调衰减"
+        ],
+        "evidence": "LLaDA-8B-Instruct，200 prompts/25,600 tokens，θ=0.90，block=32；Table 5 budget 0.5静态策略Δ=-0.16~-0.18 vs random；Table 2 budget 0.05→0.5 ranking penalty -0.040→-0.194。",
+        "limitations": "单模型族、单12GB消费GPU量化精度，skip rate非wall-clock，task accuracy null无法区分策略，coverage结论仅在所测策略族与budget 0.05-0.5内成立。",
+        "takeaway": "设计缓存刷新策略时应优先保证时间覆盖（轮转/最旧优先），静态per-token打分会在尾部制造饥饿；评估信号需先剔除dwell-time混杂。",
+        "topic": "LLM Serving & Inference",
+        "from_daily": true,
+        "in_focus": true
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.42768v1/fig1.svg",
+          "caption": "Figure 1: (a) Drift against dwell time on the canonical run. Drift accumulates over the window — the confound of § 3 — and then plateaus, reaching 90 % 90\\% of its asymptote by E ≈ 14 E\\approx 14{} steps. (b) Mean starvation gap (longest interval a cached entry goes unrefreshed, replayed from the recorded schedules) against measured agreement, for the policies of § 5 . The three static-scoring policies share an identical gap profile despite carrying very different information, including a perfect oracle, and land together at the bottom.",
+          "width": 476,
+          "height": 184,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.42997@88b45a5e": {
+      "key": "e40ebbb394fa523c",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 7.75,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "用5个通用探针注意力对KVzip的token分数与per-head预算做EMA混合修正，机制具体但本质是已有信号的插值"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "直接针对KV cache的query-agnostic压缩与预算分配，属核心方向"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "5模型4基准3预算共60设置，B200实测探针开销6-10%，含floor对照、参数记忆控制与作者代码复现"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "探针/代理查询思路已有Beyond RAG、TaskPress，增量在于修正而非替换，且floor对照显示预算修正增益有限"
+          }
+        },
+        "red_flags": [],
+        "problem": "长文档共享KV缓存需在未知问题前做query-agnostic压缩，现有方法按重建目标分配预算导致头间失衡",
+        "summary": "论文分析KVzip的per-head预算与检索头强相关（Spearman 0.68-0.88），在长输入上会饿死大量头。HAPC在压缩前用5个通用探针问题测注意力，以12.5%预算混合和50/50分数混合修正KVzip，同内存下20%预算平均准确率从80.4%升至89.2%，探针开销约10%。消融显示无探针floor已恢复大部分预算增益，探针主要贡献在token选择。",
+        "verdict": "值得读：机制简单可复现、实验扎实且含负面结果，但核心增益部分来自floor而非探针，需谨慎看待卖点",
+        "highlights": [
+          "探针注意力EMA混合修正token分数与per-head预算，同内存不增开销",
+          "无探针floor对照揭示预算修正增益主要来自给空头最小份额",
+          "Mistral-NeMo长页KVzip失败经作者代码复现，HAPC从32.1%升至85.7%"
+        ],
+        "evidence": "5模型(3B-12B)×4基准×3预算，20%预算均值80.4→89.2；60设置中37显著升2显著降；探针0.30-0.65s占prefill+KVzip 6-10%（B200）",
+        "limitations": "仅到12B模型；α=0.5固定导致Gemma-3 SQuAD掉6.8点；内存为估算，非均匀头预算需专用kernel；KVzip失败原因未解释",
+        "takeaway": "做压缩/剪枝类方法时，先加无信号floor对照，区分'机制贡献'与'预算再分配'的增益",
+        "topic": "LLM Serving & Inference",
+        "from_daily": true,
+        "in_focus": true
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.42997v1/figs/fig_overview_biorender.png",
+          "caption": "Figure 1 : Overview of HAPC . A long document is prefilled once into the full KV cache. The base method (KVzip) provides token scores and uneven per-head budgets. Five generic probe questions are run once over the uncompressed cache, without generating answers, and HAPC uses their attention to correct both decisions at the same total memory: it shifts 12.5% of the budget toward the heads the probes use and blends probe attention 50/50 with KVzip’s token scores. Every later question is answered from the same compressed cache.",
+          "width": 476,
+          "height": 275,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.42997v1/fig_heads.svg",
+          "caption": "Figure 2 : (a) Per-head budget shares against retrieval scores for Llama-3.1-8B on NQ at a 20% budget (shares averaged over pages; ρ \\rho is the Spearman correlation computed per page and averaged). (b) Share of the budget given to the 10% of heads with the highest retrieval scores, at a 20% budget and averaged over the four benchmarks. For Gemma-3-12B, only the 64 heads of its eight full-attention layers are compressed, and its top 10% is 7 heads. Across all budgets and benchmarks, this share is 22–58% for KVzip and 7–13% for the probes alone.",
+          "width": 476,
+          "height": 163,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.42997v1/figs/fig_corrections_biorender.png",
+          "caption": "Figure 3 : Schematic of HAPC ’s two corrections (illustrative, not data). (a) KVzip concentrates the budget on a few retrieval heads and leaves many heads nearly empty. The probe-free floor ( Equation 5 ) adds 12.5% of an equal share to every head, while HAPC ’s budget correction moves the same 12.5% toward the heads the probes use ( Equation 4 ). (b) Within one head, KVzip’s rank scores and the probe attention are averaged with equal weight ( Equation 3 ), and the head keeps its highest-scoring tokens under the blended score.",
+          "width": 476,
+          "height": 295,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.42997v1/fig_budget.svg",
+          "caption": "Figure 4 : Accuracy on context-dependent questions as a function of the KV budget, averaged over the five models. KVzip + HAPC is the highest curve at every budget on every benchmark, and its lead over KVzip is largest at the smallest budget on NQ and RULER-16K. Per-model values: Appendix D .",
+          "width": 476,
+          "height": 159,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.42997v1/fig_length.svg",
+          "caption": "Figure 5 : Accuracy at a 10% budget by NQ page length; n n is the number of pages with context-dependent questions in each bucket (Mistral-7B uses pages of at most 30K tokens; lengths use each model’s tokenizer). Shaded bands are 95% bootstrap intervals over pages for KVzip and KVzip + HAPC . HeadKV uses, for each model, the pool size that is best on NQ at this budget. The gains of HAPC concentrate on long pages for most models; on short pages it can lose accuracy. Buckets are small, so intervals are wide.",
+          "width": 476,
+          "height": 169,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.42997v1/fig_decomp.svg",
+          "caption": "Figure 6 : What do the probes correct? (a) Gain over KVzip (points) in 20 settings (5 models × \\times 4 benchmarks): a probe-free floor (12.5% of every head’s budget from an equal split), the probes’ budget correction, their token correction, the floor with the token correction, and HAPC . The floor recovers most of the budget correction’s gain, and the token correction adds most of the rest. (b) For AdaKV-EA (5 models × \\times {NQ, RULER-16K}), only the token correction helps. Bars: means; dots: individual settings. Values: Table 6 and Appendix E .",
+          "width": 476,
+          "height": 212,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.42842@88b45a5e": {
+      "key": "222c406bce3d4211",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 7.93,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "DC 中心化+两轮 FWHT+Lloyd-Max 机制具体且可迁移，但核心是已有组件组合，增量在 Layer-0 DC 诊断与字节打包"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "KV cache 量化压缩与 GPU 内核实现，正中专题核心"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "A100/T4/MPS 真实测量，含 KVQuant-1%-Sparse 全协议对比、消融与 1-bit 负面结果，但部分 baseline 为 NumPy 参考实现"
+          },
+          "novelty": {
+            "score": 6.5,
+            "reason": "DC 偏置诊断与 (1-f_DC)^-1 证明有新意，但 FWHT+Lloyd-Max 量化本身是已有方法组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文 LLM 解码中 KV cache 显存与带宽瓶颈，且 Layer-0 key 存在极端静态通道 DC 偏置导致旋转量化失效",
+        "summary": "论文发现 Qwen2.5 系列 Layer-0 key 有 99.78%-99.95% 能量集中在通道均值，证明先减均值再正交旋转可将旋转后 key MSE 降低 (1-f_DC)^-1 倍。据此提出 PinForge-QuasiQuant：FP16 通道均值减法+两轮交错 FWHT+高斯 Lloyd-Max+per-token MMSE 缩放，并实现 Triton CUDA/MLX Metal 内核与 transformers.Cache 子类。A100 上 16K token 4-bit 编码 22.90ms（4.48x），KV 显存 899MB→233MB，8K WikiText-2 KL 比 KVQuant-1%-Sparse 低 46.6%。",
+        "verdict": "值得读：DC 偏置诊断有真实洞察，GPU 内核与端到端测量扎实，但量化方法本身是已有组件组合。",
+        "highlights": [
+          "Layer-0 key DC 能量 99.78%-99.95% 的架构性诊断与 (1-f_DC)^-1 MSE 证明",
+          "严格字节打包 2B/head/ch 均值元数据，比 KIVI 少一半，bpd 精确核算",
+          "Triton K-tiled 单次启动内核，A100 16K 4-bit 22.90ms 且 packed-byte 位精确一致",
+          "诚实报告 1-bit PolarQuant 反转与 QJL 混合消融失败"
+        ],
+        "evidence": "A100-SXM4-40GB 原生 BF16 Qwen2.5-7B，16,384 tok×28 层 4-bit 22.90ms vs PyTorch 102.48ms；8K WikiText-2 4-bit KL 0.00380 vs KVQuant-1%-Sparse 0.00712 (p=1.21e-5)，省 8.5% RAM；KV 899.45→233.17MB",
+        "limitations": "仅 Qwen 系列模型；1.5B 2-bit NIAH 早期上下文稀释；1-bit 下不如未中心化 PolarQuant；部分 baseline 用 NumPy 参考实现",
+        "takeaway": "先诊断通道级静态偏置再决定是否旋转量化，这一诊断-证明-内核的闭环方法可直接迁移到其他 KV 压缩工作",
+        "topic": "LLM Serving & Inference",
+        "from_daily": true,
+        "in_focus": true
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.42842v1/fig3_kv_wikitext_ruler.svg",
+          "caption": "Figure 1: PinForge-QuasiQuant v1.3 on Qwen/Qwen2.5-1.5B (28 layers). (a) Official WikiText-2 mean KL divergence vs FP16 (2,048 continuation tokens, log scale), adding NeurIPS 2024 KVQuant-1%-Sparse at 4-bit and 2-bit alongside the honest 1-bit PolarQuant* reversal. (b) 4-task RULER exact-match accuracy at 8 × \\times (2-bit, 48 prompts): PFv13 achieves 75.0% vs KVQuant-1%-Sparse 68.8% ( p = 0.549 p=0.549 , n.s.) and KIVI 35.4% ( p = 2.10 × 10 − 5 p=2.10\\times 10^{-5} ). (c) 28-layer × \\times 1,024-token quantize+dequantize latency (ms, log-x): the custom MLX fused Metal shader runs in 12.55 ms (2-bit, 96.7 × \\times vs v1.2 NumPy CPU; 108 × \\times vs KVQuant-1%-Sparse NumPy CPU reference*) and 19.12 ms (4-bit, 101.4 × \\times ). (d) Live PinForgeKVCache(transformers.Cache) tensor bytes inside model.generate() up to 4,096 prefill tokens (+64 generated), compressing 113.72 MB (FP16) to 29.96 MB (4-bit, 3.80 × \\times ) and 15.85 MB (2-bit, 7.17 × \\times ), with live Passkey NIAH counts inset.",
+          "width": 467,
+          "height": 292,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.42842v1/fig5_kv_7b_cuda_colab.svg",
+          "caption": "Figure 2: Live NVIDIA Tesla T4 validation on Qwen/Qwen2.5-7B-Instruct (receipt kv_v13_7b_colab_results.json , Merkle 53bbabe1... ): (a) Fused K-tiled Triton CUDA vs PyTorch CUDA roundtrip latency across 8,192 ​ tok × 28 8{,}192\\text{ tok}\\times 28 layers (6.70 × \\times speedup at 4-bit, 2.67 × \\times at 2-bit; max_abs_diff = 0.0 ); (b) 4,096-token WikiText-2 2-bit perplexity where PFv13 (4.93) beats every baseline including KVQuant-1%-Sparse (5.27) with 15.4% less RAM; (c) live 4,096-token PinForgeKVCache memory (227.45 → \\to 31.71 MB, 7.17 × \\times ) at 97% of FP16 throughput and 5/5 live Passkey NIAH.",
+          "width": 467,
+          "height": 136,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.42842v1/fig6_kv_7b_a100_bf16.svg",
+          "caption": "Figure 3: Full native BF16 ( weights_4bit_nf4=False ) validation of Qwen/Qwen2.5-7B-Instruct on NVIDIA A100-SXM4-40GB (receipt kv_v15_7b_bf16_a100_results.json , Merkle 58ff6b88... ): (a) K-tiled Triton CUDA vs PyTorch CUDA at 16,384 ​ tok × 28 16{,}384\\text{ tok}\\times 28 layers (4.48 × \\times at 4-bit, 1.96 × \\times at 2-bit; packed_bytes_exact_match=True ); (b) 8,192-token native-BF16 WikiText-2 KL divergence where PFv13 beats KVQuant-1%-Sparse at both 4-bit ( − - 46.6% KL, p = 1.21 × 10 − 5 p=1.21\\times 10^{-5} ) and 2-bit (PPL 3.72 vs 3.77, KL 0.120 vs 0.130) with 8.5%–15.3% less RAM; (c) live native-BF16 PinForgeKVCache bytes across 4K, 8K, and 16K (899.5 → \\to 121.0 MB, 7.44 × \\times , saving 778.5 MB KV bytes and 776.1 MB live peak GPU VRAM) with 5/5 live Passkey NIAH at both 4K and 8K.",
+          "width": 467,
+          "height": 136,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.42842v1/fig4_vector_quant_sweep.svg",
+          "caption": "Figure 4: Byte-matched vector compression Recall@10 vs exact FP32 (95% CI) across 8 × \\times , 16 × \\times , and 32 × \\times compression on (a) synthetic anisotropic 1024-d KV vectors with 24 outlier channels, (b) real all-MiniLM-L6-v2 embeddings zero-padded to 1024-d, and (c) the isolated unpadded dense 384-d slice. PinForge-QuasiQuant wins 36/36 baseline comparisons (9/9 R@10 and 9/9 IP MSE vs each of SQ , PCA+SQ8 , PQ , and JL ). Hollow cross in (c) marks the live 16 × \\times .pfidx archive (28,187 vectors, 2.58 MB, R@10=0.8764, 0.908 ms mean search).",
+          "width": 467,
+          "height": 204,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "icml26-yang26bj@88b45a5e": {
+      "key": "865335bf6e04c327",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 8.15,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "Cascade Cache三层+Logits Calibration温度校准+头级块表重写，机制具体且解决静态/动态冲突"
+          },
+          "fit": {
+            "score": 10.0,
+            "reason": "正中KV cache管理：分页、头自适应压缩、CUDA Graph兼容、解码期压缩系统"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "A100/4090真实测量，AIME24/25/UMath，含吞吐与消融；但样本仅50题、无vLLM原生baseline"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "Top-p统一预算与索引正则化有实质增量，但Top-p选择与三层缓存已有先例"
+          }
+        },
+        "red_flags": [],
+        "problem": "头自适应Top-p KV压缩的动态显存模式与vLLM式静态引擎（CUDA Graph/PagedAttention）不兼容",
+        "summary": "针对解码期头自适应KV压缩与静态推理引擎的冲突，提出Cascade Cache三层（Dense/Sparse/Condensed）管理token生命周期，用Logits Calibration将Top-k类重要性指标校准到统一概率空间以支持一致的Top-p预算，并用头级块表重写/稀疏加载正则化动态索引以兼容CUDA Graph。在AIME24/25、UMath上Qwen3-8B/4B/32B，Top-k固定预算下最高约1.5×精度提升，动态预算下吞吐达2×（如SNAPKV AIME24 632 vs 301 tok/s）。",
+        "verdict": "值得读：把动态KV压缩真正落到可跑CUDA Graph的引擎里，机制与系统取舍讲得清楚。",
+        "highlights": [
+          "Logits Calibration用温度缩放保持Top-k顺序不变，统一Top-p预算",
+          "Head-wise Block Table+重写/稀疏加载，解决PagedAttention碎片与CUDA Graph兼容",
+          "Cautious Update在dense窗口内累积投票后再压缩，避免过早驱逐"
+        ],
+        "evidence": "A100/4090，Qwen3-8B/4B/32B，AIME24/25+UMath，压缩每128步；动态Top-p吞吐632-887 tok/s vs 基线~300；HA-Max重写开销5步内被MTI摊平",
+        "limitations": "基准仅50题样本、方差大；无vLLM原生baseline对比；重写开销与校准温度复用假设较强",
+        "takeaway": "用头级块表+重写把不规则动态索引正则化为连续布局，是让KV压缩与CUDA Graph共存的通用手段",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.9,
+          8.16,
+          8.15
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "iclr25-2a98af4fea@88b45a5e": {
+      "key": "28ac8bd58eb1ff33",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "按head分组保留检索头全量KV，非检索头只留局部+sink并压缩为补偿token，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache压缩/淘汰策略细分方向，且兼容FlashAttention"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "LongBench多模型、NIAH至1024K、消融齐全，但效率数据仅附录Ascend 910B且加速比小"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "用echo/induction检索头划分缓存策略并加补偿token，区别于重要性打分token丢弃"
+          }
+        },
+        "red_flags": [],
+        "problem": "重要性打分式token丢弃会不可逆丢失未来查询所需信息，且与FlashAttention不兼容",
+        "summary": "本文发现LLM仅少数检索头（echo/induction）能利用全上下文，其余头只关注局部与sink。RazorAttention对检索头保留全量KV，对非检索头只留局部窗口与sink，并把丢弃token平均压缩为补偿token。LongBench上3X压缩几乎无损，NIAH到1024K保持近无损，且兼容FlashAttention。",
+        "verdict": "值得读：机制清晰、训练无关、兼容FlashAttention，是KV压缩里少见保留语义信息的方案",
+        "highlights": [
+          "用随机重复token序列无数据地识别echo/induction检索头（top 1%+14%）",
+          "非检索头丢弃token压成补偿token（K/V均值），公式化注意力补偿",
+          "ALiBi模型用理论注意力视界Lh直接定缓存长度"
+        ],
+        "evidence": "Qwen1.5-7B LongBench平均35.87 vs 全KV 36.03（3X压缩）；Llama3.1-70B NIAH查询无关下98.33% vs SnapKV 69.75%；128k/256k吞吐+64.2%/+71.8%",
+        "limitations": "检索头比例需按模型调（14%→28%）；效率实验只用Ascend NPU、加速比偏小；对GQA需整组保护",
+        "takeaway": "把缓存策略按head的检索功能区分，而非按token重要性丢弃，是保语义压缩的可迁移思路",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.9,
+          8.11,
+          8.05
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "iclr26-746222c187@88b45a5e": {
+      "key": "2f8116a7763feeef",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "用可学习的 lookahead token 和选择性 LoRA 直接预测真实响应的注意力重要性，省去 draft 生成；机制具体可迁移，但依赖训练。"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "属于 LLM serving 的 KV cache 淘汰和 prefill 阶段优化，正中读者核心方向。"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "在 6 个模型及 LongBench、RULER、MT-Bench 上评估，测了 H100 TTFT，并做消融；但仅 8B 以下模型，LAQ 为自实现。"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "把 prompt tuning 思路用于预测未来重要性，替代 draft 生成，相对 LAQ、SpecKV 是实质增量，但核心仍是注意力分数淘汰。"
+          }
+        },
+        "red_flags": [],
+        "problem": "KV cache 淘汰中 draft 方法精度高但 prefill 开销大，需要又快又准的重要性估计。",
+        "summary": "LookaheadKV 在冻结 LLM 上加入可学习的 lookahead token 和仅在 token 上激活的 LoRA，训练其注意力分布逼近真实响应的 ground-truth 重要性分数，从而无需生成 draft 即可完成 prefill 阶段 KV 淘汰。在 LongBench、RULER、MT-Bench 上跨 1B–8B 模型、64–2048 budget 均优于 SnapKV、LAQ、SpecKV，TTFT 开销低于 2.16%，比 LAQ 低 14.5 倍。",
+        "verdict": "值得读：机制清晰、开销极低，在低预算下精度超过 draft 方法，是 KV 淘汰的实用新方案。",
+        "highlights": [
+          "用 32 个可学习 lookahead token 的查询替代 draft 响应，进行重要性估计",
+          "LoRA 只对 lookahead token 激活，不改变原模型输出，可选择性开关",
+          "训练用 KL 散度对齐真实响应注意力，仅增加 0.26–0.49% 参数",
+          "32K 上下文 TTFT 开销 38ms，LAQ 为 554ms"
+        ],
+        "evidence": "LLaMA3.1-8B 在 H100 上、32K 上下文时，LookaheadKV 的 TTFT 开销为 38ms，SnapKV 为 78ms，LAQ 为 554ms；LongBench C=64 得分为 46.64，LAQ 为 43.57，SnapKV 为 40.47；RULER 128K 得分为 54.83，LAQ 为 50.67。",
+        "limitations": "仅支持 prefill 阶段淘汰；模型最大 8B；需要针对每个模型训练模块；LAQ 为自行实现。",
+        "takeaway": "用少量可学习 token 加选择性 LoRA 预测未来注意力分布，可替代昂贵的 draft 生成，思路可迁移到其他重要性估计场景。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.2
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml26-chen26cd@88b45a5e": {
+      "key": "9c8a584dbd2a4e0b",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 7.88,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "MSVE融合搜索值/熵/累积注意力，TAE按树距离与深度分配保留预算，KKT推导+惰性重水化，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中KV cache管理细分方向：树搜索下的淘汰、分配与回溯恢复，属LLM serving核心"
+          },
+          "experiments": {
+            "score": 7.5,
+            "reason": "RTX 4090真实测量，Llama-3.1-8B/Qwen2.5-7B，H2O/StreamingLLM/ThinKV基线，含消融与OOM对比；但batch=1、开发子集200例"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "首次将KV淘汰建模为树拓扑感知的预算分配问题，区别于序列中心方法；但token选择沿用sink+heavy hitter组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "ToT树搜索中保留多分支KV导致显存爆炸，序列中心淘汰策略误删需回溯的分支",
+        "summary": "ArborKV针对树状推理的KV缓存瓶颈，提出MSVE（融合搜索值、边界熵、累积注意力）打分与TAE（按树距离、深度、兄弟协调分配保留比例）策略，配合token级抽取式淘汰与回溯时单次prefill的惰性重水化。在GSM8K/MATH500/Game of 24/AIME上，ρ=0.25时峰值显存降约4倍，精度接近FullKV（如Llama-3.1-8B GSM8K 70.2 vs 80.1），并让Nexpand=256的搜索在FullKV OOM时仍可运行（78.4%）。",
+        "verdict": "值得读：树拓扑感知的KV分配+可逆淘汰机制清晰，有真实GPU测量与消融，可迁移到其他搜索式推理系统",
+        "highlights": [
+          "MSVE融合搜索值、边界熵、累积注意力，无需额外前向",
+          "TAE用树距离/深度/兄弟折扣分配保留预算，KKT形式化",
+          "惰性重水化：回溯时单次prefill恢复被淘汰块，策略开销<1.2%"
+        ],
+        "evidence": "RTX 4090 24GB FP16，Llama-3.1-8B/Qwen2.5-7B；ρ=0.25峰值约5.5GiB vs FullKV 21.8GiB；Config-L Nexpand=256时FullKV OOM，ArborKV 78.4%精度/5.6GiB/38.2s",
+        "limitations": "batch=1、单卡、开发子集200例；基线为不可逆淘汰，重水化仅ArborKV享有；未与PagedAttention类系统结合评估",
+        "takeaway": "把缓存淘汰决策绑定到推理搜索的拓扑结构（活跃路径+回溯可达性），而非token统计，是树/图式推理KV管理的通用思路",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.88,
+          7.9,
+          7.65
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml26-nie26a@88b45a5e": {
+      "key": "928a95c9df2e6bbc",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 6.45,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 6.0,
+            "reason": "将KV生命周期内存g(s,o)折叠为Lyapunov漂移，得闭式μ=M/(b·E[g])，但本质是面积守恒近似"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属LLM serving容量规划与KV内存约束，但偏排队论分析而非系统机制设计"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "8×A100+Llama3-8B+vLLM实测，GAP 2.25%-8.38%，含LongBench v2与8卡扩展，但无baseline对比"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "首次把KV内存纳入排队稳定性条件，但沿用随机装箱/Lyapunov既有框架"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何在KV cache显存约束下判定LLM推理服务的稳定性并估算所需GPU数量",
+        "summary": "本文提出首个显式纳入KV cache内存约束的排队论框架：将每个请求的KV占用轨迹折叠为生命周期内存面积g(s,o)，用Lyapunov漂移推出稳定条件λ<μ(1-δ)与闭式服务率μ=M/(b·E[g])。在8×A100上跑Llama3-8B+vLLM chunked prefill，理论μ与实测偏差2.25%-8.38%，LongBench v2上8.03%，8卡扩展3.38%。",
+        "verdict": "容量规划公式简洁可复用，但机制增量有限、无调度/系统设计，适合做部署估算参考而非核心系统论文",
+        "highlights": [
+          "把KV增长轨迹折叠为g(s,o)面积，Lyapunov漂移得闭式μ",
+          "稳定条件λ<μ(1-δ)，δ为最大单请求内存占比",
+          "多PD比例与真实LongBench v2分布验证，误差<10%"
+        ],
+        "evidence": "A100×8、Llama3-8B、vLLM v1、chunk=512、M=131k tokens；PD 1:1/2:1/1:2 GAP 3.66%/8.38%/2.25%，8卡3.38%，LongBench 8.03%",
+        "limitations": "假设批处理时间恒定、忽略swap与抢占、无TP/PD分离拓扑、无baseline对比",
+        "takeaway": "用KV生命周期内存面积E[g(s,o)]估算单卡服务率，可直接用于GPU数量与弹性伸缩规划",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "mlsys26-3177e054-9@88b45a5e": {
+      "key": "b11ab6f852c5fb8a",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 8.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "按头时间稳定性分稳定/不稳定，稳定头仅留top-K页在GPU、其余卸载主机并周期重排，含MinMax缓存、脏块追踪、物理块复用等具体机制"
+          },
+          "fit": {
+            "score": 10.0,
+            "reason": "正中KV cache管理：分层放置、稀疏注意力、主机卸载与传输重叠，基于vLLM实现"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H100实测，LongBench/L-Eval精度保留0.99，离线吞吐1.38-1.55×，在线TPOT降2.1×，含消融与微基准"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "头级时间稳定性分类+分层卸载是相对Quest/LServe的实质增量，但页评分沿用Quest机制"
+          }
+        },
+        "red_flags": [],
+        "problem": "长上下文长生成下KV cache占满GPU显存，现有稀疏方法永久丢弃KV导致长生成精度下降",
+        "summary": "FlexiCache观察到KV头在top-K页选择上存在模型内在的时间稳定性差异，离线将最不稳定25%的头标为不稳定头。稳定头仅保留top-K页在GPU、其余卸载主机并每16步重排仅拉取新晋升页，不稳定头全量驻留GPU；配合稀疏decode kernel、MinMax缓存、脏块追踪与物理块复用。在vLLM上实现，精度保留约99%，GPU显存降70%，离线吞吐1.38-1.55×，在线TPOT降2.1×。",
+        "verdict": "值得读：机制具体、真实H100测量充分、开源可复现，是KV cache分层管理的扎实系统工作",
+        "highlights": [
+          "头级时间稳定性分类（RCO度量，跨任务重叠0.83）指导分层放置",
+          "稳定头周期重排仅传输新晋升页，传输与计算流水重叠",
+          "MinMax缓存独立于KV页驻留GPU，支持对已卸载页评分",
+          "脏块追踪+物理块复用+null block解决每头块表膨胀"
+        ],
+        "evidence": "H100 94GB，Llama-3.1-8B/Mistral-7B，LongBench 16任务精度比1.00/0.99，L-Eval 2048预算0.99；离线吞吐1.38-1.55×，在线0.4req/s TPOT 34.6 vs 71.5；decode kernel最高4×，显存省70%",
+        "limitations": "仅单GPU、PCIe 5.0、两模型族；依赖180GB主机内存；未与LServe做系统级对比；需离线2小时profiling",
+        "takeaway": "用头级稳定性信号决定KV放置与重排频率，把'丢弃'换成'卸载+按需晋升'，可迁移到多级存储与PD分离",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2511.00868v2/review_summ_layer04_MEAN.png",
+          "caption": "Figure 1: Temporal stability patterns of KV heads . In the Llama-3.1-8B-Instruct layer 4, some heads maintain high RCO across offsets, while others show persistently low values.",
+          "width": 673,
+          "height": 461,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.00868v2/System-Diagram.drawio.svg",
+          "caption": "Figure 2: FlexiCache system architecture . At the worker, the top-K selector identifies the most relevant KV pages for each head and updates them at different frequencies based on head stability. The sparse decode kernel attends only to these selected pages. GPU memory stores the full KV cache of unstable heads and only the top-K pages of stable heads, with the rest in host memory. The block allocator manages this hierarchical KV layout, while the KV transfer module and scheduler pipeline host–GPU KV transfers with computation.",
+          "width": 451,
+          "height": 239,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.00868v2/KV_Placement.drawio.svg",
+          "caption": "Figure 3: Hierarchical KV-cache placement . The diagram illustrates the mapping of a request with four logical KV pages running on a two-layer, two-head model.",
+          "width": 505,
+          "height": 462,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.00868v2/Pipeline_Diagram.svg",
+          "caption": "Figure 4: FlexiCache Pipeline . KV offloading is overlapped with the computation of the same request, while KV reloading is overlapped with the computation of other requests in the batch.",
+          "width": 606,
+          "height": 492,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.00868v2/throughput_vs_output_length_llama_mistral.svg",
+          "caption": "(a) Token Throughput for Llama-3.1-8B",
+          "width": 229,
+          "height": 171,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.00868v2/x1.svg",
+          "caption": "(b) Token Throughput for Mistral-7B",
+          "width": 229,
+          "height": 171,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "mlsys26-fcec5a01-0@88b45a5e": {
+      "key": "102f6d616b3ece10",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 7.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "LayerSwapper 用 LIS 排序做异步原地层替换，KVResizer 复用释放显存弹性扩 KV 块，机制具体但属已有技术组合"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 KV cache 管理方向：弹性 KV 块分配/回收、压力感知扩容、与 PagedAttention 兼容"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "L4/A100 真实硬件，Azure/BurstGPT 真实 trace，FP16/INT4 基线，含 LIS 消融与跨数据集泛化"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "token 级运行时混合精度+KV 弹性扩容组合较新，但层敏感度排序与量化切换已有类似工作"
+          }
+        },
+        "red_flags": [],
+        "problem": "突发负载下静态精度与固定 KV 容量导致 SLO 违约或持续精度损失",
+        "summary": "MorphServe 在推理运行时按显存压力动态把低敏感层换成 INT4 权重，并把释放的显存弹性扩给 KV cache 块，压力消退后恢复 FP16 并回收块。基于 LIS 离线排序与异步 CUDA stream 原地拷贝，实现 token 级状态保持切换。实验显示 P95 TTFT 降 2.2-3.9x，SLO 违约降 92.45%，吞吐提升 1.6-1.83x。",
+        "verdict": "KV 弹性扩容与运行时层替换的协同机制值得读，但需注意其 KV 侧只是容量重分配而非压缩",
+        "highlights": [
+          "LayerSwapper 异步原地层替换，INT4 切换约 6ms 且与解码重叠",
+          "KVResizer 复用权重量化释放的显存动态扩 KV 块，突破 FP16 容量上限 32.97%",
+          "LIS 三层敏感度指标离线排序，跨数据集泛化优于随机/前后序"
+        ],
+        "evidence": "L4 24GB/A100 80GB，Azure 与 BurstGPT trace，Llama2/3、Vicuna、CodeLlama；P95 TTFT 降 2.2-3.9x，吞吐 1.6-1.83x，F1 退化较静态量化降 83.57%",
+        "limitations": "需在主机内存常驻 FP16+量化双份权重（约 2x）；仅层粒度；无负载预测，被动响应",
+        "takeaway": "把权重量化释放的显存直接转化为 KV 容量弹性，是缓解突发负载饱和的实用协同思路",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2506.02006v2/motivation_combined_workload_invocations_tokens.svg",
+          "caption": "(a)",
+          "width": 673,
+          "height": 581,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.02006v2/motivation_fp16_vs_morphserve_ttft_tokens.svg",
+          "caption": "(b)",
+          "width": 673,
+          "height": 575,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.02006v2/motivation_acc_degradation_w4_vs_morphserve_tokens.svg",
+          "caption": "(c)",
+          "width": 673,
+          "height": 575,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.02006v2/motivation_slo_violation_vs_acc_degradation_w4_fp16_pareto_frontier.svg",
+          "caption": "(d)",
+          "width": 673,
+          "height": 598,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.02006v2/morphserve_overall_design_offline_0516.png",
+          "caption": "Figure 2: MorphServe dynamic adaptation workflow. Incoming requests (1) and real-time telemetry from workers (2) are aggregated by the Serving Monitor and sent to the Request Dispatcher (3). The Dispatcher routes requests to workers (4) and forwards runtime metrics to the Morphing Controller (5), which detects resource pressure and issues adaptation commands (5’). Responses (6) are returned to users, with only a small portion of tokens (in green) generated by mixed-precision layers.",
+          "width": 525,
+          "height": 202,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2506.02006v2/Layer_KV_Morphing_0515_new.png",
+          "caption": "Figure 3: Synergy of dynamic layer swapping and elastic KVC resizing. Figure (a)–(d) illustrate the model state morphing process: starting from full-precision serving (a), selected layers (b) are replaced with quantized versions (c) without disrupting the inference computation. This process leads to mixed-precision layer serving (d). Figure (e) shows the detailed decoder layer swapping mechanism. Figure (f) demonstrates KVC block management under KVResizer , where newly vacant memory blocks are dynamically reallocated to KVC or deallocated from KVC based on real-time workload shifts. KVResizer reduces the request preemption rate for decoding and incoming request queueing time for prefilling.",
+          "width": 660,
+          "height": 248,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "neurips25-8c2df4c35c@88b45a5e": {
+      "key": "a8db1f02c7d48680",
+      "date": "2026-12-29",
+      "deep": {
+        "score": 7.65,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "聚类+线性化相似度近似、分层聚类、跨层索引共享，机制具体且针对MPC算子成本"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属LLM推理KV cache淘汰与稀疏注意力，但重心在MPC隐私推理而非通用serving"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "Secretflow 3PC/2PC真实测量，1.8-2.01×延迟、3.39-8.37×通信降，但嵌入维度缩至1024"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次系统化MPC友好KV淘汰，聚类近似与跨层共享为实质增量，但组件多源自已有工作"
+          }
+        },
+        "red_flags": [],
+        "problem": "MPC隐私LLM推理中注意力与Softmax开销随序列长度剧增，明文KV淘汰算法在MPC下反而更慢",
+        "summary": "MPCache针对MPC隐私推理，提出训练无关的混合KV淘汰：prefill阶段一次性静态淘汰UIA token，解码阶段按查询动态选择IC token。为降低MPC中相似度、top-k与gather开销，引入聚类级最大点积相似度的线性化近似、分层聚类与跨层索引共享。在LongBench/XSUM/NIAH上性能接近全缓存，解码延迟降1.8-2.01×、通信降3.39-8.37×。",
+        "verdict": "值得读：MPC场景下KV淘汰的算子成本分析清晰，聚类近似与跨层共享机制可迁移到其他隐私/稀疏推理系统。",
+        "highlights": [
+          "将token分IA/IC/UIA三类，静态淘汰+动态选择混合",
+          "聚类相似度用α加权max/min线性化，消除MPC中max算子并减半乘法",
+          "分层聚类+跨层索引共享，gather的equal协议与位宽大幅下降"
+        ],
+        "evidence": "Secretflow 3PC(PUMA)，LLaMA-2/GPT-2，序列512-2048，静态淘汰70%；延迟1.8-2.01×、通信3.39-8.37×；LongBench 5%预算F1接近全缓存",
+        "limitations": "效率实验嵌入维度缩至1024，未跑完整7B；静态淘汰对需回忆被淘汰token的任务会失效；无误差棒",
+        "takeaway": "把MPC不友好算子（max、top-k、gather）替换为聚类级线性近似与跨层共享，是隐私推理稀疏化的通用思路",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }
