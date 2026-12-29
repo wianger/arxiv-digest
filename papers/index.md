@@ -1,24 +1,30 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **184** 篇 · 最近更新 2026-12-28 · [备选清单](backlog.md)
+> 由 arxiv-digest 自动维护 · 共 **190** 篇 · 最近更新 2026-12-29 · [备选清单](backlog.md)
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 77 | 2026-12-28 | 9.1 · [Downshift: Dynamic KV Cache Quantization to Avo…](2612.18060.md) |
-| LLM, Agents & Reasoning | 36 | 2026-12-28 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
+| LLM Serving & Inference | 79 | 2026-12-29 | 9.1 · [Downshift: Dynamic KV Cache Quantization to Avo…](2612.18060.md) |
+| LLM, Agents & Reasoning | 39 | 2026-12-29 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
 | AI Compiler & Kernels | 21 | 2026-12-25 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
-| Training & Distributed Systems | 20 | 2026-12-27 | 8.85 · [ForestColl: Throughput-Optimal Collective Commu…](nsdi26-zhao-liangyu.md) |
+| Training & Distributed Systems | 21 | 2026-12-29 | 8.85 · [ForestColl: Throughput-Optimal Collective Commu…](nsdi26-zhao-liangyu.md) |
 | Agent Runtime & Sandbox | 12 | 2026-12-27 | 8.85 · [AgentFS: Rethinking MicroVM Sandbox Filesystems…](2612.33321.md) |
 | GPU & Accelerator Systems | 7 | 2026-12-28 | 8.85 · [MoonBright: A GPU Memory Allocator with Device-…](osdi26-zhang-yangyu.md) |
 | ML Models & Methods | 6 | 2026-12-28 | 8.85 · [Dormant Traits: Distilled Image Generators Sile…](2612.40267.md) |
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 
-## 2026 年 12 月（107 篇）
+## 2026 年 12 月（113 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-29 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Minimizing Queueing Externality for Prefill Routing in Disaggregated LLM Serving](https://arxiv.org/abs/2612.41966) · [详情](2612.41966.md) | 机制清晰、有理论保证且经生产集群验证，是推理路由方向值得精读的扎实系统工作 |
+| 2026-12-29 | 8.7 | 机 8.5 · 契 9.5 · 实 9 · 新 7.5 | LLM Serving & Inference | [Who Moved My Decode Memory? Recovering Lost KV Cache in Disaggregated LLM Serving](https://arxiv.org/abs/2612.41918) · [详情](2612.41918.md) | 值得读：机制具体、真实集群测量充分、消融完整，是PD分离KV handoff容量浪费问题的扎实系统工作 |
+| 2026-12-29 | 8.6 | 机 9 · 契 8 · 实 9 · 新 8 | Training & Distributed Systems | [IsoExec: Eliminating Training-Inference Mismatch in LLM Reinforcement Learning Systems](https://arxiv.org/abs/2612.27534) · [详情](2612.27534.md) | 值得读：把数值确定性从限制执行变成可验证的调度约束，机制清晰、真实硬件数据扎实，可直接迁移到自己的RL/推理系统。 |
+| 2026-12-29 | 8.55 | 洞 9 · 重 8 · 证 9 · 契 8 · 新 8 | LLM, Agents & Reasoning | [What Really Changes When a Language Model Unlearns a Skill?](https://arxiv.org/abs/2612.40214) · [详情](2612.40214.md) | 值得读：对unlearning评测方法论有实质冲击，matched-history设计可迁移到其他遗忘/能力删除研究 |
+| 2026-12-29 | 8.05 | 洞 8 · 重 8 · 证 8 · 契 9 · 新 7 | LLM, Agents & Reasoning | [Understanding Unfaithful CoT through the Think-Say Gap](https://arxiv.org/abs/2612.42162) · [详情](2612.42162.md) | 值得读：把 CoT 忠实性从文本判断推进到内部状态可测量的机制，且有检测与训练双重验证 |
+| 2026-12-29 | 8.05 | 洞 8 · 重 8 · 证 8 · 契 9 · 新 7 | LLM, Agents & Reasoning | [Dissecting In-Context Continual Learning Under Passive and Active Non-Stationarity](https://arxiv.org/abs/2612.16519) · [详情](2612.16519.md) | 值得读：反事实分解与被动/主动对照给出清晰的能力边界诊断，对agent上下文管理与评估设计有直接启发。 |
 | 2026-12-28 | 9.1 | 机 9 · 契 10 · 实 9 · 新 8 | LLM Serving & Inference | [Downshift: Dynamic KV Cache Quantization to Avoid Preemption in LLM Serving](https://arxiv.org/abs/2612.18060) · [详情](2612.18060.md) | 值得精读：机制具体可迁移（原地降精度+免重捕获kernel），真实硬件多模型测量扎实，是KV cache弹性管理的强参考 |
 | 2026-12-28 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | GPU & Accelerator Systems · OSDI 2026 | [MoonBright: A GPU Memory Allocator with Device-Side Page Table Materialization and Deferred TLB Coherence](https://www.usenix.org/conference/osdi26/presentation/zhang-yangyu) · [详情](osdi26-zhang-yangyu.md) | 值得精读：机制清晰、真实多GPU测量充分，是GPU虚拟内存控制面重构的扎实系统工作 |
 | 2026-12-28 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference · HPCA 2026 | [BitDecoding: Unlocking Tensor Cores for Long-Context LLMs with Low-Bit KV Cache](https://doi.org/10.1109/hpca68181.2026.11408481) · [详情](hpca26-hpca68181-2026-11408481.md) | 值得精读：机制讲得清楚、跨三代GPU真实测量充分，是低比特KV解码系统设计的强参考。 |

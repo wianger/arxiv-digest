@@ -527,28 +527,6 @@
         "kernel-bypass"
       ]
     },
-    "osdi26-he-yongchao": {
-      "id": "osdi26-he-yongchao",
-      "title": "Umap: Revisiting Memory-Mapped I/O on Distributed File Systems for Efficient Matrix Access (Operational Systems)",
-      "authors": "Yongchao He; Guangyan Zhang; Zane Cao; Wenfei Wu",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/he-yongchao",
-      "pdf": "https://www.usenix.org/system/files/osdi26-he-yongchao.pdf",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Our production experience in large-scale data-processing pipelines shows that, despite its attractive programming model, memory-mapped I/O ( mmap-IO ) on distributed file systems (DFS) exhibits severe operational pathologies—livelocks during write-heavy phases, chronically low multi-threaded throughput, and high memory footprints that may trigger out-of-memory kills in containerized environments. Our measurements further show that mmap-IO on DFS is 3×–10× slower than on local file systems (LFS) for matrix random-access workloads, primarily because page-granularity network I/O underutilizes high-speed networks and deferred write-back behavior incurs expensive distributed flushes and metadata operations. We present umap, a DFS-agnostic runtime that delivers near-in-memory matrix-access performance on DFS via network-efficient communication, a concurrency-aware cache protocol with linear scalability, and lazy-expansion cache management. Deployed in production for over 18 months, umap has eliminated livelocks and out-of-memory-induced job failures while improving throughput by up to 6.7× across diverse matrix-access workloads. Our experience shows that rethinking mmap-IO’s interaction with DFS is essential for robust, predictable performance in modern large-scale clusters.",
-      "score": 8.3,
-      "why": "揭示DFS上mmap-IO的livelock与3-10x退化，给出并发感知缓存协议",
-      "scored_on": "2026-12-17",
-      "topic": "存储/网络",
-      "tags": [
-        "mmap",
-        "distributed-fs",
-        "storage"
-      ]
-    },
     "osdi26-heer": {
       "id": "osdi26-heer",
       "title": "RoCE BALBOA: Service-Enhanced RDMA Offload Engine for Data Center SmartNICs",
@@ -1183,29 +1161,6 @@
         "rdma",
         "soft-rdma",
         "networking"
-      ]
-    },
-    "nsdi26-wu-bingyang": {
-      "id": "nsdi26-wu-bingyang",
-      "title": "FastServe: Iteration-Level Preemptive Scheduling for Large Language Model Inference",
-      "authors": "Bingyang Wu; Yinmin Zhong; Zili Zhang; Shengyu Liu; Fangyue Liu; Yuanhang Sun; Gang Huang; Xuanzhe Liu; Xin Jin",
-      "url": "https://www.usenix.org/conference/nsdi26/presentation/wu-bingyang",
-      "pdf": "https://www.usenix.org/system/files/nsdi26-wu-bingyang.pdf",
-      "venue": "NSDI 2026",
-      "year": 2026,
-      "source_name": "NSDI",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Large language models (LLMs) power a new generation of interactive AI applications exemplified by ChatGPT. The interactive nature of these applications demands low latency for LLM inference. Existing LLM serving systems use run-tocompletion processing for inference jobs, which suffers from head-of-line blocking and long latency. We present FastServe, a distributed LLM serving system which exploits the autoregressive pattern of LLM inference to enable preemption at the granularity of each output token. FastServe uses preemptive scheduling to minimize latency with a novel skip-join Multi-Level Feedback Queue scheduler. Based on the new semi information-agnostic setting of LLM inference, the scheduler leverages the input length information to assign an appropriate initial queue for each arrival job to join. Queues with higher priority than the one the job joins are skipped to reduce demotions. We design an efficient GPU memory management mechanism that proactively offloads and uploads intermediate state between GPU memory and host memory for LLM inference. Evaluation shows that compared to the state-of-the-art solution vLLM, FastServe improves the throughput by up to 6.1×.",
-      "score": 8.3,
-      "why": "token级抢占+skip-join MLFQ调度，解决LLM serving队头阻塞，机制与调度设计完整",
-      "scored_on": "2026-12-20",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "serving",
-        "scheduling",
-        "preemption",
-        "mlfq"
       ]
     },
     "nsdi26-lou": {
@@ -3537,8 +3492,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3803570": {
       "id": "eurosys26-3803570",
@@ -3551,8 +3506,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769337": {
       "id": "eurosys26-3769337",
@@ -3579,8 +3534,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769390": {
       "id": "eurosys26-3769390",
@@ -3607,8 +3562,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769382": {
       "id": "eurosys26-3769382",
@@ -3672,8 +3627,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769318": {
       "id": "eurosys26-3769318",
@@ -3700,8 +3655,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769377": {
       "id": "eurosys26-3769377",
@@ -3752,8 +3707,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769386": {
       "id": "eurosys26-3769386",
@@ -3822,8 +3777,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769381": {
       "id": "eurosys26-3769381",
@@ -3850,8 +3805,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769336": {
       "id": "eurosys26-3769336",
@@ -3916,8 +3871,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769366": {
       "id": "eurosys26-3769366",
@@ -3953,8 +3908,8 @@
       "source_name": "EuroSys",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "eurosys26-3769355": {
       "id": "eurosys26-3769355",
@@ -4382,29 +4337,6 @@
       "attempts": 2,
       "next_try": "2027-01-01"
     },
-    "asplos26-3790219": {
-      "id": "asplos26-3790219",
-      "title": "Shift Parallelism: Low-Latency, High-Throughput LLM Inference for Dynamic Workloads",
-      "authors": "Mert Hidayetoglu; Aurick Qiao; Michael Wyatt; Jeff Rasley; Yuxiong He; Samyam Rajbhandari",
-      "url": "https://doi.org/10.1145/3779212.3790219",
-      "arxiv_id": "2509.16495",
-      "via_arxiv": true,
-      "venue": "ASPLOS 2026",
-      "year": 2026,
-      "source_name": "ASPLOS",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Efficient parallelism is necessary for achieving low-latency, high-throughput inference with large language models (LLMs). Tensor parallelism (TP) is the state-of-the-art method for reducing LLM response latency, however GPU communications reduces combined token throughput. On the other hand, data parallelism (DP) obtains a higher throughput yet is slow in response latency. Best of both worlds does not exist, and it is not possible to combine TP and DP because of the KV cache variance across the parallelisms. We notice Sequence Parallelism (SP - Ulysses in training) has similar properties as DP but with KV cache invariance. We adapt SP to inference, and combine it with TP to get the best of both worlds. Our solution: Shift Parallelism. Shift Parallelism dynamically switches across TP and SP, and minimizes latency in low traffic without losing throughput in high traffic. The efficient GPU communications of Shift Parallelism yields up to i) 1.51x faster response in interactive workloads and ii) 50% higher throughput in batch workloads, compared to a TP-only solution. We evaluate Shift Parallelism with real-world production traces with dynamic traffic patterns as well as synthetic benchmarking patterns across models, context sizes, and arrival rates. All results affirm the same: Shift Parallelism has a better the latency vs. throughput tradeoff than TP or DP, and hence obtains low latency without degrading throughput in dynamic workloads.",
-      "score": 8.2,
-      "why": "用序列并行替代DP实现KV不变性，动态TP/SP切换兼顾低延迟与高吞吐",
-      "scored_on": "2026-12-20",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "parallelism",
-        "serving",
-        "latency"
-      ]
-    },
     "asplos26-3790212": {
       "id": "asplos26-3790212",
       "title": "REPA: Reconfigurable PIM for the Joint Acceleration of KV Cache Offloading and Processing",
@@ -4458,8 +4390,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "asplos26-3790156": {
       "id": "asplos26-3790156",
@@ -4552,8 +4484,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "asplos26-3790221": {
       "id": "asplos26-3790221",
@@ -4568,29 +4500,6 @@
       "added": "2026-12-04",
       "attempts": 2,
       "next_try": "2027-01-03"
-    },
-    "asplos26-3790164": {
-      "id": "asplos26-3790164",
-      "title": "FlashMem: Supporting Modern DNN Workloads on Mobile with GPU Memory Hierarchy Optimizations",
-      "authors": "Zhihao Shu; Md. Musfiqur Rahman Sanim; Hangyu Zheng; Kunxiong Zhu; Miao Yin; Gagan Agrawal; Wei Niu",
-      "url": "https://doi.org/10.1145/3779212.3790164",
-      "arxiv_id": "2602.15379",
-      "via_arxiv": true,
-      "venue": "ASPLOS 2026",
-      "year": 2026,
-      "source_name": "ASPLOS",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "The increasing size and complexity of modern deep neural networks (DNNs) pose significant challenges for on-device inference on mobile GPUs, with limited memory and computational resources. Existing DNN acceleration frameworks primarily deploy a weight preloading strategy, where all model parameters are loaded into memory before execution on mobile GPUs. We posit that this approach is not adequate for modern DNN workloads that comprise very large model(s) and possibly execution of several distinct models in succession. In this work, we introduce FlashMem, a memory streaming framework designed to efficiently execute large-scale modern DNNs and multi-DNN workloads while minimizing memory consumption and reducing inference latency. Instead of fully preloading weights, FlashMem statically determines model loading schedules and dynamically streams them on demand, leveraging 2.5D texture memory to minimize data transformations and improve execution efficiency. Experimental results on 11 models demonstrate that FlashMem achieves 2.0x to 8.4x memory reduction and 1.7x to 75.0x speedup compared to existing frameworks, enabling efficient execution of large-scale models and multi-DNN support on resource-constrained mobile GPUs.",
-      "score": 8.2,
-      "why": "移动GPU上按需流式加载权重，利用2.5D纹理内存降低大模型与多模型推理延迟",
-      "scored_on": "2026-12-18",
-      "topic": "端侧/异构推理",
-      "tags": [
-        "mobile-gpu",
-        "memory-hierarchy",
-        "dnn-inference"
-      ]
     },
     "asplos26-3790194": {
       "id": "asplos26-3790194",
@@ -4654,8 +4563,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "asplos26-3790225": {
       "id": "asplos26-3790225",
@@ -4682,8 +4591,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "asplos26-3790168": {
       "id": "asplos26-3790168",
@@ -4710,8 +4619,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "asplos26-3790246": {
       "id": "asplos26-3790246",
@@ -4724,8 +4633,8 @@
       "source_name": "ASPLOS",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "asplos26-3790218": {
       "id": "asplos26-3790218",
@@ -5614,30 +5523,6 @@
       "attempts": 2,
       "next_try": "2027-01-03"
     },
-    "sigmod26-11453802077": {
-      "id": "sigmod26-11453802077",
-      "title": "KVDrive: A Holistic Multi-Tier KV Cache Management System for Long-Context LLM Inference",
-      "authors": "Jian Lin; Jiazhi Mi; Zicong Hong; Haodong Wang; Qianli Liu; Haoyue Zhang; Peng Li; Song Guo",
-      "url": "https://doi.org/10.1145/3802077",
-      "arxiv_id": "2605.18071",
-      "via_arxiv": true,
-      "venue": "SIGMOD 2026",
-      "year": 2026,
-      "source_name": "SIGMOD",
-      "section": "infra",
-      "added": "2026-12-04",
-      "abstract": "Supporting long-context LLMs is challenging due to the substantial memory demands of the key-value (KV) cache. Existing offloading systems store the full cache in host memory and selectively fetch critical entries during decoding, but this strategy quickly hits a ceiling: sparsity cannot be pushed further without degrading accuracy. As a result, when context length and batch size grow, the volume of KV transfers rises sharply and becomes the dominant source of decoding latency. We present KVDrive, a holistic multi-tier KV cache management system spanning GPU memory, host DRAM, and SSD. Unlike prior work that pursues greater sparsity through algorithmic refinements, KVDrive tackles the problem from a systems perspective - jointly orchestrating cache placement, pipeline scheduling, and cross-tier coordination to sustain high-throughput inference under tight GPU budgets. KVDrive advances three fundamental capabilities: it adapts cache management to attention behavior to maximize reuse and minimize redundant data movement; it restructures the decoding pipeline to overlap I/O- and CPU/GPU compute-bound stages, eliminating stalls across heterogeneous resources; and it harmonizes data movement across memory tiers to unlock scalable long-context inference far beyond GPU and DRAM limits. We have implemented a fully functional prototype of KVDrive and evaluated it on long-context benchmarks with popular LLMs. The system achieves up to 1.74x higher throughput compared to state-of-the-art works while preserving accuracy.",
-      "score": 8.3,
-      "why": "GPU/DRAM/SSD三层KV cache联合放置与流水调度，系统视角而非算法稀疏",
-      "scored_on": "2026-12-19",
-      "topic": "LLM Serving & Inference",
-      "tags": [
-        "kv-cache",
-        "offloading",
-        "multi-tier",
-        "long-context"
-      ]
-    },
     "sigmod26-11453802054": {
       "id": "sigmod26-11453802054",
       "title": "FaaSBoard: Efficient Graph Processing with a Disaggregated Architecture on Serverless Services",
@@ -6261,8 +6146,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00142": {
       "id": "isca26-isca66397-2026-00142",
@@ -6275,8 +6160,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00165": {
       "id": "isca26-isca66397-2026-00165",
@@ -6317,8 +6202,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00037": {
       "id": "isca26-isca66397-2026-00037",
@@ -6401,8 +6286,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00122": {
       "id": "isca26-isca66397-2026-00122",
@@ -6415,8 +6300,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00075": {
       "id": "isca26-isca66397-2026-00075",
@@ -6499,8 +6384,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00185": {
       "id": "isca26-isca66397-2026-00185",
@@ -6527,8 +6412,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00188": {
       "id": "isca26-isca66397-2026-00188",
@@ -6555,8 +6440,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00176": {
       "id": "isca26-isca66397-2026-00176",
@@ -6583,8 +6468,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00091": {
       "id": "isca26-isca66397-2026-00091",
@@ -6597,8 +6482,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00094": {
       "id": "isca26-isca66397-2026-00094",
@@ -6611,8 +6496,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00064": {
       "id": "isca26-isca66397-2026-00064",
@@ -6667,8 +6552,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00054": {
       "id": "isca26-isca66397-2026-00054",
@@ -6709,8 +6594,8 @@
       "source_name": "ISCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "isca26-isca66397-2026-00027": {
       "id": "isca26-isca66397-2026-00027",
@@ -7699,8 +7584,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408595": {
       "id": "hpca26-hpca68181-2026-11408595",
@@ -7713,8 +7598,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408438": {
       "id": "hpca26-hpca68181-2026-11408438",
@@ -7755,8 +7640,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408500": {
       "id": "hpca26-hpca68181-2026-11408500",
@@ -7783,8 +7668,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408476": {
       "id": "hpca26-hpca68181-2026-11408476",
@@ -7811,8 +7696,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408577": {
       "id": "hpca26-hpca68181-2026-11408577",
@@ -7825,8 +7710,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408526": {
       "id": "hpca26-hpca68181-2026-11408526",
@@ -7867,8 +7752,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408594": {
       "id": "hpca26-hpca68181-2026-11408594",
@@ -7919,8 +7804,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408611": {
       "id": "hpca26-hpca68181-2026-11408611",
@@ -7971,8 +7856,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408459": {
       "id": "hpca26-hpca68181-2026-11408459",
@@ -8037,8 +7922,8 @@
       "source_name": "HPCA",
       "section": "infra",
       "added": "2026-12-04",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "hpca26-hpca68181-2026-11408609": {
       "id": "hpca26-hpca68181-2026-11408609",
@@ -13574,8 +13459,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "mlsys26-748d6781-4": {
       "id": "mlsys26-748d6781-4",
@@ -13690,18 +13575,6 @@
       "attempts": 2,
       "next_try": "2027-01-03"
     },
-    "mlsys26-877bc109-d": {
-      "id": "mlsys26-877bc109-d",
-      "title": "CSLE: A Reinforcement Learning Platform for Autonomous Security Management",
-      "authors": "Kim Hammar",
-      "url": "https://mlsys.org/2026/papers/877bc109-dbd3-5bbd-bbaa-4e6dc0281cd3",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
     "mlsys26-98089324-b": {
       "id": "mlsys26-98089324-b",
       "title": "DisAgg: Distributed Aggregators for Efficient Secure Aggregation",
@@ -13712,7 +13585,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-05"
     },
     "mlsys26-b2e0d78a-8": {
       "id": "mlsys26-b2e0d78a-8",
@@ -13831,7 +13706,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-05"
     },
     "mlsys26-c7137122-8": {
       "id": "mlsys26-c7137122-8",
@@ -13858,18 +13735,6 @@
       "added": "2026-12-18",
       "attempts": 2,
       "next_try": "2027-01-03"
-    },
-    "mlsys26-85dfeb8e-c": {
-      "id": "mlsys26-85dfeb8e-c",
-      "title": "MTraining: Distributed Dynamic Sparse Attention for Efficient Ultra-Long Context Training",
-      "authors": "Wenxuan Li; Chengruidong Zhang; Huiqiang Jiang; Yucheng Li; Yuqing Yang; Lili Qiu",
-      "url": "https://mlsys.org/2026/papers/85dfeb8e-c160-5ae1-924a-324bb86aba95",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
     },
     "mlsys26-c7d2464c-c": {
       "id": "mlsys26-c7d2464c-c",
@@ -13906,8 +13771,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "mlsys26-9db8c96c-d": {
       "id": "mlsys26-9db8c96c-d",
@@ -14110,7 +13975,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-05"
     },
     "mlsys26-f324e15a-6": {
       "id": "mlsys26-f324e15a-6",
@@ -14326,8 +14193,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "mlsys26-9440f9fa-f": {
       "id": "mlsys26-9440f9fa-f",
@@ -14339,7 +14206,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-05"
     },
     "mlsys26-152ac4f3-2": {
       "id": "mlsys26-152ac4f3-2",
@@ -14352,8 +14221,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-28"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "mlsys26-bdb6c3ac-f": {
       "id": "mlsys26-bdb6c3ac-f",
@@ -14401,25 +14270,25 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2212.05155",
+      "abstract": "Software upgrades are critical to maintaining server reliability in datacenters. While job duration prediction and scheduling have been extensively studied, the unique challenges posed by software upgrades remain largely under-explored. This paper presents the first in-depth investigation into software upgrade scheduling at datacenter scale. We begin by characterizing various types of upgrades and then frame the scheduling task as a constrained optimization problem. To address this problem, we introduce Acela, a cost-aware duration prediction framework designed to improve upgrade scheduling efficiency and throughput while meeting service-level objectives (SLOs). Acela accounts for asymmetric misprediction costs, strategically selects the best predictive models, and mitigates straggler-induced overestimations. Evaluations on Meta's production datacenter systems demonstrate that Acela significantly increases efficiency of the existing upgrade scheduler by improving upgrade window utilization by 1.25X, increasing the number of scheduled and completed upgrades by 33% and 41%, and reducing cancellation rates by 2.4X. The code and data sets will be released after paper acceptance.",
+      "score": 7.5,
+      "why": "Meta生产数据中心升级调度，非对称误预测代价建模+抑制straggler高估，窗口利用率1.25x、取消率降2.4x",
+      "scored_on": "2026-12-29",
+      "topic": "Cluster Ops & Scheduling",
+      "tags": [
+        "datacenter",
+        "scheduling",
+        "duration-prediction",
+        "production"
+      ]
     },
     "mlsys26-d2802796-9": {
       "id": "mlsys26-d2802796-9",
       "title": "SpecDiff-2: Scaling Diffusion Drafter Alignment For Faster Speculative Decoding",
       "authors": "Jameson Sandler; Jacob K Christopher; Tom Hartvigsen; Ferdinando Fioretto",
       "url": "https://mlsys.org/2026/papers/d2802796-99df-5b05-9c5b-e2242f46bf2f",
-      "via_arxiv": true,
-      "venue": "MLSys 2026",
-      "year": 2026,
-      "source_name": "MLSys",
-      "section": "infra",
-      "added": "2026-12-18"
-    },
-    "mlsys26-8682e0d9-9": {
-      "id": "mlsys26-8682e0d9-9",
-      "title": "The OpenHands Software Agent SDK: A Composable and Extensible Foundation for Production Agents",
-      "authors": "Xingyao Wang; Simon Rosenberg; Juan Michelini; Calvin Smith; Hoang Tran; Engel Nyst; Rohit Malhotra; Xuhui Zhou; Valerie Chen; Robert Brennan; Graham Neubig",
-      "url": "https://mlsys.org/2026/papers/8682e0d9-9e21-5935-b70b-674de6ec7529",
       "via_arxiv": true,
       "venue": "MLSys 2026",
       "year": 2026,
@@ -14523,8 +14392,8 @@
       "source_name": "MLSys",
       "section": "infra",
       "added": "2026-12-18",
-      "attempts": 1,
-      "next_try": "2026-12-29"
+      "attempts": 2,
+      "next_try": "2027-01-05"
     },
     "mlsys26-5e1c886a-d": {
       "id": "mlsys26-5e1c886a-d",
@@ -14600,7 +14469,19 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2605.17879",
+      "abstract": "Training frontier-scale foundation models involves coordinating tens of thousands of GPUs over multi-month runs, where even minor performance degradations can accumulate into substantial efficiency losses. Existing health-check mechanisms, such as NCCL tests or GPU burn-in, primarily focus on functional correctness and often fail to detect fail-slow behaviors that silently degrade system performance. In this paper, we present Guard, a scalable system for detecting stragglers and ensuring node health in large-scale training clusters. Guard combines lightweight online performance monitoring during training with an offline node-sweep mechanism that systematically evaluates and qualifies nodes before they participate in production workloads. This design enables Guard to detect both acute failures and long-running fail-slow behaviors that traditional diagnostics cannot capture. Deployed on large-scale foundation model pretraining workloads, Guard improves mean FLOPs utilization by up to 1.7x, reduces run-to-run training step variance from 20% to 1%, increases mean time to failure (MTTF), and significantly reduces operational and debugging overhead. These results demonstrate that proactive straggler detection and systematic node qualification are critical for maintaining stable and efficient large-scale training.",
+      "score": 8.0,
+      "why": "在线监控+离线node-sweep检测fail-slow straggler，FLOPs利用率1.7x、step方差20%→1%，真实大规模预训练部署",
+      "scored_on": "2026-12-29",
+      "topic": "Cluster Ops & Scheduling",
+      "tags": [
+        "straggler",
+        "cluster-health",
+        "large-scale-training",
+        "fail-slow"
+      ]
     },
     "mlsys26-d2062ca3-0": {
       "id": "mlsys26-d2062ca3-0",
@@ -14624,7 +14505,19 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2604.24073",
+      "abstract": "Modern industrial Deep Learning Recommendation Models typically extract user preferences through the analysis of sequential interaction histories, subsequently generating predictions based on these derived interests. The inherent heterogeneity in data characteristics frequently result in substantial under-utilization of computational resources during large-scale training, primarily due to computational bubbles caused by severe stragglers and slow blocking communications. This paper introduces FreeScale, a solution designed to (1) mitigate the straggler problem through meticulously load balanced input samples (2) minimize the blocking communication by overlapping prioritized embedding communications with computations (3) resolve the GPU resource competition during computation and communication overlapping by communicating through SM-Free techniques. Empirical evaluation demonstrates that FreeScale achieves up to 90.3% reduction in computational bubbles when applied to real-world workloads running on 256 H100 GPUs.",
+      "score": 7.5,
+      "why": "推荐模型训练用负载均衡样本+优先级embedding通信重叠+SM-Free通信，256 H100上气泡降90.3%",
+      "scored_on": "2026-12-29",
+      "topic": "Training Systems & Distributed Training",
+      "tags": [
+        "recommendation",
+        "distributed-training",
+        "communication-overlap",
+        "straggler"
+      ]
     },
     "mlsys26-f3d3db44-1": {
       "id": "mlsys26-f3d3db44-1",
@@ -14684,7 +14577,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-05"
     },
     "mlsys26-8c0890c5-a": {
       "id": "mlsys26-8c0890c5-a",
@@ -14696,7 +14591,19 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2601.20755",
+      "abstract": "As large language models (LLMs) move from research to production, understanding how inference engines behave in real time has become both essential and elusive. Unlike general-purpose engines such as ONNX Runtime, today's LLM inference systems offer little operator-level visibility, leaving developers blind to where time and resources go. Even basic questions -- is this workload memory-bound or compute-bound? -- often remain unanswered. To close this gap, we develop a fine-grained, non-intrusive profiling framework for modern LLM inference engines, exemplified by llama-cpp but applicable to similar runtime architectures. Built on extended Berkeley Packet Filter (eBPF) technology, our system dynamically attaches probes to runtime functions across multiple layers -- without modifying or recompiling the source. It transforms collected traces into rich visualizations of operators, graphs, timelines, and hardware counter trends, exposing how dense inference, Mixture-of-Experts routing, and operator offloading behave in practice. With less than 4% runtime overhead and high profiling fidelity, our framework makes LLM inference both transparent and diagnosable, turning performance profiling into a practical tool for optimization, scheduling, and resource-aware deployment.",
+      "score": 7.5,
+      "why": "eBPF无侵入挂载llama.cpp运行时函数，算子级时间线与硬件计数器可视化，开销<4%，可诊断MoE路由与offload",
+      "scored_on": "2026-12-29",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "profiling",
+        "ebpf",
+        "llm-inference",
+        "observability"
+      ]
     },
     "mlsys26-972c978d-d": {
       "id": "mlsys26-972c978d-d",
@@ -14708,7 +14615,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-05"
     },
     "mlsys26-925834b6-e": {
       "id": "mlsys26-925834b6-e",
@@ -14720,7 +14629,9 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "attempts": 1,
+      "next_try": "2027-01-05"
     },
     "mlsys26-d37e59ff-c": {
       "id": "mlsys26-d37e59ff-c",
@@ -14744,7 +14655,20 @@
       "year": 2026,
       "source_name": "MLSys",
       "section": "infra",
-      "added": "2026-12-18"
+      "added": "2026-12-18",
+      "arxiv_id": "2604.26334",
+      "abstract": "To usher in the next round of client AI innovation, there is an urgent need to enable efficient, lossless inference of high-accuracy large language models (LLMs) and vision language models (VLMs), jointly referred to as xLMs, on client systems. To address this, we present pipelined sharding, a novel, benchmark-profile-guided CPU-GPU hybrid scheduling technique to achieve efficient, VRAM-constrained inference for both dense and mixture-of-experts (MoE) LLMs. Using a combination of model sharding at the sub-layer level, CPU offloading, pipelined copy-compute, and prioritized tensor placement in VRAM, it optimizes both time-to-first-token (TTFT) and tokens per second (TPS) metrics, while flexibly adapting to system and inference conditions. For efficient, high-accuracy VLM inference, we combine pipelined sharding with a llama$.$cpp implementation of three well-understood prior ideas (jointly called VLMOpt), namely, vision tensor CPU offloading, flash attention, and vision and language model VRAM overlap avoidance. These enhancements are targeted at improving client xLM inference in future releases of two important NVIDIA products - the In-Game Inferencing software development kit (IGI SDK) and the Cosmos-Reason1 (CR1) physical AI reasoning VLM. Highlights from our rigorous evaluation spanning multiple models and client systems include: for interactive use, TTFT improves by up to 6.7x and TPS by up to 30x for LLMs, and CR1 inference's VRAM demand is down by 10x, while in batched mode, throughput improves by up to 8.2x, all compared to their respective aggressive baselines. This paper is accepted at the 9th MLSys Conference (Industry Track), 2026. Code and artifact available at: https://github.com/deepshnv/pipeshard-mlsys26-ae",
+      "score": 8.0,
+      "why": "子层分片+CPU offload+流水copy-compute的VRAM受限客户端推理，TTFT 6.7x、TPS 30x、VLM显存降10x，有开源artifact",
+      "scored_on": "2026-12-29",
+      "topic": "LLM Serving & Inference",
+      "tags": [
+        "client-inference",
+        "cpu-offload",
+        "vram",
+        "vlm",
+        "moE"
+      ]
     },
     "mlsys26-07798543-b": {
       "id": "mlsys26-07798543-b",
@@ -15582,28 +15506,6 @@
         "cluster-scheduling"
       ]
     },
-    "osdi26-carin": {
-      "id": "osdi26-carin",
-      "title": "PeeR: First-Class Scheduling for Latency-Critical eBPF Applications",
-      "authors": "Jeremy Carin; Ben Holmes; Weiyang Wang; Ankit Bhardwaj; Manya Ghobadi",
-      "url": "https://www.usenix.org/conference/osdi26/presentation/carin",
-      "pdf": "https://www.usenix.org/system/files/osdi26-carin.pdf",
-      "abstract": "We present PeeR, a novel eBPF runtime that makes latency-critical eBPF programs preemptable and schedulable while maintaining low overhead. As eBPF programs grow more complex, they expose a fundamental gap: performance-critical hooks execute in a non-preemptable softirq context, which is invisible to the scheduler. These programs bypass resource controls, break isolation, and cause head-of-line blocking, degrading tail latency. PeeR exploits two key properties of eBPF: the verifier enforces clean program state at helper function boundaries, making these sites natural preemption points, and non-trivial programs frequently call helpers, ensuring fine-grained preemption opportunities. Building on these properties, PeeR brings cooperative preemption to eBPF: lightweight budget checks, inserted at each helper call, force programs exceeding their budget to yield and resume later on per-CPU kernel threads. To handle a wide variety of workloads, PeeR uses a two-level scheduling model that integrates with sched e xt, where the outer level controls aggregate CPU time for eBPF workloads, while an inner micro-scheduler orders individual tasks according to an operator-defined policy. Our evaluation on Redis, Memcached, echo-server, and TPC-C workloads shows that PeeR reduces p99 latency for latency-sensitive requests by 3× to 19.8× over the current eBPF runtime, without starving competing long-running requests.",
-      "venue": "OSDI 2026",
-      "year": 2026,
-      "source_name": "OSDI",
-      "section": "infra",
-      "added": "2026-12-24",
-      "score": 8.3,
-      "why": "利用verifier保证的helper边界做eBPF协作式抢占，接入sched_ext两级调度，p99延迟降3-19.8倍",
-      "scored_on": "2026-12-24",
-      "topic": "OS / Runtime",
-      "tags": [
-        "ebpf",
-        "scheduling",
-        "preemption"
-      ]
-    },
     "nsdi26-chaudhry": {
       "id": "nsdi26-chaudhry",
       "title": "Unleashing The Potential of Datacenter SSDs by Taming Performance Variability",
@@ -15624,29 +15526,6 @@
         "ssd",
         "storage-disaggregation",
         "tail-latency"
-      ]
-    },
-    "fast26-liu-yubo": {
-      "id": "fast26-liu-yubo",
-      "title": "Accelerating Model Loading in LLM Inference by Programmable Page Cache",
-      "authors": "Yubo Liu; Hongbo Li; Xiaojia Huang; Yongfeng Wang; Hanjun Guo; Hui Chen; Yuxin Ren; Ning Jia",
-      "url": "https://www.usenix.org/conference/fast26/presentation/liu-yubo",
-      "pdf": "https://www.usenix.org/system/files/fast26-liu-yubo.pdf",
-      "venue": "FAST 2026",
-      "year": 2026,
-      "source_name": "FAST",
-      "section": "infra",
-      "added": "2026-12-24",
-      "abstract": "This paper examines the model loading bottleneck during the LLM inference startup. Existing solutions often optimize model loading performance at the expense of compatibility. However, compatibility is a crucial factor determining whether a technology can be widely applied in real-world scenarios. This work achieves both high performance and strong compatibility by optimizing the cache policy of the kernel file system. We design PPC, a programmable page cache framework that allows users to customize page cache policies in a non-intrusive, flexible, and lightweight manner. Furthermore, we design MAIO, a cache policy implemented based on PPC, to optimize model loading. MAIO introduces an I/O template-based mechanism to fully utilize SSD bandwidth, XPU affinity, and data locality to enhance the efficiency of prefetching and eviction. Our evaluation shows that MAIO reduces the model loading latency by up to 79% compared to existing optimizations. In a real-world application, MAIO achieves up to 36% improvement in inference throughput over other tested solutions in the elastic deployment scenario.",
-      "score": 8.2,
-      "why": "内核文件系统可编程页缓存策略，非侵入式优化模型加载，真实弹性部署吞吐提升36%",
-      "scored_on": "2026-12-25",
-      "topic": "存储 / 文件系统",
-      "tags": [
-        "page-cache",
-        "model-loading",
-        "filesystem",
-        "llm-serving"
       ]
     },
     "fast26-hao": {
@@ -18523,7 +18402,57 @@
       "date": "2026-12-28",
       "outcome": "held",
       "score": 8.05
+    },
+    "mlsys26-8682e0d9-9": {
+      "date": "2026-12-29",
+      "outcome": "below_abstract",
+      "score": 5.5
+    },
+    "mlsys26-877bc109-d": {
+      "date": "2026-12-29",
+      "outcome": "below_abstract",
+      "score": 3.5
+    },
+    "asplos26-3790164": {
+      "date": "2026-12-29",
+      "outcome": "below",
+      "score": 7.85
+    },
+    "asplos26-3790219": {
+      "date": "2026-12-29",
+      "outcome": "held",
+      "score": 8.3
+    },
+    "mlsys26-85dfeb8e-c": {
+      "date": "2026-12-29",
+      "outcome": "held",
+      "score": 8.48
+    },
+    "sigmod26-11453802077": {
+      "date": "2026-12-29",
+      "outcome": "held",
+      "score": 8.1
+    },
+    "fast26-liu-yubo": {
+      "date": "2026-12-29",
+      "outcome": "held",
+      "score": 8.35
+    },
+    "osdi26-he-yongchao": {
+      "date": "2026-12-29",
+      "outcome": "held",
+      "score": 8.23
+    },
+    "osdi26-carin": {
+      "date": "2026-12-29",
+      "outcome": "held",
+      "score": 8.35
+    },
+    "nsdi26-wu-bingyang": {
+      "date": "2026-12-29",
+      "outcome": "held",
+      "score": 8.6
     }
   },
-  "last_run": "2026-12-28"
+  "last_run": "2026-12-29"
 }

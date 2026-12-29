@@ -1,48 +1,5 @@
 {
   "days": {
-    "2026-10-29": {
-      "picked": 2,
-      "titles": [
-        {
-          "id": "2610.37200",
-          "title": "PipeLink: Contract-Guided Linking of GPU Kernel Components",
-          "score": 8.8,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "AI Compiler & Kernels",
-          "tags": [
-            "kernel-linker",
-            "LTO",
-            "SM-resource",
-            "codegen"
-          ],
-          "why": "把链接器/重定位思想引入 GPU kernel 组件化，机制清晰、真实硬件测量扎实，AI Infra 系统方向很值得读。"
-        },
-        {
-          "id": "2610.36347",
-          "title": "Callosal: Rethinking the Kernel Page Cache for Disaggregated Storage and Memory",
-          "score": 8.2,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "Storage, Network & Data Infra",
-          "tags": [
-            "page-cache",
-            "disaggregated-memory",
-            "rdma"
-          ],
-          "why": "系统机制清晰、有真实内核实现与交换机硬件测量，做存储/内存解耦与分布式一致性的值得精读。"
-        }
-      ],
-      "must_read": [
-        "WebAssembly System Interface (WASI)"
-      ],
-      "stats": {
-        "fresh": 250,
-        "deep_read_ok": 18,
-        "min_pick": 7.8,
-        "low_score": false
-      }
-    },
     "2026-10-30": {
       "picked": 3,
       "titles": [
@@ -3210,6 +3167,95 @@
       ],
       "must_read": [
         "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"
+      ]
+    },
+    "2026-12-29": {
+      "picked": 6,
+      "titles": [
+        {
+          "id": "2612.41918",
+          "title": "Who Moved My Decode Memory? Recovering Lost KV Cache in Disaggregated LLM Serving",
+          "score": 8.7,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 8.5,
+            "fit": 9.5,
+            "experiments": 9.0,
+            "novelty": 7.5
+          }
+        },
+        {
+          "id": "2612.41966",
+          "title": "Minimizing Queueing Externality for Prefill Routing in Disaggregated LLM Serving",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.27534",
+          "title": "IsoExec: Eliminating Training-Inference Mismatch in LLM Reinforcement Learning Systems",
+          "score": 8.6,
+          "section": "infra",
+          "topic": "Training & Distributed Systems",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 8.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.40214",
+          "title": "What Really Changes When a Language Model Unlearns a Skill?",
+          "score": 8.55,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 9.0,
+            "fit": 8.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.42162",
+          "title": "Understanding Unfaithful CoT through the Think-Say Gap",
+          "score": 8.05,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 7.0
+          }
+        },
+        {
+          "id": "2612.16519",
+          "title": "Dissecting In-Context Continual Learning Under Passive and Active Non-Stationarity",
+          "score": 8.05,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 7.0
+          }
+        }
+      ],
+      "must_read": [
+        "GPU MODE — GPU 内核与体系结构社区（讲座/代码/竞赛）"
       ]
     }
   }
