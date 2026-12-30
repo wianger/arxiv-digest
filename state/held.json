@@ -21594,6 +21594,787 @@
       "standing": 0.679,
       "low_days": 1,
       "held_on": "2026-12-30"
+    },
+    "iclr26-5137e40ee5": {
+      "id": "iclr26-5137e40ee5",
+      "title": "FreeKV: Boosting KV Cache Retrieval for Efficient LLM Inference",
+      "authors": [
+        "Guangda Liu",
+        "Chengwei Li",
+        "Zhenyu Ning",
+        "Jing Lin",
+        "Yiwu Yao",
+        "Danning Ke",
+        "Minyi Guo",
+        "Jieru Zhao"
+      ],
+      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/5137e40ee586c4f1fc3615cf8cee4f87-Abstract-Conference.html",
+      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/5137e40ee586c4f1fc3615cf8cee4f87-Paper-Conference.pdf",
+      "venue": "ICLR 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "ICLR",
+      "score": 8.6,
+      "score_source": "deep",
+      "pick_why": "值得精读：机制清晰、真实A100测量充分、开源可复现，是KV卸载召回方向的高质量系统工作",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "kv-cache",
+        "retrieval",
+        "serving",
+        "co-design"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "投机检索复用上一步KV页+余弦相似度触发头级纠正，配合CPU HND/GPU NHD混合布局与双缓冲流式召回，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中LLM serving核心：KV cache卸载/召回、页级选择、GQA组一致、CPU-GPU传输与计算重叠"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "A100 40GB真实测量，对比ArkVale/ShadowKV/InfiniGen等6个baseline，含HL/DB/SR消融与多长度扫描"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "投机复用+混合布局组合属新组合，但页级选择与组一致沿用Quest/ArkVale思路，增量明确非范式级"
+          }
+        },
+        "red_flags": [],
+        "problem": "KV检索方法精度好但选择与CPU-GPU召回开销占延迟73%-94%，长上下文推理效率低",
+        "summary": "FreeKV针对KV检索方法召回与选择开销大的问题，提出算法-系统协同优化：利用相邻解码步query余弦相似度>0.84的特性做投机检索，将选择与召回移出关键路径，并用相似度阈值触发头级细粒度纠正保精度；系统侧用CPU HND/GPU NHD混合布局消除碎片传输、双缓冲流式召回实现完全重叠。在LongBench v2/LongGenBench/推理任务上精度接近全KV，端到端延迟较ArkVale最高13.7×、较ShadowKV 8.4×加速。",
+        "verdict": "值得精读：机制清晰、真实A100测量充分、开源可复现，是KV卸载召回方向的高质量系统工作",
+        "highlights": [
+          "投机检索复用上一步KV页，选择与召回完全移出关键路径",
+          "query余弦相似度阈值触发头级纠正，纠正率仅4%-52%",
+          "CPU HND/GPU NHD混合布局消除256B碎片传输，单次传输8KB",
+          "双缓冲流式召回+混合布局消融：HL贡献10.5×，SR再1.9×"
+        ],
+        "evidence": "A100 40GB+AMD 7302 PCIe Gen4；Llama-3.1-8B/Qwen-2.5-7B，32K输入/16K输出，B=2048；较ArkVale最高13.7×、ShadowKV 8.4×、InfiniGen 8.5×加速；LongBench v2精度偏差≤0.6",
+        "limitations": "仅单卡A100 PCIe场景，未测NVLink/H100；τ需按任务手工调（0.8/0.9）；页级选择在小预算下效果有限",
+        "takeaway": "把'上一步结果投机复用+阈值触发纠正'与'布局转换摊销到卸载侧'结合，是隐藏CPU-GPU召回延迟的通用范式",
+        "topic": "LLM Serving & Inference"
+      },
+      "held_on": "2026-12-30"
+    },
+    "2612.43440": {
+      "id": "2612.43440",
+      "title": "Kamome: Breaking the Memory Wall in Provably Exact Batched Vector Search",
+      "authors": [
+        "Yinuo Deng",
+        "Ying Zhang",
+        "Hanchen Wang",
+        "Zhouyang Xie",
+        "Kaiyu Deng",
+        "Wenjie Zhang"
+      ],
+      "published": "2026-12-27T10:38:58Z",
+      "updated": "2026-12-27T10:38:58Z",
+      "primary_category": "cs.DB",
+      "categories": [
+        "cs.DB"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.43440",
+      "url": "https://arxiv.org/abs/2612.43440",
+      "topics": [
+        "Storage, Network & Data Infra"
+      ],
+      "section": "infra",
+      "score": 8.2,
+      "score_source": "deep",
+      "pick_why": "机制清晰、实验扎实、有正确性证明与开源代码，值得读，尤其适合关注内存墙与缓存复用设计者",
+      "pick_topic": "Storage, Network & Data Infra",
+      "pick_tags": [
+        "vector-search",
+        "memory-wall",
+        "cache-reuse",
+        "exact-search"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/dram-pressure.svg",
+          "caption": "Figure 1. DRAM characteristics in batched vector search.",
+          "width": 476,
+          "height": 171,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/system-architecture.svg",
+          "caption": "Figure 2. System architecture of Kamome.",
+          "width": 467,
+          "height": 199,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/storage-layout.svg",
+          "caption": "Figure 3. Storage layout and cross-query reuse.",
+          "width": 476,
+          "height": 364,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.2,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "块级量化筛选+跨查询CPU缓存复用+区间保留与按需精确比较，机制具体可迁移"
+          },
+          "fit": {
+            "score": 7.5,
+            "reason": "属向量检索/存储与内存系统，非LLM serving核心，但DRAM墙与缓存复用可迁移"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "4数据集+3平台真实测量，6基线，消融与硬件计数器齐全，最高38.51×"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "跨查询块复用与端到端数值保证组合较新，但量化筛选与区间算术多为已有机制组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "批量精确向量检索受DRAM带宽与缓存缺失限制，且浮点舍入会返回错误top-k",
+        "summary": "Kamome作为ANN系统的附加精确检索引擎，共享原向量存储，用8-bit量化块+元数据做安全筛选，按块分配给Worker实现跨查询CPU缓存复用，仅对幸存候选读原向量；并用区间保留与按需精确比较保证数学精确top-k。在4数据集上较最快基线最高38.51×加速，MS-Turing10M端到端评估时间降30.0%。",
+        "verdict": "机制清晰、实验扎实、有正确性证明与开源代码，值得读，尤其适合关注内存墙与缓存复用设计者",
+        "highlights": [
+          "块级量化筛选+跨查询缓存复用，DRAM读降94-98%",
+          "端到端数值保证：区间保留+按需精确比较，开销1.4-10.9%",
+          "配置联合调优：筛选条件、AMX/VNNI内核、批大小按成本选择"
+        ],
+        "evidence": "DEEP100M batch64 k100: 3.57ms vs PDX-BOND 137.49ms (38.51×)；MS-Turing10M端到端439.63→307.75s；Errpedia 1616/1616正确，基线全错",
+        "limitations": "仅x86_64、仅平方L2、内存驻留向量，未覆盖磁盘/GPU场景",
+        "takeaway": "把筛选数据按块组织并在批内跨查询复用，是绕开DRAM墙的通用手段；数值正确性需在筛选与合并全链路做区间保护",
+        "topic": "Storage, Network & Data Infra",
+        "votes": [
+          8.2,
+          8.2,
+          7.55
+        ]
+      },
+      "held_on": "2026-12-30"
+    },
+    "mlsys26-a32fcf59-5": {
+      "id": "mlsys26-a32fcf59-5",
+      "title": "CATWILD: Compiler Autotuning for TPU workloads in the Wild",
+      "authors": [
+        "Ignacio Cano",
+        "Yu Wang",
+        "Mike Burrows",
+        "Ziqiang Feng",
+        "Matheus Camargo",
+        "Chao Wang",
+        "David Liu",
+        "Tengyu Sun",
+        "Alexander Wertheim",
+        "Arissa Wongpanich",
+        "Christof Angermueller",
+        "Hyojun Kim",
+        "Wenqi Cao",
+        "Aleksey Orekhov",
+        "Amit Sabne",
+        "Emma Sevastian",
+        "Mehrdad Khani",
+        "Karthik Murthy",
+        "Berkin Ilbeyi",
+        "Subhankar Shah",
+        "Ryan Lefever",
+        "Arjun Khare",
+        "Ankit Sinha",
+        "Peter Ma",
+        "Matt Bierbaum",
+        "Jeremiah Wilke",
+        "Emily Donahue",
+        "Sami Abu-El-Haija",
+        "Nikhil Sarda",
+        "Vineetha Govindaraj",
+        "Shobha Vasudevan",
+        "Kirill Gugaev",
+        "Idan Nachman",
+        "Jie Sun",
+        "Jose Baiocchi Paredes",
+        "Samrat Ghosh",
+        "Domagoj Babic",
+        "Zongwei Zhou",
+        "Naveen Kumar",
+        "Phitchaya Phothilimthana"
+      ],
+      "url": "https://mlsys.org/2026/papers/a32fcf59-536d-5cfa-9e37-31a2fb9c10d6",
+      "pdf": "https://arxiv.org/pdf/2612.31406",
+      "venue": "MLSys 2026",
+      "categories": [],
+      "arxiv_id": "2612.31406",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-18",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "MLSys",
+      "score": 8.13,
+      "score_source": "deep",
+      "pick_why": "值得读：生产级编译器自动调优的完整系统蓝图与真实fleet数据，机制和失败教训都可迁移",
+      "pick_topic": "AI Compiler & Kernels",
+      "pick_tags": [
+        "autotuning",
+        "compiler",
+        "tpu"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/graphs_time_acc_type.svg",
+          "caption": "Figure 1: Active accelerator compute time over time.",
+          "width": 471,
+          "height": 242,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/compilation_times.svg",
+          "caption": "Figure 2: CDF of compilation times.",
+          "width": 471,
+          "height": 262,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/speedups_over_time.svg",
+          "caption": "Figure 3: Normalized speedups by tuning time.",
+          "width": 538,
+          "height": 230,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.13,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "离线调优+单芯片预测器(stub通信+ML回填)+指纹KV版本化交付，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "正中编译器/kernel自动调优与集群级训练基础设施，属AI Infra核心栈"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "真实TPU fleet测量：~70%训练芯片时长覆盖、5-15%/10-25%加速、预测器误差2-5%"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首个数据中心规模ML编译器自动调优部署，单芯片多芯片预测为新机制"
+          }
+        },
+        "red_flags": [],
+        "problem": "XLA启发式与代价模型在多模型/多代TPU上次优，且编译器高频变更使调优配置快速失效",
+        "summary": "CATWILD在Google TPU fleet上构建端到端离线编译器自动调优闭环：持续采集图与profile，用扩展XTAT调优graph级flag与op级tile，以单芯片预测器(低层IR stub通信+ML回填通信时间)模拟多芯片运行，再经指纹KV与validator版本化注入fleet。覆盖约70%训练芯片时长，图级/子图级平均加速5-15%/10-25%，预测器平均误差2-5%，节省成本比8:1-30:1。",
+        "verdict": "值得读：生产级编译器自动调优的完整系统蓝图与真实fleet数据，机制和失败教训都可迁移",
+        "highlights": [
+          "单芯片预测器：低层IR stub通信+ML回填，误差2-5%，支持XXL模型",
+          "指纹KV+Validator+编译回退，应对monorepo高频变更与陈旧配置",
+          "经验教训：远程配置破坏可复现性、数值误差叠加(2%×4→20%损失)"
+        ],
+        "evidence": "覆盖~70% TPU训练芯片时长；图级flag调优5-15%、op级tile 10-25%加速；预测器平均误差2-5%(ACC-W 2%)；profile开销<0.1%；80%节省来自图级调优；ROI 8:1-30:1",
+        "limitations": "深度绑定Google内部基础设施，无开源；预测器用dummy输入，对值相关op不准；数值风险需人工验证",
+        "takeaway": "离线调优+廉价单芯片预测器+版本化配置校验回退，是FDO式编译优化的可复用架构",
+        "topic": "AI Compiler & Kernels",
+        "votes": [
+          8.25,
+          7.85,
+          8.13
+        ]
+      },
+      "held_on": "2026-12-30"
+    },
+    "iclr26-9ff1ac9a65": {
+      "id": "iclr26-9ff1ac9a65",
+      "title": "Libra: Effective yet Efficient Load Balancing for Large-scale MoE Inference",
+      "authors": [
+        "Jaehoon Yang",
+        "Yushin Kim",
+        "Seokwon Moon",
+        "Yeonhong Park",
+        "Jae W. Lee"
+      ],
+      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/9ff1ac9a659085fed0735362cafe5e53-Abstract-Conference.html",
+      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/9ff1ac9a659085fed0735362cafe5e53-Paper-Conference.pdf",
+      "venue": "ICLR 2026",
+      "categories": [],
+      "arxiv_id": "",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-04",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "ICLR",
+      "score": 8.1,
+      "score_source": "deep",
+      "pick_why": "机制清晰、真实 H200 测量且已开源，是 MoE 推理负载均衡方向值得精读的系统论文。",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "moe",
+        "load-balancing",
+        "serving"
+      ],
+      "figures": [],
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "Two-Stage Locality-Aware Execution 把 MoE 拆成 local/remote，用隐藏态 speculative gating 预测下一层专家，并把 token sharding 卸载到 CPU，与 MoE"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "MoE 推理负载均衡、EP 专家复制与 token sharding、SGLang 集成，正中 LLM serving 核心方向。"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "8×H200 上 Qwen3MoE/GLM-4.5 实测，对比 SGLang/EPLB/Lina，含预测准确率与逐项 latency breakdown。"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "预测式复制与贪心 sharding 分别借鉴 Lina/HarMoEny，实质增量在 locality-aware 两阶段执行与 CPU 重叠。"
+          }
+        },
+        "red_flags": [],
+        "problem": "大规模 MoE 推理的专家负载不均衡造成 straggler，现有复制/分片方案要么不均衡要么引入显著开销。",
+        "summary": "Libra 用当前层隐藏态推测执行下一层 gating 来预测热专家，并做两阶段 locality-aware 专家复制规划与 CPU 端贪心 token sharding；通过把 MoE 计算拆成 MoElocal/MoEremote 并改用 AllGather dispatch，将规划与分片开销藏在本地计算下。8×H200 上 Qwen3MoE 与 GLM-4.5 prefill 吞吐最高提升 19.2%，预测准确率 70–90% 远高于 Lina 的 11–47%。",
+        "verdict": "机制清晰、真实 H200 测量且已开源，是 MoE 推理负载均衡方向值得精读的系统论文。",
+        "highlights": [
+          "Two-Stage Locality-Aware Execution：MoElocal 无依赖先跑，隐藏 sharding 与 dispatch 开销",
+          "推测式 gating 预测下一层专家，准确率 70–90% vs Lina 11–47%",
+          "复制规划两阶段：先本地热专家增强 locality，再迭代全局均衡",
+          "AllGather 替代 All2All dispatch，使其与 CPU token sharding 并行"
+        ],
+        "evidence": "8×H200-SXM5，Qwen3MoE 235B/GLM-4.5 355B，8 数据集；MoE 层耗时 9.07 vs Lina 11.33 vs SGLang 13.61；TTFT 降 27%。",
+        "limitations": "仅测单节点 8 GPU、prefill 阶段；短序列（1K）下 MoElocal 窗口不足，性能可能低于 baseline；N=8、α=0.5 需手工调。",
+        "takeaway": "把负载均衡的元数据/决策路径与主计算解耦到不同执行阶段与 CPU，用本地计算窗口掩盖开销——这种隐藏开销的思路可迁移到其他动态调度系统。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.6
+        ]
+      },
+      "held_on": "2026-12-30"
+    },
+    "mlsys26-d2276df3-6": {
+      "id": "mlsys26-d2276df3-6",
+      "title": "FarSkip-Collective: Unhobbling Blocking Communication in Mixture of Experts Models",
+      "authors": [
+        "Yonatan Dukler",
+        "Guihong Li",
+        "Deval Shah",
+        "Jiang Liu",
+        "Vikram Appia",
+        "Emad Barsoum"
+      ],
+      "url": "https://mlsys.org/2026/papers/d2276df3-6827-5adc-90c6-72666a5a4088",
+      "pdf": "https://arxiv.org/pdf/2511.11505",
+      "venue": "MLSys 2026",
+      "categories": [],
+      "arxiv_id": "2511.11505",
+      "comment": "",
+      "published": "",
+      "updated": "2026-12-18",
+      "section": "infra",
+      "topics": [],
+      "source": "venue",
+      "source_name": "MLSys",
+      "score": 8.1,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、真实硬件测量扎实，且开源实现可直接借鉴到MoE训练与serving",
+      "pick_topic": "Training & Distributed Systems",
+      "pick_tags": [
+        "moe",
+        "communication-overlap",
+        "expert-parallel"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/farskip_diagram.png",
+          "caption": "Figure 1: FarSkip-Collective modifies the connectivity between sub-blocks to avoid waiting for communication collectives. Computation continues with available activations, partial (e.g., Block N output) or outdated (e.g., Activation).",
+          "width": 538,
+          "height": 226,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/figures/v3_mar26.drawio.png",
+          "caption": "Figure 2: FarSkip-Collective MoE block diagram. The attention (Att) block’s input corresponds to partial output from the previous layer. Both the shared and routed experts (S-FFN, R-FFN) parts of the MLP block receive outdated input (residual of layer N-1). Each input is at most a single layer behind while communication can be fully overlapped. Since the output of attention and shared-experts are used together, their collectives may be combined to reduce bandwidth.",
+          "width": 438,
+          "height": 170,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/qwensensitivity_plot_v2.svg",
+          "caption": "Figure 3: Accuracy of Qwen-3-30B-MoE modified with N N FarSkip-Collective layers without training . Replacing the last N N layers (blue) and first N N layers (red).",
+          "width": 227,
+          "height": 170,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "改残差连接为outdated/partial两种跳过形式，去掉MoE层间阻塞依赖，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练EP all-to-all重叠与vLLM/SGLang推理服务系统"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "8xMI325X/MI300X真实测量，88.4%重叠、1.22x训练、1.34x TTFT，含SFT baseline与消融"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "承接outdated/partial激活思想，但首次扩展到MoE EP全层转换与反向重叠"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE分布式训练/推理中EP all-to-all等集合通信阻塞，导致加速器空闲气泡",
+        "summary": "将Transformer残差连接改为FarSkip：attention用部分激活、MLP用过期激活作输入，使通信可与下一层计算重叠，再用FCSD自蒸馏恢复精度。16B–109B模型平均精度损失约1%，训练实现88.4%通信重叠，推理TTFT最高1.34x加速。",
+        "verdict": "值得读：机制清晰、真实硬件测量扎实，且开源实现可直接借鉴到MoE训练与serving",
+        "highlights": [
+          "attention用partial、MLP用outdated激活，最小化丢弃同时覆盖Dispatch/Combine",
+          "PyTorch层异步all-to-all+Sequence Number重排实现反向通信重叠",
+          "推理端合并attention与shared-expert all-reduce，带宽降33%"
+        ],
+        "evidence": "8xMI325X上EP8训练88.4%重叠、1.12x加速，EP32达1.22x；vLLM Llama-4 TTFT 12.2–18.5%，SGLang DS-V3 1.34x；109B平均精度差1%",
+        "limitations": "自蒸馏后MMLU等仍有4.1点差距；多块far-skip仅理论分析；未做低层kernel优化",
+        "takeaway": "把阻塞通信依赖从模型图里移除，再在PyTorch层用异步op+autograd优先级重排实现重叠，可跨框架迁移",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          8.1,
+          8.1,
+          8.55
+        ]
+      },
+      "held_on": "2026-12-30"
+    },
+    "2612.47105": {
+      "id": "2612.47105",
+      "title": "EchoCUA: Accelerating Computer-Use Agents with Lossless Speculation on Tokens and Screenshots",
+      "authors": [
+        "Xiangru Jian",
+        "Zhiang Wu",
+        "Lingwei Gu",
+        "Wei Pang",
+        "Jimmy Lin",
+        "Hong Zhang"
+      ],
+      "published": "2026-12-29T18:18:49Z",
+      "updated": "2026-12-29T18:18:49Z",
+      "primary_category": "cs.CL",
+      "categories": [
+        "cs.CL",
+        "cs.AI",
+        "cs.LG"
+      ],
+      "comment": "18 pages, 2 figures, 16 tables",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.47105",
+      "url": "https://arxiv.org/abs/2612.47105",
+      "topics": [
+        "LLM Serving & Inference",
+        "AI Compiler & Kernels",
+        "Agent Runtime & Sandbox",
+        "LLM, Agents & Reasoning",
+        "ML Models & Methods"
+      ],
+      "section": "infra",
+      "score": 8.05,
+      "score_source": "deep",
+      "pick_why": "值得读：机制清晰、真实硬件端到端测量充分，投机解码与等待重叠的设计可直接迁移到 agent serving 系统",
+      "pick_topic": "LLM Serving & Inference",
+      "pick_tags": [
+        "speculative-decoding",
+        "agent-runtime",
+        "screenshot",
+        "serving"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47105v1/headline.svg",
+          "caption": "Figure 1: (a) OpenCUA-7B’s tokens that repeat earlier steps or other tasks word for word (Appendix A ). (b) One OSWorld task that five systems solve in the same seven steps (one L40S GPU). (c) Average task time and savings over autoregressive decoding ( AR ).",
+          "width": 476,
+          "height": 367,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47105v1/pipeline.svg",
+          "caption": "Figure 2: Overview of EchoCUA . Between MLLM calls (top), EchoWait polls for visual stability while prefilling shared context, starting speculative inference early on candidate screenshots, and recycling tokens from stopped trials. Within each MLLM call (bottom), EchoTree merges intra-task retrieved continuations and cross-task GRU predictions into a hybrid draft tree verified in a single forward pass.",
+          "width": 476,
+          "height": 223,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "EchoTree 将任务内检索与跨任务 GRU 草稿合并为 15 节点树，EchoWait 用像素稳定检测、提前推理和草稿回收，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属于 LLM serving 的投机解码与 agent 运行时调度，贴合推理系统方向，但偏 CUA 应用场景"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "L40S/A100/3090 真实端到端与轨迹回放，对比 AR/SD/SSSD/PF/EAGLE-3，含消融与 lossless 校验"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "投机解码与等待优化均为已有思路，但双源混合树与取消试验 token 回收的组合有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "CUA 每步 MLLM 解码重复且动作后固定等待导致 GPU 空闲，端到端延迟高",
+        "summary": "EchoCUA 针对 computer-use agent 的两处瓶颈：EchoTree 把任务内历史检索与跨任务 GRU 草稿合并成 15 节点投机树单次验证；EchoWait 用像素稳定检测替代固定等待，并在等待期预填充、提前推理、回收被取消试验的 token。OSWorld/MobileWorld 上解码提速 1.55–3.09x，端到端任务时间降 39.7–53.8%，成功率持平。",
+        "verdict": "值得读：机制清晰、真实硬件端到端测量充分，投机解码与等待重叠的设计可直接迁移到 agent serving 系统",
+        "highlights": [
+          "EchoTree 双源混合投机树：任务内检索+跨任务 GRU，15 节点单次验证",
+          "EchoWait 像素稳定检测+提前推理+取消试验 token 回收为草稿",
+          "lossless 校验用 AR/AR 基线量化运行时非确定性，方法严谨"
+        ],
+        "evidence": "OSWorld-100 上 OpenCUA-7B(L40S) 任务时间 247s→114s，成功率 34.1%→31.0%；轨迹回放吞吐 +133% over AR；batch 8 仍 +38.3%；EchoWait 降 GPU 空闲率 41.1–81.3%",
+        "limitations": "仅限自托管开源模型与单/少 agent 部署，batch 增大收益收窄，未覆盖浏览器类 agent",
+        "takeaway": "把 agent 动作后的等待时间当作可投机计算的窗口，并回收被取消推理的 token 作为草稿，是低开销的通用加速思路",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.05,
+          8.05,
+          7.88
+        ]
+      },
+      "held_on": "2026-12-30"
+    },
+    "2612.46437": {
+      "id": "2612.46437",
+      "title": "Scaling General Architectures and Optimizers with Automatic Parameterization",
+      "authors": [
+        "Shikai Qiu",
+        "Martin Marek",
+        "Zixi Chen",
+        "Andres Potapczynski",
+        "Andrew Gordon Wilson"
+      ],
+      "published": "2026-12-29T11:40:27Z",
+      "updated": "2026-12-29T11:40:27Z",
+      "primary_category": "cs.LG",
+      "categories": [
+        "cs.LG",
+        "stat.ML"
+      ],
+      "comment": "NeurIPS 2026. Code: https://github.com/shikaiqiu/automatic-parameterization",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.46437",
+      "url": "https://arxiv.org/abs/2612.46437",
+      "topics": [
+        "ML Models & Methods"
+      ],
+      "section": "ai",
+      "venue": "NeurIPS 2026",
+      "score": 8.65,
+      "score_source": "deep",
+      "pick_why": "值得读：把缩放规则从手工推导变成可自动求解的原则，对做大规模训练与优化器研究有直接价值。",
+      "pick_topic": "ML Models & Methods",
+      "pick_tags": [
+        "scaling",
+        "optimization",
+        "theory"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig1_autop.svg",
+          "caption": "Figure 1 : AutoP derives how all hyperparameters scale from a single principle: as the scaled sizes grow, the training program should approach a limit that is still the same program, where no part of it, such as the initial weights, their updates, or Adam’s ϵ \\epsilon , becomes negligible. ( Left ) The user writes a function that builds the training program at given sizes and calls AutoP once per size ( Appendix A ). ( Middle ) AutoP solves for the exponents that satisfy maximal balance ( Figure 2 ), shown for a residual network of width D {\\color[rgb]{0.125,0.3867,0.7578}D} and depth L {\\color[rgb]{0.8633,0.4297,0.1172}L} applied R {\\color[rgb]{0.1953,0.5898,0.3125}R} times and trained with batch size B {\\color[rgb]{0.5898,0.2344,0.707}B} . The resulting rules include μ \\mu P for width, CompleteP’s branch multiplier for depth, and the batch-size rules derived from SDE models. ( Right ) Under these rules, a hyperparameter tuned at the smallest size stays close to optimal as the size grows. Under the standard parameterization (SP), the optimum shifts by a factor of up to 32 32 and the loss at the largest size is higher than under AutoP. We show the learning rate η \\eta across the width of a transformer, the branch multiplier γ \\gamma across its depth, and Lion’s learning rate across batch size.",
+          "width": 476,
+          "height": 191,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig_principle.svg",
+          "caption": "Figure 2 : Maximal balance gives a scaling rule along every size, with μ \\mu P as its instance for width. ( Left ) A term at the input of a nonlinear instruction is a sum, which grows as K \\sqrt{K} when its K K summands are independent, as for the initial weights acting on their input, and as K K when they are aligned, as for the updates. ( Right ) A size sets the length of such a sum: in four small programs, the ratio of the update term to the initial term after training grows or decays with the size under SP at the labeled rate. Under the rule found by AutoP, i.e., μ \\mu P for width, CompleteP for depth, an attention multiplier κ ∝ S − 1 \\kappa\\propto S^{-1} for context length S S , and the SDE rule for batch size, the ratio stays nearly constant.",
+          "width": 476,
+          "height": 172,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig_main_arch.svg",
+          "caption": "Figure 3 : AutoP transfers the learning rate across width for a range of architectures, including unmodified HuggingFace models. The first two columns train our two-block transformer on character-level text and a ResNet on CIFAR-10 with Adam. The last four train unmodified HuggingFace models, a vision transformer (ViT) on CIFAR-10 and one block of GPT-2, GPT-Neo, and LLaMA on characters. The widths range from 2 6 2^{6} to 2 10 2^{10} , and the ResNet has 2 4 2^{4} to 2 8 2^{8} channels. ( Top ) Under the standard parameterization (SP), the optimal learning rate shifts as the width grows. ( Middle ) Under AutoP, the learning rate tuned at the smallest width stays close to optimal. ( Bottom ) At this base learning rate η 0 ⋆ \\eta_{0}^{\\star} (dashed line), the loss at the largest width is lower than at the smallest width under AutoP and higher under SP. For GPT-2, GPT-Neo, and LLaMA, we also show the standard μ \\mu P rules on the unmodified code. ▼ \\blacktriangledown marks the optimum of each curve, and darker curves correspond to smaller sizes. The other figures in Section 4 follow the same layout and report the validation loss.",
+          "width": 476,
+          "height": 192,
+          "alt": "",
+          "kind": "svg"
+        }
+      ],
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "提出「极限仍是同一程序」的极大平衡原则，统一导出μP、Depth-μP/CompleteP与SDE批量规则"
+          },
+          "importance": {
+            "score": 9.0,
+            "reason": "把逐架构/优化器推导缩放规则变为对训练代码自动求解，可能改变该子方向做法"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "35个HF模型族、17个优化器、3208个随机程序验证，但主实验多为1-2块小模型短跑"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属预训练/后训练超参缩放与优化器方法，是画像优先方向之一但非推理/agent核心"
+          },
+          "novelty": {
+            "score": 9.0,
+            "reason": "首次将各类缩放规则归约为单一原则并给出可执行的自动求解器，非已有方法拼装"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何让初始化、学习率等超参随宽度/深度/上下文/批量自动正确缩放，避免逐架构逐优化器手工推导",
+        "summary": "论文提出极大平衡原则：缩放尺寸增大时训练程序应趋于同一程序，即非线性指令输入中初始权重、更新与常数项均不可忽略。AutoP在JAX程序上追踪各值指数、用Wick定理处理相关求和，将原则化为分段线性约束并求解超参指数。它复现μP、Depth-μP/CompleteP与SDE批量规则，并在35个HF模型族、17个优化器及Lion批量、Hyperball宽度等无既定规则场景中实现学习率迁移。",
+        "verdict": "值得读：把缩放规则从手工推导变成可自动求解的原则，对做大规模训练与优化器研究有直接价值。",
+        "highlights": [
+          "极大平衡单一条件同时保证稳定性并确定所有超参指数",
+          "在程序指令层面追踪均值/高斯分量与项，用Wick定理判定相干与不相干求和",
+          "对未修改的HF模型与Optax优化器直接求解，发现实现差异导致的额外缩放因子"
+        ],
+        "evidence": "GPT-2四块BPE长跑：SP最优学习率降16倍、基值损失5.29→6.92，AutoP不漂移且降至5.02；17个优化器最优学习率均在2倍内；3208随机程序全部匹配已知规则",
+        "limitations": "不覆盖数据量/训练步数轴，假设数据统计不随上下文变化，忽略有限尺寸修正与重尾梯度（Adamax失效）",
+        "takeaway": "可借鉴其「程序级抽象值+分段线性约束求解」思路，用于自动推导新优化器或新架构的缩放规则",
+        "topic": "ML Models & Methods"
+      },
+      "held_on": "2026-12-30"
+    },
+    "2612.43768": {
+      "id": "2612.43768",
+      "title": "Better Positions or Different Values? Rethinking Confidence Ranking in Guided Masked Image Generation",
+      "authors": [
+        "Xiaosheng He",
+        "Feng-Lin Liu",
+        "Lin Gao",
+        "Yu-Kun Lai",
+        "Huangying Zhan",
+        "Shin-Fang Chng",
+        "Yi Xu",
+        "Guosheng Lin"
+      ],
+      "published": "2026-12-27T16:35:04Z",
+      "updated": "2026-12-27T16:35:04Z",
+      "primary_category": "cs.CV",
+      "categories": [
+        "cs.CV"
+      ],
+      "comment": "",
+      "journal_ref": "",
+      "pdf": "https://arxiv.org/pdf/2612.43768",
+      "url": "https://arxiv.org/abs/2612.43768",
+      "topics": [
+        "ML Models & Methods"
+      ],
+      "section": "ai",
+      "score": 8.05,
+      "score_source": "deep",
+      "pick_why": "值得读：对 masked 生成模型的排序/温度/guidance 评估做了严格解构，方法学结论可迁移到其他采样器评测。",
+      "pick_topic": "ML Models & Methods",
+      "pick_tags": [
+        "diffusion",
+        "evaluation",
+        "masked-generation"
+      ],
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.43768v1/fig_teaser_calib.png",
+          "caption": "Figure 1: What confidence ranking gains depends on temperature. Left: Each LaViDa-O row shares a prompt and seed. Smaller a a means stronger ranking. Numbers are mean CLIP-H gains over random positions across 241 prompts. Ranking helps at s = 1.6 s=1.6 but gives little gain at s = 0.8 s=0.8 . Right: Each row fixes the ranking settings. Random positions use the same temperature (open circles) or their best tested temperature (filled dots). The two points use separate evaluations for aMUSEd and Meissonic. Both MMaDA points use 700 development prompts (Table 17 ). Table 2 reports held-out gains.",
+          "width": 548,
+          "height": 284,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ],
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "将隐式降温从单步推广到完整生成，提出有限门控律刻画饱和与采样/打分概率分离，并揭示位置打分改变有效 guidance"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对 masked image generation 的评估实践有直接冲击：温度校准后 ranking 增益基本消失，需重设 baseline 与 guidance 控制"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "四模型+MaskGIT、12 组校准比较、预注册预测、值/位置干预分解、TV 误差 0.22→0.006，证据扎实"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属生成模型与评估方法学，契合画像中生成模型与严谨评测，但非 LLM 推理/agent 优先方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 Hayakawa 2026 的稀疏幂律形式，有限门控律与 guidance 效应均为实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "置信度排序在 masked image generation 中的增益，究竟来自更好的位置还是更冷的值分布？温度校准后还剩多少？",
+        "summary": "本文把置信度排序视为隐式降温，推导出适用于完整生成与 CFG 的温度规则，并在 aMUSEd、Meissonic、MMaDA、LaViDa-O 与 MaskGIT 上检验。校准温度后 ranking 的 FID 增益 95% 上限均低于 2；随机位置配有限门控值分布可复现 95–104% 的增益，且条件打分还会降低有效 guidance。",
+        "verdict": "值得读：对 masked 生成模型的排序/温度/guidance 评估做了严格解构，方法学结论可迁移到其他采样器评测。",
+        "highlights": [
+          "有限门控律 f(ρ)=1-exp[-(ρ/θ)^{1/τ}] 处理稠密提交饱和，TV 误差从 0.22 降到 0.006",
+          "值/位置干预分解：仅改值即恢复 95–104% 的 FID 增益，位置效应需固定联合律才可见（LaViDa-O +1.09）",
+          "条件打分 Cond 降低有效 guidance w'=wτ/(1+τ)，同温度下 Rand+T+G 优于 Rand+T 7.0 FID"
+        ],
+        "evidence": "MMaDA-8B 固定强度 ranking 在 s=1.4 改善 FID 16.4、s=1.0 恶化 6.1；12 组校准比较单侧 95% 上限最大 1.91 FID；Table 3 七设置值-only 恢复 95–104%。",
+        "limitations": "温度规则依赖两个假设且 guidance 固定；单温度汇总会丢失位置差异（LaViDa-O 最大 miss）；仅图像域，四步等少步数结论不稳。",
+        "takeaway": "评估任何置信度驱动的解码规则前，必须先做各自温度校准，并分离「值分布变化」与「位置选择」两个混杂因素。",
+        "topic": "ML Models & Methods",
+        "votes": [
+          8.05,
+          8.05,
+          8.05
+        ]
+      },
+      "held_on": "2026-12-30"
     }
   },
   "retired": {}

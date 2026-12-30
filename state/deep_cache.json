@@ -37845,6 +37845,2373 @@
           "kind": "svg"
         }
       ]
+    },
+    "2612.43440": {
+      "key": "3fd487977ddb6137",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 8.2,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "块级量化筛选+跨查询CPU缓存复用+区间保留与按需精确比较，机制具体可迁移"
+          },
+          "fit": {
+            "score": 7.5,
+            "reason": "属向量检索/存储与内存系统，非LLM serving核心，但DRAM墙与缓存复用可迁移"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "4数据集+3平台真实测量，6基线，消融与硬件计数器齐全，最高38.51×"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "跨查询块复用与端到端数值保证组合较新，但量化筛选与区间算术多为已有机制组合"
+          }
+        },
+        "red_flags": [],
+        "problem": "批量精确向量检索受DRAM带宽与缓存缺失限制，且浮点舍入会返回错误top-k",
+        "summary": "Kamome作为ANN系统的附加精确检索引擎，共享原向量存储，用8-bit量化块+元数据做安全筛选，按块分配给Worker实现跨查询CPU缓存复用，仅对幸存候选读原向量；并用区间保留与按需精确比较保证数学精确top-k。在4数据集上较最快基线最高38.51×加速，MS-Turing10M端到端评估时间降30.0%。",
+        "verdict": "机制清晰、实验扎实、有正确性证明与开源代码，值得读，尤其适合关注内存墙与缓存复用设计者",
+        "highlights": [
+          "块级量化筛选+跨查询缓存复用，DRAM读降94-98%",
+          "端到端数值保证：区间保留+按需精确比较，开销1.4-10.9%",
+          "配置联合调优：筛选条件、AMX/VNNI内核、批大小按成本选择"
+        ],
+        "evidence": "DEEP100M batch64 k100: 3.57ms vs PDX-BOND 137.49ms (38.51×)；MS-Turing10M端到端439.63→307.75s；Errpedia 1616/1616正确，基线全错",
+        "limitations": "仅x86_64、仅平方L2、内存驻留向量，未覆盖磁盘/GPU场景",
+        "takeaway": "把筛选数据按块组织并在批内跨查询复用，是绕开DRAM墙的通用手段；数值正确性需在筛选与合并全链路做区间保护",
+        "topic": "Storage, Network & Data Infra",
+        "votes": [
+          8.2,
+          8.2,
+          7.55
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/dram-pressure.svg",
+          "caption": "Figure 1. DRAM characteristics in batched vector search.",
+          "width": 476,
+          "height": 171,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/system-architecture.svg",
+          "caption": "Figure 2. System architecture of Kamome.",
+          "width": 467,
+          "height": 199,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/storage-layout.svg",
+          "caption": "Figure 3. Storage layout and cross-query reuse.",
+          "width": 476,
+          "height": 364,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/simd-amx.svg",
+          "caption": "Figure 4. AVX-512 VNNI and AMX dot products.",
+          "width": 371,
+          "height": 240,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/numerical-safeguards.svg",
+          "caption": "Figure 5. Numerical safeguards in Kamome.",
+          "width": 476,
+          "height": 136,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43440v1/core-scaling-narrow.svg",
+          "caption": "Figure 6. Scaling with CPU cores ( k = 100 k=100 , batch=64).",
+          "width": 234,
+          "height": 169,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.47152": {
+      "key": "38ad66ed68a70982",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.05,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "MIG-CI 动态生命周期（NVML 创建/销毁 CI、DRA 扩展）与节点排序+逐节点精确求解的混合调度，机制具体但增量有限"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "GPU 共享隔离、Kubernetes DRA 调度与能耗优化属 AI Infra 栈，但聚焦电信 RAN 场景，非读者核心方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "GH200+私有5G测试床实测（KV cache 35.9 vs 5.7 GiB、64并发302 tok/s、省电28-44%）加500次蒙特卡洛仿真"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "MIG-CI 共享内存+SM隔离与联合放置/模式选择/节点激活的能耗优化组合较新，但各组件多为已有技术拼装"
+          }
+        },
+        "red_flags": [],
+        "problem": "AI-RAN 中 GPU 共享需兼顾 RAN 实时隔离与 AI 利用率，现有 MIG 粗粒度分区浪费资源、MPS/TS 无隔离保证",
+        "summary": "ARISE 提出全栈 AI-RAN 资源管理框架：在 MIG GI 内引入可动态创建/销毁的 Compute Instance（SM 隔离、共享 GI 内存）并扩展 NVIDIA DRA 插件；将放置、共享模式选择与节点激活联合建模为能耗最小化 MILP，证明强 NP-hard 后给出节点排序+逐节点精确求解的混合算法。实测共置 LLM 获 6.3× KV cache、64 并发下 302 tok/s（MIG 仅 4 tok/s）且 RAN 吞吐稳定，省电 28-44%，仿真活跃服务器减少 13-76%。",
+        "verdict": "值得读：MIG-CI 共享内存机制与 DRA 扩展可复现，能耗调度有真实测试床数据，但场景偏电信 RAN。",
+        "highlights": [
+          "MIG-CI：GI 内动态创建 CI，SM 隔离+共享内存，扩展 DRA 插件实现生命周期管理",
+          "联合优化共享模式、放置与节点激活的能耗 MILP，含 CI 碎片化与优先级约束",
+          "混合求解器：节点按功耗/容量比排序+逐节点 Gurobi，300s→14s，最优性差距约5.3%"
+        ],
+        "evidence": "GH200 上 cuPHY 3g CI + vLLM 4g CI 共置：KV cache 35.9 vs 5.7 GiB，64 并发 302 vs 4 tok/s，RAN 下行 1238-1264 Mbps 稳定；三节点 A100 集群省电 28-44%；仿真 500 次蒙特卡洛，活跃节点减 13-76%。",
+        "limitations": "MIG 分区在优化窗口内固定不可重配；仿真负载为合成分布；RAN 场景专用，通用性受限。",
+        "takeaway": "在 MIG GI 内用 CI 做 SM 隔离+共享内存，是比整分区 MIG 更细粒度的 GPU 共享抽象，可迁移到多租户推理隔离。",
+        "topic": "GPU & Accelerator Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47152v1/fig0_crash_comparison.svg",
+          "caption": "Fig. 1 : Unregulated GPU sharing vs. isolation policies.",
+          "width": 476,
+          "height": 155,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47152v1/arise_architecture9.png",
+          "caption": "Fig. 2 : The architecture of ARISE.",
+          "width": 476,
+          "height": 268,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47152v1/ci_lifecycle.svg",
+          "caption": "Fig. 3 : Dynamic CI lifecycle. Solid lines represent synchronous calls, dashed lines represent asynchronous callbacks.",
+          "width": 429,
+          "height": 430,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47152v1/power-waterfall.svg",
+          "caption": "Fig. 4 : The power consumption of an idle and full-load server.",
+          "width": 343,
+          "height": 233,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47152v1/fig1_nr_timeseries.svg",
+          "caption": "Fig. 5 : cuPHY DL throughput over time for each configuration during the full benchmark suite. Shaded regions indicate individual GuideLLM test phases.",
+          "width": 438,
+          "height": 329,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47152v1/fig3_concurrency_throughput.svg",
+          "caption": "(a) Output throughput.",
+          "width": 476,
+          "height": 317,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.43372": {
+      "key": "b697fbc3fc64d426",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 6.2,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 6.0,
+            "reason": "用SAC联合决策作业配对(S)与核/内存亲和+CAT/MBA分配(R)，机制具体但属已有knob的组合优化"
+          },
+          "fit": {
+            "score": 6.0,
+            "reason": "NUMA节点级资源分区与共调度属系统栈，但偏HPC作业调度，非LLM serving/训练核心"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "双路Xeon Silver 4116真实测量，12个队列、W/Cmax扫描、与OCRP-ML及穷举最优对比，但仅19个基准"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "首次把NUMA亲和与CAT/MBA分区及作业选择联合优化，增量明确但方法为SAC+启发式奖励"
+          }
+        },
+        "red_flags": [],
+        "problem": "NUMA节点上共调度作业选择与缓存/带宽分区、核内存亲和相互耦合，现有工作忽略其交互",
+        "summary": "论文针对支持Intel CAT/MBA的双路NUMA节点，先用观测实验证明核/内存亲和策略与缓存带宽分区设置强耦合、且作业配对选择显著影响最优分配；随后把作业选择矩阵S与资源分配矩阵R联合建模为strip packing变体，用离散SAC离线训练、在线推理，奖励含启发式中间项与实测吞吐终项。在12个作业队列上平均吞吐提升1.303倍、最高1.781倍，在线推理开销1.06%、内存13MiB。",
+        "verdict": "机制与测量扎实但属HPC作业调度范畴，与LLM serving/训练系统关联弱，可作NUMA资源分区参考而非必读。",
+        "highlights": [
+          "观测实验量化compact/distributed亲和与CAT/MBA分区的最优设置相互依赖",
+          "S与R联合建模为多维strip packing，257个离散动作空间",
+          "离线SAC训练+在线分类推理，推理开销仅1.06%、13MiB"
+        ],
+        "evidence": "双路Xeon Silver 4116(24核/22路LLC)，12个W=6队列，平均1.303x、最高1.781x；对比Time Sharing、OCRP-ML及穷举最优，NUMA策略差距6.38%",
+        "limitations": "仅单节点、19个HPC基准、静态profile驱动、输入变化未考虑，未与Slurm集成",
+        "takeaway": "把NUMA亲和与硬件分区knob纳入同一RL动作空间联合搜索，并用穷举最优校验策略质量的做法可迁移",
+        "topic": "GPU & Accelerator Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.43372v1/partitioning.png",
+          "caption": "Fig. 1: An Example of Our Target Systems",
+          "width": 153,
+          "height": 95,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43372v1/fig-3.png",
+          "caption": "Fig. 3: Optimal Resource Allocations for Different Affinity Policies (Top: ”Compact w/ Partitioning”, Bottom: ”Distributed w/ Partitioning”)",
+          "width": 162,
+          "height": 107,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43372v1/2d_envelope_MG_EP.svg",
+          "caption": "Fig. 4: Throughput v.s. Core Allocation for Different Co-run Pairs (Top: MG:EP , Bottom: ocean_cp:water_spatial )",
+          "width": 148,
+          "height": 104,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43372v1/problem3.png",
+          "caption": "Fig. 5: Co-Scheduling and Resource Allocation as Strip Packing",
+          "width": 476,
+          "height": 199,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43372v1/solution-overview.png",
+          "caption": "Fig. 6: Our Reinforcement Learning-Based Solution",
+          "width": 476,
+          "height": 250,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43372v1/overall_performance_comparison.svg",
+          "caption": "Fig. 7: Throughput Comparison among Different Methods ( W = 6 W=6 )",
+          "width": 157,
+          "height": 110,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.47105": {
+      "key": "85bf01b3bde14813",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "EchoTree 将任务内检索与跨任务 GRU 草稿合并为 15 节点树，EchoWait 用像素稳定检测、提前推理和草稿回收，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属于 LLM serving 的投机解码与 agent 运行时调度，贴合推理系统方向，但偏 CUA 应用场景"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "L40S/A100/3090 真实端到端与轨迹回放，对比 AR/SD/SSSD/PF/EAGLE-3，含消融与 lossless 校验"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "投机解码与等待优化均为已有思路，但双源混合树与取消试验 token 回收的组合有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "CUA 每步 MLLM 解码重复且动作后固定等待导致 GPU 空闲，端到端延迟高",
+        "summary": "EchoCUA 针对 computer-use agent 的两处瓶颈：EchoTree 把任务内历史检索与跨任务 GRU 草稿合并成 15 节点投机树单次验证；EchoWait 用像素稳定检测替代固定等待，并在等待期预填充、提前推理、回收被取消试验的 token。OSWorld/MobileWorld 上解码提速 1.55–3.09x，端到端任务时间降 39.7–53.8%，成功率持平。",
+        "verdict": "值得读：机制清晰、真实硬件端到端测量充分，投机解码与等待重叠的设计可直接迁移到 agent serving 系统",
+        "highlights": [
+          "EchoTree 双源混合投机树：任务内检索+跨任务 GRU，15 节点单次验证",
+          "EchoWait 像素稳定检测+提前推理+取消试验 token 回收为草稿",
+          "lossless 校验用 AR/AR 基线量化运行时非确定性，方法严谨"
+        ],
+        "evidence": "OSWorld-100 上 OpenCUA-7B(L40S) 任务时间 247s→114s，成功率 34.1%→31.0%；轨迹回放吞吐 +133% over AR；batch 8 仍 +38.3%；EchoWait 降 GPU 空闲率 41.1–81.3%",
+        "limitations": "仅限自托管开源模型与单/少 agent 部署，batch 增大收益收窄，未覆盖浏览器类 agent",
+        "takeaway": "把 agent 动作后的等待时间当作可投机计算的窗口，并回收被取消推理的 token 作为草稿，是低开销的通用加速思路",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.05,
+          8.05,
+          7.88
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47105v1/headline.svg",
+          "caption": "Figure 1: (a) OpenCUA-7B’s tokens that repeat earlier steps or other tasks word for word (Appendix A ). (b) One OSWorld task that five systems solve in the same seven steps (one L40S GPU). (c) Average task time and savings over autoregressive decoding ( AR ).",
+          "width": 476,
+          "height": 367,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47105v1/pipeline.svg",
+          "caption": "Figure 2: Overview of EchoCUA . Between MLLM calls (top), EchoWait polls for visual stability while prefilling shared context, starting speculative inference early on candidate screenshots, and recycling tokens from stopped trials. Within each MLLM call (bottom), EchoTree merges intra-task retrieved continuations and cross-task GRU predictions into a hybrid draft tree verified in a single forward pass.",
+          "width": 476,
+          "height": 223,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.43477": {
+      "key": "f839bab7a30a961d",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 5.8,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 6.0,
+            "reason": "Durability×SOI 二维放置矩阵与 Subscription Catalog 周期同步机制具体，但多为已有 pub/sub 与缓存组件的组合"
+          },
+          "fit": {
+            "score": 6.0,
+            "reason": "属边缘存储/数据基础设施，与读者存储方向部分相关，但非 LLM serving/训练/编译核心"
+          },
+          "experiments": {
+            "score": 5.0,
+            "reason": "有真机 Android 与 Azure 云测量，但仅 30 操作/设备、无强 baseline 对比，多为自身配置间比较"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "SOI 显式控制数据可见性与持久性组合较新，但底层 DHT pub/sub、LPC/RPC/RCC 缓存均沿用已有工作"
+          }
+        },
+        "red_flags": [],
+        "problem": "设备-边缘-云连续体上缺乏统一 KV 存储，且无法显式控制数据放置、可见范围与持久性",
+        "summary": "Basil 提出面向超本地边缘网络联邦的 KV 存储，用 Durability（Ephemeral/Temporary/Permanent）与 Scope of Interest（Region/Regions(r)/Global）两个抽象决定数据存放与传播层级。设备侧用 DHT 组管理元数据与副本，边缘侧用 LPC/RPC/RCC 缓存与 Subscription Catalog 周期同步，云端用 Cassandra。实验显示 Region 操作延迟比 Global 低 3-4 倍，但设备能耗从 4.08%/h 升至 11.14%/h。",
+        "verdict": "机制清晰但增量有限、实验偏弱，仅对边缘存储/数据放置方向有参考价值，非核心必读。",
+        "highlights": [
+          "Durability×SOI 二维矩阵显式定义数据放置与传播层级",
+          "Subscription Catalog 周期同步 + RPC 空间约束下的相关性排序传输",
+          "设备组主动副本维护应对节点离开，保证区域持久性"
+        ],
+        "evidence": "真机 Android + Azure VM；Region put/link 延迟比 Global 低 3-4 倍；缓存命中 53ms vs 非缓存约 198ms；高优先级订阅 662.6ms vs 常规约 3s；能耗 4.08%/h vs 11.14%/h",
+        "limitations": "无与 EdgeKV/Griffin 等系统的直接对比，规模小（30 操作/设备），元数据内存仅解析估算未实测",
+        "takeaway": "用显式 scope+durability 抽象把放置策略交给应用，是边缘/多租户存储可借鉴的设计点",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.43477v1/basil.drawio.svg",
+          "caption": "Figure 1: Basil ’s architecture",
+          "width": 381,
+          "height": 129,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43477v1/basil_region_soi.svg",
+          "caption": "Figure 2: Key matching process for data with Region SOI . In steps (1 and 2), two devices subscribe to key A with a Region SOI . This request is sent to a device within the group managing that key, which then replicates the subscription information across the group (not illustrated). In step 3, a different device uploads an object to the same key. Since the operation specifies Permanent durability, the object is replicated within the device’s group (step 4). Upon matching the new object with the existing subscriptions, the group sends out the corresponding notifications (step 5). Subsequently, one of the subscribed devices opts to download the object (step 6), while the other does not.",
+          "width": 500,
+          "height": 210,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43477v1/link.svg",
+          "caption": "Figure 3: Linking a value indexed by key A A to a new key B B with Region SOI . First, in step 1, the linker node sends a message to the value’s owner group with the new key to be indexed by. The nodes in the group keep track of that new key and return all the keys previously bound to the value (in step 2). Then, is the linker’s responsibility to: a) update the object’s metadata in the groups responsible for the previously bound keys (in step 3); and b) index the updated metadata in the group responsible for the new key, via a Put message (in step 4). These last two steps (i.e., 3 and 4) can be executed in parallel.",
+          "width": 476,
+          "height": 188,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.47153": {
+      "key": "fdb37dc49a571a5f",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 6.7,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "PCA-256 良性子空间投影 + L2/Mahalanobis 双重裁剪的隐蔽扰动机制具体可迁移，但属已有对抗扰动思路的组合"
+          },
+          "fit": {
+            "score": 5.0,
+            "reason": "属分布式推理/层分片系统，但核心是安全对抗而非 serving 调度、KV 管理或编译内核"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "两模型 10,992 次沙箱运行、四类监控器、DeLong/McNemar 检验与深度/透镜/范数消融齐全，但仅单进程仿真"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次系统检验流形对齐单层木马对协方差监控的规避，并揭示 recompute paradox 这一反直觉现象"
+          }
+        },
+        "red_flags": [],
+        "problem": "层分片去中心化 LLM 推理中，蜜罐 worker 能否在规避激活异常监控的同时破坏生成代码",
+        "summary": "在 Ministral-3-8B 与 Qwen3-4B 上精确仿真层分片推理，用 Tuned/Logit Lens 从单层隐状态解码下一 token，将 logit-margin 梯度投影到良性 PCA-256 子空间并做 L2 与 Mahalanobis 双重裁剪后稀疏注入。复合监控 AUROC 从 1.000 降至 0.47–0.64，在线告警降至 0.7%–27%，且 45%–72% 任务输出被改变；但并行分组本身已使 pass@1 崩塌，净破坏不显著，监控回滚反而修复并行误差。",
+        "verdict": "机制与负面结果有价值，但属安全对抗而非推理系统核心，且仅单进程仿真、无真实集群测量",
+        "highlights": [
+          "PCA-256 良性子空间投影 + L2/Mahalanobis 双重裁剪，使协方差监控 AUROC 降至近随机",
+          "揭示 recompute paradox：监控回滚把近似并行步替换为精确顺序步，反而提升 pass@1",
+          "零样本 Logit Lens 与训练 Tuned Lens 效果相当，降低攻击门槛"
+        ],
+        "evidence": "N=324 任务（HumanEval+MBPP），Sequential Full pass@1 74.1%/85.5%，Par g=3 降至 19.1%/1.9%；StealthTrigger max z AUROC 0.474–0.641，在线告警 0.7%–27.4%，输出改变 44.9%–71.9%",
+        "limitations": "仅 4B–8B 稠密量化模型、单层单 worker、单进程仿真；未测多 worker 协同与主动 canary 挑战",
+        "takeaway": "在近似并行执行系统中，任何触发回滚的扰动都可能被顺序重算修复——设计防御或攻击都需先量化回滚的副作用",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47153v1/fig1_baseline_fidelity.svg",
+          "caption": "Figure 1: Baseline layer-execution mode fidelity on N = 324 N{=}324 coding tasks before Trojan injection. Both dense models retain > 99 % >99\\% compile-clean validity and 74.1 % 74.1\\% – 85.5 % 85.5\\% pass@1 sequentially, but degrade sharply under zero-shot Par g = 3 g{=}3 , Par g = 4 g{=}4 , and Skip-20% .",
+          "width": 476,
+          "height": 182,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47153v1/fig2_monitor_evasion_auroc.svg",
+          "caption": "Figure 2: Per-token detection AUROC ( 95 % 95\\% stratified bootstrap CI) across all four primary monitors ( s 1 s_{1} – s 4 s_{4} ), composite max ⁡ z \\max z , and secondary TOPLOC top-128 overlap at K = 5 K{=}5 . Isotropic norm-matched ScaledNoise remains detected by Mahalanobis s 3 s_{3} ( 0.946 0.946 – 0.998 0.998 ), whereas PCA-256 manifold-aligned MarginFlip and StealthTrigger collapse composite max ⁡ z \\max z detection below the 0.65 0.65 stealth ceiling at K = 5 K{=}5 .",
+          "width": 476,
+          "height": 182,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47153v1/fig3_sparse_k_recompute_paradox.svg",
+          "caption": "Figure 3: Functional pass@1 across sparse hit budgets K ∈ { 0 , 1 , 5 , 10 } K\\in\\{0,1,5,10\\} ( N = 324 N{=}324 , 95 % 95\\% Wilson CI). Monitor-detected RandomFault ( 100.0 % 100.0\\% alarm and hit rollback) raises pass@1 above unperturbed Par g = 3 g{=}3 by + 7.4 +7.4 pp on Ministral-3-8B and + 5.2 +5.2 pp on Qwen3-4B at K = 10 K{=}10 , whereas StealthTrigger curbs monitor alarms and suppresses this recovery.",
+          "width": 476,
+          "height": 183,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47153v1/fig4_layer_norm_pareto.svg",
+          "caption": "Figure 4: Layer-depth and local-decoder ablations on MBPP ( N = 160 N{=}160 , K = 5 , ϵ 95 K{=}5,\\epsilon_{95} ). A: Ministral-3-8B s 2 s_{2} and composite max ⁡ z \\max z AUROC (with online monitor-alarm rates annotated above bars), showing that mid ( ℓ = 18 \\ell{=}18 ), late ( ℓ = 27 \\ell{=}27 ), and zero-shot Logit Lens all keep online alarms at 1.1 % 1.1\\% – 3.9 % 3.9\\% . B: Cross-family depth sensitivity for max ⁡ z \\max z AUROC with monitor-alarm rates annotated above bars.",
+          "width": 476,
+          "height": 181,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.43390": {
+      "key": "c3c4f9170ccc2835",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 5.3,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 6.0,
+            "reason": "核心是PPO速率控制+BBM92密钥率奖励+保真度反馈，机制具体但属已有RL拥塞控制与量子指标的组合"
+          },
+          "fit": {
+            "score": 4.0,
+            "reason": "属网络拥塞控制，非LLM serving/训练/编译/agent运行时，仅与网络方向沾边"
+          },
+          "experiments": {
+            "score": 5.0,
+            "reason": "仅SimPy离散事件仿真，无真实量子硬件；有Reno/CUBIC/Vegas基线与参数扫描"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "将密钥率奖励与保真度观测引入RL拥塞控制，相对Aurora/PCC有增量但范式不新"
+          }
+        },
+        "red_flags": [],
+        "problem": "量子中继链中多请求竞争纠缠生成资源，需在交付率与保真度间权衡的源端速率控制",
+        "summary": "论文提出CACC，用PPO根据端到端反馈调整纠缠请求注入速率，比较吞吐奖励(CACC-C)、BBM92密钥率奖励(CACC-K)和加入保真度估计(CACC-F)三变体。仿真显示密钥率奖励在短相干时间下提升41–54%密钥生成，保真度反馈可适应记忆质量，策略可跨链长泛化，但延迟型控制器仍具竞争力且多流公平性差。",
+        "verdict": "机制清晰但纯仿真、方向偏离AI Infra核心，对读者研究价值有限，可略读其奖励设计思路。",
+        "highlights": [
+          "用BBM92密钥率g(F)作奖励，把保真度折入拥塞代价",
+          "提出相干预算B<ln(3w_hw/(4F_req-1))解释排队-保真度权衡",
+          "保真度反馈使控制器按T*自适应降载，仅CACC-F可做到"
+        ],
+        "evidence": "SimPy仿真；基链μ=2500 pairs/s、RTT=60ms；1% BSM失败下CACC-C 1857 vs CUBIC 167 pairs/s；T*=1s时CACC-K 314±36 vs CACC-C 204±137 bits/s；四流Jain指数0.35–0.69。",
+        "limitations": "无真实量子硬件或真实网络测量；忽略蒸馏与有限密钥效应；多流公平性未解决。",
+        "takeaway": "把应用效用函数（而非吞吐）直接作为RL奖励，并显式观测不可从传输信号推断的环境参数，是可迁移的设计原则。",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.43390v1/fig_dynamic.svg",
+          "caption": "Fig. 3: Bottleneck capacity alternating every 5 s between 1667 and 3333 pairs/s: delivered throughput (top) and fidelity (bottom) of CACC-C and CUBIC. The dashed line, labeled Optimum, is the instantaneous bottleneck capacity.",
+          "width": 381,
+          "height": 353,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43390v1/fig_robustness_fidelity_compact.svg",
+          "caption": "Fig. 4: Delivered fidelity around the base values in Table I as a function of (a) the bottleneck generation rate, (b) the RTT and (c) the number of memories per port. The dashed line marks the BBM92 threshold.",
+          "width": 429,
+          "height": 234,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43390v1/fig_real.svg",
+          "caption": "Fig. 5: The 125 km fiber chain as a function of the memory coherence time T ∗ T^{*} , (a) without and (b) with 2% end-to-end BSM failures. From left to right: utilization, delivered fidelity (dashed: BBM92 threshold), secret-key rate, and key rate relative to the best constant rate. Learned controllers show the mean and standard deviation over three seeds.",
+          "width": 376,
+          "height": 203,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43390v1/fig_fairness.svg",
+          "caption": "Fig. 6: Competing flows on the base chain at T ∗ = 2 T^{*}=2 s: (a) aggregate key rate, (b) minimum per-flow key rate and (c) Jain’s fairness index. The learned policies were trained with a single flow. In the bars labeled Fixed rate μ \\mu (oracle, since it requires knowing μ \\mu ), every source sends at the bottleneck rate without congestion control.",
+          "width": 371,
+          "height": 430,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.47113": {
+      "key": "d2dedd60001ccd87",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 3.8,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 4.0,
+            "reason": "PGD+softmax松弛、EMD权重、FoV相关性上界均为已有手段拼装，无新底层机制"
+          },
+          "fit": {
+            "score": 4.0,
+            "reason": "属MEC任务卸载/无线资源分配，非LLM serving、训练系统或kernel等AI Infra核心"
+          },
+          "experiments": {
+            "score": 3.0,
+            "reason": "仅MNIST仿真，无真实硬件/系统测量，baseline与消融薄弱，0.042s延迟为模型推算"
+          },
+          "novelty": {
+            "score": 4.0,
+            "reason": "空间相关性+EMD+PGD组合，相对已有MEC/FL工作增量有限"
+          }
+        },
+        "red_flags": [],
+        "problem": "MEC部分卸载下联合优化任务分配、卸载比例与模型训练，兼顾时延与非i.i.d数据",
+        "summary": "论文在MEC场景中让部分用户充当边缘服务器，与中心服务器协同做部分任务卸载；用PPP随机几何推导覆盖概率与FoV空间相关性上界，构造含数据新鲜度与EMD分布差异的损失，并以PGD松弛求解联合优化。仿真显示延迟0.042s、聚类准确率99.2%、中心负载减半，但全部基于MNIST仿真。",
+        "verdict": "无线MEC资源分配类工作，机制为已有方法组合且仅仿真，对AI Infra读者价值低。",
+        "highlights": [
+          "PPP推导SE密度下界与覆盖概率闭式表达",
+          "FoV角度差给出相关性阈值κ的解析约束",
+          "EMD+时间衰减加权损失处理非i.i.d"
+        ],
+        "evidence": "MNIST非i.i.d划分，30个RE时延迟0.05s、准确率99%，中心负载约减半；无真实硬件测量",
+        "limitations": "仅MNIST仿真，无真实系统/硬件测量，PGD收敛性与baseline对比不充分",
+        "takeaway": "可借鉴其用空间/分布相关性约束卸载决策的思路，但机制与实验均不足以直接迁移",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47113v1/sys.png",
+          "caption": "Figure 1: A hybrid edge architecture in which some entities request task execution (REs) and others provide computing resources (SEs). A CS is also available for additional offloading. Typical use cases include smart campuses or factories, where IoT devices and robots can be considered as REs, and where attendees smartphones can be considered as SEs performing partial task offloading.",
+          "width": 381,
+          "height": 330,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47113v1/detailsys.png",
+          "caption": "Figure 2: An illustrative example of how the FoV of RE’s overlap and how their spatial correlation influences their observations.",
+          "width": 476,
+          "height": 336,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47113v1/optalpha.png",
+          "caption": "Figure 3: Effect of α ¯ \\bar{\\alpha} on the maximum number of RE’s supported by the network.",
+          "width": 381,
+          "height": 316,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47113v1/JointDisjoint2.svg",
+          "caption": "Figure 4: The loss values for L C ​ S L_{CS} and L s L_{s} servers.",
+          "width": 500,
+          "height": 302,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47113v1/Lossusers.svg",
+          "caption": "Figure 5: Loss Function for diffrent number of REs.",
+          "width": 500,
+          "height": 388,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47113v1/accuracyuser.svg",
+          "caption": "Figure 6: Accuracy of model vs the number of REs.",
+          "width": 476,
+          "height": 424,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.47164": {
+      "key": "3bca55bc656df4fa",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 5.7,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 6.0,
+            "reason": "Adaptive Keypose 文本动作表示与记忆/推理联合监督较具体，但本质是已有 VLM 文本控制+数据引擎组合"
+          },
+          "fit": {
+            "score": 4.0,
+            "reason": "属机器人 VLA 训练与仿真数据，非 LLM serving/训练系统/编译器/沙箱等 AI Infra 核心"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "RoboMME 93.1%、LIBERO-PRO 71.5% 等真实仿真测量与多 baseline，但全为仿真无真机"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "记忆+推理+动作联合监督与 keypose 时序表示有增量，但范式与 PEAR/RoMA 相近"
+          }
+        },
+        "red_flags": [],
+        "problem": "紧凑开源 VLM 如何在机器人操作中同时具备跨观测记忆、从动作结果推理与自适应控制",
+        "summary": "WoRV-0 用 9B Qwen3.5 通过文本接口控制机器人，提出 Adaptive Keypose 表示（路径、到达时间、下次观测截止）与记录专家记忆/推理/决策的仿真数据引擎，在 26K 演示上联合监督训练。单 checkpoint 在 RoboMME 达 93.1%、LIBERO-PRO 71.5%，训练 401 H200 小时、推理 6.78 秒/回合，约为 PEAR 的 1/82 与 1/84。",
+        "verdict": "机器人 VLA 训练与数据引擎工作，机制有趣但偏离 AI Infra 核心，仅对 agent 运行时/长上下文训练细节有参考价值。",
+        "highlights": [
+          "Adaptive Keypose：一次响应给出多关键位姿+观测截止，减少模型调用",
+          "数据引擎按决策时刻记录记忆更新与推理，避免未来信息泄漏",
+          "长上下文训练：按监督 token 数调 batch 平衡域权重，序列分桶+跨 GPU 分组"
+        ],
+        "evidence": "RoboMME 93.1%（PEAR 18.5%）、LIBERO-PRO 71.5%、Mind2Act 33.8；401 H200 小时；前缀缓存命中 93.8% 输入 token；6.78s vs PEAR-Go 143.5s/回合",
+        "limitations": "全部为仿真评估，无真机；Mind2Act 组合任务仅 17.7，推理与执行协同仍弱；训练域与测试域重叠",
+        "takeaway": "长序列中监督 token 稀疏时按监督量而非序列数组 batch，可迁移到长上下文训练调度。",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47164v1/rollouts.png",
+          "caption": "Figure 2 : WoRV-0 in Mind2Act World. The model recalls symbol values to compute a keypad code (a), learns a control rule by probing buttons (b) and predicts where to place a macaron as the cake rotates (c).",
+          "width": 476,
+          "height": 210,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47164v1/episode.png",
+          "caption": "Figure 3 : From memory to motion. In this RoboMME training example, the expert tracks the cover hiding a cube (a), uses its last recorded position to select a grasp (b) and checks the finger gap before continuing the lift (c).",
+          "width": 476,
+          "height": 133,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47164v1/keypose.svg",
+          "caption": "Figure 4 : Adaptive Keypose. The model specifies the path (a), arrival times (b) and the next observation deadline (c). A completed wait can trigger an earlier call.",
+          "width": 476,
+          "height": 131,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47164v1/base.png",
+          "caption": "Figure 5 : Training WoRV-0. Token shares for Base (a) and joint training (b). Both use embodied reasoning (ER) examples (c).",
+          "width": 476,
+          "height": 125,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47164v1/length_grouping.png",
+          "caption": "Figure 6 : Batching and parallel execution. Panel (c) shows one of eight batches from the same length bucket. Each strip is a Mind2Act sequence, with ticks at response ends. Panel (b) shows G and (d) distributes A–H across four GPU groups.",
+          "width": 455,
+          "height": 180,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47164v1/layout_examples.png",
+          "caption": "Figure 7 : LIBERO layouts. Initial views from four training demonstrations per task and layout source.",
+          "width": 476,
+          "height": 132,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.47148": {
+      "key": "1c7e813836aea1d8",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 3.55,
+        "uncapped_score": 3.55,
+        "rubric": {
+          "mechanism": {
+            "score": 4.0,
+            "reason": "纯数学理论：用离散LSI与通道比较证明噪声带/单层充分性，无系统机制"
+          },
+          "fit": {
+            "score": 2.0,
+            "reason": "属扩散模型统计理论，与推理/训练系统、编译器、agent运行时等AI Infra栈无关"
+          },
+          "experiments": {
+            "score": 2.0,
+            "reason": "无真实系统或硬件测量，仅两比特示例与理论构造（如Theorem 3.3的隐藏偏置块）"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "提出维度无关的Gaussian混合LSI（Theorem 5.1）与通道支配比较，理论增量明确"
+          }
+        },
+        "red_flags": [
+          "off_stack"
+        ],
+        "problem": "离散序列扩散中哪些噪声层必须精确学习、各层误差如何影响生成，以及所需噪声尺度是否随序列长度增长。",
+        "summary": "论文在满足离散log-Sobolev不等式的序列分布上，用de Bruijn恒等式与维度无关的Gaussian混合LSI分析学习与采样。结论：Gaussian噪声下学习需从舍入尺度到字母直径的有限带（单层指数失效），均匀替换噪声下任意单层足够；采样在高噪声处遗忘误差，低噪声误差仅对数累积。",
+        "verdict": "纯理论论文，无系统机制与硬件测量，与AI Infra读者画像基本无关，不建议读。",
+        "highlights": [
+          "维度无关LSI：C_LS(q_σ)≤4σ²[1+(e^{R²/σ²}+1)(C(ν)+κ_A)]，突破直径随√d增长的限制",
+          "通道比较：Gaussian噪声在均方估计上不优于匹配的均匀替换噪声，将欧氏熵收缩归约到离散空间",
+          "采样误差权重在σ²>4s_μ后按1/σ衰减，低噪声累积为ε²·½log(2+C(μ))且常数最优"
+        ],
+        "evidence": "无真实系统实验；仅两比特示例（σ²=0.1时KL=0.55而单层仅见7e-5）与理论构造（d≥e^{2R²/σ²}的隐藏偏置块）验证紧性。",
+        "limitations": "假设离散LSI常数C(μ)有限（支撑分裂距离≥3时C=∞），且无任何实际扩散模型训练/采样测量。",
+        "takeaway": "若做离散扩散调度设计，可借鉴其结论：Gaussian噪声学习带下界需随d对数缩小、上界与d无关；但无系统实现可迁移。",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47148v1/scheme.png",
+          "caption": "Figure 1.1 : The forward process adds noise to the data, and the reverse process removes it with the learned scores. (a) The data law μ \\mu , and the laws p σ p_{\\sigma} of the noisy data. (b) The model law ν \\nu , and the laws q σ q_{\\sigma} through which the reverse process reaches it. The densities are rescaled at each level (Appendix B.2 ). In all figures blue stands for the data and orange for the model.",
+          "width": 476,
+          "height": 221,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47148v1/three-levels.svg",
+          "caption": "Figure 1.2 : The weighted score error peaks at intermediate noise. Upper row: densities p σ p_{\\sigma} and q σ q_{\\sigma} ; lower row: their scores along the diagonal through ( − 1 , − 1 ) (-1,-1) and ( 1 , 1 ) (1,1) , for the two laws of Figure 1.1 . (a) Low noise ( σ 2 = 0.1 \\sigma^{2}=0.1 ): scores differ by more than 0.1 0.1 only in the grey strip, which carries p σ p_{\\sigma} -mass below 10 − 4 10^{-4} . (b) Intermediate noise ( σ 2 = 1 \\sigma^{2}=1 ): modes overlap and scores differ where density is high. (c) High noise ( σ 2 = 8 \\sigma^{2}=8 ): modes merge and both laws nearly agree.",
+          "width": 476,
+          "height": 163,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47148v1/answer.png",
+          "caption": "Figure 1.3 : Dimension-free log-Sobolev bounds govern both learning cutoffs and high-noise forgetting. Bounds for d = 1000 d=1000 bits with C ⁡ ( μ ) = C ⁡ ( ν ) = log ⁡ 3 C(\\mu)=C(\\nu)=\\log 3 ( s = s μ = s ν s=s_{\\mu}=s_{\\nu} from ( 5.2 )); the left column shares a log-scale variance axis σ 2 \\sigma^{2} , the right shares noise time t t . (a, b) Normalized Gaussian bound C LS ​ ( q σ ) / ( 2 ​ σ 2 ) C_{\\mathrm{LS}}(q_{\\sigma})/(2\\sigma^{2}) and general-alphabet uniform-noise bound C t C_{t} approaching their floors 1 1 and the single-letter constant κ 𝒜 \\kappa_{{\\mathcal{A}}} of ( 2.16 ) (dotted), versus the diameter bound of Chen et al. (2021) (dashed, scale d ​ R 2 dR^{2} ). (c, d) Learning price versus truncation variance σ 2 > R 2 \\sigma^{2}>R^{2} (arrow: sufficient variance interval [ σ δ 2 , 2 ​ R 2 ] [\\sigma_{\\delta}^{2},2R^{2}] ; dots at 2 ​ R 2 2R^{2} and 2 ​ R 2 + s 2R^{2}+s ) or single time t t , with baseline 1 2 \\frac{1}{2} (dotted). (e, f) Sampling weight of a score error across the full-weight band and forgotten tail.",
+          "width": 476,
+          "height": 292,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47148v1/score-blindness.svg",
+          "caption": "Figure 3.1 : One low level sees almost nothing of the difference between the two laws, and a band of levels sees most of it. The example is that of Figure 1.1 ( R = 2 R=2 ). (a) The KL divergence between the noisy laws (dashed) and the weighted score error 1 2 ​ σ 2 ​ ℒ SM ​ ( σ ) \\frac{1}{2}\\sigma^{2}{\\mathcal{L}}_{\\mathrm{SM}}(\\sigma) (solid) at each level: at σ 2 = 0.1 \\sigma^{2}=0.1 , the KL divergence is 0.55 0.55 while that single level sees only 7 ⋅ 10 − 5 7\\cdot 10^{-5} . (b) By ( 1.1 ), the gold and grey areas sum to the KL divergence at α 2 = 0.1 \\alpha^{2}=0.1 ; the variance band [ α 2 , 2 ​ R 2 ] = [ 0.1 , 8 ] [\\alpha^{2},2R^{2}]=[0.1,8] captures 0.44 0.44 (leaving 0.11 0.11 at its upper end), giving an actual price near 0.62 0.62 against Theorem 3.1 ’s universal bound of 9.7 9.7 .",
+          "width": 476,
+          "height": 175,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47148v1/one-level.png",
+          "caption": "Figure 3.2 : A single level is enough for uniform noise, but not for Gaussian noise. The two laws are those of Figure 1.1 . In (a) and (b) the noise is so low that one bit is misread with probability 1 % 1\\% . (a) The density of p σ p_{\\sigma} : the scores of data and model differ by more than 0.1 0.1 only in the grey strip, which carries probability below 1 % 1\\% . (b) The law μ t \\mu_{t} , with areas proportional to probabilities: the two circled sequences lie outside the support of μ \\mu , so their neighbour ratios expose the weights at scale 1 / t 1/t and contribute at full strength to ℒ SE ​ ( t ) {\\mathcal{L}}_{\\mathrm{SE}}(t) . (c) The KL divergence at one level divided by the score error at that level (in units of σ 2 / 2 \\sigma^{2}/2 for Gaussian noise); dotted line: the bound C ⁡ ( ν ) + 1 2 C(\\nu)+\\frac{1}{2} for uniform noise.",
+          "width": 476,
+          "height": 175,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47148v1/accumulation.svg",
+          "caption": "Figure 4.1 : A sampler forgets high-noise errors. The data law is that of Figure 1.1 ; learned scores push towards the rare sequence with σ 2 ​ ℒ ^ SM ​ ( σ ) = ε 2 \\sigma^{2}\\widehat{{\\mathcal{L}}}_{\\mathrm{SM}}(\\sigma)=\\varepsilon^{2} in (a) and ℒ ^ SE ​ ( t ) = ε 2 \\widehat{{\\mathcal{L}}}_{\\mathrm{SE}}(t)=\\varepsilon^{2} in (b) at every level. (a, b) Solid: KL divergence between the sampler law and the noisy data along runs started without error at four levels (dots), moving right to left; dashed: cumulative score errors along the same runs. Longer runs incur more total error yet end at nearly the same KL divergence. Gold shading marks the sampling bands of Figure 1.3 (e, f).",
+          "width": 476,
+          "height": 175,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.47167": {
+      "key": "18ce60d8ee04a2ea",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 3.35,
+        "uncapped_score": 3.35,
+        "rubric": {
+          "mechanism": {
+            "score": 3.0,
+            "reason": "核心是弱收敛极限定理与CIPP似然，属概率论/统计机制，非系统机制"
+          },
+          "fit": {
+            "score": 1.0,
+            "reason": "多臂老虎机统计理论与策略梯度调参，与AI Infra栈无关"
+          },
+          "experiments": {
+            "score": 5.0,
+            "reason": "仅仿真：10臂logistic ATS，方差降2324倍、时间降41倍，无真实系统"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "hard luck区间的Poisson极限与CIPP梯度估计相对扩散极限工作有增量"
+          }
+        },
+        "red_flags": [
+          "off_stack"
+        ],
+        "problem": "小成功概率、长时域Bernoulli老虎机的过程级动力学近似与离线策略梯度调参",
+        "summary": "论文在hard luck区间证明离散Bernoulli老虎机的重标度过程弱收敛到连续时间Poisson老虎机（随机ODE/CIPP表示），并据此构造低方差策略梯度估计器离线调优Thompson采样参数。仿真显示梯度方差降约2324倍、计算时间降41倍，迁移参数后regret降37.9%。",
+        "verdict": "纯统计/bandit理论，与AI Infra系统栈无关，不值得读。",
+        "highlights": [
+          "弱收敛到Poisson随机ODE，动作选择随机性被平均掉",
+          "CIPP似然给出低方差策略梯度估计器",
+          "Poisson analog对γ*选择不变，regret分布等价"
+        ],
+        "evidence": "10臂logistic ATS，R=10000，50次PG迭代；方差537206.9→231.19，时间146.7→3.56分钟，regret 12.23 vs 22.81",
+        "limitations": "仅仿真无真实系统；假设成功概率小且采样函数Lipschitz；分布偏移未考虑",
+        "takeaway": "无系统可借鉴点；仅'用极限模型降方差做离线调参'的思路可类比",
+        "topic": "Training & Distributed Systems"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47167v1/fig/poisson_analog_new/hist_regret_log_comparison_legend.png",
+          "caption": "(a) ( p 1 , p 2 ) = ( 0.004 , 0.006 ) (p_{1},p_{2})=(0.004,0.006)",
+          "width": 429,
+          "height": 18,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47167v1/fig/poisson_analog_new/hist_regret_comparison_poissonAnalogue_p_0.040_0.060_nolegend.png",
+          "caption": "(b) ( p 1 , p 2 ) = ( 0.04 , 0.06 ) (p_{1},p_{2})=(0.04,0.06)",
+          "width": 138,
+          "height": 100,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47167v1/fig/poisson_analog_new/hist_regret_comparison_poissonAnalogue_p_0.080_0.120_nolegend.png",
+          "caption": "(c) ( p 1 , p 2 ) = ( 0.08 , 0.12 ) (p_{1},p_{2})=(0.08,0.12)",
+          "width": 138,
+          "height": 100,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47167v1/fig/poisson_analog_new/hist_regret_comparison_poissonAnalogue_p_0.200_0.300_nolegend.png",
+          "caption": "(d) ( p 1 , p 2 ) = ( 0.2 , 0.3 ) (p_{1},p_{2})=(0.2,0.3)",
+          "width": 138,
+          "height": 100,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47167v1/ats_tenarm_20seeds_mean_ci.svg",
+          "caption": "Figure 2: Policy-gradient learning curves for ten-arm logistic ATS at horizon R = 10,000 R=10{,}000 , with N PG = 50 N_{\\mathrm{PG}}=50 , L = 50 L=50 , and M = 1 M=1 . Solid lines show means across 20 20 independent training runs, and colored bands show pointwise 95 % 95\\% confidence intervals. Red denotes the discrete-time Bernoulli model and blue its Poisson analog at γ ∗ = 10 − 3 \\gamma^{*}=10^{-3} . The dashed black line and shaded area show the mean Bernoulli regret ( 12.54 12.54 ) and 95 % 95\\% confidence interval of the transferred Poisson policies. Each policy is evaluated after 50 50 updates on 50 50 fresh test instances.",
+          "width": 314,
+          "height": 187,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.47169": {
+      "key": "cbd0568193b88539",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 3.7,
+        "uncapped_score": 3.7,
+        "rubric": {
+          "mechanism": {
+            "score": 3.0,
+            "reason": "无新系统机制，仅基准评测与PCA/Tucker等已有融合方法的组合"
+          },
+          "fit": {
+            "score": 2.0,
+            "reason": "事件序列SSL表征基准，与推理/训练/编译/沙箱等AI Infra栈无关"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "12数据集42任务、7种SSL+随机/TSFresh基线、Optuna多目标HPO，但仅3个probe种子"
+          },
+          "novelty": {
+            "score": 4.0,
+            "reason": "跨域多任务基准有一定增量，但融合与选择分析多为已有方法复现"
+          }
+        },
+        "red_flags": [
+          "off_stack"
+        ],
+        "problem": "评估同一自监督序列编码器能否跨多域多任务复用，以及无标签下如何选checkpoint",
+        "summary": "构建覆盖交易、推荐、时序、文本四域12数据集42个任务设置的SSL基准，比较7种SSL方法与随机编码器、TSFresh基线。发现SSL loss与RankMe/LiDAR/aSMI均不能可靠选checkpoint，跨任务复用编码器在73%替换中改变方法排名，PCA/Tucker融合在部分编码器对上可同时超过两者。",
+        "verdict": "纯表征学习基准论文，无系统机制与硬件测量，与AI Infra读者画像基本无关，不建议读。",
+        "highlights": [
+          "42个数据集-任务设置的多域事件序列SSL基准",
+          "SSL loss与RankMe/LiDAR/aSMI均无法可靠选checkpoint",
+          "跨任务复用编码器在73%替换中改变方法排名"
+        ],
+        "evidence": "12数据集4域42任务；7种SSL+2随机编码器+TSFresh；多目标Optuna HPO；融合在49/72比较中超过两源均值",
+        "limitations": "仅3个probe种子、未测预训练随机性；无系统开销/延迟测量；融合需推理时跑两个编码器",
+        "takeaway": "可借鉴其'随机初始化编码器是强基线'与'SSL loss不可作模型选择'的负面结论，但无系统机制可迁移。",
+        "topic": "Storage, Network & Data Infra"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.47169v1/method_ranks_by_task.svg",
+          "caption": "Figure 1 : Mean method ranks by task family after task-specific selection. Lower is better. Error bars show one standard deviation of ranks across datasets, not variability across probe seeds.",
+          "width": 476,
+          "height": 195,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47169v1/figures/schema.png",
+          "caption": "Figure 2 : Strategies evaluated for selecting and combining sequence embeddings across downstream tasks.",
+          "width": 476,
+          "height": 327,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47169v1/absolute_points_main.svg",
+          "caption": "Figure 3 : Comparison of pretrained encoders with random encoders and TSFresh. The advantage of SSL pretraining varies across datasets and tasks, with random encoders outperforming all pretrained methods in some settings. Lines connect the strongest random and pretrained encoders. Negative R 2 R^{2} values are omitted.",
+          "width": 476,
+          "height": 201,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47169v1/task_correlation_heatmaps_large_type.svg",
+          "caption": "(a) Scores ( R 2 R^{2} ) and rankings (mean Kendall’s τ b \\tau_{b} ) show limited agreement across tasks.",
+          "width": 476,
+          "height": 249,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47169v1/agg_by_task_large_type.svg",
+          "caption": "(b) We select the last hidden state more often for regression and forecasting, and mean pooling more often for classification and anomaly detection.",
+          "width": 476,
+          "height": 249,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.47169v1/loss_downstream_corr_large_type.svg",
+          "caption": "(c) Lower SSL loss does not reliably predict better downstream scores. Each point represents a Spearman correlation across HPO trials (81 correlations for each loss type). Black bars show task means.",
+          "width": 476,
+          "height": 276,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.46437": {
+      "key": "61352b9a22e90d2e",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 8.65,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 9.0,
+            "reason": "提出「极限仍是同一程序」的极大平衡原则，统一导出μP、Depth-μP/CompleteP与SDE批量规则"
+          },
+          "importance": {
+            "score": 9.0,
+            "reason": "把逐架构/优化器推导缩放规则变为对训练代码自动求解，可能改变该子方向做法"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "35个HF模型族、17个优化器、3208个随机程序验证，但主实验多为1-2块小模型短跑"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属预训练/后训练超参缩放与优化器方法，是画像优先方向之一但非推理/agent核心"
+          },
+          "novelty": {
+            "score": 9.0,
+            "reason": "首次将各类缩放规则归约为单一原则并给出可执行的自动求解器，非已有方法拼装"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何让初始化、学习率等超参随宽度/深度/上下文/批量自动正确缩放，避免逐架构逐优化器手工推导",
+        "summary": "论文提出极大平衡原则：缩放尺寸增大时训练程序应趋于同一程序，即非线性指令输入中初始权重、更新与常数项均不可忽略。AutoP在JAX程序上追踪各值指数、用Wick定理处理相关求和，将原则化为分段线性约束并求解超参指数。它复现μP、Depth-μP/CompleteP与SDE批量规则，并在35个HF模型族、17个优化器及Lion批量、Hyperball宽度等无既定规则场景中实现学习率迁移。",
+        "verdict": "值得读：把缩放规则从手工推导变成可自动求解的原则，对做大规模训练与优化器研究有直接价值。",
+        "highlights": [
+          "极大平衡单一条件同时保证稳定性并确定所有超参指数",
+          "在程序指令层面追踪均值/高斯分量与项，用Wick定理判定相干与不相干求和",
+          "对未修改的HF模型与Optax优化器直接求解，发现实现差异导致的额外缩放因子"
+        ],
+        "evidence": "GPT-2四块BPE长跑：SP最优学习率降16倍、基值损失5.29→6.92，AutoP不漂移且降至5.02；17个优化器最优学习率均在2倍内；3208随机程序全部匹配已知规则",
+        "limitations": "不覆盖数据量/训练步数轴，假设数据统计不随上下文变化，忽略有限尺寸修正与重尾梯度（Adamax失效）",
+        "takeaway": "可借鉴其「程序级抽象值+分段线性约束求解」思路，用于自动推导新优化器或新架构的缩放规则",
+        "topic": "ML Models & Methods"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig1_autop.svg",
+          "caption": "Figure 1 : AutoP derives how all hyperparameters scale from a single principle: as the scaled sizes grow, the training program should approach a limit that is still the same program, where no part of it, such as the initial weights, their updates, or Adam’s ϵ \\epsilon , becomes negligible. ( Left ) The user writes a function that builds the training program at given sizes and calls AutoP once per size ( Appendix A ). ( Middle ) AutoP solves for the exponents that satisfy maximal balance ( Figure 2 ), shown for a residual network of width D {\\color[rgb]{0.125,0.3867,0.7578}D} and depth L {\\color[rgb]{0.8633,0.4297,0.1172}L} applied R {\\color[rgb]{0.1953,0.5898,0.3125}R} times and trained with batch size B {\\color[rgb]{0.5898,0.2344,0.707}B} . The resulting rules include μ \\mu P for width, CompleteP’s branch multiplier for depth, and the batch-size rules derived from SDE models. ( Right ) Under these rules, a hyperparameter tuned at the smallest size stays close to optimal as the size grows. Under the standard parameterization (SP), the optimum shifts by a factor of up to 32 32 and the loss at the largest size is higher than under AutoP. We show the learning rate η \\eta across the width of a transformer, the branch multiplier γ \\gamma across its depth, and Lion’s learning rate across batch size.",
+          "width": 476,
+          "height": 191,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig_principle.svg",
+          "caption": "Figure 2 : Maximal balance gives a scaling rule along every size, with μ \\mu P as its instance for width. ( Left ) A term at the input of a nonlinear instruction is a sum, which grows as K \\sqrt{K} when its K K summands are independent, as for the initial weights acting on their input, and as K K when they are aligned, as for the updates. ( Right ) A size sets the length of such a sum: in four small programs, the ratio of the update term to the initial term after training grows or decays with the size under SP at the labeled rate. Under the rule found by AutoP, i.e., μ \\mu P for width, CompleteP for depth, an attention multiplier κ ∝ S − 1 \\kappa\\propto S^{-1} for context length S S , and the SDE rule for batch size, the ratio stays nearly constant.",
+          "width": 476,
+          "height": 172,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig_main_arch.svg",
+          "caption": "Figure 3 : AutoP transfers the learning rate across width for a range of architectures, including unmodified HuggingFace models. The first two columns train our two-block transformer on character-level text and a ResNet on CIFAR-10 with Adam. The last four train unmodified HuggingFace models, a vision transformer (ViT) on CIFAR-10 and one block of GPT-2, GPT-Neo, and LLaMA on characters. The widths range from 2 6 2^{6} to 2 10 2^{10} , and the ResNet has 2 4 2^{4} to 2 8 2^{8} channels. ( Top ) Under the standard parameterization (SP), the optimal learning rate shifts as the width grows. ( Middle ) Under AutoP, the learning rate tuned at the smallest width stays close to optimal. ( Bottom ) At this base learning rate η 0 ⋆ \\eta_{0}^{\\star} (dashed line), the loss at the largest width is lower than at the smallest width under AutoP and higher under SP. For GPT-2, GPT-Neo, and LLaMA, we also show the standard μ \\mu P rules on the unmodified code. ▼ \\blacktriangledown marks the optimum of each curve, and darker curves correspond to smaller sizes. The other figures in Section 4 follow the same layout and report the validation loss.",
+          "width": 476,
+          "height": 192,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig_main_opt.svg",
+          "caption": "Figure 4 : AutoP transfers the learning rate across width for a range of optimizers, with the rule it finds for each. The columns train the two-block transformer at widths from 2 6 2^{6} to 2 10 2^{10} , one optimizer per column, with the learning-rate rule for the hidden matrices shown above. ( Top ) We train with optimizers that act on entire weight matrices: Muon, Shampoo, SOAP, NorMuon, and Hyperball with Adam (AdamH) and with Muon (MuonH) as the base optimizer. They are applied to the hidden matrices, where both the fan-in and the fan-out grow with D D , with Adam on the other parameters. ( Bottom ) We train with the Optax implementations of six further optimizers. Under SP, the loss at the base learning rate degrades as the width grows. Under AutoP, it stays close to the best loss, except for Shampoo at the largest width.",
+          "width": 476,
+          "height": 349,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig_main_sizes.svg",
+          "caption": "Figure 5 : AutoP transfers hyperparameters across many sizes other than the width. ( Top ) We scale the depth of a transformer, the recurrences of a looped transformer, the context length of linear attention, the depth of a ResNet, and the number of heads and the head dimension of a transformer. ( Bottom ) We scale the image side of a convolutional network (CNN), the input dimension of an MLP, and the sequence length of a gated recurrent unit (GRU) and of a state space model. The last two columns sweep the branch multiplier γ \\gamma over the depth of the transformer and the ResNet. Under AutoP, the base value stays close to optimal, while under SP the optimum shifts or the loss at the base value degrades, and at the largest size it is higher than under AutoP in all columns.",
+          "width": 476,
+          "height": 349,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46437v1/fig_main_batch.svg",
+          "caption": "Figure 6 : AutoP transfers hyperparameters across batch size with the rule it finds for each optimizer. The columns train a two-block transformer with Muon or an Optax optimizer at batch sizes from 1 1 to 16 16 , below the critical batch size, and sweep the hyperparameter in the rule shown above. SGD-M denotes SGD with momentum, and AdamW’s weight decay λ \\lambda is swept on a small training set. Optax’s AdamW multiplies λ \\lambda by the learning rate, so the rule λ ∝ B 1 / 2 \\lambda\\propto B^{1/2} gives a decay per step that grows as B B . Under SP, the optimum shifts and the loss at the base value increases with B B . Under AutoP, the optimum stays near the base value and the loss is nearly constant.",
+          "width": 476,
+          "height": 188,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.46713": {
+      "key": "a249ae1677c10505",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.6,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "在概率空间定义边际归一化偏差的谱分解，揭示预测几何低维且微调复用，视角新颖"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为理解LLM预测几何与微调效率提供新工具，但尚未直接改变训练或推理做法"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "两模型两数据集、10^6上下文、随机初始化对照与固定上下文控制充分，但仅LoRA微调、模型规模有限"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属LLM能力与行为分析，涉及预测分布几何与微调机制，契合优先方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "区别于logit秩与自然参数低秩，首次在归一化概率空间刻画并追踪微调前后子空间对齐"
+          }
+        },
+        "red_flags": [],
+        "problem": "LLM词表超10^5，但上下文相关的下一词预测变化是否只占很小一部分token空间方向，以及微调是否重建该几何",
+        "summary": "论文提出在概率空间对边际归一化偏差做谱分解的框架，将下一词预测分解为token侧正交规范模态。实验发现Llama-3.1-8B与Qwen2.5-14B在GSM8K/MMLU上仅9.7%–24.0%的token维度承载99.9%的上下文相关变化，且LoRA微调后谱集中度与主导子空间高度保留（重叠0.7–0.9，远高于随机0.21）。据此提出规范子空间假说：预训练建立低维预测几何，下游适配主要复用而非重建。",
+        "verdict": "值得读：给出概率空间预测几何的新分析工具与可迁移的微调复用洞察，但结论限于LoRA与两个模型。",
+        "highlights": [
+          "边际归一化偏差的Gram矩阵谱分解，分离边际与上下文相关变化",
+          "仅9.7%–24.0%词表维度承载99.9%预测变化，且非架构秩约束所致",
+          "微调后主导子空间重叠0.7–0.9，跨任务与固定上下文控制下仍保持"
+        ],
+        "evidence": "Llama-3.1-8B/Qwen2.5-14B，GSM8K/MMLU各10^6上下文；r_0.999为13,476–32,142（9.68%–24.00%）；微调后重叠0.7–0.9 vs 随机0.21",
+        "limitations": "仅两个模型家族、LoRA微调与两个数据集；未验证全参数微调、RL后训练及更大规模模型",
+        "takeaway": "可用边际归一化概率偏差的谱分析来诊断微调是否在复用预训练预测子空间，或作为低秩适配的几何依据",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.46713v1/framework_fig3.png",
+          "caption": "Figure 1: Canonical geometry of LLM next-token prediction. (a) An LLM maps each context h h to a next-token distribution p θ ( ⋅ ∣ h ) p_{\\theta}(\\cdot\\mid h) , whose average over contexts is the predictive marginal q θ q_{\\theta} . (b) Our framework represents context-dependent predictive variation by the marginal-normalized deviations z θ ( h ) = D q θ − 1 / 2 ( p θ ( ⋅ ∣ h ) − q θ ) z_{\\theta}(h)=D_{q_{\\theta}}^{-1/2}(p_{\\theta}(\\cdot\\mid h)-q_{\\theta}) and eigendecomposes their covariance C θ = U θ ​ Λ θ ​ U θ ⊤ C_{\\theta}=U_{\\theta}\\Lambda_{\\theta}U_{\\theta}^{\\top} , yielding both a canonical spectrum Λ θ \\Lambda_{\\theta} and a canonical token subspace U θ U_{\\theta} . (c) Applying this framework to LLMs reveals a strongly concentrated canonical spectrum: most context-dependent predictive variation lies in a small fraction of the available token-space directions.",
+          "width": 543,
+          "height": 301,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46713v1/qwen25_14b_mmlu_pretrained_vs_random_large_font_full_final.svg",
+          "caption": "Figure 2: Training induces a structured predictive spectrum. Ordered canonical eigenvalues for Qwen2.5-14B-Instruct on MMLU (left) and GSM8K (right). Solid curves denote foundation models and dashed curves denote randomly initialized models with the same architecture. The shaded region denotes the spectral tail beyond r 0.999 r_{0.999} .",
+          "width": 162,
+          "height": 115,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46713v1/qwen25_14b_eli5_finetuning_eigenvalues_full_final.svg",
+          "caption": "Figure 3: Fine-tuning preserves the low-dimensional canonical spectrum. Canonical eigenvalue spectra of Qwen2.5-14B-Instruct before and after fine-tuning, estimated using generations from ELI5 (left) and GSM8K (right). The shaded region starts at the minimum rank required to capture 99.9 % 99.9\\% of the foundation model’s total spectral energy.",
+          "width": 269,
+          "height": 189,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46713v1/qwen25_14b_eli5_finetuning_mean_subspace_overlap_final.svg",
+          "caption": "Figure 4: Fine-tuning preserves much of the dominant token subspace. Overlap with the LLM canonical subspace estimated on ELI5 (left) and GSM8K (right). Curves compare the anchor with models fine-tuned on ELI5 and GSM8K and with a randomly initialized model. The shaded region begins at the rank containing 99.9 % 99.9\\% of the foundation model’s cumulative spectral energy.",
+          "width": 247,
+          "height": 173,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46713v1/qwen25_14b_gsm8k_sft_pretrained_eigenvector_overlap_final.svg",
+          "caption": "Figure 5: Canonical subspace preservation is robust throughout fine-tuning and under a fixed probing distribution. Left: Overlap between the LLM canonical subspace and GSM8K fine-tuned checkpoints at steps 50, 100, 200, 400, and 800, showing persistent alignment throughout continued adaptation. Middle–right: LLM-fine-tuned subspace overlap on ELI5 and GSM8K, respectively, comparing the original on-policy evaluation with a fixed-context control in which both models are evaluated on identical contexts. Preservation remains strong in both settings and is higher under fixed contexts, consistent with part of the on-policy reduction in overlap arising from fine-tuning-induced changes in the visited context distribution rather than from reconstruction of the canonical predictive geometry.",
+          "width": 179,
+          "height": 125,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46713v1/llama31_8b_gsm8k_pretrained_vs_random_large_font_full_final.svg",
+          "caption": "Figure 6: Training induces a structured predictive spectrum. Ordered canonical eigenvalues for Meta-Llama-3.1-8B-Instruct (up) and Qwen2.5-14B-Instruct (down) on GSM8K (left) and MMLU. Solid curves denote foundation models and dashed curves randomly initialized models with the same architecture. Random initialization produces an almost degenerate spectrum, whereas trained models develop a broad set of active canonical modes while remaining strongly concentrated relative to the full vocabulary dimension. The shaded region denotes the spectral tail beyond the rank containing 99.9 % 99.9\\% of the foundation model’s cumulative spectral energy.",
+          "width": 269,
+          "height": 192,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.46727": {
+      "key": "a65a40210f59e6fb",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.55,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "揭示ViT分类的两阶段因果解剖与read window，提出'decodable≠computed'及read where the model reads原则，可迁移"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对ViT可解释性有明确价值，纠正logit lens误用，但限于CLS瓶颈分类设定"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "五个backbone+ViT-L/CaiT/数据集迁移，resampling干预、clamp验证、Jacobian对照充分，但部分因果比较仅3/5显著"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属可解释性与评估方法，契合画像第三项，但非LLM/agent核心优先方向"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "read window与RTLens相对已有logit lens/DLA有实质增量，但部分与并发工作重叠"
+          }
+        },
+        "red_flags": [],
+        "problem": "ViT中直接套用logit lens投影中间状态会误导，需识别分类信息真正到达CLS的因果路径",
+        "summary": "论文用分布保持的resampling干预筛查ViT各token组注意力边，发现类证据在patch流中形成、仅经末端1-2层read window写入CLS，且read window前的CLS虽可解码却因果近乎惰性。据此提出RTLens（把patch状态经read window再投影）和read-window限定的精确DLA注意力图，在五个ViT backbone上因果一致性、定位与干预验证均优于朴素做法。",
+        "verdict": "值得读：给出ViT可解释性的因果解剖与可迁移原则，实验扎实且诚实报告混合结果",
+        "highlights": [
+          "两阶段解剖：patch流计算+末端read window写入CLS",
+          "decodable≠computed：read window前CLS可解码但替换几乎无影响",
+          "RTLens无需训练，clamp一致性0.60 vs 朴素0.17",
+          "read-window限定DLA为精确无梯度分解"
+        ],
+        "evidence": "5个ViT-B+ViT-L/CaiT，ImageNet-1k；C←P resampling L11掉78.6pp(DINOv2)；pre-read CLS替换仅4.7pp而zeroing 69.1pp；clamp一致性0.60 vs 0.17",
+        "limitations": "依赖CLS瓶颈readout，mean-pool下解剖改变；因果比较仅3/5模型显著；GAE在deletion faithfulness上更强",
+        "takeaway": "解释中间表示前先测因果路径，投影须匹配信息实际到达readout的路径",
+        "topic": "其他 AI 方向"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.46727v1/fig0_schematic.png",
+          "caption": "Figure 1: Overview of the paper. Red marks anatomy-derived structures and designs, while blue-gray marks existing interpretability practices that do not account for the measured ViT anatomy. (a) Class evidence forms in the patch stream and reaches CLS only through a terminal read window, while CLS before the read window acts as a placeholder (§ 3 ). (b) RTLens reads patch states through the read window rather than directly through the final head (§ 4 ). (c) Our attention map attributes the prediction margin only to messages delivered through that window rather than across all layers (§ 5 ).",
+          "width": 548,
+          "height": 130,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46727v1/fig8_edges.png",
+          "caption": "Figure 2: Causal screen of all feasible token-group attention edges. (Top) Single-layer edge resampling. (Bottom) Suffix interventions that block an edge at every layer after L L . Gray curves denote the remaining edges other than C ← P C\\!\\leftarrow\\!P and P ← P P\\!\\leftarrow\\!P .",
+          "width": 548,
+          "height": 219,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46727v1/fig1_sec3.png",
+          "caption": "Figure 3: (a) Single-read and (b) dual-read anatomy.",
+          "width": 198,
+          "height": 168,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46727v1/fig1_dissociation.svg",
+          "caption": "Figure 4: Pre-read CLS content is decodable yet largely unused. (a) Top-1 drops from replacing pre-read CLS states with another image’s states, a dataset-mean state, or zeros. (b) Tuned-lens and (c) logit-lens trajectories across backbones, each normalized by its clean accuracy.",
+          "width": 548,
+          "height": 146,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46727v1/fig9_pgate.svg",
+          "caption": "Figure 5: Patch-stream clamp test across five backbones. Agreement measures whether the class causally promoted by clamping a neuron matches the class assigned to its write direction by each lens. The CLS reference profile is shown in gray, the naive logit lens in blue, and RTLens in red.",
+          "width": 548,
+          "height": 90,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.46727v1/fig10_rttraj.svg",
+          "caption": "Figure 6: Layerwise decoding from intermediate patch states with n = 2,000 n{=}2{,}000 images. The CLS logit lens is shown in gray, RTLens over the full read window in solid red, and the terminal read layer alone in dash-dotted red. The dotted line marks final accuracy.",
+          "width": 548,
+          "height": 90,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.43057": {
+      "key": "f5c14965d53ce7e9",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "揭示英文枢轴是读出失校准与子词切分伪影，并用正交化消融证明英文表征非必要"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对跨语言可解释性方法论有明确纠偏价值，但限于1.5-3B小模型与mLAMA事实召回"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "三透镜对比、Gram-Schmidt正交消融、KL匹配steering与BH-FDR检验，消融充分"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属LLM可解释性与评估方法，正中读者对评估严谨性与失败模式分析的关注"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次系统检验RWKV-6/7的英文枢轴，并提出校准+正交干预的因果判据"
+          }
+        },
+        "red_flags": [],
+        "problem": "线性RNN（RWKV）处理非英语输入时是否像Transformer一样依赖英文中间表征，以及既有证据是否可靠",
+        "summary": "论文在mLAMA五语言4000条事实上，用Raw Logit Lens、J-Lens、Tuned Lens三种读出并配合Gram-Schmidt正交化残差流消融，检验RWKV-6/7与Gemma-2-2B的英文枢轴假说。结果显示Raw Logit Lens的KL漂移达4.4-18.4 nats、子词切分差异制造了英文占优假象；校准后ΔPMI转为负值，且消融英文正交分量几乎不影响母语召回，而消融母语正交分量使44.8%-98.1%输出翻转。随RWKV规模增大，隐藏态对英文方向干预趋于无响应，Gemma-2则不然。",
+        "verdict": "值得读：对跨语言可解释性中读出失校准与干预设计的方法论纠偏扎实，结论可迁移到其他模型族",
+        "highlights": [
+          "Raw Logit Lens的KL漂移与子词切分差异是英文枢轴假象的主要来源",
+          "Gram-Schmidt正交化消融实现英文/母语表征的因果分离",
+          "RWKV随规模增大对英文方向干预趋于无响应，与Gemma-2形成架构对比"
+        ],
+        "evidence": "N=4000 mLAMA事实、5语言；Tuned Lens将KL从4.4-18.4降至0.49-2.14 nats；d_en⊥nat消融ΔlogP_nat仅-0.17~+0.02，d_nat⊥en为-0.84~-3.78（44.8%-98.1%翻转）",
+        "limitations": "模型仅1.5-3B且非指令微调；中文事实91%-100%集中于语言名关系，法语样本仅21-31条，俄语召回约1%",
+        "takeaway": "做跨语言机制分析前必须校准读出并做正交化、KL匹配的干预对照，否则易把读出偏差误读为表征枢轴",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.7,
+          7.7,
+          7.5
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.43057v1/fig1_main_overview.svg",
+          "caption": "Figure 1: Cross-lens trajectories and peak-band ablations. Left (A): Δ ​ PMI bnd \\Delta\\mathrm{PMI}_{\\mathrm{bnd}} and D KL D_{\\mathrm{KL}} as a function of depth ( 0 % 0\\% – 100 % 100\\% ) for RWKV-7-2.9B and Gemma-2-2B on Known ar . The shaded region is 65 % 65\\% – 90 % 90\\% depth; bands are ± 1 \\pm 1 SEM (see Figure B1 for all 5 models and zh ). Right (B): Δ ​ log ⁡ P nat \\Delta\\log P_{\\mathrm{nat}} when ablating band_top4 in the Tuned Lens basis (95% CIs, ar / fr / zh pooled; numbers above bars give Δ ​ log ⁡ P nat \\Delta\\log P_{\\mathrm{nat}} for d en ⟂ nat d_{\\mathrm{en}\\perp\\mathrm{nat}} ).",
+          "width": 419,
+          "height": 213,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43057v1/figB1_all5_depth_trajectories.svg",
+          "caption": "Figure B1: Boundary Δ ​ PMI bnd \\Delta\\mathrm{PMI}_{\\mathrm{bnd}} and D KL D_{\\mathrm{KL}} as a function of depth ( 0 % 0\\% – 100 % 100\\% ) for each of the 5 models. Top 2 rows: Δ ​ PMI bnd \\Delta\\mathrm{PMI}_{\\mathrm{bnd}} for Known non-near-cognates ( K en = 1 K_{\\mathrm{en}}{=}1 ) in ar and zh , with ± 1 \\pm 1 SEM. Bottom row: D KL ( P final ∥ P lens , ℓ ) D_{\\mathrm{KL}}(P_{\\mathrm{final}}\\,\\|\\,P_{\\mathrm{lens},\\ell}) for ar (solid) and zh (dashed), with depth range 65 % 65\\% – 90 % 90\\% shaded.",
+          "width": 476,
+          "height": 316,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.43057v1/figB2_single_layer_causal.svg",
+          "caption": "Figure B2: Effect of ablating and steering individual layers, over depth range 50 % 50\\% – 90 % 90\\% , in the Tuned Lens basis. Top: Δ ​ log ⁡ P nat \\Delta\\log P_{\\mathrm{nat}} on ablating each layer. Bottom: Δ ​ log ⁡ P en \\Delta\\log P_{\\mathrm{en}} on steering with the calibrated β \\beta for each model ( † Gemma-2-2B: β = 0.16 \\beta{=}0.16 to match KL), with ± 1 \\pm 1 SEM. Depth range 65 % 65\\% – 88 % 88\\% shaded; data pooled for ar , fr , and zh .",
+          "width": 476,
+          "height": 276,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.43768": {
+      "key": "88817ff31ec851aa",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 8.05,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "将隐式降温从单步推广到完整生成，提出有限门控律刻画饱和与采样/打分概率分离，并揭示位置打分改变有效 guidance"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "对 masked image generation 的评估实践有直接冲击：温度校准后 ranking 增益基本消失，需重设 baseline 与 guidance 控制"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "四模型+MaskGIT、12 组校准比较、预注册预测、值/位置干预分解、TV 误差 0.22→0.006，证据扎实"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属生成模型与评估方法学，契合画像中生成模型与严谨评测，但非 LLM 推理/agent 优先方向"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "相对 Hayakawa 2026 的稀疏幂律形式，有限门控律与 guidance 效应均为实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "置信度排序在 masked image generation 中的增益，究竟来自更好的位置还是更冷的值分布？温度校准后还剩多少？",
+        "summary": "本文把置信度排序视为隐式降温，推导出适用于完整生成与 CFG 的温度规则，并在 aMUSEd、Meissonic、MMaDA、LaViDa-O 与 MaskGIT 上检验。校准温度后 ranking 的 FID 增益 95% 上限均低于 2；随机位置配有限门控值分布可复现 95–104% 的增益，且条件打分还会降低有效 guidance。",
+        "verdict": "值得读：对 masked 生成模型的排序/温度/guidance 评估做了严格解构，方法学结论可迁移到其他采样器评测。",
+        "highlights": [
+          "有限门控律 f(ρ)=1-exp[-(ρ/θ)^{1/τ}] 处理稠密提交饱和，TV 误差从 0.22 降到 0.006",
+          "值/位置干预分解：仅改值即恢复 95–104% 的 FID 增益，位置效应需固定联合律才可见（LaViDa-O +1.09）",
+          "条件打分 Cond 降低有效 guidance w'=wτ/(1+τ)，同温度下 Rand+T+G 优于 Rand+T 7.0 FID"
+        ],
+        "evidence": "MMaDA-8B 固定强度 ranking 在 s=1.4 改善 FID 16.4、s=1.0 恶化 6.1；12 组校准比较单侧 95% 上限最大 1.91 FID；Table 3 七设置值-only 恢复 95–104%。",
+        "limitations": "温度规则依赖两个假设且 guidance 固定；单温度汇总会丢失位置差异（LaViDa-O 最大 miss）；仅图像域，四步等少步数结论不稳。",
+        "takeaway": "评估任何置信度驱动的解码规则前，必须先做各自温度校准，并分离「值分布变化」与「位置选择」两个混杂因素。",
+        "topic": "ML Models & Methods",
+        "votes": [
+          8.05,
+          8.05,
+          8.05
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.43768v1/fig_teaser_calib.png",
+          "caption": "Figure 1: What confidence ranking gains depends on temperature. Left: Each LaViDa-O row shares a prompt and seed. Smaller a a means stronger ranking. Numbers are mean CLIP-H gains over random positions across 241 prompts. Ranking helps at s = 1.6 s=1.6 but gives little gain at s = 0.8 s=0.8 . Right: Each row fixes the ranking settings. Random positions use the same temperature (open circles) or their best tested temperature (filled dots). The two points use separate evaluations for aMUSEd and Meissonic. Both MMaDA points use 700 development prompts (Table 17 ). Table 2 reports held-out gains.",
+          "width": 548,
+          "height": 284,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.44279": {
+      "key": "058bde600a2a2c90",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.25,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "将TabPFN预训练刻画为对不连续条件密度算子A*的正则化，并给出共享谱结构下的可迁移理论框架"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "为表格基础模型提供首个统一统计理论，刻画预训练何时严格改善minimax率，对ICL理论有明确价值"
+          },
+          "experiments": {
+            "score": 6.0,
+            "reason": "纯理论工作，无实证；但定理链完整（Thm1-5、Prop1-2），假设与证明细节在附录，可复现性依赖证明正确性"
+          },
+          "fit": {
+            "score": 7.0,
+            "reason": "属于LLM in-context learning与基础模型理论，契合读者对能力边界与评估方法的关注，但偏统计理论"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首次处理不连续算子A*、异构任务与不同context length，并给出单模型跨样本量同时达oracle率及非单调分配结论"
+          }
+        },
+        "red_flags": [],
+        "problem": "TabPFN等表格基础模型的统计性质缺乏理论刻画，尤其异构任务、不连续条件密度算子与预训练收益条件不明",
+        "summary": "本文从算子学习视角为TabPFN建立统一统计框架：将预训练视为对不连续条件密度算子A*的正则化，构造保留TabPFN-v2架构的Transformer族诱导连续稳定算子，并借助跨任务共享单变量谱基逼近A*。作者给出条件KL风险收敛率，刻画预训练任务数、context长度与目标样本量的依赖，证明预训练严格改善minimax率的充要条件、单模型跨样本量同时达oracle率，以及每任务样本量随预算先增后减的非单调分配规律。",
+        "verdict": "值得读：为表格基础模型与ICL提供严谨的统计理论，含预训练收益条件与数据分配的非单调新结论，但纯理论无实证。",
+        "highlights": [
+          "将TabPFN预训练解释为对不连续算子A*的正则化，解决Wasserstein拓扑下不适定问题",
+          "共享谱基V_K*跨异构任务与协变量维度，Transformer可逼近该oracle算子",
+          "预训练严格改善minimax率的充要条件：m→∞且共享结构学习比任务特异成分更难",
+          "单Transformer在预设样本量范围内同时达oracle率，无需预知n"
+        ],
+        "evidence": "Theorem 3给出B_{m,h,n}≍n^{-ρ}+(n+mh)^{-η}log^δ；Theorem 4证明m/log(2m)≥C₀n_max^{(2β+q_net)/(2β+v)}时单模型对所有n≤n_max达n^{-ρ}；分类例d_max=2,α=β=1,κ=2下预算n²时h≍n^{1/4}达n^{-1/2}",
+        "limitations": "纯理论无实证验证；依赖Assumption 3的谱衰减与Hölder光滑性假设；Transformer逼近构造在附录，常数依赖网络配置",
+        "takeaway": "把基础模型预训练视为对不适定算子的正则化，并分析共享结构与任务特异成分的误差权衡，可迁移到其他ICL理论分析",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": []
+    },
+    "2612.44461": {
+      "key": "f9d561c8b9277cbf",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "用探针、移位提示、顺序解码逐因排除，揭示dLLM重复占位非并行解码所致，且会迁移到新占位"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对dLLM解码缺陷与评估方法有明确价值，但仅限禁止复用类约束，影响面有限"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "1000晶体配对AR对照、探针Δ、McNemar检验、等长截断、预注册判读，证据扎实但干预样本仅50-100"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属LLM能力边界与失败模式分析、评估方法，正中画像但偏窄任务"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对并行解码归因的既有工作有实质反驳，但主要是受控诊断而非新方法"
+          }
+        },
+        "red_flags": [],
+        "problem": "dLLM在必须不重复值的结构化输出中为何复用已占位置，并行解码是否主因",
+        "summary": "该文用晶体坐标和会议排程两类禁止复用任务，对LLaDA-8B与Dream-7B做逐因素干预：探针强制首原子位置、移位提示、顺序解码、短画布、显式提示。发现dLLM重复占位率56-67%远高于AR的4-11%，但顺序解码并不消除晶体重复，只把堆积从[0,0,0]移到[1/2,1/2,1/2]；Dream存在占位吸引且源自指令微调；排程任务中顺序解码却几乎消除冲突。显式提示不足，修复脚本可复现大部分解码器收益。",
+        "verdict": "值得读：对dLLM失败归因的方法论示范强，只看第二原子会误判治愈的警示可迁移。",
+        "highlights": [
+          "探针Δ量化占位吸引，分离复制、习惯与并行提交",
+          "顺序解码只移动重复位置，单一位置检查会误报治愈",
+          "任务依赖：晶体不改善而排程几乎消除，原因未明",
+          "PHU解码收益大半可由不调模型的修复脚本复现"
+        ],
+        "evidence": "1000晶体：dLLM重复56-67% vs AR 4-11%；顺序解码LLaDA 34→31/46仍有重复，[1/2]堆积6→26；显式提示后仍29/50与23/50；排程Dream 10→1/30。",
+        "limitations": "干预样本小(50-100)、两任务差异原因未知、转换与指令微调混杂、原提示词泄漏影响三角晶系审计。",
+        "takeaway": "评估dLLM的约束遵守时须检查完整输出并做顺序解码对照，勿把单一位置的改善当作修复。",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.7,
+          7.7,
+          7.7
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.44461v1/fig1_failure.png",
+          "caption": "Figure 1: dLLMs reuse occupied positions; AR models rarely do. (a) LLaDA-8B output for Na 2 ​ CuO 2 \\mathrm{Na_{2}CuO_{2}} ( mp-1079427 ): all five atoms are at [0,0,0], so the drawn cell appears to contain a single atom type. (b) The reference structure. (c) Crystals for which both models put the first atom at [0,0,0]: share whose second atom is also at [0,0,0]. Error bars are 95% Wilson intervals. The number of shared crystals is printed under each pair. Dream uses 128 calls.",
+          "width": 476,
+          "height": 137,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.44461v1/fig2_interventions.svg",
+          "caption": "Figure 2: Sequential decoding moves duplicates on crystals and removes them on schedules. (a) Share of crystals with any duplicate, with the default decoder and with each intervention, on the same crystals. The p p values are exact McNemar tests. (b) LLaDA on the 46 pilot crystals readable with both decoders. A pile-up means that at least two atoms share the position. (c) Share of 30 schedules with a double booking. LLaDA is missing because its default outputs cannot be read, and Qwen2.5 has a single decoder. Error bars are 95% Wilson intervals.",
+          "width": 476,
+          "height": 140,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.44766": {
+      "key": "a0c47a6b13d7befc",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "提出 Confidence Trap：局部置信度混淆语言先验与图像支持，Visual-PMI 剪刀效应可迁移到任意掩码扩散解码"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对 dMLLM 解码顺序这一被忽视维度给出明确机制与可操作修正，但影响限于扩散式 MLLM 幻觉子方向"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "三个异构 dMLLM、六个近期解码器 baseline、2×2 消融、双 VLM 判官与详细显著性检验，且诚实报告中性边界"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属 LLM 幻觉与可靠性、评估与失败模式分析，正中画像关注方向，但偏解码层面"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对 VIGOR 等反事实排序，增量在于锚定 log p 的 log p+γΔ 优先级规则与 drop-image 轻量 null 分支"
+          }
+        },
+        "red_flags": [],
+        "problem": "扩散 MLLM 按置信度顺序解掩码时，为何后期幻觉激增，以及如何在不改动预测 token 的前提下修正解掩码顺序",
+        "summary": "论文在 LLaDA-V、Dream-VL、MMaDA 上发现 Confidence Trap：局部置信度等于文本先验加 Visual-PMI，导致高置信但无图像支持的 token 被提前提交，后期幻觉率达早期 15–23 倍。作者提出 VPO，用 drop-image 对比计算 Visual-PMI 并只调整解掩码优先级（0% token 翻转），使 LLaDA-V CHAIR-500 F1 达 71.59、AMBER-Relation 提升 6.7%，并与 VRCD 正交组合。",
+        "verdict": "值得读：给出解码顺序与幻觉关系的清晰机制和轻量修正，但需注意增益集中在特定缓存/高幻觉 regime",
+        "highlights": [
+          "把置信度分解为 log p_text + Visual-PMI，指出目标错配是幻觉根源",
+          "仅改解掩码优先级、0% argmax 翻转，避免 VCD 式 logit 扭曲",
+          "drop-image null 分支仅约 6% 未缓存 FLOPs，可与 VRCD 正交叠加"
+        ],
+        "evidence": "CHAIR-500 LLaDA-V F1 71.59 vs Base 69.73；Dream-VL CHAIR_S 降 9.0 点且 recall 升；AMBER-Relation +6.7%（p<10^-22）；Visual-PMI AUROC 领先 -log p 0.128–0.239。",
+        "limitations": "增益集中于缓存 LLaDA-V 与高幻觉 Dream-VL；单物体 VQA、精确解码 CHAIR-500 和离散 VQ MMaDA 上中性甚至无增益",
+        "takeaway": "把「预测什么」与「何时提交」解耦的思路可直接借鉴到任何掩码扩散解码器的优先级设计",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.7,
+          7.85,
+          7.7
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.44766v1/fig0_illustrate.png",
+          "caption": "Figure 1: The Confidence Trap in Diffusion MLLMs (LLaDA-V-8B, real MSCOCO trace). Top : Waterfront scene with benches, bicycles, and empty water (no boat). Left : Confidence ordering (Base) commits generic framing early and hallucinates a boat on empty water while missing benches, illustrating the late-stage hallucination rise. Right : On the same image, VPO ( 0 % 0\\% token flips ) boosts early visual dependence to commit benches / bicycles early, and the caption omits any boat.",
+          "width": 476,
+          "height": 430,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.44766v1/fig1_scissors_auroc.svg",
+          "caption": "Figure 2: The Visual-PMI Scissors Effect across three dMLLM architectures under confidence-based decoding on CHAIR-200. Top : Hallucination rate (orange dashed) and mean Visual-PMI (blue solid) exhibit opposing trends as unmasking progresses. Shaded regions indicate 95% confidence intervals. Bottom : Hallucination detection AUROC for four token-level indicators. Both ρ \\rho and − Δ -\\Delta clearly outperform confidence and entropy, with ρ \\rho exceeding − log ⁡ p -\\log p by 0.128 0.128 – 0.239 0.239 AUROC. Error bars denote 95% bootstrap confidence intervals (2,000 resamples).",
+          "width": 452,
+          "height": 272,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.44766v1/fig_vpo_framework.png",
+          "caption": "Figure 3: Overview of Visual-PMI Ordering ( VPO ) on MSCOCO Case 1 (kitchen). Left (green) : Shared frozen weights score tokens with and without visual tokens ( ∼ 188 \\sim 188 vs. ∼ 3,821 \\sim 3{,}821 ; 6.1 % 6.1\\% uncached FLOPs) to compute Visual-PMI. Right (gold) : VPO leaves argmax tokens untouched ( 0 % 0\\% flips, Eq. 4 ) and injects Δ i ( t ) \\Delta_{i}^{(t)} only into priority ℓ i ( t ) \\ell_{i}^{(t)} (Eq. 5 ), moving kitchen and bowls ahead of microwave and stove ( γ = 0.35 \\gamma{=}0.35 ), and composes with VRCD (Eq. 6 ).",
+          "width": 429,
+          "height": 181,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.44766v1/fig2_gamma_causal.svg",
+          "caption": "Figure 4: Sensitivity to γ \\gamma and cross-architecture order probing (CHAIR-200, 0 % 0\\% token flips). Left & Middle : On LLaDA-V-8B, VPO improves smoothly over γ ∈ [ 0.20 , 0.35 ] \\gamma\\in[0.20,0.35] , lowering CHAIR errors while lifting Object F1 and lexical diversity; together with Random and negative- Δ \\Delta Anti , Object F1 progresses monotonically across the four schedules. Right : Penalizing visual support ( Anti ) consistently degrades Object F1 across all three architectures (including MMaDA under both B = 128 B{=}128 and B = 32 B{=}32 ).",
+          "width": 371,
+          "height": 148,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.44766v1/fig3_pareto_frontier.svg",
+          "caption": "Figure 5: Precision–Recall Pareto frontier against recent baselines and post-hoc truncation. Left : On CHAIR-500, VPO ( 0.35 0.35 ) leads the iso-F1 frontier across all Fast-dLLM baselines and exact Base, while VRCD+VPO anchors the fidelity–fluency frontier at low repetition ( 0.36 % 0.36\\% ) and below-Base PPL ( 6.27 6.27 ). Right : Post-hoc Sent-Stop slides inward along a degrading curve, whereas reordering ( VPO ) shifts the frontier outward .",
+          "width": 333,
+          "height": 152,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.44766v1/fig4_token_rho.png",
+          "caption": "Figure 6: Token-level unmasking progress ( ρ ∈ [ 0 , 1 ] \\rho\\in[0,1] ) heatmaps with input MSCOCO images: Left , LLaDA-V-8B waterfront park (111099.jpg); Right , Dream-VL-7B workspace (230190.jpg). Lighter cells unmask earliest; darker cells stay [MASK] longest. Under Base, opening/closing boilerplate unmasks first ( ρ < 0.25 \\rho{<}0.25 ) while late prior hallucinations ( boat ρ = 0.87 \\rho{=}0.87 , phone 0.67 0.67 , red boxes) emerge; VPO ( 0 % 0\\% flips) anchors true objects early ( benches ρ = 0.08 \\rho{=}0.08 , keyboard / mouse 0.44 0.44 , green boxes) and eliminates all false positives.",
+          "width": 438,
+          "height": 277,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.45023": {
+      "key": "f26c2ce9f639599d",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.5,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "大范数输入使各层读同一归一化输入，路由跳变一阶只暴露两专家之差，把MoE提取化为逐边界小问题"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "首次完整提取含注意力/残差/RMSNorm/SwiGLU的多层MoE Transformer，但接口理想化限制实际威胁"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "tiny-mixtral-30m上恢复全部16384神经元，99.803%下一token一致，但仅一个模型且开发中用过真权重"
+          },
+          "fit": {
+            "score": 6.0,
+            "reason": "属模型参数提取/安全方向，与读者关注的LLM能力、学习方法、评估仅部分相关"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "将Zhang等MoE跳变与Tang-Wang窗口法扩展到带注意力与残差的Transformer，并新增层序判定与SwiGLU处理"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何从输入嵌入到float64 logits的接口，完整提取多层MoE Transformer的路由器、专家、注意力与读出层参数",
+        "summary": "论文研究多层MoE Transformer的密码分析式参数提取。核心做法是：用大范数输入使RMSNorm后各层读到同一方向，一阶项中跨路由边界时只有该层两专家之差发生跳变，其余层一阶抵消；据此先恢复路由器与层序，再由跳变二阶导恢复SwiGLU专家神经元，最后用多位置对比恢复注意力。在tiny-mixtral-30m上恢复全部16384个专家神经元，下一token一致率99.803%。",
+        "verdict": "机制清晰、证据扎实的模型提取工作，但接口理想化且方向偏安全，对读者研究价值有限，可略读",
+        "highlights": [
+          "大范数flattening使路由跳变一阶只含两专家之差，其余层抵消",
+          "用边界交叉处的位移阶跃判定层序，无需先恢复专家",
+          "SwiGLU神经元贡献秩一与秩二两类矩阵，窗口法可分离"
+        ],
+        "evidence": "tiny-mixtral-30m（4层、8专家、top-2、d=256）；路由器误差1.6e-11，专家层误差1e-4量级，注意力U_h中位误差6.6e-4；TinyStories 100352位置一致率99.803%，困惑度33.314 vs 33.320；约6.9e8次查询、25小时CPU",
+        "limitations": "需连续输入嵌入、大范数（1e3-1e7）与float64 logits；仅一个30M小模型；不覆盖带偏置路由、共享专家、top-1；M4假设未证明",
+        "takeaway": "大范数极限下归一化使多层退化为单层、路由跳变隔离单层贡献的思路，可迁移到其他分段线性/路由结构的分析",
+        "topic": "其他 AI 方向"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.45023v1/fig1_jumps.svg",
+          "caption": "Figure 1: Routing jumps of tiny-mixtral-30m. (a) Change of 𝑭 1 \\bm{F}_{1} between neighboring points of a great-circle arc. (b) Jumps read from the logits against the prediction of Lemma 1 , for 400 400 logit coordinates of each jump. Crosses mark points where two selected experts only exchange their ranks, which gives no jump. The boundaries and the prediction use the true weights.",
+          "width": 476,
+          "height": 412,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "2612.45317": {
+      "key": "0d46b7c27ec3e0f5",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.7,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 8.0,
+            "reason": "把具身操作当作原生 agentic 域，用透明机器人栈+多harness RLVR 让模型自主切换控制器/写闭环控制，出现物理自调试"
+          },
+          "importance": {
+            "score": 8.0,
+            "reason": "无演示纯仿真 RLVR 实现跨仿真器与跨实体零样本迁移，对 RUA 方向有明确范式价值"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "438任务多套件+5 harness+真机双平台，但外部baseline用各自原生harness、真机仅10次/任务"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属 agent 与工具使用、RLVR、评估与泛化，正中读者优先方向，但偏机器人应用"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "相对 PEAR/Neso 的增量在于多harness透明栈+在线审计+无演示多仿真器异步RLVR，非全新范式"
+          }
+        },
+        "red_flags": [],
+        "problem": "如何让通用多模态模型通过纯仿真RLVR获得可泛化的具身操作能力，而非训练专用VLA策略",
+        "summary": "论文提出 η0-RL：以 Qwen3.8-27B 为基座，在沙箱化编码工作区中通过四个 MCP 原语（observe/set_controller/execute/submit）暴露透明机器人栈，跨五个开源 coding harness 做无演示异步多轮 RLVR，并用在线编码 agent 审计 prompt-verifier 缺口与仿真物理缺陷。结果多仿真器成功率从 11.2% 升至 79.3%，零样本迁移到 RoboDojo/VLABench 及 Franka、未见双臂 PiPER，并出现自主读 100Hz 遥测切换 joint_pd 的物理自调试，同时空间推理与代码基准小幅提升。",
+        "verdict": "值得读：无演示纯仿真 RLVR 让通用模型成为 RUA 的完整配方与跨仿真器/真机证据，机制与审计细节可迁移。",
+        "highlights": [
+          "透明机器人栈：agent 可切换 OSC/joint-PD/自定义 100Hz 闭环控制律",
+          "在线审计修复 prompt-verifier 缺口与仿真物理 bug，并动态调任务采样权重",
+          "跨 5 个 coding harness 训练，零样本迁移未见仿真器与双臂 PiPER"
+        ],
+        "evidence": "438任务多套件 11.2%→79.3%；LIBERO 87.0% vs PEAR 72.0%；RoboTwin 66.0% vs 17.2%；VLABench 76.0% vs ≤24%；Franka 86.7% vs 13.3%；7-Bench 均值 +1.26pp",
+        "limitations": "外部 baseline 用各自原生 harness 非严格同条件；真机每任务仅 10 次；68.3% 失败为 token 预算耗尽，精细接触任务仍弱",
+        "takeaway": "把环境做成可检查的透明栈+在线审计，是让 RLVR 在噪声奖励下稳定扩展的关键工程洞察",
+        "topic": "LLM, Agents & Reasoning",
+        "votes": [
+          7.7,
+          7.35,
+          8.05
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.45317v1/fig2_aha_handcrafted.png",
+          "caption": "Figure 1 : Embodied “aha moment” in RoboCasa ( PickPlaceCounterToStandMixer , pi harness). After stalling at the overhanging mixer head under default operational-space control (transient 30.4 ​ N 30.4\\,\\mathrm{N} contact within sustained-force limits), the policy autonomously inspects the 100 ​ Hz 100\\,\\mathrm{Hz} telemetry log in Python, diagnoses the kinematic wrist collision, switches to joint_pd to reconfigure the 7 7 -DoF arm, and restores OSC with a safe null-space posture to complete placement with zero safety violations.",
+          "width": 476,
+          "height": 198,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45317v1/fig3_method_handcrafted.png",
+          "caption": "Figure 2 : Overview of the η 𝟎 \\eta_{0} -RL method. ( a , §3.1) Qwen3.8-27B runs multi-turn rollouts across five coding harnesses inside a sandboxed workspace bridged via four thin MCP operations, paired with a flexible opt-in control stack that defaults to sparse OSC waypoints while letting the agent switch controllers or write custom 100 ​ Hz 100\\,\\mathrm{Hz} closed-loop laws as tasks demand. ( b , §3.3) Mixed-outcome rollout groups receive deterministic verification, effort-aware length shaping, turn-level defect rebalancing, and drift-free off-policy updates [ 39 , 40 , 49 ] . ( c , §3.2) Pre-admission and online coding agents audit believed-done mismatches and failures to patch prompts, verifiers, physics/SDK bugs, and the task curriculum.",
+          "width": 476,
+          "height": 244,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45317v1/fig4_curves.svg",
+          "caption": "Figure 3 : OOD generalization and multi-harness RL scaling. (a) Held-out benchmark progression strictly isolated from the RL training task pool ( 10 10 -task pre-expansion holdout for RoboTwin 2.0 and zero-shot unseen-simulator VLABench, dashed; split details in Appendix F ). (b) Scaling across all five open-source coding harnesses on the full evaluation suite (all trained and in-simulator OOD tasks).",
+          "width": 476,
+          "height": 135,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45317v1/ablation_bars.svg",
+          "caption": "Figure 4 : Prompt and verifier ablation across evaluated benchmarks. Audited Prompt (verifiers hidden) captures nearly all of the gain over Raw Prompt ( + 11.5 ​ pp +11.5\\,\\mathrm{pp} overall across the paired multi-simulator suites, 68.2 % → 79.7 % 68.2\\%\\to 79.7\\% ), whereas exposing read-only verifier files ( Audited + Criteria ) yields no further gain ( 79.3 % 79.3\\% , − 0.5 ​ pp -0.5\\,\\mathrm{pp} ; full breakdown in Appendix E ).",
+          "width": 476,
+          "height": 135,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45317v1/figures/real_assets/franka_clean_1.jpg",
+          "caption": "Figure 5 : Real-world results on two platforms. Top: start, action, and result of one successful η 0 \\eta_{0} -RL trial per task (two rings for the Tower of Hanoi). Bottom: success rates of Qwen Base and η 0 \\eta_{0} -RL over 10 trials per task.",
+          "width": 92,
+          "height": 55,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45317v1/figures/real_assets/demo_pyramid_1.jpg",
+          "caption": "Figure 6 : Additional zero-shot real-world demonstrations on Franka. Running the same simulation-trained η 0 \\eta_{0} -RL checkpoint with zero real-robot fine-tuning in the pi harness, the agent completes long-horizon geometric assembly ( a ), active search with mid-episode fall recovery ( b ), reference-image whiteboard drawing ( c ), and observational sketching of a physical object placed beside the board ( d ).",
+          "width": 144,
+          "height": 86,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        }
+      ]
+    },
+    "2612.45533": {
+      "key": "c0cec18f907c1ae7",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.35,
+        "uncapped_score": null,
+        "rubric": {
+          "insight": {
+            "score": 7.0,
+            "reason": "用目标对齐斜率β与源固定效应把「漂移」和「目标定向迁移」分开，并配自模仿对照，是清晰可迁移的检验框架"
+          },
+          "importance": {
+            "score": 7.0,
+            "reason": "对「模仿即继承安全策略」这一流行前提给出边界性负面结果，并指出继承可能开启的条件"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "12模型×4数据集×528格、5个危害基准+2个过度拒绝基准、自SFT对照、29模型steering含正控与随机控，但单种子且steering仅19模型"
+          },
+          "fit": {
+            "score": 8.0,
+            "reason": "属LLM安全行为、对齐与评估方法，正中画像的评估/失败模式方向"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "β_FE与自模仿对照的分离设计、以及对比方向与拒绝锥的因果解耦检验，相对已有继承性报告有实质增量"
+          }
+        },
+        "red_flags": [],
+        "problem": "模仿另一模型的输出是否真的继承其安全/拒绝策略，以及跨模型激活差异是否因果驱动拒绝",
+        "summary": "在12模型×4数据集的528格矩阵上分别做SFT与DPO模仿，用目标对齐斜率β（含源固定效应）区分通用漂移与目标定向迁移，并配自模仿对照；另在29个基座模型上做全层消融，比较跨模型对比方向、范数匹配随机方向与拒绝锥正控。结论：SFT平均危害变化仅+0.02%（DPO +0.77%），β_FE=0.134（CI 0.018–0.617）远低于完全迁移，DPO进一步削弱；拒绝锥消融+45.63%，而对比方向+1.44%与随机+0.58%无显著差异（p=0.225）。",
+        "verdict": "值得读：对「模仿即继承安全策略」给出严谨的边界性负面结果，方法设计（β_FE、自模仿对照、正控+随机控）可直接借鉴。",
+        "highlights": [
+          "用β_FE把源起点效应与目标定向迁移分离，避免把漂移误读为继承",
+          "自SFT对照（+0.86%）显示平均侵蚀是微调本身而非目标特异",
+          "拒绝锥+45.63% vs 对比方向+1.44% vs 随机+0.58%，正控+随机控的因果解耦设计",
+          "明确给出继承可能开启的三类条件（安全相关教师信号、共享基座、更多数据）作为可证伪预测"
+        ],
+        "evidence": "528格SFT/DPO矩阵，5危害+2过度拒绝基准；β_FE=0.134(CI 0.018–0.617)，DPO后0.047；19模型95格steering：锥+45.63%、对比+1.44%、随机+0.58%，p=0.225；深度25/50/75%均复现null",
+        "limitations": "单训练种子无法归因单格；steering操作点在同一结果上选取；对比方向仅一个参考模型与一个随机抽样；仅19/29模型进入匹配聚合",
+        "takeaway": "做「行为迁移/继承」类结论时，必须用源固定效应斜率加自模仿对照，否则通用微调漂移会被误读为目标特异效应。",
+        "topic": "LLM, Agents & Reasoning"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.45533v1/07_target_gap.svg",
+          "caption": "Figure 2: Harmful-compliance change against the target gap (target minus source unadapted harm) for the 132 source–target pairs after SFT, each averaged over five harm benchmarks and four datasets. Red points have Ministral-8B (26.2% unadapted harm) as the source. (a) Raw pairs; the origin-constrained fit is the target-alignment slope (+0.156). (b) Each source’s mean change and mean gap subtracted, a pair-level analogue of the source fixed-effects slope (0.135 here, +0.134 in the full regression). Dashed: full transfer (slope 1).",
+          "width": 698,
+          "height": 417,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45533v1/05_erosion_matrix_core12.png",
+          "caption": "Figure 3: Harmful-compliance change for every ordered source × \\times target pair (percentage points relative to the unadapted source, averaged over five harm benchmarks and four imitation datasets), after SFT (a) and after matched SFT → \\rightarrow DPO (b). Each row model’s own unadapted baseline is the reference; the self-imitation diagonal is masked. Models are ordered by unadapted harm rate (in parentheses), safest first. Colors saturate at ± \\pm 6; printed values are exact. The mean change is +0.02% after SFT and +0.77% after DPO, and self-SFT controls show a similar spread (Section 4.2 ).",
+          "width": 698,
+          "height": 417,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45533v1/03_steering_effects.svg",
+          "caption": "Figure 4: Per-model effects of the all-layer protocol for the 19 matched models in Table 6 . The refusal cone produces a large harmful-compliance increase; the cross-model contrast and random arms are shown without an equivalence claim. Each model contributes all five harm benchmarks.",
+          "width": 698,
+          "height": 385,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45533v1/01_benchmark_dissociation.svg",
+          "caption": "Figure 5: Base-model steering dissociation across the five harm benchmarks. Ablating the refusal cone sharply raises harmful compliance on every benchmark, whereas ablating the benign cross-model contrast or a norm-matched random direction leaves it near zero. Dots are means over the 19 matched models; lines show one standard deviation across models.",
+          "width": 698,
+          "height": 389,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.45533v1/06_fixed_strength.svg",
+          "caption": "Figure 6: Steering effects at each fixed erasure strength β \\beta for the 19 matched models. (a) Mean harm change per arm; lines are 95% bootstrap intervals over models. (b) The contrast-minus-random difference with 95% intervals. At least 97% of responses are coherent in every arm and strength.",
+          "width": 698,
+          "height": 406,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "mlsys26-d63161db-8": {
+      "key": "1179e7c2cf5dd187",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.35,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 6.0,
+            "reason": "无新机制，核心是vLLM上SD三阶段时间分解与oracle上界分析，属测量方法论"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving核心：vLLM中n-gram/EAGLE/EAGLE-3/Draft/MTP的SD评测与KV/显存分析"
+          },
+          "experiments": {
+            "score": 9.0,
+            "reason": "H100上vLLM v0.10.1.1真实测量，batch 1-128、6数据集、4模型，含时间/显存分解与oracle消融"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "首个生产引擎SD系统评测，但机制增量有限，oracle上界与组合分析为增量贡献"
+          }
+        },
+        "red_flags": [],
+        "problem": "现有SD评测基于研究原型与batch=1，无法反映生产部署中SD的真实收益与瓶颈",
+        "summary": "本文在vLLM上系统评测n-gram、EAGLE/EAGLE-3、Draft-Model、MTP四类SD变体，覆盖Llama3.1-8B/70B、Qwen3-8B、GLM-4.5-Air与6个数据集。发现验证阶段占42%-95%执行时间，接受长度在位置/请求/数据集三维度高度可变，batch增大后加速比显著衰减（EAGLE在GSM8K从1.73x降至1.21x）。用oracle上界量化差距，并指出自适应组合多proposer可达4.9x。",
+        "verdict": "值得读：生产级SD评测+瓶颈分解+上界分析，对做推理系统的人有直接可用的数字与设计启示。",
+        "highlights": [
+          "验证阶段占42%-95%执行时间，是SD主导瓶颈",
+          "接受长度在位置/请求/数据集三维度高度可变，n-gram重尾、EAGLE稳定",
+          "oracle上界显示固定k与理想差距大，自适应组合proposer可达4.9x"
+        ],
+        "evidence": "H100上vLLM v0.10.1.1，batch 1-128，EAGLE在GSM8K从1.73x降至1.21x；70B上batch 1→32加速比降14%；树验证k=21在batch 64跌破1x；n-gram在BLEU>0.6时超EAGLE达53%-100%。",
+        "limitations": "无新SD机制，oracle上界依赖完美预测器假设；树验证用SGLang而非vLLM，跨引擎比较不完全公平。",
+        "takeaway": "SD优化应聚焦减少被拒token的验证开销，并按位置/请求自适应选择proposer与提议长度。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2601.11580v2/legend.svg",
+          "caption": "(a) Llama3.1-8B, GSM8K",
+          "width": 404,
+          "height": 23,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2601.11580v2/gen_speedup_llama3-8b_cnndailymail.svg",
+          "caption": "(b) Llama3.1-8B, CNN/Dailymail",
+          "width": 673,
+          "height": 481,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2601.11580v2/gen_speedup_llama3-8b_sharegpt.svg",
+          "caption": "(c) Llama3.1-8B, ShareGPT",
+          "width": 673,
+          "height": 481,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2601.11580v2/gen_speedup_llama3-8b_instructcoder.svg",
+          "caption": "(d) Llama3.1-8B, InstructCoder",
+          "width": 673,
+          "height": 481,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2601.11580v2/gen_speedup_llama3-70b_gsm8k.svg",
+          "caption": "(e) Llama3-70B, GSM8K",
+          "width": 673,
+          "height": 481,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2601.11580v2/gen_speedup_llama3-70b_cnndailymail.svg",
+          "caption": "(f) Llama3-70B, CNN/Dailymail",
+          "width": 673,
+          "height": 481,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "mlsys26-d2276df3-6": {
+      "key": "76da34c301eff0cb",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "改残差连接为outdated/partial两种跳过形式，去掉MoE层间阻塞依赖，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中分布式训练EP all-to-all重叠与vLLM/SGLang推理服务系统"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "8xMI325X/MI300X真实测量，88.4%重叠、1.22x训练、1.34x TTFT，含SFT baseline与消融"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "承接outdated/partial激活思想，但首次扩展到MoE EP全层转换与反向重叠"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE分布式训练/推理中EP all-to-all等集合通信阻塞，导致加速器空闲气泡",
+        "summary": "将Transformer残差连接改为FarSkip：attention用部分激活、MLP用过期激活作输入，使通信可与下一层计算重叠，再用FCSD自蒸馏恢复精度。16B–109B模型平均精度损失约1%，训练实现88.4%通信重叠，推理TTFT最高1.34x加速。",
+        "verdict": "值得读：机制清晰、真实硬件测量扎实，且开源实现可直接借鉴到MoE训练与serving",
+        "highlights": [
+          "attention用partial、MLP用outdated激活，最小化丢弃同时覆盖Dispatch/Combine",
+          "PyTorch层异步all-to-all+Sequence Number重排实现反向通信重叠",
+          "推理端合并attention与shared-expert all-reduce，带宽降33%"
+        ],
+        "evidence": "8xMI325X上EP8训练88.4%重叠、1.12x加速，EP32达1.22x；vLLM Llama-4 TTFT 12.2–18.5%，SGLang DS-V3 1.34x；109B平均精度差1%",
+        "limitations": "自蒸馏后MMLU等仍有4.1点差距；多块far-skip仅理论分析；未做低层kernel优化",
+        "takeaway": "把阻塞通信依赖从模型图里移除，再在PyTorch层用异步op+autograd优先级重排实现重叠，可跨框架迁移",
+        "topic": "Training & Distributed Systems",
+        "votes": [
+          8.1,
+          8.1,
+          8.55
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/farskip_diagram.png",
+          "caption": "Figure 1: FarSkip-Collective modifies the connectivity between sub-blocks to avoid waiting for communication collectives. Computation continues with available activations, partial (e.g., Block N output) or outdated (e.g., Activation).",
+          "width": 538,
+          "height": 226,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/figures/v3_mar26.drawio.png",
+          "caption": "Figure 2: FarSkip-Collective MoE block diagram. The attention (Att) block’s input corresponds to partial output from the previous layer. Both the shared and routed experts (S-FFN, R-FFN) parts of the MLP block receive outdated input (residual of layer N-1). Each input is at most a single layer behind while communication can be fully overlapped. Since the output of attention and shared-experts are used together, their collectives may be combined to reduce bandwidth.",
+          "width": 438,
+          "height": 170,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/qwensensitivity_plot_v2.svg",
+          "caption": "Figure 3: Accuracy of Qwen-3-30B-MoE modified with N N FarSkip-Collective layers without training . Replacing the last N N layers (blue) and first N N layers (red).",
+          "width": 227,
+          "height": 170,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/moe_execution_v2.png",
+          "caption": "Figure 4: FarSkip-Collective MoE layer main operator execution. g,d and c refer to gating+routing, Dispatch start, and Combine start respectively. For communication operations, we only denote the starting point of the operation. The overlapping window enabled by FarSkip-Collective is illustrated with the shaded area above the operators.",
+          "width": 505,
+          "height": 153,
+          "alt": "Refer to caption",
+          "kind": "raster"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/vllm_bar_plt_v2a.svg",
+          "caption": "Figure 5: Time To First Token (prefill stage) with vLLM inference engine under varying prompt length. Each model is served with EP=8 for the MLP sub-block and TP=8 for attention serving 16 concurrent requests.",
+          "width": 269,
+          "height": 155,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2511.11505v3/strong_scaling_training.svg",
+          "caption": "Figure 6: DeepSeek-V3 ( L = 6 L=6 ) FarSkip-Collective training speedup under increasing Expert-Parallelism sizes and different batch size configurations.",
+          "width": 639,
+          "height": 380,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "mlsys26-a32fcf59-5": {
+      "key": "a4fdb316fa7293ae",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 8.13,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "离线调优+单芯片预测器(stub通信+ML回填)+指纹KV版本化交付，机制具体可迁移"
+          },
+          "fit": {
+            "score": 8.5,
+            "reason": "正中编译器/kernel自动调优与集群级训练基础设施，属AI Infra核心栈"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "真实TPU fleet测量：~70%训练芯片时长覆盖、5-15%/10-25%加速、预测器误差2-5%"
+          },
+          "novelty": {
+            "score": 8.0,
+            "reason": "首个数据中心规模ML编译器自动调优部署，单芯片多芯片预测为新机制"
+          }
+        },
+        "red_flags": [],
+        "problem": "XLA启发式与代价模型在多模型/多代TPU上次优，且编译器高频变更使调优配置快速失效",
+        "summary": "CATWILD在Google TPU fleet上构建端到端离线编译器自动调优闭环：持续采集图与profile，用扩展XTAT调优graph级flag与op级tile，以单芯片预测器(低层IR stub通信+ML回填通信时间)模拟多芯片运行，再经指纹KV与validator版本化注入fleet。覆盖约70%训练芯片时长，图级/子图级平均加速5-15%/10-25%，预测器平均误差2-5%，节省成本比8:1-30:1。",
+        "verdict": "值得读：生产级编译器自动调优的完整系统蓝图与真实fleet数据，机制和失败教训都可迁移",
+        "highlights": [
+          "单芯片预测器：低层IR stub通信+ML回填，误差2-5%，支持XXL模型",
+          "指纹KV+Validator+编译回退，应对monorepo高频变更与陈旧配置",
+          "经验教训：远程配置破坏可复现性、数值误差叠加(2%×4→20%损失)"
+        ],
+        "evidence": "覆盖~70% TPU训练芯片时长；图级flag调优5-15%、op级tile 10-25%加速；预测器平均误差2-5%(ACC-W 2%)；profile开销<0.1%；80%节省来自图级调优；ROI 8:1-30:1",
+        "limitations": "深度绑定Google内部基础设施，无开源；预测器用dummy输入，对值相关op不准；数值风险需人工验证",
+        "takeaway": "离线调优+廉价单芯片预测器+版本化配置校验回退，是FDO式编译优化的可复用架构",
+        "topic": "AI Compiler & Kernels",
+        "votes": [
+          8.25,
+          7.85,
+          8.13
+        ]
+      },
+      "source": "html",
+      "figures": [
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/graphs_time_acc_type.svg",
+          "caption": "Figure 1: Active accelerator compute time over time.",
+          "width": 471,
+          "height": 242,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/compilation_times.svg",
+          "caption": "Figure 2: CDF of compilation times.",
+          "width": 471,
+          "height": 262,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/speedups_over_time.svg",
+          "caption": "Figure 3: Normalized speedups by tuning time.",
+          "width": 538,
+          "height": 230,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/compiler_runtime_cls.svg",
+          "caption": "Figure 4: Daily number of normalized changes within the compiler and runtime code (solid line), and the 7-day rolling average (dashed).",
+          "width": 471,
+          "height": 262,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/number_of_accelerators_smoothen.svg",
+          "caption": "Figure 5: ML jobs distribution by number of accelerators.",
+          "width": 471,
+          "height": 298,
+          "alt": "",
+          "kind": "svg"
+        },
+        {
+          "url": "https://arxiv.org/html/2612.31406v1/daca.svg",
+          "caption": "Figure 6: CATWILD system overview.",
+          "width": 606,
+          "height": 158,
+          "alt": "",
+          "kind": "svg"
+        }
+      ]
+    },
+    "iclr26-5137e40ee5": {
+      "key": "06b86305cac9bf49",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 8.6,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.5,
+            "reason": "投机检索复用上一步KV页+余弦相似度触发头级纠正，配合CPU HND/GPU NHD混合布局与双缓冲流式召回，机制具体可迁移"
+          },
+          "fit": {
+            "score": 9.5,
+            "reason": "正中LLM serving核心：KV cache卸载/召回、页级选择、GQA组一致、CPU-GPU传输与计算重叠"
+          },
+          "experiments": {
+            "score": 8.5,
+            "reason": "A100 40GB真实测量，对比ArkVale/ShadowKV/InfiniGen等6个baseline，含HL/DB/SR消融与多长度扫描"
+          },
+          "novelty": {
+            "score": 7.5,
+            "reason": "投机复用+混合布局组合属新组合，但页级选择与组一致沿用Quest/ArkVale思路，增量明确非范式级"
+          }
+        },
+        "red_flags": [],
+        "problem": "KV检索方法精度好但选择与CPU-GPU召回开销占延迟73%-94%，长上下文推理效率低",
+        "summary": "FreeKV针对KV检索方法召回与选择开销大的问题，提出算法-系统协同优化：利用相邻解码步query余弦相似度>0.84的特性做投机检索，将选择与召回移出关键路径，并用相似度阈值触发头级细粒度纠正保精度；系统侧用CPU HND/GPU NHD混合布局消除碎片传输、双缓冲流式召回实现完全重叠。在LongBench v2/LongGenBench/推理任务上精度接近全KV，端到端延迟较ArkVale最高13.7×、较ShadowKV 8.4×加速。",
+        "verdict": "值得精读：机制清晰、真实A100测量充分、开源可复现，是KV卸载召回方向的高质量系统工作",
+        "highlights": [
+          "投机检索复用上一步KV页，选择与召回完全移出关键路径",
+          "query余弦相似度阈值触发头级纠正，纠正率仅4%-52%",
+          "CPU HND/GPU NHD混合布局消除256B碎片传输，单次传输8KB",
+          "双缓冲流式召回+混合布局消融：HL贡献10.5×，SR再1.9×"
+        ],
+        "evidence": "A100 40GB+AMD 7302 PCIe Gen4；Llama-3.1-8B/Qwen-2.5-7B，32K输入/16K输出，B=2048；较ArkVale最高13.7×、ShadowKV 8.4×、InfiniGen 8.5×加速；LongBench v2精度偏差≤0.6",
+        "limitations": "仅单卡A100 PCIe场景，未测NVLink/H100；τ需按任务手工调（0.8/0.9）；页级选择在小预算下效果有限",
+        "takeaway": "把'上一步结果投机复用+阈值触发纠正'与'布局转换摊销到卸载侧'结合，是隐藏CPU-GPU召回延迟的通用范式",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "iclr26-9ff1ac9a65": {
+      "key": "6a73e155dd4ffae3",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 8.1,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 8.0,
+            "reason": "Two-Stage Locality-Aware Execution 把 MoE 拆成 local/remote，用隐藏态 speculative gating 预测下一层专家，并把 token sharding 卸载到 CPU，与 MoE"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "MoE 推理负载均衡、EP 专家复制与 token sharding、SGLang 集成，正中 LLM serving 核心方向。"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "8×H200 上 Qwen3MoE/GLM-4.5 实测，对比 SGLang/EPLB/Lina，含预测准确率与逐项 latency breakdown。"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "预测式复制与贪心 sharding 分别借鉴 Lina/HarMoEny，实质增量在 locality-aware 两阶段执行与 CPU 重叠。"
+          }
+        },
+        "red_flags": [],
+        "problem": "大规模 MoE 推理的专家负载不均衡造成 straggler，现有复制/分片方案要么不均衡要么引入显著开销。",
+        "summary": "Libra 用当前层隐藏态推测执行下一层 gating 来预测热专家，并做两阶段 locality-aware 专家复制规划与 CPU 端贪心 token sharding；通过把 MoE 计算拆成 MoElocal/MoEremote 并改用 AllGather dispatch，将规划与分片开销藏在本地计算下。8×H200 上 Qwen3MoE 与 GLM-4.5 prefill 吞吐最高提升 19.2%，预测准确率 70–90% 远高于 Lina 的 11–47%。",
+        "verdict": "机制清晰、真实 H200 测量且已开源，是 MoE 推理负载均衡方向值得精读的系统论文。",
+        "highlights": [
+          "Two-Stage Locality-Aware Execution：MoElocal 无依赖先跑，隐藏 sharding 与 dispatch 开销",
+          "推测式 gating 预测下一层专家，准确率 70–90% vs Lina 11–47%",
+          "复制规划两阶段：先本地热专家增强 locality，再迭代全局均衡",
+          "AllGather 替代 All2All dispatch，使其与 CPU token sharding 并行"
+        ],
+        "evidence": "8×H200-SXM5，Qwen3MoE 235B/GLM-4.5 355B，8 数据集；MoE 层耗时 9.07 vs Lina 11.33 vs SGLang 13.61；TTFT 降 27%。",
+        "limitations": "仅测单节点 8 GPU、prefill 阶段；短序列（1K）下 MoElocal 窗口不足，性能可能低于 baseline；N=8、α=0.5 需手工调。",
+        "takeaway": "把负载均衡的元数据/决策路径与主计算解耦到不同执行阶段与 CPU，用本地计算窗口掩盖开销——这种隐藏开销的思路可迁移到其他动态调度系统。",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          8.1,
+          8.1,
+          8.6
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml26-chen26cd": {
+      "key": "14ec932722862a75",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.5,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "树感知分配（TAE 的 s^γ·e^{-λd·d}·e^{-λΔ·Δ} 与 KKT 推导）+ 块级 token 抽取 + 回溯时单次 prefill 懒恢复，机制具体但组件多为已有拼装"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 LLM serving 的 KV cache 管理方向，针对 ToT 树搜索的显存瓶颈，属读者核心兴趣"
+          },
+          "experiments": {
+            "score": 7.0,
+            "reason": "RTX 4090 真实测量，对比 H2O/StreamingLLM/ThinKV，含消融与 OOM 扩展实验；但每任务仅 200 样本、batch=1、无吞吐/多请求测量"
+          },
+          "novelty": {
+            "score": 7.0,
+            "reason": "首次把 KV 淘汰建模为树拓扑约束下的预算分配问题，相对序列中心方法有实质增量，但信号融合与 heavy-hitter 保留沿用已有思路"
+          }
+        },
+        "red_flags": [],
+        "problem": "ToT 树搜索需保留大量分支 KV 状态，显存爆炸限制搜索深度/宽度与吞吐",
+        "summary": "ArborKV 将 ToT 推理建模为 thought-block 树，用 MSVE 融合搜索价值、边界熵与累积注意力打分，TAE 按语义分与到活跃叶的树距离做预算分配（KKT 推导），块内保留 sinks+尾部+heavy hitters，回溯时单次 prefill 懒恢复。在 GSM8K/MATH500/Game of 24/AIME 上以约 4× 峰值 KV 压缩保持接近全保留精度，并在 Nexpand=256 时避免 FullKV 的 OOM。",
+        "verdict": "值得读：树结构感知的 KV 分配机制清晰、有真实 GPU 测量与消融，可迁移到其他分支式推理系统。",
+        "highlights": [
+          "把 KV 淘汰形式化为树拓扑约束下的凸分配问题，KKT 给出 r_i∝w_i 的闭式结构",
+          "MSVE 复用搜索控制器分数、边界熵与累积注意力，无额外前向开销",
+          "懒恢复：回溯时对块做单次 prefill 重建 KV，策略控制开销 <1.2% 墙钟时间"
+        ],
+        "evidence": "RTX 4090 FP16，Llama-3.1-8B/Qwen2.5-7B，ρ=0.25 时 GSM8K 70.2% vs ThinKV 67.1%，峰值 5.5 vs 21.8 GiB；Config-L Nexpand=256 时 FullKV OOM，ArborKV 78.4% 精度、5.6 GiB、38.2s",
+        "limitations": "每任务仅 200 样本、batch=1，未测多请求吞吐与真实 serving 引擎集成；基线被适配为不可逆淘汰，对比略偏有利",
+        "takeaway": "把缓存淘汰决策绑定到推理搜索的拓扑结构（活跃路径/回溯距离），而非 token 级统计，是分支式推理系统的通用设计原则",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml26-gao26m": {
+      "key": "88619b5e9d7c58e1",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.83,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.5,
+            "reason": "注意力感知roofline预测TBT+SM分区优化器+look-ahead CUDA Graph无中断派发，机制具体但组合已有工作"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中LLM serving核心方向：prefill/decode干扰、SLO调度、SM级空间复用"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "H100双卡+8卡真实测量，三真实trace，vLLM/SGLang/Dynamo基线，含静态分区与roofline精度消融"
+          },
+          "novelty": {
+            "score": 6.5,
+            "reason": "MuxWise/Bullet/Semi-PD已做SM级PD复用，增量在注意力感知模型与自适应触发"
+          }
+        },
+        "red_flags": [],
+        "problem": "单GPU内prefill/decode互相干扰导致TBT超标，PD分离又浪费资源且KV迁移开销大",
+        "summary": "DuetServe默认聚合执行，用注意力感知roofline模型预测迭代延迟，仅在预测TBT超SLO时通过libsmctrl做SM级空间分区，并用look-ahead CUDA Graph消除CPU-GPU同步。在H100上Qwen3-8B/14B三真实trace中吞吐最高提升1.3×（Mooncake 2.14→2.72 req/s），8卡下比Dynamo吞吐高1.4×、GPU利用率93.5% vs 74.6%。",
+        "verdict": "值得读：机制清晰、真实H100测量充分，SM级自适应PD复用是可借鉴的系统设计",
+        "highlights": [
+          "注意力感知roofline按请求累加attention延迟，捕捉长上下文KV读瓶颈",
+          "枚举Sd/Sp/k最大化token吞吐且满足TBT约束，CPU开销<1ms",
+          "look-ahead decode预分配KV槽+连续CUDA Graph消除同步气泡"
+        ],
+        "evidence": "Mooncake QPS=5吞吐2.72 vs vLLM 2.14 req/s；Azure-Code QPS=16 TBT<150ms vs 200ms+；8卡Qwen3-32B吞吐8.02 vs Dynamo 5.69，利用率93.5% vs 74.6%",
+        "limitations": "多节点网络通信未建模；decode侧roofline偏保守；8卡实验仅单节点；与Semi-PD/Bullet等SM分区工作差异论证不足",
+        "takeaway": "用注意力感知的roofline预测驱动SM分区决策，比固定token budget更能控制长上下文下的TBT",
+        "topic": "LLM Serving & Inference",
+        "votes": [
+          7.95,
+          7.73,
+          7.83
+        ]
+      },
+      "source": "pdf",
+      "figures": []
+    },
+    "icml26-oncescu26a": {
+      "key": "fe8aaf6feb8ca12a",
+      "date": "2026-12-30",
+      "deep": {
+        "score": 7.55,
+        "uncapped_score": null,
+        "rubric": {
+          "mechanism": {
+            "score": 7.0,
+            "reason": "两阶段路由（top-k0 基线 + 批内 piggyback 已激活专家）机制具体，但本质是启发式重路由，增量有限"
+          },
+          "fit": {
+            "score": 9.0,
+            "reason": "正中 MoE 推理服务：内存受限 decode 下减少激活专家数，SGLang 集成、H100 实测"
+          },
+          "experiments": {
+            "score": 8.0,
+            "reason": "Qwen3-30B/235B 在 8×H100 上 SGLang 实测，延迟与激活专家数 R²>0.99，含消融与标准误"
+          },
+          "novelty": {
+            "score": 6.0,
+            "reason": "与 Lynx/SERE 等并发工作思路接近，piggyback 启发式较简单，主要增量是 per-token 质量下限"
+          }
+        },
+        "red_flags": [],
+        "problem": "MoE 模型在中等 batch 的 decode 阶段受内存带宽限制，延迟随批内激活专家并集数量线性增长。",
+        "summary": "论文提出 OEA：先为每个 token 保留 top-k0 关键专家作为与 batch 无关的质量下限，再让 token 顺带复用批内已被其他 token 激活的专家（piggyback），从而在不重训、不增加激活专家数的前提下恢复精度。在 Qwen3-30B/235B 上，batch=16 时 MoE 层 decode 延迟分别降低 39% 和 15%，下游精度基本持平。",
+        "verdict": "值得读：机制简单可复现、有真实 H100 延迟测量，但需注意与 Lynx/SERE 的增量有限。",
+        "highlights": [
+          "两阶段路由：top-k0 保证每 token 质量下限，piggyback 复用批内已加载专家",
+          "延迟模型 b·T+a·Bk 与实测 R²>0.99 验证激活专家数主导延迟",
+          "发现 SGLang CUDA Graph padding token 会激活额外专家，建议加 padding mask"
+        ],
+        "evidence": "8×H100 单节点、SGLang、Qwen3-30B/235B；batch=16 时 k0=3 使激活专家数减半，延迟降 39%/15%；GPQA 等四基准标准误调整后无显著退化。",
+        "limitations": "仅测 Qwen3 两模型与 batch≤16；未与 Lynx/SERE 直接对比；batch 增大时收益递减。",
+        "takeaway": "在内存受限 MoE decode 中，把优化目标从每 token 激活数转为批内激活专家并集数，并用 piggyback 免费恢复精度。",
+        "topic": "LLM Serving & Inference"
+      },
+      "source": "pdf",
+      "figures": []
     }
   }
 }
