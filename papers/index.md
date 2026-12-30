@@ -1,13 +1,13 @@
 # 论文库 · AI Infra 精选
 
-> 由 arxiv-digest 自动维护 · 共 **190** 篇 · 最近更新 2026-12-29 · [备选清单](backlog.md)
+> 由 arxiv-digest 自动维护 · 共 **196** 篇 · 最近更新 2026-12-30 · [备选清单](backlog.md)
 
 ## 主题概览
 
 | 主题 | 篇数 | 最近一篇 | 最高分 |
 |---|---|---|---|
-| LLM Serving & Inference | 79 | 2026-12-29 | 9.1 · [Downshift: Dynamic KV Cache Quantization to Avo…](2612.18060.md) |
-| LLM, Agents & Reasoning | 39 | 2026-12-29 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
+| LLM Serving & Inference | 82 | 2026-12-30 | 9.1 · [Downshift: Dynamic KV Cache Quantization to Avo…](2612.18060.md) |
+| LLM, Agents & Reasoning | 42 | 2026-12-30 | 8.9 · [Counterfactual Ground Truth for Credit Assignme…](2612.35807.md) |
 | AI Compiler & Kernels | 21 | 2026-12-25 | 9.25 · [TensorLean: Formal Verification of Production G…](2612.05654.md) |
 | Training & Distributed Systems | 21 | 2026-12-29 | 8.85 · [ForestColl: Throughput-Optimal Collective Commu…](nsdi26-zhao-liangyu.md) |
 | Agent Runtime & Sandbox | 12 | 2026-12-27 | 8.85 · [AgentFS: Rethinking MicroVM Sandbox Filesystems…](2612.33321.md) |
@@ -15,10 +15,16 @@
 | ML Models & Methods | 6 | 2026-12-28 | 8.85 · [Dormant Traits: Distilled Image Generators Sile…](2612.40267.md) |
 | Storage, Network & Data Infra | 5 | 2026-12-17 | 8.6 · [OBASE: Object-Based Address-Space Engineering t…](osdi26-banakar.md) |
 
-## 2026 年 12 月（113 篇）
+## 2026 年 12 月（119 篇）
 
 | 日期 | 分数 | 分项 | 主题 | 论文 | 一句话 |
 |---|---|---|---|---|---|
+| 2026-12-30 | 9.05 | 机 9 · 契 9.5 · 实 9 · 新 8.5 | LLM Serving & Inference | [KVCC: Compiling KV Cache Optimizations into Production Inference Engines](https://arxiv.org/abs/2612.16243) · [详情](2612.16243.md) | 强烈推荐：机制清晰可迁移，真实引擎与硬件测量充分，是KV cache优化落地生产的关键基础设施工作 |
+| 2026-12-30 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [TreeStack: Bounded-State Tree Verification for Language Models with Recurrent Layers](https://arxiv.org/abs/2612.44947) · [详情](2612.44947.md) | 值得精读：机制有理论紧界、真实硬件端到端数据充分，是混合模型投机解码验证的扎实系统工作。 |
+| 2026-12-30 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Just Redefine the Portal: Freeing Agent Context Management from Prefix-Cache Awareness](https://arxiv.org/abs/2612.19499) · [详情](2612.19499.md) | 值得精读：机制清晰、真实硬件测量充分，是agent serving与KV缓存管理的可复现系统设计。 |
+| 2026-12-30 | 8.5 | 洞 9 · 重 8 · 证 8 · 契 9 · 新 8 | LLM, Agents & Reasoning | [Forget as if Never Learned: LLM Unlearning by Agentic Weight Programming](https://arxiv.org/abs/2612.44693) · [详情](2612.44693.md) | 值得读：把 unlearning 从「降损失」重构为「匹配反事实目标」，理论、评估与 agent 权重编辑三线自洽，证据扎实。 |
+| 2026-12-30 | 8.43 | 洞 8.5 · 重 8 · 证 8.5 · 契 9 · 新 8 | LLM, Agents & Reasoning | [Deleted Rare Successes: Importance-Ratio Masking and Knowledge Collapse in Agentic RL](https://arxiv.org/abs/2612.45716) · [详情](2612.45716.md) | 值得读：把「稳定性删除」这一被忽视的默认操作与知识坍缩因果挂钩，机制清晰、对照充分，且给出零超参修复。 |
+| 2026-12-30 | 8.05 | 洞 8 · 重 8 · 证 8 · 契 9 · 新 7 | LLM, Agents & Reasoning | [Ignore Previous Scores: Measurement Error in Prompt-Injection and Jailbreak Evaluations of LLMs](https://arxiv.org/abs/2612.43355) · [详情](2612.43355.md) | 值得读：为安全评测的judge与措辞噪声提供了可量化的方差分解和样本量指导，方法可直接迁移到自己的评测设计。 |
 | 2026-12-29 | 8.85 | 机 9 · 契 9 · 实 9 · 新 8 | LLM Serving & Inference | [Minimizing Queueing Externality for Prefill Routing in Disaggregated LLM Serving](https://arxiv.org/abs/2612.41966) · [详情](2612.41966.md) | 机制清晰、有理论保证且经生产集群验证，是推理路由方向值得精读的扎实系统工作 |
 | 2026-12-29 | 8.7 | 机 8.5 · 契 9.5 · 实 9 · 新 7.5 | LLM Serving & Inference | [Who Moved My Decode Memory? Recovering Lost KV Cache in Disaggregated LLM Serving](https://arxiv.org/abs/2612.41918) · [详情](2612.41918.md) | 值得读：机制具体、真实集群测量充分、消融完整，是PD分离KV handoff容量浪费问题的扎实系统工作 |
 | 2026-12-29 | 8.6 | 机 9 · 契 8 · 实 9 · 新 8 | Training & Distributed Systems | [IsoExec: Eliminating Training-Inference Mismatch in LLM Reinforcement Learning Systems](https://arxiv.org/abs/2612.27534) · [详情](2612.27534.md) | 值得读：把数值确定性从限制执行变成可验证的调度约束，机制清晰、真实硬件数据扎实，可直接迁移到自己的RL/推理系统。 |

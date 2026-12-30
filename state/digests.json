@@ -1,61 +1,5 @@
 {
   "days": {
-    "2026-10-30": {
-      "picked": 3,
-      "titles": [
-        {
-          "id": "2610.38228",
-          "title": "The Endgame of FSDP Communication: Layout-Aware Collectives on Copy Engines, RDMA, and NVSwitch",
-          "score": 8.6,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "Training & Distributed Systems",
-          "tags": [
-            "fsdp",
-            "collective",
-            "nvswitch",
-            "rdma"
-          ],
-          "why": "机制具体、真实 64-GPU 测量扎实，是 FSDP 通信栈值得精读的系统工作。"
-        },
-        {
-          "id": "2610.38355",
-          "title": "FlatCake: A Flat KVCache Storage Architecture for LLM Serving",
-          "score": 8.3,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "LLM Serving & Inference",
-          "tags": [
-            "kv-cache",
-            "storage",
-            "serving"
-          ],
-          "why": "机制清晰、真实硬件与生产 trace 测量扎实，KV 存储布局与调度 insight 可迁移，值得精读。"
-        },
-        {
-          "id": "2610.37810",
-          "title": "ConfluxServe: Reconciling Resource Utilization and Parallelism Efficiency across Prefill and Decode in LLM Serving",
-          "score": 7.8,
-          "score_source": "deep",
-          "venue": "",
-          "topic": "LLM Serving & Inference",
-          "tags": [
-            "prefill-decode",
-            "parallelism",
-            "serving",
-            "slo"
-          ],
-          "why": "机制清晰、有真实 GPU 测量与 vLLM 实现，prefill/decode 异构并行这一思路值得读，但需自行核实实验细节。"
-        }
-      ],
-      "must_read": [],
-      "stats": {
-        "fresh": 133,
-        "deep_read_ok": 15,
-        "min_pick": 7.8,
-        "low_score": false
-      }
-    },
     "2026-10-31": {
       "picked": 5,
       "titles": [
@@ -3256,6 +3200,95 @@
       ],
       "must_read": [
         "GPU MODE — GPU 内核与体系结构社区（讲座/代码/竞赛）"
+      ]
+    },
+    "2026-12-30": {
+      "picked": 6,
+      "titles": [
+        {
+          "id": "2612.16243",
+          "title": "KVCC: Compiling KV Cache Optimizations into Production Inference Engines",
+          "score": 9.05,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.5,
+            "experiments": 9.0,
+            "novelty": 8.5
+          }
+        },
+        {
+          "id": "2612.44947",
+          "title": "TreeStack: Bounded-State Tree Verification for Language Models with Recurrent Layers",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.19499",
+          "title": "Just Redefine the Portal: Freeing Agent Context Management from Prefix-Cache Awareness",
+          "score": 8.85,
+          "section": "infra",
+          "topic": "LLM Serving & Inference",
+          "rubric": {
+            "mechanism": 9.0,
+            "fit": 9.0,
+            "experiments": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.45716",
+          "title": "Deleted Rare Successes: Importance-Ratio Masking and Knowledge Collapse in Agentic RL",
+          "score": 8.43,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.5,
+            "importance": 8.0,
+            "experiments": 8.5,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.44693",
+          "title": "Forget as if Never Learned: LLM Unlearning by Agentic Weight Programming",
+          "score": 8.5,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 9.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 8.0
+          }
+        },
+        {
+          "id": "2612.43355",
+          "title": "Ignore Previous Scores: Measurement Error in Prompt-Injection and Jailbreak Evaluations of LLMs",
+          "score": 8.05,
+          "section": "ai",
+          "topic": "LLM, Agents & Reasoning",
+          "rubric": {
+            "insight": 8.0,
+            "importance": 8.0,
+            "experiments": 8.0,
+            "fit": 9.0,
+            "novelty": 7.0
+          }
+        }
+      ],
+      "must_read": [
+        "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning (OSDI'22)"
       ]
     }
   }

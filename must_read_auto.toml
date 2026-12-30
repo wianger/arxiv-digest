@@ -1,49 +1,49 @@
 # 由 arXiv digest 自动生成的必读条目（可手动编辑；下次自动刷新会整体重写）
 
 [[items]]
-title = "SGLang: Efficient Execution of Structured Language Model Programs (NeurIPS'24)"
-url = "https://arxiv.org/abs/2312.07104"
-kind = "paper"
-topic = "LLM Serving & Inference"
-reading = "~40 min"
-why = "RadixAttention 前缀复用与结构化生成运行时，机制清晰且有端到端加速数据。"
-
-[[items]]
-title = "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"
-url = "https://arxiv.org/abs/2407.00079"
-kind = "paper"
-topic = "LLM Serving & Inference"
-reading = "~45 min"
-why = "KV cache 为中心的分离式架构，覆盖存储/传输/调度，真实集群测量丰富。"
-
-[[items]]
-title = "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts (MLSys'23)"
-url = "https://arxiv.org/abs/2211.15841"
-kind = "paper"
-topic = "Training & Distributed Systems"
-reading = "~35 min"
-why = "dropless MoE 训练与块稀疏 kernel 协同设计，MoE 训练系统必读。"
-
-[[items]]
-title = "Pathways: Asynchronous Distributed Dataflow for ML (MLSys'22)"
-url = "https://arxiv.org/abs/2203.12533"
+title = "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning (OSDI'22)"
+url = "https://arxiv.org/abs/2201.12023"
 kind = "paper"
 topic = "Training & Distributed Systems"
 reading = "~40 min"
-why = "异步数据流调度与 gang scheduling 的机制设计，影响后续大规模训练运行时。"
+why = "把并行策略搜索形式化为 ILP，给出自动并行与真实多机实验的系统机制。"
 
 [[items]]
-title = "TileLang: A Composable Tiled Programming Model for AI Systems"
-url = "https://arxiv.org/abs/2504.17577"
+title = "CheckFreq: Frequent, Fine-Grained DNN Checkpointing (FAST'21)"
+url = "https://www.usenix.org/conference/fast21/presentation/mohan"
 kind = "paper"
-topic = "AI Compiler & Kernels"
+topic = "Storage, Network & Data Infra"
 reading = "~35 min"
-why = "面向 AI 系统的可组合 tile 编程模型，含真实硬件 kernel 性能对比。"
+why = "细粒度异步 checkpoint 与存储开销实测，容错训练与 checkpoint 存储的必读。"
 
 [[items]]
-title = "GPU MODE — GPU 内核与体系结构社区（讲座/代码/竞赛）"
-url = "https://github.com/gpu-mode/lectures"
-kind = "tool"
-topic = "GPU & Accelerator Systems"
-reading = "持续追"
-why = "系统讲解 GPU 体系结构与 kernel 优化的高质量课程与代码，工程价值高。"
+title = "Tiresias: A GPU Cluster Manager for Distributed Deep Learning (NSDI'19)"
+url = "https://www.usenix.org/conference/nsdi19/presentation/gu"
+kind = "paper"
+topic = "Training & Distributed Systems"
+reading = "~35 min"
+why = "GPU 集群调度、抢占与作业时长预测，集群利用率与尾延迟的经典系统工作。"
+
+[[items]]
+title = "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving (OSDI'24)"
+url = "https://arxiv.org/abs/2401.09670"
+kind = "paper"
+topic = "LLM Serving & Inference"
+reading = "~40 min"
+why = "prefill/decode 分离的资源分配与调度机制，含真实 GPU 上的 goodput 测量。"
+
+[[items]]
+title = "Sarathi-Serve: Efficiently Serving Large Language Models with Chunked Prefills and Stall-Free Batching (OSDI'24)"
+url = "https://arxiv.org/abs/2403.02310"
+kind = "paper"
+topic = "LLM Serving & Inference"
+reading = "~35 min"
+why = "chunked prefill 与无停顿批调度，解决长上下文下的尾延迟与吞吐权衡。"
+
+[[items]]
+title = "Speculative Decoding: Exploiting Speculative Execution for Accelerating Seq2seq Generation (EMNLP'23)"
+url = "https://arxiv.org/abs/2203.16487"
+kind = "paper"
+topic = "LLM Serving & Inference"
+reading = "~30 min"
+why = "投机解码的系统化机制与加速比分析，推理加速方向的奠基性论文之一。"
