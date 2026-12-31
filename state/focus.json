@@ -36,7 +36,7 @@
         "2612.21296": "2026-12-19",
         "2612.20623": "2026-12-19",
         "2612.20394": "2026-12-19",
-        "2612.20134": "2026-12-19",
+        "2612.20134": "2026-12-31",
         "2612.19731": "2026-12-19",
         "2612.19717": "2026-12-19",
         "2612.19499": "2026-12-24",
@@ -62,7 +62,7 @@
         "2612.19178": "2026-12-19",
         "2612.15307": "2026-12-19",
         "2612.15197": "2026-12-19",
-        "2612.14543": "2026-12-19",
+        "2612.14543": "2026-12-31",
         "2612.14464": "2026-12-19",
         "2612.14422": "2026-12-19",
         "2612.14279": "2026-12-19",
@@ -352,7 +352,7 @@
         "2612.40988": "2026-12-28",
         "2612.40980": "2026-12-28",
         "2612.40534": "2026-12-28",
-        "2612.40502": "2026-12-28",
+        "2612.40502": "2026-12-31",
         "2612.40477": "2026-12-28",
         "2612.40458": "2026-12-28",
         "2612.40324": "2026-12-28",
@@ -376,32 +376,32 @@
         "2612.41967": "2026-12-29",
         "2612.41954": "2026-12-29",
         "2612.41824": "2026-12-29",
-        "2612.47041": "2026-12-30",
-        "2612.46915": "2026-12-30",
-        "2612.46785": "2026-12-30",
-        "2612.46644": "2026-12-30",
-        "2612.46264": "2026-12-30",
-        "2612.45583": "2026-12-30",
-        "2612.45497": "2026-12-30",
-        "2612.45354": "2026-12-30",
-        "2612.45999": "2026-12-30",
-        "2612.45239": "2026-12-30",
-        "2612.45137": "2026-12-30",
-        "2612.45125": "2026-12-30",
-        "2612.44947": "2026-12-30",
-        "2612.44916": "2026-12-30",
-        "2612.44913": "2026-12-30",
-        "2612.44428": "2026-12-30",
-        "2612.44181": "2026-12-30",
-        "2612.44062": "2026-12-30",
-        "2612.43682": "2026-12-30",
-        "2612.43564": "2026-12-30",
-        "2612.43487": "2026-12-30",
-        "2612.43476": "2026-12-30",
-        "2612.43473": "2026-12-30",
-        "2612.43420": "2026-12-30",
-        "2612.43371": "2026-12-30",
-        "2612.43328": "2026-12-30",
+        "2612.47041": "2026-12-31",
+        "2612.46915": "2026-12-31",
+        "2612.46785": "2026-12-31",
+        "2612.46644": "2026-12-31",
+        "2612.46264": "2026-12-31",
+        "2612.45583": "2026-12-31",
+        "2612.45497": "2026-12-31",
+        "2612.45354": "2026-12-31",
+        "2612.45999": "2026-12-31",
+        "2612.45239": "2026-12-31",
+        "2612.45137": "2026-12-31",
+        "2612.45125": "2026-12-31",
+        "2612.44947": "2026-12-31",
+        "2612.44916": "2026-12-31",
+        "2612.44913": "2026-12-31",
+        "2612.44428": "2026-12-31",
+        "2612.44181": "2026-12-31",
+        "2612.44062": "2026-12-31",
+        "2612.43682": "2026-12-31",
+        "2612.43564": "2026-12-31",
+        "2612.43487": "2026-12-31",
+        "2612.43476": "2026-12-31",
+        "2612.43473": "2026-12-31",
+        "2612.43420": "2026-12-31",
+        "2612.43371": "2026-12-31",
+        "2612.43328": "2026-12-31",
         "2612.43177": "2026-12-30"
       },
       "pushed": {
@@ -544,6 +544,18 @@
         "2612.13771": {
           "date": "2026-12-29",
           "title": "Async Attention"
+        },
+        "2612.40502": {
+          "date": "2026-12-31",
+          "title": "The 2KB Token: Attending Directly to a Shared Cross-Layer KV Cache"
+        },
+        "2612.20134": {
+          "date": "2026-12-31",
+          "title": "ScaleShift: Shifting Block Scales to Accelerate Decode Attention on NVFP4 KV Caches"
+        },
+        "2612.14543": {
+          "date": "2026-12-31",
+          "title": "Jumpin' Jack Flash: Enabling Long-context Decoding at Scale with ASU"
         }
       },
       "venues": {
@@ -1354,211 +1366,6 @@
         }
       },
       "held": {
-        "2612.20134": {
-          "id": "2612.20134",
-          "title": "ScaleShift: Shifting Block Scales to Accelerate Decode Attention on NVFP4 KV Caches",
-          "authors": [
-            "Bosung An",
-            "Donghwee Son",
-            "Jae-Joon Kim"
-          ],
-          "published": "2026-12-12T17:23:43Z",
-          "updated": "2026-12-12T17:23:43Z",
-          "primary_category": "cs.LG",
-          "categories": [
-            "cs.LG",
-            "cs.DC"
-          ],
-          "comment": "15 pages, 12 figures, 4 tables. Code: https://github.com/bosungan/ScaleShift",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.20134",
-          "url": "https://arxiv.org/abs/2612.20134",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.85,
-          "score_source": "deep",
-          "pick_why": "值得读：机制清晰、B200真实测量充分，是KV cache低比特推理kernel的扎实系统工作",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "quantization",
-            "kernel",
-            "gpu"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.20134v1/fig1_lineage_img.svg",
-              "caption": "Figure 1: Bandwidth utilization of decode attention at batch 16 and 256K context with 32 query / 8 KV heads / 128 head dimension. Each bar is the decode attention kernel optimized for its GPU and KV cache width, from TurboMind Zhang et al. (2025b) on A100 and H100 and from trtllm-gen on B200.",
-              "width": 673,
-              "height": 300,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.20134v1/fig_cache_axes_img.svg",
-              "caption": "Figure 2: (a) Each decoding step quantizes the new key and value token-wise and appends them to the NVFP4 KV cache. (b) The NVFP4 MMA needs blocks along its reduction axis, which the cache matches for K in Q ​ K ⊤ QK^{\\top} but not for V in P ​ V PV .",
-              "width": 639,
-              "height": 443,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.20134v1/fig_ref_roles_img.svg",
-              "caption": "Figure 3: The 16 warps of trtllm-gen (NVFP4) form seven roles, and each arrow names what one role passes to the next.",
-              "width": 673,
-              "height": 173,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.85,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "QK后缩放/PV前缩放+固定max配2^r概率缩放，消除反量化数据流与running-max归约"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "NVFP4 KV cache解码注意力kernel，直击KV cache管理与推理系统核心"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "B200实测，trtllm-gen为baseline，含带宽利用率、消融、三模型精度与vLLM端到端"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "在保持NVFP4格式下用混合精度MMA与块缩放替代逐元素反量化，属实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "NVFP4 KV cache解码注意力在B200上受SM侧反量化数据流与softmax running-max拖累，带宽利用率仅61-66%",
-            "summary": "论文分析trtllm-gen NVFP4解码注意力kernel，发现瓶颈是逐元素反量化经寄存器的数据流和online softmax的running-max归约。ScaleShift将原始FP4 K/V直接送入混合精度MMA，把块缩放移到QK部分结果与P上，并用固定max加2^r概率缩放替代running-max。B200上解码注意力最高1.50x加速、带宽利用率达93%，vLLM端到端吞吐1.15x，精度与trtllm-gen NVFP4相当。",
-            "verdict": "值得读：机制清晰、B200真实测量充分，是KV cache低比特推理kernel的扎实系统工作",
-            "highlights": [
-              "QK后缩放：复制Q沿N轴保留16元素块部分结果，避免逐元素反量化",
-              "PV前缩放：把V块缩放折入P的E5M2 flavor，用mxf8f6f4块缩放恢复s_P",
-              "固定max+2^r概率缩放，消除跨warp归约与correction，Tensor Core利用率12%→57%"
-            ],
-            "evidence": "B200 7.67TB/s，batch16/256K带宽利用率66%→93%，解码注意力1.42x；消融0.83→1.27→1.42x；s_P提升仅0.9-2.4%工作项、开销≤0.75%",
-            "limitations": "softmax开销随query group增大，MLA等大group场景收益受限；batch1小上下文仅1.07-1.15x",
-            "takeaway": "把量化块缩放从逐元素反量化移到MMA输出/输入侧，并用块缩放输入替代running-max，是可迁移的kernel重构思路",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18",
-          "in_focus": true,
-          "standing": 0.511,
-          "low_days": 1,
-          "anchor_rate": 0.06
-        },
-        "2612.14543": {
-          "id": "2612.14543",
-          "title": "Jumpin' Jack Flash: Enabling Long-context Decoding at Scale with ASU",
-          "authors": [
-            "Chenxuan Yao",
-            "Longfei Luo",
-            "Erci Xu",
-            "Yuchong Hu",
-            "Yixiao Gao",
-            "Jun Liu",
-            "Gong Zhang",
-            "Shai Aviram Bergman",
-            "Ji Zhang"
-          ],
-          "published": "2026-12-09T08:16:04Z",
-          "updated": "2026-12-09T08:16:04Z",
-          "primary_category": "cs.AR",
-          "categories": [
-            "cs.AR"
-          ],
-          "comment": "",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.14543",
-          "url": "https://arxiv.org/abs/2612.14543",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.85,
-          "score_source": "deep",
-          "pick_why": "值得读：硬件-软件协同的SSD KV卸载机制讲得清楚，真实原型与消融数据扎实",
-          "pick_topic": "Storage, Network & Data Infra",
-          "pick_tags": [
-            "kv-cache",
-            "ssd",
-            "offloading",
-            "sparse-attention"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.14543v1/tps_vs_batch.svg",
-              "caption": "(a) Throughput scaling of HBM-only and SSD offloading with batch size.",
-              "width": 698,
-              "height": 581,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.14543v1/multiSSD.svg",
-              "caption": "(b) Throughput scaling of SSD offloading with the number of SSDs at batch size 16.",
-              "width": 698,
-              "height": 581,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.14543v1/Compare.svg",
-              "caption": "Figure 2 : Comparison of the storage stacks used by conventional SSD-backed sparse KV offloading and ASU .",
-              "width": 663,
-              "height": 520,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.85,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "控制器百核LPC三级流水+设备内双副本与冲突感知路由，机制具体可迁移"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "SSD卸载稀疏KV cache+与vLLM集成，正中KV cache存储层方向"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "真实ASU原型+8×Ascend 950DT，对比HBM/DRAM/商用SSD，含逐项消融"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "把PC级SolidAttention扩展到DC规模，硬件协同设计增量明确"
-              }
-            },
-            "red_flags": [],
-            "problem": "数据中心规模稀疏注意力解码时，商用SSD的IOPS与尾延迟不足，KV卸载无法扩展",
-            "summary": "ASU是面向数据中心稀疏KV服务的定制存储设备与运行时：硬件侧用百核LPC三级流水控制器、设备内双副本与冲突感知路由压低尾延迟；软件侧用KV_ID直连批量提交和双微批跨层流水隐藏NAND延迟。实测8 MIOPS、P99.99读延迟289μs，1M上下文吞吐达HBM-only的6.25倍，成本降76.4%。",
-            "verdict": "值得读：硬件-软件协同的SSD KV卸载机制讲得清楚，真实原型与消融数据扎实",
-            "highlights": [
-              "百核LPC三级流水(UPS/FPS/BPS)+ASIC哈希/FTL加速，支撑8 MIOPS",
-              "设备内双副本+写串行化+冲突感知路由，P99.99降至289μs",
-              "KV_ID直连与64条批量命令，提交延迟降88.7%",
-              "双微批跨层流水将I/O重叠窗口从240μs扩至1740μs"
-            ],
-            "evidence": "8×Ascend 950DT+64TB ASU原型，GLM-5.2/DeepSeek V3.2，1M上下文54/50 TPS，为HBM-only的6.0/6.25倍；消融1.0→2.4×",
-            "limitations": "依赖定制硬件与UB互连，20% miss率假设，DeepSeek 1M为扩展上下文不评质量",
-            "takeaway": "把KV标识符贯穿到设备端、用设备内副本替代主机侧路由，是卸载系统可借鉴的关键设计",
-            "topic": "Storage, Network & Data Infra"
-          },
-          "held_on": "2026-12-18",
-          "in_focus": true,
-          "standing": 0.956,
-          "low_days": 1
-        },
         "2612.12029": {
           "id": "2612.12029",
           "title": "Rearchitecting the KV Cache for On-CPU LLM Serving",
@@ -7238,82 +7045,6 @@
           "low_days": 7,
           "held_on": "2026-12-24"
         },
-        "2612.40502": {
-          "id": "2612.40502",
-          "title": "The 2KB Token: Attending Directly to a Shared Cross-Layer KV Cache",
-          "authors": [
-            "Lucian Bicsi"
-          ],
-          "published": "2026-12-24T07:40:39Z",
-          "updated": "2026-12-24T07:40:39Z",
-          "primary_category": "cs.LG",
-          "categories": [
-            "cs.LG",
-            "cs.CL",
-            "cs.DC"
-          ],
-          "comment": "12 pages, 2 figures",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.40502",
-          "url": "https://arxiv.org/abs/2612.40502",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 9.05,
-          "score_source": "deep",
-          "pick_why": "值得精读：机制清晰、真实硬件测量充分，是KV cache压缩与decode kernel结合的强系统工作",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "compression",
-            "kernel",
-            "long-context"
-          ],
-          "figures": [],
-          "deep": {
-            "score": 9.05,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "共享跨层2KB int4码+全局/循环扇区切片，折叠投影直接在码空间做注意力，机制具体可迁移"
-              },
-              "fit": {
-                "score": 9.5,
-                "reason": "跨层KV压缩+码空间直接注意力+显存/带宽实测，正中KV cache专题核心"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "L4真实测量，FlashDecoding/SnapKV/KIVI基线，含bit-width与扇区消融及32k RULER"
-              },
-              "novelty": {
-                "score": 8.5,
-                "reason": "MLA式代数吸收后置推广到任意GQA模型，循环扇区与KL healing为实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "长上下文LLM推理的KV cache显存与带宽瓶颈，现有跨层压缩需解压回bf16导致解码变慢",
-            "summary": "KVBits把每token所有层的K/V压成一个共享2KB int4码，每层只读深度局部循环扇区（1.5KB/token/layer），通过折叠投影在Triton kernel中直接对码做注意力，从不物化K/V；用冻结权重的KL自蒸馏训练线性编解码器。Qwen3-4B/Llama-3.1-8B上保留98.8-99.3% bf16精度，24GB L4上支持64并发32k序列、峰值吞吐2.0-5.25倍。",
-            "verdict": "值得精读：机制清晰、真实硬件测量充分，是KV cache压缩与decode kernel结合的强系统工作",
-            "highlights": [
-              "共享跨层int4码+折叠W_K/W_V，注意力直接在码空间完成，零物化",
-              "全局+循环扇区切片使每层HBM流量降至bf16的1/2.67且零近似",
-              "KL healing+重复片段/位置跳变训练解决自由生成复制崩塌"
-            ],
-            "evidence": "L4 24GB：Qwen3-4B 32k B=64达2.05M token、66.6 tok/s（2.01x）；码空间注意力比逐层重建快7.9-9.0x；LongBench 99.32% bf16",
-            "limitations": "prefill延迟与bf16持平；codec固定开销453.8MB需约3100 token回本；仅测至8B模型",
-            "takeaway": "把线性解码器折叠进query/value投影、在压缩码空间直接做注意力，可同时省带宽与显存",
-            "topic": "LLM Serving & Inference",
-            "from_daily": true,
-            "in_focus": true
-          },
-          "in_focus": true,
-          "anchor_rate": 0.03,
-          "standing": 0.133,
-          "low_days": 0,
-          "held_on": "2026-12-25"
-        },
         "iclr26-5137e40ee5": {
           "id": "iclr26-5137e40ee5",
           "title": "FreeKV: Boosting KV Cache Retrieval for Efficient LLM Inference",
@@ -10013,7 +9744,8 @@
         }
       },
       "last_run": "2026-12-30T04:45:32.069680+00:00",
-      "retired": {}
+      "retired": {},
+      "resume_from": "2026-12-27T04:45:39.893460+00:00"
     },
     "Coding Benchmark": {
       "seen": {
@@ -10089,7 +9821,7 @@
         "2612.12385": "2026-12-24",
         "2612.12229": "2026-12-24",
         "2612.11346": "2026-12-24",
-        "2612.11061": "2026-12-24",
+        "2612.11061": "2026-12-31",
         "2612.10848": "2026-12-24",
         "2612.10817": "2026-12-24",
         "2612.10690": "2026-12-24",
@@ -10170,7 +9902,7 @@
         "2612.37939": "2026-12-26",
         "2612.37932": "2026-12-26",
         "2612.37100": "2026-12-26",
-        "2612.37761": "2026-12-25",
+        "2612.37761": "2026-12-31",
         "2612.33016": "2026-12-24",
         "2612.26814": "2026-12-24",
         "2612.26329": "2026-12-24",
@@ -10199,17 +9931,17 @@
         "neurips25-9712b78386": "2026-12-26",
         "iclr25-07d6332ae3": "2026-12-26",
         "2612.42955": "2026-12-30",
-        "2612.47041": "2026-12-30",
-        "2612.46964": "2026-12-30",
-        "2612.46397": "2026-12-30",
-        "2612.46058": "2026-12-30",
-        "2612.45930": "2026-12-30",
-        "2612.44936": "2026-12-30",
-        "2612.44815": "2026-12-30",
-        "2612.44407": "2026-12-30",
-        "2612.43935": "2026-12-30",
-        "2612.43564": "2026-12-30",
-        "2612.43479": "2026-12-30",
+        "2612.47041": "2026-12-31",
+        "2612.46964": "2026-12-31",
+        "2612.46397": "2026-12-31",
+        "2612.46058": "2026-12-31",
+        "2612.45930": "2026-12-31",
+        "2612.44936": "2026-12-31",
+        "2612.44815": "2026-12-31",
+        "2612.44407": "2026-12-31",
+        "2612.43935": "2026-12-31",
+        "2612.43564": "2026-12-31",
+        "2612.43479": "2026-12-31",
         "2612.43177": "2026-12-30"
       },
       "pushed": {
@@ -10320,6 +10052,14 @@
         "2612.44815": {
           "date": "2026-12-30",
           "title": "Understanding and Improving the Reliability of Completion Claims in Agentic Program Repair"
+        },
+        "2612.11061": {
+          "date": "2026-12-31",
+          "title": "DecompilAI: Training LLM Decompilers on Behaviour, Not Tests"
+        },
+        "2612.37761": {
+          "date": "2026-12-31",
+          "title": "When Code Models Inherit Mistakes: A Counterfactual Study of Error Transfer in LLM-Based Program Repair"
         }
       },
       "venues": {
@@ -10546,199 +10286,10 @@
           }
         }
       },
-      "held": {
-        "2612.11061": {
-          "id": "2612.11061",
-          "title": "DecompilAI: Training LLM Decompilers on Behaviour, Not Tests",
-          "authors": [
-            "Shreyas Avadhoot Gosavi"
-          ],
-          "published": "2026-12-07T13:32:39Z",
-          "updated": "2026-12-07T13:32:39Z",
-          "primary_category": "cs.SE",
-          "categories": [
-            "cs.SE",
-            "cs.CR",
-            "cs.LG"
-          ],
-          "comment": "Code: https://github.com/Shreyas652/DecompilAI",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.11061",
-          "url": "https://arxiv.org/abs/2612.11061",
-          "section": "ai",
-          "topics": [
-            "Coding Benchmark"
-          ],
-          "score": 7.55,
-          "score_source": "deep",
-          "pick_why": "值得读：把「行为等价检查」从评测推进到 RL 奖励，并诚实报告污染与奖励不一致，是 coding 评测可靠性的好范例。",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "coding-benchmark",
-            "evaluation",
-            "rl"
-          ],
-          "figures": [],
-          "deep": {
-            "score": 7.55,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 8.0,
-                "reason": "指出 shipped tests 是弱信号（8-33% 通过测试仍行为分歧），并把无测试差分行为检查直接用作 RL 奖励，机制清晰可迁移"
-              },
-              "importance": {
-                "score": 7.0,
-                "reason": "对 LLM 反编译这一子方向有明确价值：给出可复用的行为奖励与评测方法，但影响面限于反编译/代码等价性"
-              },
-              "experiments": {
-                "score": 8.0,
-                "reason": "164 自比较零误报、804 变异体 99% 检出、双种子复现、FreshCode 新集与污染审计，但仅 1.3B 模型 9% epoch、两 seed 方差未定"
-              },
-              "fit": {
-                "score": 7.0,
-                "reason": "属 coding 评测方法（测试充分性、评分可靠性）与 RL 奖励设计，但聚焦反编译而非通用 coding benchmark"
-              },
-              "novelty": {
-                "score": 7.0,
-                "reason": "首次把无测试差分行为检查作为训练奖励，相对 Decompile-Diverge（仅评测）与 D-LiFT（符号执行）有实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "LLM 反编译输出仅以可编译+通过自带测试为信号，无法保证行为等价，且该信号太弱难以做 RL 奖励。",
-            "summary": "论文先量化 HumanEval-Decompile 上 8-33% 通过全部自带测试的输出仍与原函数行为分歧，并指出反向也有因类型拼写导致测试编译失败但行为一致的案例。作者提出 DecompilAI：无预定义测试，按签名与常量生成种子输入加 libFuzzer 语料，在 ASan/UBSan 下并排执行原函数与候选，比较返回值、写内存、可达堆对象与输出。该检查器自比较零误报、检出 41% 测试漏掉的注入 bug，作为唯一奖励做 6 小时 GRPO 使 Decaf-Gen-1.3B 从 27.1% 升至 41.2%，测试通过但分歧比例从 33% 降至 11%。",
-            "verdict": "值得读：把「行为等价检查」从评测推进到 RL 奖励，并诚实报告污染与奖励不一致，是 coding 评测可靠性的好范例。",
-            "highlights": [
-              "量化 shipped tests 的双向失效：8-33% 通过测试仍分歧，另有类型拼写导致测试编译失败但行为一致",
-              "无测试差分检查：签名+常量生成输入、libFuzzer 语料、ASan/UBSan 非对称插桩、比较返回值/内存/堆/输出",
-              "轻量奖励与全量检查仅 0.86-2.2% 不一致，6 小时单卡 GRPO 提升 14 点并降低分歧",
-              "含行为指纹污染审计与 FreshCode 新仓库评测集"
-            ],
-            "evidence": "164 自比较零误报；804 变异体检出 99%（测试漏掉的 182 个中检出 41%）；GRPO 27.1%→41.2%（seed2 41.8%），FreshCode 13.4%→25.8%；AnghaBench 可检查率 2.8%→67%。",
-            "limitations": "no_divergence_found 非等价证明，全局变量未比较；仅 1.3B 模型 9% epoch、两 seed 方差大；训练/评测共享同一实现存在盲点。",
-            "takeaway": "把「无测试差分行为检查」当作可执行奖励的思路可迁移到代码修复、翻译等任务，但需独立 oracle 与污染审计防奖励黑客。",
-            "topic": "LLM, Agents & Reasoning",
-            "votes": [
-              7.55,
-              7.05,
-              8.28
-            ]
-          },
-          "in_focus": true,
-          "standing": 0.8,
-          "low_days": 0,
-          "held_on": "2026-12-23",
-          "anchor_rate": 0.28
-        },
-        "2612.37761": {
-          "id": "2612.37761",
-          "title": "When Code Models Inherit Mistakes: A Counterfactual Study of Error Transfer in LLM-Based Program Repair",
-          "authors": [
-            "Yuvraj Verma"
-          ],
-          "published": "2026-12-22T10:42:08Z",
-          "updated": "2026-12-22T10:42:08Z",
-          "primary_category": "cs.SE",
-          "categories": [
-            "cs.SE",
-            "cs.AI"
-          ],
-          "comment": "20 pages, 14 figures, 8 tables. Code, benchmark pairs, and trial records: https://github.com/vermayuvraj/counterfactual-error-transfer/tree/v1.0.0",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.37761",
-          "url": "https://arxiv.org/abs/2612.37761",
-          "section": "ai",
-          "topics": [
-            "Coding Benchmark"
-          ],
-          "score": 7.5,
-          "score_source": "deep",
-          "pick_why": "值得读：给出可复现的反事实错误转移度量，暴露pass/fail评分的盲点，但模型规模小、任务选择受限",
-          "pick_topic": "LLM, Agents & Reasoning",
-          "pick_tags": [
-            "coding-benchmark",
-            "program-repair",
-            "evaluation"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.37761v1/example.svg",
-              "caption": "Figure 1: A one-digit intervention on HumanEval/60. The reference returns 210 when n = 20 n=20 . Gemma 3 1B returned the value shown in each row at all three decoding seeds.",
-              "width": 476,
-              "height": 88,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.37761v1/workflow.svg",
-              "caption": "Figure 2: Six prompts share one evaluation protocol. The correct input–output example comes from the screening set. All six programs face the same twelve held-out inputs, including when the first program is correct.",
-              "width": 476,
-              "height": 144,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.37761v1/architecture.svg",
-              "caption": "Figure 3: Architecture of the evaluated decoder-only models [ 12 , 13 ] . (a) The draft enters through the prompt. Sampling uses the logits for the next token. (b) A Qwen2.5-Coder block applies RMS normalization before causal grouped-query attention (GQA) and before the gated feed-forward network. Rotary position embeddings (RoPE) act on queries and keys. (c) Width denotes the hidden dimension. (d) Gemma 3 1B interleaves five local attention layers with one global layer.",
-              "width": 476,
-              "height": 268,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 7.5,
-            "uncapped_score": null,
-            "rubric": {
-              "insight": {
-                "score": 7.0,
-                "reason": "提出反事实配对对比H，区分'继承草稿错误'与'独立犯同样错误'，并给出F-R+L分解与掩码AST检验"
-              },
-              "importance": {
-                "score": 7.0,
-                "reason": "揭示pass/fail评分掩盖的draft继承效应，13.04%任务无草稿正确却复现两种错误，对修复评测有明确价值"
-              },
-              "experiments": {
-                "score": 8.0,
-                "reason": "15,300次生成、5模型两面板、6提示交叉、bootstrap与置换检验、5臂正确草稿对照及多重稳健性检查"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中coding benchmark评测方法方向：测试充分性、评分可靠性与coding agent失败分析"
-              },
-              "novelty": {
-                "score": 7.0,
-                "reason": "相对anchoring/重复采样研究，双竞争错误值同输入的反事实设计是明确增量，但模型仅1-14B"
-              }
-            },
-            "red_flags": [],
-            "problem": "pass/fail评分无法区分模型是在继承草稿错误还是独立犯同样错误，需量化修复中的错误转移",
-            "summary": "论文给同一任务两份返回不同错误值的草稿，分别提示模型并比较其复现'展示错误'与'未展示错误'的差值H，构成反事实对比。在104个MBPP+与66个HumanEval+单数字变体上，5个模型共15,300次生成显示Qwen1.5B转移58.70pp、Gemma1B 63.83pp，且13.04%任务无草稿时答对却复现两种草稿错误；正确草稿对照中H为0。",
-            "verdict": "值得读：给出可复现的反事实错误转移度量，暴露pass/fail评分的盲点，但模型规模小、任务选择受限",
-            "highlights": [
-              "反事实配对对比H：同输入两竞争错误，抵消与提示无关的偏好",
-              "F-R+L分解与掩码AST检验，区分复制与真实行为继承",
-              "13.04%任务无草稿正确却复现两种错误，揭示评分盲点"
-            ],
-            "evidence": "15,300次生成；Qwen1.5B归档H=58.70pp[52.29,64.95]，Gemma1B单数字63.83pp；正确草稿对照H_CD=0.00pp",
-            "limitations": "仅1-14B模型、单面板种子少、任务经筛选需两个可区分错误，跨面板差异不能因果归因",
-            "takeaway": "评测修复能力时应报告区分性输入上的具体返回值，而非只看测试通过率",
-            "topic": "LLM, Agents & Reasoning",
-            "votes": [
-              7.5,
-              7.5,
-              7.5
-            ]
-          },
-          "in_focus": true,
-          "standing": 0.6,
-          "low_days": 0,
-          "held_on": "2026-12-24",
-          "anchor_rate": 0.28
-        }
-      },
+      "held": {},
       "last_run": "2026-12-30T04:45:32.069680+00:00",
-      "retired": {}
+      "retired": {},
+      "resume_from": "2026-12-27T04:45:39.893460+00:00"
     }
   }
 }
