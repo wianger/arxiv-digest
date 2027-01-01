@@ -230,12 +230,12 @@
         "2612.14381": "2026-12-19",
         "2612.14344": "2026-12-19",
         "2612.13943": "2026-12-19",
-        "2612.12029": "2026-12-19",
-        "2612.11674": "2026-12-19",
+        "2612.12029": "2027-01-01",
+        "2612.11674": "2027-01-01",
         "2612.11419": "2026-12-19",
         "2612.10360": "2026-12-19",
         "2612.07778": "2026-12-19",
-        "2612.07603": "2026-12-19",
+        "2612.07603": "2027-01-01",
         "2612.07395": "2026-12-19",
         "2612.05370": "2026-12-19",
         "2612.05145": "2026-12-19",
@@ -376,32 +376,32 @@
         "2612.41967": "2026-12-29",
         "2612.41954": "2026-12-29",
         "2612.41824": "2026-12-29",
-        "2612.47041": "2026-12-31",
-        "2612.46915": "2026-12-31",
-        "2612.46785": "2026-12-31",
-        "2612.46644": "2026-12-31",
-        "2612.46264": "2026-12-31",
-        "2612.45583": "2026-12-31",
-        "2612.45497": "2026-12-31",
-        "2612.45354": "2026-12-31",
-        "2612.45999": "2026-12-31",
-        "2612.45239": "2026-12-31",
-        "2612.45137": "2026-12-31",
-        "2612.45125": "2026-12-31",
-        "2612.44947": "2026-12-31",
-        "2612.44916": "2026-12-31",
-        "2612.44913": "2026-12-31",
-        "2612.44428": "2026-12-31",
-        "2612.44181": "2026-12-31",
-        "2612.44062": "2026-12-31",
-        "2612.43682": "2026-12-31",
-        "2612.43564": "2026-12-31",
-        "2612.43487": "2026-12-31",
-        "2612.43476": "2026-12-31",
-        "2612.43473": "2026-12-31",
-        "2612.43420": "2026-12-31",
-        "2612.43371": "2026-12-31",
-        "2612.43328": "2026-12-31",
+        "2612.47041": "2027-01-01",
+        "2612.46915": "2027-01-01",
+        "2612.46785": "2027-01-01",
+        "2612.46644": "2027-01-01",
+        "2612.46264": "2027-01-01",
+        "2612.45583": "2027-01-01",
+        "2612.45497": "2027-01-01",
+        "2612.45354": "2027-01-01",
+        "2612.45999": "2027-01-01",
+        "2612.45239": "2027-01-01",
+        "2612.45137": "2027-01-01",
+        "2612.45125": "2027-01-01",
+        "2612.44947": "2027-01-01",
+        "2612.44916": "2027-01-01",
+        "2612.44913": "2027-01-01",
+        "2612.44428": "2027-01-01",
+        "2612.44181": "2027-01-01",
+        "2612.44062": "2027-01-01",
+        "2612.43682": "2027-01-01",
+        "2612.43564": "2027-01-01",
+        "2612.43487": "2027-01-01",
+        "2612.43476": "2027-01-01",
+        "2612.43473": "2027-01-01",
+        "2612.43420": "2027-01-01",
+        "2612.43371": "2027-01-01",
+        "2612.43328": "2027-01-01",
         "2612.43177": "2026-12-30"
       },
       "pushed": {
@@ -556,12 +556,24 @@
         "2612.14543": {
           "date": "2026-12-31",
           "title": "Jumpin' Jack Flash: Enabling Long-context Decoding at Scale with ASU"
+        },
+        "2612.12029": {
+          "date": "2027-01-01",
+          "title": "Rearchitecting the KV Cache for On-CPU LLM Serving"
+        },
+        "2612.11674": {
+          "date": "2027-01-01",
+          "title": "Sieve: Adaptive Late Materialization of FP8 KV for Sparse-Attention Prefill"
+        },
+        "2612.07603": {
+          "date": "2027-01-01",
+          "title": "Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving"
         }
       },
       "venues": {
         "listings": {
           "osdi-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 137,
             "matched": 4
           },
@@ -571,7 +583,7 @@
             "matched": 0
           },
           "nsdi-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 151,
             "matched": 3
           },
@@ -581,7 +593,7 @@
             "matched": 0
           },
           "fast-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 46,
             "matched": 2
           },
@@ -591,7 +603,7 @@
             "matched": 0
           },
           "atc-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 0
           },
           "atc-2025": {
@@ -600,7 +612,7 @@
             "matched": 1
           },
           "sosp-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 62,
             "matched": 0
           },
@@ -610,7 +622,7 @@
             "matched": 0
           },
           "eurosys-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 138,
             "matched": 0
           },
@@ -620,7 +632,7 @@
             "matched": 0
           },
           "asplos-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 155,
             "matched": 1
           },
@@ -630,7 +642,7 @@
             "matched": 1
           },
           "sigcomm-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 0
           },
           "sigcomm-2025": {
@@ -639,7 +651,7 @@
             "matched": 1
           },
           "sigmod-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 354,
             "matched": 3
           },
@@ -649,7 +661,7 @@
             "matched": 0
           },
           "vldb-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 445,
             "matched": 3
           },
@@ -659,7 +671,7 @@
             "matched": 0
           },
           "isca-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 189,
             "matched": 2
           },
@@ -669,9 +681,9 @@
             "matched": 1
           },
           "micro-2026": {
-            "checked": "2026-12-25",
-            "papers": 0,
-            "matched": 0
+            "checked": "2027-01-01",
+            "papers": 238,
+            "matched": 2
           },
           "micro-2025": {
             "checked": "2026-12-25",
@@ -679,7 +691,7 @@
             "matched": 1
           },
           "hpca-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 123,
             "matched": 3
           },
@@ -689,7 +701,7 @@
             "matched": 0
           },
           "mlsys-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 135,
             "matched": 4
           },
@@ -699,7 +711,7 @@
             "matched": 2
           },
           "neurips-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 0
           },
           "neurips-2025": {
@@ -708,7 +720,7 @@
             "matched": 24
           },
           "iclr-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 5351,
             "matched": 15
           },
@@ -718,7 +730,7 @@
             "matched": 7
           },
           "icml-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 6552,
             "matched": 26
           },
@@ -726,6 +738,78 @@
             "checked": "2026-12-25",
             "papers": 3330,
             "matched": 8
+          },
+          "osdi-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "nsdi-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "fast-2027": {
+            "checked": "2027-01-01",
+            "papers": 58,
+            "matched": 1
+          },
+          "atc-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "sosp-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "eurosys-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "asplos-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "sigcomm-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "sigmod-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "vldb-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "isca-2027": {
+            "checked": "2027-01-01",
+            "papers": 0,
+            "matched": 0
+          },
+          "micro-2027": {
+            "checked": "2027-01-01",
+            "papers": 0,
+            "matched": 0
+          },
+          "hpca-2027": {
+            "checked": "2027-01-01",
+            "papers": 0,
+            "matched": 0
+          },
+          "mlsys-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "neurips-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "iclr-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "icml-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
           }
         },
         "pending": {
@@ -740,8 +824,8 @@
             "source_name": "ASPLOS",
             "section": "infra",
             "added": "2026-12-18",
-            "attempts": 2,
-            "next_try": "2027-01-01"
+            "attempts": 3,
+            "next_try": "2027-01-08"
           },
           "sigmod26-11453749168": {
             "id": "sigmod26-11453749168",
@@ -754,8 +838,8 @@
             "source_name": "SIGMOD",
             "section": "infra",
             "added": "2026-12-18",
-            "attempts": 2,
-            "next_try": "2027-01-01"
+            "attempts": 3,
+            "next_try": "2027-01-08"
           },
           "sigmod26-11453769778": {
             "id": "sigmod26-11453769778",
@@ -768,8 +852,8 @@
             "source_name": "SIGMOD",
             "section": "infra",
             "added": "2026-12-18",
-            "attempts": 2,
-            "next_try": "2027-01-01"
+            "attempts": 3,
+            "next_try": "2027-01-08"
           },
           "isca26-isca66397-2026-00079": {
             "id": "isca26-isca66397-2026-00079",
@@ -782,8 +866,8 @@
             "source_name": "ISCA",
             "section": "infra",
             "added": "2026-12-18",
-            "attempts": 2,
-            "next_try": "2027-01-01"
+            "attempts": 3,
+            "next_try": "2027-01-08"
           },
           "isca26-isca66397-2026-00037": {
             "id": "isca26-isca66397-2026-00037",
@@ -796,8 +880,8 @@
             "source_name": "ISCA",
             "section": "infra",
             "added": "2026-12-18",
-            "attempts": 2,
-            "next_try": "2027-01-01"
+            "attempts": 3,
+            "next_try": "2027-01-08"
           },
           "micro25-3725843-3756116": {
             "id": "micro25-3725843-3756116",
@@ -810,8 +894,8 @@
             "source_name": "MICRO",
             "section": "infra",
             "added": "2026-12-18",
-            "attempts": 2,
-            "next_try": "2027-01-01"
+            "attempts": 3,
+            "next_try": "2027-01-08"
           },
           "hpca26-hpca68181-2026-11408492": {
             "id": "hpca26-hpca68181-2026-11408492",
@@ -824,8 +908,8 @@
             "source_name": "HPCA",
             "section": "infra",
             "added": "2026-12-18",
-            "attempts": 2,
-            "next_try": "2027-01-01"
+            "attempts": 3,
+            "next_try": "2027-01-08"
           },
           "mlsys26-d19477d1-d": {
             "id": "mlsys26-d19477d1-d",
@@ -838,8 +922,34 @@
             "source_name": "MLSys",
             "section": "infra",
             "added": "2026-12-18",
-            "attempts": 2,
-            "next_try": "2027-01-01"
+            "attempts": 3,
+            "next_try": "2027-01-08"
+          },
+          "fast27-yang-jin": {
+            "id": "fast27-yang-jin",
+            "title": "TreePass: Lightweight Tree-Guided Cache Management for B+-tree Key-Value Stores",
+            "authors": "Jin Yang; Hyeonseok Oh; Young-ri Choi",
+            "url": "https://www.usenix.org/conference/fast27/presentation/yang-jin",
+            "pdf": "https://www.usenix.org/system/files/fast27-yang-jin.pdf",
+            "venue": "FAST 2027",
+            "year": 2027,
+            "source_name": "FAST",
+            "section": "infra",
+            "added": "2027-01-01"
+          },
+          "micro26-micro67795-2026-00123": {
+            "id": "micro26-micro67795-2026-00123",
+            "title": "Helios: Enabling Dynamic KV Cache Management for Near-Memory Processing via Hybrid-Bonding-based 3D-DRAM",
+            "authors": "Cong Li; Yihan Yin; Chenhao Xue; Zhao Wang; Fujun Bai; Yixin Guo; Xiping Jiang; Qiang Wu; Yuan Xie; Guangyu Sun",
+            "url": "https://doi.org/10.1109/micro67795.2026.00123",
+            "via_arxiv": true,
+            "venue": "MICRO 2026",
+            "year": 2026,
+            "source_name": "MICRO",
+            "section": "infra",
+            "added": "2027-01-01",
+            "attempts": 1,
+            "next_try": "2027-01-08"
           }
         },
         "done": {
@@ -1362,324 +1472,15 @@
             "date": "2026-12-30",
             "outcome": "held",
             "score": 8.68
+          },
+          "micro26-micro67795-2026-00030": {
+            "date": "2027-01-01",
+            "outcome": "on_arxiv",
+            "arxiv": "2611.29497"
           }
         }
       },
       "held": {
-        "2612.12029": {
-          "id": "2612.12029",
-          "title": "Rearchitecting the KV Cache for On-CPU LLM Serving",
-          "authors": [
-            "Gyuyeong Kim",
-            "Soobin Cho"
-          ],
-          "published": "2026-12-07T20:18:37Z",
-          "updated": "2026-12-07T20:18:37Z",
-          "primary_category": "cs.OS",
-          "categories": [
-            "cs.OS",
-            "cs.AI"
-          ],
-          "comment": "Code: https://github.com/GyuyeongKim/TileKV-public",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.12029",
-          "url": "https://arxiv.org/abs/2612.12029",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.85,
-          "score_source": "deep",
-          "pick_why": "值得读：机制清晰、真实AMX硬件测量充分，是CPU侧KV cache设计的少见系统工作",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "cpu-serving",
-            "prefix-cache",
-            "quantization"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.12029v1/fig_cmp.svg",
-              "caption": "Figure 1: Comparison to vLLM for a step with two decode requests and a hit request of 99 new tokens over 8K cached tokens. ❶ vLLM makes 52 passes over the prefix, and TileKV two. ❷ vLLM converts FP8 KV at every read, and TileKV multiplies 8-bit KV as stored. ❸ TileKV counts the time of reading cached tokens, not only new tokens, to keep the TPOT SLO.",
-              "width": 668,
-              "height": 113,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.12029v1/fig_motiv_interf.svg",
-              "caption": "(a) Hit interference",
-              "width": 335,
-              "height": 234,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.12029v1/fig_motiv_kvbytes.svg",
-              "caption": "(b) FP8 KV on a CPU",
-              "width": 335,
-              "height": 232,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.85,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "共享读hit attention把GQA头与新token堆进tile、INT8 engine-native KV免转换、按读KV时间组step，机制具体可迁移"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中KV cache管理：前缀缓存、量化格式、调度与TPOT SLO，属LLM serving核心"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "Xeon AMX真实硬件，vLLM/SGLang/Sarathi/SLOs-Serve/P-D五基线，8负载+消融+硬件计数器"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "指出GPU KV缓存两前提在CPU失效，INT8免转换与共享读组合是实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "CPU矩阵引擎上前缀缓存命中请求反复读KV、量化需类型转换，导致TPOT SLO被击穿",
-            "summary": "TileKV针对CPU+AMX的LLM服务重设计KV cache：共享读hit attention把新token与GQA头堆入tile，使前缀只读几次；INT8 engine-native KV带每token每头scale，矩阵引擎直接乘免转换；按预测读KV时间组step保TPOT SLO。在vLLM+AMX上goodput最高提升48.3x，精度与16-bit KV持平。",
-            "verdict": "值得读：机制清晰、真实AMX硬件测量充分，是CPU侧KV cache设计的少见系统工作",
-            "highlights": [
-              "共享读hit attention：99新token/8K前缀从52次读降到2次",
-              "INT8 engine-native KV：每token每KV头scale，免类型转换，容量1.94x",
-              "上下文感知step formation：成本模型含缓存读时间，误差从50%降到10%"
-            ],
-            "evidence": "Xeon Gold 5512U 28核AMX，Qwen3-8B/Llama-3.1-8B/Qwen3-30B-A3B，LooGLE goodput 48.3x，warm 16K 4.12x，TPOT达标96.2% vs 69.9%",
-            "limitations": "仅Intel AMX实现，其他矩阵引擎需重排布局；未做跨实例前缀复制与SSD分层",
-            "takeaway": "把KV cache优化目标从容量转向读KV时间，并让量化格式匹配硬件乘法单元",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18",
-          "in_focus": true,
-          "standing": 0.333,
-          "low_days": 0,
-          "anchor_rate": 0.06
-        },
-        "2612.11674": {
-          "id": "2612.11674",
-          "title": "Sieve: Adaptive Late Materialization of FP8 KV for Sparse-Attention Prefill",
-          "authors": [
-            "Siran Liu",
-            "Changxu Shao",
-            "Jie Hu",
-            "Qian Cheng",
-            "Guancheng Du",
-            "Weikang Wu",
-            "Donghua Jiang",
-            "Theo Tang",
-            "Haimeng Ren",
-            "Zhonghan Lin",
-            "Chuwen Zhang",
-            "Runzhi Fan",
-            "Shengying Wei",
-            "Haipeng Ming",
-            "Yang Xue",
-            "Wei Liu",
-            "Kai Liu",
-            "Jianchen Zhu"
-          ],
-          "published": "2026-12-07T18:49:45Z",
-          "updated": "2026-12-07T18:49:45Z",
-          "primary_category": "cs.DC",
-          "categories": [
-            "cs.DC"
-          ],
-          "comment": "11 pages, 10 figures",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.11674",
-          "url": "https://arxiv.org/abs/2612.11674",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.85,
-          "score_source": "deep",
-          "pick_why": "值得精读：机制具体、实验扎实、可直接迁移到FP8/低比特KV的稀疏注意力serving系统。",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "fp8",
-            "sparse-attention",
-            "prefill"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.11674v1/f2_approaches_1col.svg",
-              "caption": "Figure 1. Sieve converts only the entries that an append reads, each once, inside the attention kernel. On an append with 192 queries on one GPU and a 300K-token context, whole-context conversion converts all 300K entries, per-query conversion 393K across its queries, and Sieve only the 28.9K-entry union, once.",
-              "width": 476,
-              "height": 243,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.11674v1/f1_workload_2col.png",
-              "caption": "Figure 2. Agentic prefill traffic is dominated by appends. (a) New and cached tokens of each request of an agentic trace. (b) Each type’s share of the requests, of the new tokens, and of the entries that whole-context conversion converts. (c) Share of prefill steps that contain each type; mixed steps contain two or three types.",
-              "width": 476,
-              "height": 123,
-              "alt": "Refer to caption",
-              "kind": "raster"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.11674v1/f3_overlap_2col.svg",
-              "caption": "Figure 3. The queries of an append read a small, overlapping, and scattered part of its context. (a) Coverage ρ \\rho : the share of its extent that a request reads; whole-context conversion converts all of it. (b) Share of selections that two queries of an append have in common, against the distance between them. (c) Coverage of short appends and the share of 64-token pages that their selections touch, as medians with interquartile ranges.",
-              "width": 476,
-              "height": 129,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.85,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "按请求在GPU上自适应选择union/extent转换，转换warp组隐藏于持久注意力kernel，有序claiming保证部分驻留不死锁"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中KV cache管理：FP8 KV延迟物化、稀疏注意力prefill、vLLM集成"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "8卡数据中心GPU回放agentic trace，多baseline含BF16上界，逐项消融，bitwise一致验证"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "将列存late materialization引入KV转换，per-request GPU决策+融合隐藏+有界ring为实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "Agentic append prefill中FP8 KV转BF16：全量转换浪费3-20倍，逐query转换重复约11次",
-            "summary": "Sieve针对agentic prefill中append只读长上下文5-31%且高度重叠的特点，在GPU上按请求选择转换union或全extent，用独立converter warp组在持久注意力kernel内隐藏转换，写入固定大小ring，并以有序claiming在部分驻留下无死锁。输出与全量转换bitwise一致，trace上append步骤快1.43倍、平均1.32倍。",
-            "verdict": "值得精读：机制具体、实验扎实、可直接迁移到FP8/低比特KV的稀疏注意力serving系统。",
-            "highlights": [
-              "per-request GPU自适应策略：容量/复用规则+线性计数估计union覆盖率",
-              "converter warp组与注意力warp组同块，寄存器内转换写ring，不占shared memory",
-              "有序claiming+全局计数器保证部分驻留下无死锁，可让出SM给通信kernel",
-              "固定大小ring按位置索引，避免union映射表在gather关键路径"
-            ],
-            "evidence": "8卡节点回放Hy4 trace，k=2048，8路CP；append步骤1.43x、全trace 1.32x、短append 1.56x，比per-query快1.96x；转换字节中位数22%；planner 0.04-0.17ms",
-            "limitations": "仅评估DSA+MLA单模型单节点；短append注意力太短仍难完全隐藏转换；依赖indexer输出",
-            "takeaway": "把列存late materialization思想用于KV反量化：按请求决策+融合隐藏+有界缓冲，可推广到4/2-bit KV",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18",
-          "in_focus": true,
-          "standing": 0.744,
-          "low_days": 2
-        },
-        "2612.07603": {
-          "id": "2612.07603",
-          "title": "Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving",
-          "authors": [
-            "Runguo Li",
-            "Dezhen Lu",
-            "Lingxiang Gao"
-          ],
-          "published": "2026-12-04T14:57:40Z",
-          "updated": "2026-12-07T15:25:50Z",
-          "primary_category": "cs.LG",
-          "categories": [
-            "cs.LG",
-            "cs.CL",
-            "cs.DC"
-          ],
-          "comment": "15 pages, 7 figures, 5 tables",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2612.07603",
-          "url": "https://arxiv.org/abs/2612.07603",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.85,
-          "score_source": "deep",
-          "pick_why": "值得精读：机制清晰、理论+真实硬件测量完整，是KV/状态缓存管理的可迁移设计",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "hybrid-llm",
-            "quantization",
-            "prefix-cache"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2612.07603v2/fig2_motivation.svg",
-              "caption": "Figure 2 : The two costs of serving the recurrent state today. (a) Qwen3.5-9B decoding MATH-500 rollouts: each fp32 slot removed from the per-request reservation admits more requests and raises throughput, although the state pool is at most 62% used at every cap. (b) Change in MATH-500 accuracy when the running state is compressed (paired over 500 problems, two samples each, ± \\pm 1 s.e.); StateTier compresses only resting copies.",
-              "width": 476,
-              "height": 153,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.07603v2/fig3_restore.svg",
-              "caption": "Figure 3 : A resting error is harmless. (a) Fraction of a state perturbation that remains after L L decoded tokens, over all linear-attention heads of Qwen3.5-9B on four input sources (solid: median head; dotted: 90th-percentile head on agent traces); it never exceeds its initial size (Lemma 3.1 ). (b) Agreement of the next agent action with an uncached reference on multi-turn agent traces, where every turn resumes from a cached state. Value-axis int8 checkpoints (ours) match fp32 checkpoints; key-axis checkpoints do not.",
-              "width": 476,
-              "height": 155,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2612.07603v2/fig4_pool.svg",
-              "caption": "Figure 4 : The elastic state pool. Running states, resting checkpoints and KV share one byte buffer, and the checkpoint region floats between the other two. A state rests in int8 between turns and is copied back into an fp32 running state when the conversation resumes.",
-              "width": 476,
-              "height": 244,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.85,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "区分运行态/静止态误差机制，证明收缩界与值轴int8量化界，弹性池+字节可行准入+GD-Size驱逐"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中KV cache管理：混合模型循环状态checkpoint、前缀缓存、显存池与驱逐策略"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "RTX 4090/6000 Ada/PRO 6000/B200真实测量，SGLang/vLLM多baseline，逐组件消融与误差界验证"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "首次分离运行态与静止态精度需求，值轴int8 checkpoint免校准，增量明确"
-              }
-            },
-            "red_flags": [],
-            "problem": "混合模型循环状态checkpoint导致槽位预留限制并发，压缩运行态又损失推理精度",
-            "summary": "针对混合线性注意力/SSM模型，论文指出运行态每步舍入误差累积而静止态误差被递推收缩，故运行态保持fp32、所有快照/前缀checkpoint以值轴int8按需分配，并用弹性内存池统一运行态、checkpoint与KV，配合字节可行准入和GD-Size驱逐。在Qwen3.5/Nemotron上精度与fp32持平，吞吐达SGLang最佳精确配置2.2倍，TTFT降两个数量级。",
-            "verdict": "值得精读：机制清晰、理论+真实硬件测量完整，是KV/状态缓存管理的可迁移设计",
-            "highlights": [
-              "运行态fp32、静止态值轴int8 checkpoint，误差收缩界免校准",
-              "弹性池统一运行态/checkpoint/KV，字节可行准入与页级移动",
-              "checkpoint+KV联合单元按GD-Size驱逐，优于LRU 6-14%"
-            ],
-            "evidence": "Nemotron多轮：TTFT 92s→0.5s，吞吐约2倍no-buffer；Qwen3.5-9B agent 1695 vs 1466 tok/s；bf16运行态MATH-500掉11分，StateTier±0.7内",
-            "limitations": "仅单GPU、GPU内前缀缓存，未覆盖CPU/SSD分层与投机解码；运行态fp32带宽成本仍在",
-            "takeaway": "精度应跟随副本用途：被反复改写的状态保精确，只读一次的副本可压缩并靠递推收缩误差",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18",
-          "in_focus": true,
-          "standing": 0.856,
-          "low_days": 2,
-          "anchor_rate": 0.62
-        },
         "2611.40264": {
           "id": "2611.40264",
           "title": "PrefixChain: Compact Prefix Caching for Hybrid LLMs",
@@ -9931,17 +9732,17 @@
         "neurips25-9712b78386": "2026-12-26",
         "iclr25-07d6332ae3": "2026-12-26",
         "2612.42955": "2026-12-30",
-        "2612.47041": "2026-12-31",
-        "2612.46964": "2026-12-31",
-        "2612.46397": "2026-12-31",
-        "2612.46058": "2026-12-31",
-        "2612.45930": "2026-12-31",
-        "2612.44936": "2026-12-31",
-        "2612.44815": "2026-12-31",
-        "2612.44407": "2026-12-31",
-        "2612.43935": "2026-12-31",
-        "2612.43564": "2026-12-31",
-        "2612.43479": "2026-12-31",
+        "2612.47041": "2027-01-01",
+        "2612.46964": "2027-01-01",
+        "2612.46397": "2027-01-01",
+        "2612.46058": "2027-01-01",
+        "2612.45930": "2027-01-01",
+        "2612.44936": "2027-01-01",
+        "2612.44815": "2027-01-01",
+        "2612.44407": "2027-01-01",
+        "2612.43935": "2027-01-01",
+        "2612.43564": "2027-01-01",
+        "2612.43479": "2027-01-01",
         "2612.43177": "2026-12-30"
       },
       "pushed": {
@@ -10065,7 +9866,7 @@
       "venues": {
         "listings": {
           "osdi-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 137,
             "matched": 0
           },
@@ -10075,7 +9876,7 @@
             "matched": 0
           },
           "nsdi-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 151,
             "matched": 0
           },
@@ -10085,7 +9886,7 @@
             "matched": 0
           },
           "fast-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 46,
             "matched": 0
           },
@@ -10095,7 +9896,7 @@
             "matched": 0
           },
           "atc-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 0
           },
           "atc-2025": {
@@ -10104,7 +9905,7 @@
             "matched": 0
           },
           "sosp-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 62,
             "matched": 0
           },
@@ -10114,7 +9915,7 @@
             "matched": 0
           },
           "eurosys-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 138,
             "matched": 0
           },
@@ -10124,7 +9925,7 @@
             "matched": 0
           },
           "asplos-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 155,
             "matched": 0
           },
@@ -10134,7 +9935,7 @@
             "matched": 0
           },
           "sigcomm-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 0
           },
           "sigcomm-2025": {
@@ -10153,7 +9954,7 @@
             "matched": 0
           },
           "vldb-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 445,
             "matched": 0
           },
@@ -10163,7 +9964,7 @@
             "matched": 0
           },
           "isca-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 189,
             "matched": 0
           },
@@ -10173,8 +9974,8 @@
             "matched": 0
           },
           "micro-2026": {
-            "checked": "2026-12-25",
-            "papers": 0,
+            "checked": "2027-01-01",
+            "papers": 238,
             "matched": 0
           },
           "micro-2025": {
@@ -10183,7 +9984,7 @@
             "matched": 0
           },
           "hpca-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 123,
             "matched": 0
           },
@@ -10193,7 +9994,7 @@
             "matched": 0
           },
           "mlsys-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 135,
             "matched": 0
           },
@@ -10203,7 +10004,7 @@
             "matched": 0
           },
           "neurips-2026": {
-            "checked": "2026-12-25",
+            "checked": "2027-01-01",
             "papers": 0
           },
           "neurips-2025": {
@@ -10230,6 +10031,78 @@
             "checked": "2026-12-25",
             "papers": 3330,
             "matched": 0
+          },
+          "osdi-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "nsdi-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "fast-2027": {
+            "checked": "2027-01-01",
+            "papers": 58,
+            "matched": 0
+          },
+          "atc-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "sosp-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "eurosys-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "asplos-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "sigcomm-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "sigmod-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "vldb-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "isca-2027": {
+            "checked": "2027-01-01",
+            "papers": 0,
+            "matched": 0
+          },
+          "micro-2027": {
+            "checked": "2027-01-01",
+            "papers": 0,
+            "matched": 0
+          },
+          "hpca-2027": {
+            "checked": "2027-01-01",
+            "papers": 0,
+            "matched": 0
+          },
+          "mlsys-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "neurips-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "iclr-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
+          },
+          "icml-2027": {
+            "checked": "2027-01-01",
+            "papers": 0
           }
         },
         "pending": {},
