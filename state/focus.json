@@ -249,7 +249,7 @@
         "2611.41720": "2026-12-19",
         "2611.40469": "2026-12-19",
         "2611.40457": "2026-12-19",
-        "2611.40264": "2026-12-19",
+        "2611.40264": "2027-01-02",
         "2611.39994": "2026-12-19",
         "2611.39751": "2026-12-19",
         "2611.38968": "2026-12-19",
@@ -260,7 +260,7 @@
         "2611.32545": "2026-12-19",
         "2611.30417": "2026-12-19",
         "2611.29006": "2026-12-19",
-        "2611.27596": "2026-12-19",
+        "2611.27596": "2027-01-02",
         "2611.28171": "2026-12-19",
         "2611.26857": "2026-12-19",
         "2611.26106": "2026-12-19",
@@ -282,7 +282,7 @@
         "2612.01782": "2026-12-19",
         "2612.00909": "2026-12-19",
         "2611.39144": "2026-12-19",
-        "2611.36893": "2026-12-19",
+        "2611.36893": "2027-01-02",
         "2611.35764": "2026-12-19",
         "2611.32264": "2026-12-19",
         "2611.31105": "2026-12-19",
@@ -376,32 +376,32 @@
         "2612.41967": "2026-12-29",
         "2612.41954": "2026-12-29",
         "2612.41824": "2026-12-29",
-        "2612.47041": "2027-01-01",
-        "2612.46915": "2027-01-01",
-        "2612.46785": "2027-01-01",
-        "2612.46644": "2027-01-01",
-        "2612.46264": "2027-01-01",
-        "2612.45583": "2027-01-01",
-        "2612.45497": "2027-01-01",
-        "2612.45354": "2027-01-01",
-        "2612.45999": "2027-01-01",
-        "2612.45239": "2027-01-01",
-        "2612.45137": "2027-01-01",
-        "2612.45125": "2027-01-01",
-        "2612.44947": "2027-01-01",
-        "2612.44916": "2027-01-01",
-        "2612.44913": "2027-01-01",
-        "2612.44428": "2027-01-01",
-        "2612.44181": "2027-01-01",
-        "2612.44062": "2027-01-01",
-        "2612.43682": "2027-01-01",
-        "2612.43564": "2027-01-01",
-        "2612.43487": "2027-01-01",
-        "2612.43476": "2027-01-01",
-        "2612.43473": "2027-01-01",
-        "2612.43420": "2027-01-01",
-        "2612.43371": "2027-01-01",
-        "2612.43328": "2027-01-01",
+        "2612.47041": "2027-01-02",
+        "2612.46915": "2027-01-02",
+        "2612.46785": "2027-01-02",
+        "2612.46644": "2027-01-02",
+        "2612.46264": "2027-01-02",
+        "2612.45583": "2027-01-02",
+        "2612.45497": "2027-01-02",
+        "2612.45354": "2027-01-02",
+        "2612.45999": "2027-01-02",
+        "2612.45239": "2027-01-02",
+        "2612.45137": "2027-01-02",
+        "2612.45125": "2027-01-02",
+        "2612.44947": "2027-01-02",
+        "2612.44916": "2027-01-02",
+        "2612.44913": "2027-01-02",
+        "2612.44428": "2027-01-02",
+        "2612.44181": "2027-01-02",
+        "2612.44062": "2027-01-02",
+        "2612.43682": "2027-01-02",
+        "2612.43564": "2027-01-02",
+        "2612.43487": "2027-01-02",
+        "2612.43476": "2027-01-02",
+        "2612.43473": "2027-01-02",
+        "2612.43420": "2027-01-02",
+        "2612.43371": "2027-01-02",
+        "2612.43328": "2027-01-02",
         "2612.43177": "2026-12-30"
       },
       "pushed": {
@@ -568,6 +568,18 @@
         "2612.07603": {
           "date": "2027-01-01",
           "title": "Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving"
+        },
+        "2611.40264": {
+          "date": "2027-01-02",
+          "title": "PrefixChain: Compact Prefix Caching for Hybrid LLMs"
+        },
+        "2611.36893": {
+          "date": "2027-01-02",
+          "title": "WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs"
+        },
+        "2611.27596": {
+          "date": "2027-01-02",
+          "title": "Isonomy: Isolating Every Request from Timing Side Channels at Nearly Full-Sharing Throughput in Multi-Instance LLM Prefill"
         }
       },
       "venues": {
@@ -1481,312 +1493,6 @@
         }
       },
       "held": {
-        "2611.40264": {
-          "id": "2611.40264",
-          "title": "PrefixChain: Compact Prefix Caching for Hybrid LLMs",
-          "authors": [
-            "Genglin Wang",
-            "Wangsong Yin",
-            "Liekang Zeng",
-            "Yeerzhati Abudunuer",
-            "Haoxuan Xu",
-            "Zhenyu Yan",
-            "Guoliang Xing"
-          ],
-          "published": "2026-11-30T01:47:43Z",
-          "updated": "2026-11-30T01:47:43Z",
-          "primary_category": "cs.DC",
-          "categories": [
-            "cs.DC",
-            "cs.LG"
-          ],
-          "comment": "16 pages, including references",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2611.40264",
-          "url": "https://arxiv.org/abs/2611.40264",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.85,
-          "score_source": "deep",
-          "pick_why": "值得读：机制清晰、真实硬件测量充分，是KV/状态缓存压缩的可迁移设计",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "prefix-caching",
-            "hybrid-llm",
-            "compression"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2611.40264v1/x1.png",
-              "caption": "Figure 1: KV cache and recurrent state for prefix caching. (a) Token-indexed KV cache allows prefix reuse by slicing. (b) The recurrent state is overwritten in place.",
-              "width": 628,
-              "height": 375,
-              "alt": "Refer to caption",
-              "kind": "raster"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.40264v1/x2.svg",
-              "caption": "Figure 2: A hybrid LLM architecture, using Qwen3.8-27B as an example: (a) the layer stack and a GDN decoder block; (b) GDN dataflow. Q/K L2 Norm, Q/K head sharing, intermediate reshaping, and the final RMSNorm are omitted for clarity.",
-              "width": 663,
-              "height": 357,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.40264v1/x3.svg",
-              "caption": "Figure 3: Dynamic prefix hit patterns in different LLM workloads, including multi-branch exploration in Tree-of-Thoughts [ 61 ] and history revision in SWE-agent [ 54 ] .",
-              "width": 698,
-              "height": 410,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.85,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "闭环I/P链低秩残差编码+按头rank分配+融合重建kernel，机制具体可迁移"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中KV cache管理：混合模型前缀缓存压缩、GPU编码/重建与淘汰"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "三模型四负载真实A800测量，对比SGLang/vLLM/Marconi，含消融与预算扫描"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "将视频I/P帧闭环编码迁移到循环状态检查点，属新范式但基于已有低秩量化"
-              }
-            },
-            "red_flags": [],
-            "problem": "混合LLM循环状态检查点过大，前缀缓存容量受限导致大量重算",
-            "summary": "PrefixChain针对混合LLM（GDN/KDA）前缀缓存中循环状态检查点过大问题，借鉴视频I/P帧编码，将检查点组织为锚点I态与闭环低秩残差P态链，离线按头readout误差分配rank，并配以层分组异步编码、单kernel融合链重建和依赖感知淘汰。在三个模型四个负载上压缩31.3–55.7倍，TTFT最高降5.03倍，质量接近BF16。",
-            "verdict": "值得读：机制清晰、真实硬件测量充分，是KV/状态缓存压缩的可迁移设计",
-            "highlights": [
-              "闭环I/P链低秩残差编码，抑制多步误差累积",
-              "离线按头readout误差贪心分配rank",
-              "单kernel反向遍历链在寄存器累加，消除中间写回",
-              "依赖感知引用计数淘汰与KV缓存协同"
-            ],
-            "evidence": "A800×4，Qwen3.5-9B/3.8-27B/Kimi-Linear，SWE-agent等四负载；压缩31.3–55.7×，TTFT最高5.03×，重建融合加速2.54–3.18×，编码开销TTFT<6.3%",
-            "limitations": "仅GPU驻留未做CPU卸载；依赖GDN/KDA衰减结构；Kimi-Linear部分负载无增益",
-            "takeaway": "用跨检查点时间冗余做闭环残差编码，可把状态缓存容量问题转化为压缩问题",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18",
-          "in_focus": true,
-          "standing": 0.256,
-          "low_days": 0
-        },
-        "2611.36893": {
-          "id": "2611.36893",
-          "title": "WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs",
-          "authors": [
-            "Zedong Liu",
-            "Xinyang Ma",
-            "Man Liu",
-            "Bing Lu",
-            "Chen Yuhan",
-            "Dingwen Tao",
-            "Guangming Tan"
-          ],
-          "published": "2026-11-27T04:47:46Z",
-          "updated": "2026-11-27T04:47:46Z",
-          "primary_category": "cs.AI",
-          "categories": [
-            "cs.AI",
-            "cs.LG"
-          ],
-          "comment": "",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2611.36893",
-          "url": "https://arxiv.org/abs/2611.36893",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.85,
-          "score_source": "deep",
-          "pick_why": "机制清晰、真实硬件端到端数据扎实，是KV/状态缓存压缩方向值得精读的系统工作",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "linear-attention",
-            "compression"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2611.36893v1/background-1.png",
-              "caption": "Figure 1: Why recurrent-state checkpoints become a memory bottleneck. (a) Linear attention replaces growing KV caches with fixed-size states. (b) Finer checkpoints improve prefix reuse but increase memory pressure. (c) Under concurrency, this causes KV eviction and recomputation.",
-              "width": 548,
-              "height": 138,
-              "alt": "Refer to caption",
-              "kind": "raster"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.36893v1/observation.png",
-              "caption": "Figure 2: Motivation for recurrent-state compression. (a) Shared-anchor residuals remain low rank over long distances. (b) Residual encoding incurs less reconstruction error than direct state quantization. (c) Chained deltas create fragile, serial recovery dependencies. (d) Dense residual factorization is too costly for online checkpointing.",
-              "width": 548,
-              "height": 171,
-              "alt": "Refer to caption",
-              "kind": "raster"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.36893v1/WEAVE_overview.png",
-              "caption": "Figure 3: Overview of WEAVE. WEAVE first represents recoverable states using a shared anchor and compact residual factors. It then constructs those factors directly from recurrence-generated state updates, avoiding dense post-hoc factorization. Periodic append/compact checkpoints bound reconstruction dependency, while grouped and fused GPU kernels execute update, compaction, and restoration efficiently across recurrent heads.",
-              "width": 548,
-              "height": 216,
-              "alt": "Refer to caption",
-              "kind": "raster"
-            }
-          ],
-          "deep": {
-            "score": 8.85,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "共享锚点低秩残差+沿原生递推的sketch编码，避免稠密SVD，机制具体可迁移"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中KV cache方向：线性注意力循环状态checkpoint压缩与vLLM前缀缓存集成"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "两模型六基准真实GPU测量，含消融、编码开销与端到端SLO/TTFT数据"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "从独立状态量化转向沿轨迹的锚点残差编码，相对现有状态压缩有实质增量"
-              }
-            },
-            "red_flags": [],
-            "problem": "混合线性注意力模型的前缀复用需持久化循环状态checkpoint，显存压力导致驱逐与重算",
-            "summary": "WEAVE针对混合线性注意力LLM的循环状态checkpoint，提出共享锚点低秩残差表示，并直接利用GDN/KDA原生递推更新在线构造sketch因子，配合周期压缩与融合Triton kernel集成进vLLM前缀缓存。在Qwen3.5-35B与Kimi-Linear-48B上实现最高4.26x压缩且质量接近稠密，端到端TTFT降低最高6.96x、token goodput提升3.14x。",
-            "verdict": "机制清晰、真实硬件端到端数据扎实，是KV/状态缓存压缩方向值得精读的系统工作",
-            "highlights": [
-              "共享锚点+低秩残差替代链式delta，支持直接随机恢复",
-              "利用原生递推更新做sketch编码，编码耗时995ms降至10.59ms",
-              "周期压缩(p=2)限制恢复依赖深度，异步不阻塞生成",
-              "vLLM原生前缀缓存drop-in集成，含证书校验与定向修复"
-            ],
-            "evidence": "Qwen3.5-35B/Kimi-Linear-48B，TP2 RTX PRO 6000；4.26x压缩，SWE-bench 27.98 vs INT4 15.12；并发48 TTFT 21.25s→3.05s，goodput 3.14x",
-            "limitations": "仅覆盖GDN/KDA两类线性注意力，锚点跨度与rank需离线标定，未与KV压缩联合优化",
-            "takeaway": "把模型状态演化本身当作压缩原语，在状态生成时而非物化后压缩，可兼顾紧凑性与随机恢复",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-19",
-          "in_focus": true,
-          "standing": 0.578,
-          "low_days": 2
-        },
-        "2611.27596": {
-          "id": "2611.27596",
-          "title": "Isonomy: Isolating Every Request from Timing Side Channels at Nearly Full-Sharing Throughput in Multi-Instance LLM Prefill",
-          "authors": [
-            "Bowen Sun",
-            "Chaowei Xiao"
-          ],
-          "published": "2026-11-20T13:26:04Z",
-          "updated": "2026-12-01T01:35:59Z",
-          "primary_category": "cs.DC",
-          "categories": [
-            "cs.DC",
-            "cs.CR"
-          ],
-          "comment": "",
-          "journal_ref": "",
-          "pdf": "https://arxiv.org/pdf/2611.27596",
-          "url": "https://arxiv.org/abs/2611.27596",
-          "section": "infra",
-          "topics": [
-            "KV Cache"
-          ],
-          "score": 8.85,
-          "score_source": "deep",
-          "pick_why": "值得读：KV 前缀缓存时序侧信道的完整系统机制、定理与真实硬件测量，且几乎不损吞吐",
-          "pick_topic": "LLM Serving & Inference",
-          "pick_tags": [
-            "kv-cache",
-            "prefix-cache",
-            "side-channel",
-            "isolation"
-          ],
-          "figures": [
-            {
-              "url": "https://arxiv.org/html/2611.27596v2/goodput-slo8.svg",
-              "caption": "Figure 3 : Open-loop goodput on eight instances, relative to unprotected sharing’s saturated throughput.",
-              "width": 672,
-              "height": 192,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.27596v2/ttft-cdf-g.svg",
-              "caption": "Figure 4 : Time to first token on eight instances.",
-              "width": 320,
-              "height": 144,
-              "alt": "",
-              "kind": "svg"
-            },
-            {
-              "url": "https://arxiv.org/html/2611.27596v2/scale-reuse.svg",
-              "caption": "Figure 5 : Estimated throughput per instance relative to the no-reuse baseline, for a cluster of M M instances; H H is the reusable share of prompt tokens.",
-              "width": 320,
-              "height": 192,
-              "alt": "",
-              "kind": "svg"
-            }
-          ],
-          "deep": {
-            "score": 8.85,
-            "uncapped_score": null,
-            "rubric": {
-              "mechanism": {
-                "score": 9.0,
-                "reason": "miss twin 路由+随机门/虚拟请求槽位，机制具体可迁移，含定理与证明"
-              },
-              "fit": {
-                "score": 9.0,
-                "reason": "正中 KV 前缀缓存复用、prefill 分离部署与缓存感知路由的时序侧信道"
-              },
-              "experiments": {
-                "score": 9.0,
-                "reason": "8 张 L40S 真实测量，探针优势≤0.07 vs 0.98，含消融与商业 API 测试"
-              },
-              "novelty": {
-                "score": 8.0,
-                "reason": "首次定义 load visibility 并给出 miss twin 释放时间框架，增量实质"
-              }
-            },
-            "red_flags": [],
-            "problem": "前缀缓存命中造成响应提前，泄露跨请求/跨账户的 prompt 使用情况，而按账户隔离又损失复用吞吐",
-            "summary": "Isonomy 让所有请求共享一个 KV 缓存，但默认按请求隔离，仅隐藏组外命中：网关用可见缓存为请求选出 miss twin 实例，再由预测模式（线性步时模型+随机门）或执行模式（虚拟请求槽位由其他请求填充）把命中请求的释放时间对齐到 miss twin。在 8 张 L40S 上探针优势≤0.07（无保护达 0.98），预测模式保留 0.984 无保护吞吐，超过按账户隔离的 0.945。",
-            "verdict": "值得读：KV 前缀缓存时序侧信道的完整系统机制、定理与真实硬件测量，且几乎不损吞吐",
-            "highlights": [
-              "miss twin 路由：网关只用组内可见缓存决定实例，避免命中改变队列",
-              "随机门释放规则：按 miss 残差分布构造门，容忍预测误差且不抬高 miss 延迟",
-              "执行模式虚拟请求槽位：用等待请求或 dummy token 填充命中跳过的计算，保持步形状"
-            ],
-            "evidence": "8×L40S Llama-3.1-8B，7168/16384 token 命中探针优势≤0.07 vs 0.98；饱和吞吐 0.984 vs 按账户 0.945；P90 TTFT 增≤0.25s",
-            "limitations": "依赖低 load visibility 前提（商业 API 实测），MoE/多 GPU 仅小规模验证，执行模式 dummy 浪费大",
-            "takeaway": "把安全目标形式化为释放时间分布不可区分，并用 miss twin 的调度重放来定目标，可迁移到其他共享资源侧信道",
-            "topic": "LLM Serving & Inference"
-          },
-          "held_on": "2026-12-18",
-          "in_focus": true,
-          "standing": 0.311,
-          "low_days": 0,
-          "anchor_rate": 0.03
-        },
         "2611.26020": {
           "id": "2611.26020",
           "title": "FrontierReplay: Split-Free Exact Prefix Caching for Hybrid Language Models",
@@ -9732,17 +9438,17 @@
         "neurips25-9712b78386": "2026-12-26",
         "iclr25-07d6332ae3": "2026-12-26",
         "2612.42955": "2026-12-30",
-        "2612.47041": "2027-01-01",
-        "2612.46964": "2027-01-01",
-        "2612.46397": "2027-01-01",
-        "2612.46058": "2027-01-01",
-        "2612.45930": "2027-01-01",
-        "2612.44936": "2027-01-01",
-        "2612.44815": "2027-01-01",
-        "2612.44407": "2027-01-01",
-        "2612.43935": "2027-01-01",
-        "2612.43564": "2027-01-01",
-        "2612.43479": "2027-01-01",
+        "2612.47041": "2027-01-02",
+        "2612.46964": "2027-01-02",
+        "2612.46397": "2027-01-02",
+        "2612.46058": "2027-01-02",
+        "2612.45930": "2027-01-02",
+        "2612.44936": "2027-01-02",
+        "2612.44815": "2027-01-02",
+        "2612.44407": "2027-01-02",
+        "2612.43935": "2027-01-02",
+        "2612.43564": "2027-01-02",
+        "2612.43479": "2027-01-02",
         "2612.43177": "2026-12-30"
       },
       "pushed": {
@@ -9944,7 +9650,7 @@
             "matched": 0
           },
           "sigmod-2026": {
-            "checked": "2026-12-26",
+            "checked": "2027-01-02",
             "papers": 354,
             "matched": 0
           },
